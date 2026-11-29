@@ -54,6 +54,7 @@
     "kummervold-etal-2021-operationalizing": "Correct as cited (https://aclanthology.org/2021.nodalida-main.3/)",
     "learned_hands": "Correct as cited (dataset, https://spot.suffolklitlab.org/data/#learnedhands), no index holds it",
     "li2023blip2": "Correct as cited (ICML 2023, https://proceedings.mlr.press/v202/li23q.html), PMLR is not in Crossref",
+    "lighthouz2024finqabench": "Correct as cited (Hugging Face dataset, https://huggingface.co/datasets/lighthouzai/finqabench, released January 2024 by Lighthouz AI), the dataset has no paper, DOI or arXiv identifier",
     "lin2014microsoft": "Correct as cited (MS COCO, ECCV 2014, https://doi.org/10.1007/978-3-319-10602-1_48), Crossref holds it as a book chapter",
     "liquidai2025lfm2": "Correct as cited (arXiv 2511.23404), the report is credited to Liquid AI as a team while arXiv lists the individual authors",
     "lotfi2025bilingual": "Correct as cited (COLING 2025 workshop, https://aclanthology.org/2025.regnlp-1.1/), indexes date the preprint 2024",
