@@ -11750,6 +11750,16 @@
                 "similarity": 0.42424242424242425,
                 "note": "no close title match found"
             }
+        },
+        "roark-etal-2020-processing||2007.01176|processing {s}outh {a}sian languages written in the {l}atin script: the {d}akshina dataset|2020": {
+            "stored_at": 1795982248.1398716,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }

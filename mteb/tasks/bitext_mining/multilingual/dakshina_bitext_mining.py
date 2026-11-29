@@ -47,8 +47,10 @@ class DakshinaBitextMining(AbsTaskBitextMining):
         sample_creation="created",
         bibtex_citation=r"""
 @inproceedings{roark-etal-2020-processing,
+  archiveprefix = {arXiv},
   author = {Roark, Brian and Wolf-Sonkin, Lawrence and Kirov, Christo and Mielke, Sabrina J. and Johny, Cibu and Demirsahin, Isin and Hall, Keith},
   booktitle = {Proceedings of the Twelfth Language Resources and Evaluation Conference},
+  eprint = {2007.01176},
   pages = {2413--2423},
   publisher = {European Language Resources Association},
   title = {Processing {S}outh {A}sian Languages Written in the {L}atin Script: the {D}akshina Dataset},
