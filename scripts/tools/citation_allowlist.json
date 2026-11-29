@@ -38,6 +38,7 @@
     "feng2022languageagnosticbertsentenceembedding": "Correct as cited (ACL 2022, https://aclanthology.org/2022.acl-long.62/), the preprint is from 2020",
     "flansmose-mikkelsen-etal-2022-ddisco": "Correct as cited (LREC 2022, https://aclanthology.org/2022.lrec-1.260/)",
     "gala2023indictrans": "Correct as cited (TMLR 2023, https://openreview.net/forum?id=vfT4YuzAYA), TMLR is not in Crossref",
+    "gretel-synthetic-pii-finance-multilingual-2024": "Correct as cited (Hugging Face dataset card, https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual), the citation given by the dataset authors, a software record that is not indexed",
     "habernal-etal-2013-sentiment": "Correct as cited (WASSA 2013, https://aclanthology.org/W13-1609/), ACL workshops have no Crossref DOIs",
     "homburg2005benchmark": "Correct as cited (ISMIR 2005, pp. 528-531, https://ismir2005.ismir.net/proceedings/2117.pdf); the proceedings have no DOI and title search does not reliably find the paper",
     "hoogeveen2015": "Correct as cited (https://dl.acm.org/doi/10.1145/2838931.2838934), couldn't see that the title was incorrect",

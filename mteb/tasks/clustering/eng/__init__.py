@@ -28,6 +28,7 @@ from .hume_arxiv_clustering_p2p import HUMEArxivClusteringP2P
 from .hume_reddit_clustering_p2p import HUMERedditClusteringP2P
 from .hume_wiki_cities_clustering import HUMEWikiCitiesClustering
 from .image_net import ImageNet10Clustering, ImageNetDog15Clustering
+from .m_in_ds14_en_clustering import MInDS14EnClustering
 from .medrxiv_clustering_p2p import MedrxivClusteringP2P, MedrxivClusteringP2PFast
 from .medrxiv_clustering_s2s import MedrxivClusteringS2S, MedrxivClusteringS2SFast
 from .meld_clustering import (
@@ -40,6 +41,7 @@ from .music_avqa_clustering import (
     MusicAVQACLSAudioVideoClustering,
     MusicAVQACLSVideoClustering,
 )
+from .pii_clustering import PiiClustering
 from .ravdess_av_clustering import RAVDESSAVClustering, RAVDESSVideoClustering
 from .reddit_clustering import RedditClustering, RedditFastClusteringS2S
 from .reddit_clustering_p2p import RedditClusteringP2P, RedditFastClusteringP2P
@@ -105,12 +107,14 @@ __all__ = [
     "MELDEmotionVideoClustering",
     "MELDSpeakerAudioVideoClustering",
     "MELDSpeakerVideoClustering",
+    "MInDS14EnClustering",
     "MedrxivClusteringP2P",
     "MedrxivClusteringP2PFast",
     "MedrxivClusteringS2S",
     "MedrxivClusteringS2SFast",
     "MusicAVQACLSAudioVideoClustering",
     "MusicAVQACLSVideoClustering",
+    "PiiClustering",
     "RAVDESSAVClustering",
     "RAVDESSVideoClustering",
     "RedditClustering",

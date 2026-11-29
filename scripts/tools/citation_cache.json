@@ -11750,6 +11750,26 @@
                 "similarity": 0.42424242424242425,
                 "note": "no close title match found"
             }
+        },
+        "gretel-synthetic-pii-finance-multilingual-2024|||{synthetic-pii-financial-documents-north-america}: a synthetic dataset for training language models to label and detect pii in domain specific formats|2024": {
+            "stored_at": 1795910665.173294,
+            "value": {
+                "verdict": "SKIPPED",
+                "found_title": "Conformal PII Gating for Financial Documents",
+                "source": "crossref:title",
+                "similarity": 0.2617801047120419,
+                "note": "@software with no identifier; not indexed"
+            }
+        },
+        "tang2025finmteb|10.18653/v1/2025.emnlp-main.179||finmteb: finance massive text embedding benchmark|2025": {
+            "stored_at": 1795911867.747672,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FinMTEB: Finance Massive Text Embedding Benchmark",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }

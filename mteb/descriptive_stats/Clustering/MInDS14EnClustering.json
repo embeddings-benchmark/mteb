@@ -1,0 +1,65 @@
+{
+    "test": {
+        "num_samples": 1661,
+        "text_statistics": {
+            "total_text_length": 135781,
+            "min_text_length": 8,
+            "average_text_length": 81.74653822998194,
+            "max_text_length": 365,
+            "unique_texts": 1661
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 14,
+            "labels": {
+                "joint_account": {
+                    "count": 117
+                },
+                "balance": {
+                    "count": 101
+                },
+                "pay_bill": {
+                    "count": 118
+                },
+                "freeze": {
+                    "count": 110
+                },
+                "app_error": {
+                    "count": 124
+                },
+                "address": {
+                    "count": 101
+                },
+                "atm_limit": {
+                    "count": 137
+                },
+                "abroad": {
+                    "count": 113
+                },
+                "direct_debit": {
+                    "count": 114
+                },
+                "latest_transactions": {
+                    "count": 123
+                },
+                "high_value_payment": {
+                    "count": 124
+                },
+                "cash_deposit": {
+                    "count": 122
+                },
+                "card_issues": {
+                    "count": 137
+                },
+                "business_loan": {
+                    "count": 120
+                }
+            }
+        }
+    }
+}
