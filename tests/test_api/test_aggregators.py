@@ -199,6 +199,30 @@ def test_build_task_scores_ignores_subsets_outside_hf_subsets():
     assert scores == pytest.approx({FULL_MODEL: 0.6, other_model: 0.7})
 
 
+def test_build_task_scores_averages_splits():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    task = "CataloniaTweetClassification"
+    assert list(mteb.get_task(task).metadata.eval_splits) == ["validation", "test"]
+    other_model = "sentence-transformers/all-MiniLM-L6-v2"
+    unified = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4 + [other_model] * 4,
+            "task_name": [task] * 8,
+            "split": ["validation", "test"] * 4,
+            "subset": ["catalan", "catalan", "spanish", "spanish"] * 2,
+            "score": [0.9, 0.1, 0.9, 0.1] + [0.6] * 4,
+        }
+    )
+
+    rows = build_task_scores(task, all_df=unified).rows
+
+    scores = {row.model.name: row.score for row in rows}
+    assert scores == pytest.approx({FULL_MODEL: 0.5, other_model: 0.6})
+    assert [row.model.name for row in rows] == [other_model, FULL_MODEL]
+
+
 @pytest.mark.parametrize("stored_id", [None, "named-run"])
 def test_variant_kwargs_follow_table_experiment_id(stored_id: str | None):
     pytest.importorskip("fastapi")

@@ -533,8 +533,8 @@ def build_task_scores(  # noqa: PLR0914
     """Per-model scores for a single task across every benchmark hosting it.
 
     ``subset_scores`` is nested ``{subset: {split: score}}`` so the UI can pivot
-    either way. The rolled-up ``score`` means across subsets (using max across
-    splits per subset), but only when the model covers every (subset, split);
+    either way. The rolled-up ``score`` means across subsets (using the mean
+    across splits per subset), but only when the model covers every (subset, split);
     ``null`` otherwise so partial-coverage models can't outrank full-coverage peers.
     """
     cls = _TASKS_REGISTRY[name]
@@ -584,7 +584,7 @@ def build_task_scores(  # noqa: PLR0914
         )
         if fully_covered:
             score = sum(
-                max(splits.values()) for splits in subset_scores.values()
+                sum(splits.values()) / len(splits) for splits in subset_scores.values()
             ) / len(subset_scores)
         else:
             score = None
