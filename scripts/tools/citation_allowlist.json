@@ -78,6 +78,7 @@
     "sakaguchi2021winogrande": "Correct as cited (CACM 2021, https://doi.org/10.1145/3474381), Crossref holds the record under the short title 'WinoGrande'",
     "schmidt-etal-2022-sentiment": "Correct as cited (KONVENS 2022, https://aclanthology.org/2022.konvens-1.9/)",
     "shinoda2026biovita": "Correct as cited (CVPR 2026)",
+    "singh2024vyakyarth": "Correct as cited (GitHub repository https://github.com/ola-krutrim/Vyakyarth, the citation given in the model's README); the model has no paper or DOI",
     "snaebjarnarson-etal-2023-transfer": "Correct as cited (NoDaLiDa 2023, https://aclanthology.org/2023.nodalida-1.74/), indexes transliterate Snaebjarnarson",
     "sourty2026denseonlateon": "Correct as cited (LightOn Hugging Face blog, April 21, 2026, https://huggingface.co/blog/lightonai/denseon-lateon#citation), the authors provide this BibTeX citation; a blog post is not in the scholarly indexes",
     "suppa-adamec-2020-summarization": "Correct as cited (LREC 2020, https://aclanthology.org/2020.lrec-1.830/)",
