@@ -312,6 +312,11 @@ def _scored(pl_df: pl.DataFrame) -> pl.DataFrame:
     return pl_df.filter(pl.col("score").is_not_null() & pl.col("score").is_not_nan())
 
 
+def _unscored(pl_df: pl.DataFrame) -> pl.DataFrame:
+    """The null- and NaN-scored placeholder rows, the complement of :func:`_scored`."""
+    return pl_df.filter(pl.col("score").is_null() | pl.col("score").is_nan())
+
+
 def _required_splits_per_task(pl_df: pl.DataFrame) -> pl.DataFrame:
     """``(task_name, _required_splits)`` — count of distinct splits observed for each task."""
     return pl_df.group_by("task_name").agg(
@@ -322,23 +327,31 @@ def _required_splits_per_task(pl_df: pl.DataFrame) -> pl.DataFrame:
 def _incomplete_task_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
     """``(model_name, _experiment_id, task_name)`` triples that skipped a (subset, split) combo.
 
+    A triple is incomplete if it has a placeholder row without a score, or fewer
+    scored combos than the frame shows for the task. Placeholder rows (from
+    ``select_tasks`` or :func:`_pad_missing_scores`) keep the result the same
+    when other models are filtered out of the frame.
+
     Coverage is judged per variant, not pooled across a model's base run and
     its experiment variants — those can evaluate different (subset, split)
     combos, and pooling by ``model_name`` alone would let one variant's full
     coverage mask another's partial coverage (or vice versa).
     """
-    scored = _scored(_ensure_experiment_id(pl_df))
+    pl_df = _ensure_experiment_id(pl_df)
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name"]
+    scored = _scored(pl_df)
     required = scored.group_by("task_name").agg(
         (pl.col("subset").n_unique() * pl.col("split").n_unique()).alias("_required")
     )
-    have = scored.group_by(["model_name", _EXPERIMENT_ID_COL, "task_name"]).agg(
+    have = scored.group_by(keys).agg(
         pl.struct("subset", "split").n_unique().alias("_have")
     )
-    return (
+    too_few = (
         have.join(required, on="task_name", how="left")
         .filter(pl.col("_have") < pl.col("_required"))
-        .select("model_name", _EXPERIMENT_ID_COL, "task_name")
+        .select(keys)
     )
+    return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
 
 
 def _incomplete_subset_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
@@ -346,15 +359,62 @@ def _incomplete_subset_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
 
     See :func:`_incomplete_task_pairs` for why coverage is judged per variant.
     """
-    scored = _scored(_ensure_experiment_id(pl_df))
-    have = scored.group_by(
-        ["model_name", _EXPERIMENT_ID_COL, "task_name", "subset"]
-    ).agg(pl.col("split").n_unique().alias("_have"))
-    return (
+    pl_df = _ensure_experiment_id(pl_df)
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name", "subset"]
+    scored = _scored(pl_df)
+    have = scored.group_by(keys).agg(pl.col("split").n_unique().alias("_have"))
+    too_few = (
         have.join(_required_splits_per_task(scored), on="task_name", how="left")
         .filter(pl.col("_have") < pl.col("_required_splits"))
-        .select("model_name", _EXPERIMENT_ID_COL, "task_name", "subset")
+        .select(keys)
     )
+    return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
+
+
+def _pad_missing_scores(pl_df: pl.DataFrame) -> pl.DataFrame:
+    """Add a null-score row for each (split, subset) an incomplete run is missing.
+
+    Call this on a frame with all models, before filtering any out. Otherwise a
+    frame without placeholder rows loses the evidence that a split or subset is
+    required when the only models that have it are filtered away.
+
+    Args:
+        pl_df: Long polars frame with at least ``model_name``, ``task_name``,
+            ``split``, ``subset``, ``language`` and ``score`` columns.
+
+    Returns:
+        The frame with the placeholder rows appended.
+    """
+    if pl_df.is_empty() or "model_name" not in pl_df.columns:
+        return pl_df
+    df = _ensure_experiment_id(pl_df)
+    incomplete = _incomplete_task_pairs(df)
+    if incomplete.is_empty():
+        return pl_df
+
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name"]
+    scored = _scored(df)
+    required = (
+        scored.select("task_name", "split")
+        .unique()
+        .join(
+            scored.group_by("task_name", "subset").agg(pl.col("language").first()),
+            on="task_name",
+        )
+    )
+    # One row per incomplete run and task supplies the remaining columns.
+    templates = (
+        df.join(incomplete, on=keys, how="semi")
+        .unique(subset=keys, keep="first", maintain_order=True)
+        .drop("split", "subset", "language", "score")
+    )
+    missing = (
+        templates.join(required, on="task_name")
+        .join(df, on=[*keys, "split", "subset"], how="anti")
+        .with_columns(pl.lit(None, dtype=df.schema["score"]).alias("score"))
+        .select(pl_df.columns)
+    )
+    return pl.concat([pl_df, missing])
 
 
 def _null_incomplete_scores(
@@ -1177,10 +1237,12 @@ def _create_per_language_table_from_benchmark_results(
     """Create per-language table from a long polars pre-aggregation frame.
 
     Returns one row per model and experiment, with one score column per language.
+    A task the model and experiment only partly covered is left out of their
+    language means, as in the per-task table.
 
     Args:
-        pl_df: Long polars frame with at least ``model_name``, ``language`` (list[str]),
-            and ``score`` columns.
+        pl_df: Long polars frame with at least ``model_name``, ``task_name``,
+            ``split``, ``subset``, ``language`` (list[str]) and ``score`` columns.
         language_view: List of languages to include, or ``"all"`` for every language
             present in the results.
 
@@ -1199,7 +1261,11 @@ def _create_per_language_table_from_benchmark_results(
     # whose language list intersects the selection — this avoids materialising
     # exploded rows we'll discard.
     keys = ["model_name", _EXPERIMENT_ID_COL]
-    lazy = _ensure_experiment_id(pl_df).lazy().select(*keys, "language", "score")
+    pl_df = _ensure_experiment_id(pl_df)
+    pl_df = _null_incomplete_scores(
+        pl_df, _incomplete_task_pairs(pl_df), keys=(*keys, "task_name")
+    )
+    lazy = pl_df.lazy().select(*keys, "language", "score")
     if language_view != "all":
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
