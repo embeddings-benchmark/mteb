@@ -214,6 +214,15 @@ _SPLIT = ["test"]
 # number of sentences to use for evaluation
 _N = 1997
 
+# The dataset's column names give the wrong script for these two languages: the Oromo
+# text is in Latin script and the Mongolian text in Cyrillic. The column (and subset)
+# names stay as they are; only the declared languages are corrected.
+_ISO_LANG_OVERRIDES = {"orm_Ethi": "orm-Latn", "mon_Mong": "mon-Cyrl"}
+
+
+def _iso_lang(column: str) -> str:
+    return _ISO_LANG_OVERRIDES.get(column, column.replace("_", "-"))
+
 
 def extend_lang_pairs() -> dict[str, list[str]]:
     """Add language pairs according to M2M-100 language grouping strategy. A pair is only included if:
@@ -230,10 +239,7 @@ def extend_lang_pairs() -> dict[str, list[str]]:
                 or (_LANGUAGES[x]["group"] == _LANGUAGES[y]["group"])
             ):
                 pair = f"{x}-{y}"
-                hf_lang_subset2isolang[pair] = [
-                    x.replace("_", "-"),
-                    y.replace("_", "-"),
-                ]
+                hf_lang_subset2isolang[pair] = [_iso_lang(x), _iso_lang(y)]
 
     return hf_lang_subset2isolang
 
