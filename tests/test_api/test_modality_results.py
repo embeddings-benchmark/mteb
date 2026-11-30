@@ -254,3 +254,31 @@ def test_per_language_route_validates_and_normalizes_task_scope(
             == 422
         )
         assert len(seen) == 1
+
+
+def test_per_language_retains_available_modality_languages(tmp_path, api_frames):
+    cache = mteb.ResultCache(tmp_path / "cache")
+    _save_run(cache, None, "rev-a", {"english": 0.5, "french": 0.6})
+    _save_run(cache, ["text"], "rev-a", {"english": 0.3})
+    _save_run(cache, ["image"], "rev-a", {"french": 0.4})
+    bench = api_frames(_export(cache, tmp_path / "results.parquet"))
+    per_language = asyncio.run(
+        aggregators.build_benchmark_per_language(bench.name, (HR,))
+    )
+    assert len(per_language.rows) == 3
+    by_mode = {
+        tuple((row.experiments or {}).get("corpus_modalities", [])): row
+        for row in per_language.rows
+    }
+    assert by_mode[()].scores_by_language == {"English": 0.5, "French": 0.6}
+    assert by_mode[("text",)].scores_by_language == {"English": 0.3}
+    assert by_mode[("image",)].scores_by_language == {"French": 0.4}
+    for language, mode in [("English", "text"), ("French", "image")]:
+        summary = asyncio.run(
+            aggregators.build_benchmark_summary(bench.name, cache, (language,))
+        )
+        matching = next(row for row in summary.rows if row.experiments)
+        assert matching.experiment_id == by_mode[(mode,)].experiment_id
+        assert (
+            matching.scores_by_task[HR] == by_mode[(mode,)].scores_by_language[language]
+        )

@@ -460,7 +460,7 @@ async def build_benchmark_per_language(
     long_df = preserve_modality_revisions(long_df)
 
     # One to_thread span covers both the polars collect and the N×M Python accum.
-    rows = await asyncio.to_thread(_build_per_language_rows, long_df)
+    rows = await asyncio.to_thread(_build_per_language_rows, long_df, bench)
 
     return BenchmarkPerLanguageSchema(benchmark_name=bench.name, rows=rows)
 
@@ -506,6 +506,7 @@ def _extract_variant_kwargs(
 
 def _build_per_language_rows(
     long_df: pl.DataFrame,
+    benchmark: Benchmark | None = None,
 ) -> list[BenchmarkPerLanguageRowSchema]:
     """Sync groupby + row accumulation; off-loaded via ``asyncio.to_thread``."""
     from mteb.benchmarks._create_table import (
@@ -520,6 +521,21 @@ def _build_per_language_rows(
     variants_by_model = _extract_variant_kwargs(long_df)
 
     revisions = run_revisions(long_df)
+    modality_keys = [
+        key
+        for key, params in variants_by_model.items()
+        if is_modality_experiment(params)
+    ]
+    modality_frame = None
+    if benchmark is not None and modality_keys:
+        keys = pl.DataFrame(
+            modality_keys,
+            schema=["model_name", _EXPERIMENT_ID_COL],
+            orient="row",
+        )
+        modality_frame = long_df.join(
+            keys, on=["model_name", _EXPERIMENT_ID_COL], how="semi"
+        )
 
     # Null partially-covered (model, variant, task) scores before averaging
     # — same rule _create_table.py applies elsewhere (issue #5101).
@@ -528,6 +544,18 @@ def _build_per_language_rows(
         _incomplete_task_pairs(long_df),
         keys=("model_name", _EXPERIMENT_ID_COL, "task_name"),
     )
+    if benchmark is not None and modality_frame is not None:
+        # A missing French translation must not erase a valid English score.
+        # Validate each modality run against the subsets for that language;
+        # retain the existing completeness rule for historical results.
+        parts = [long_df.join(keys, on=["model_name", _EXPERIMENT_ID_COL], how="anti")]
+        for group in modality_frame.explode("language").partition_by("language"):
+            language = group["language"][0]
+            if language is None:
+                continue
+            validated = validate_modality_coverage(group, benchmark, (language,))
+            parts.append(validated.with_columns(pl.concat_list("language")))
+        long_df = pl.concat(parts)
     grouped = (
         long_df.lazy()
         .explode("language")
