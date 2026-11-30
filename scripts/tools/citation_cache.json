@@ -11750,6 +11750,26 @@
                 "similarity": 0.42424242424242425,
                 "note": "no close title match found"
             }
+        },
+        "joshi2022l3cubemahasbert||2211.11187|l3cube-mahasbert and hindsbert: sentence bert models and benchmarking bert sentence representations for hindi and marathi|2022": {
+            "stored_at": 1796076203.9068396,
+            "value": {
+                "verdict": "OK",
+                "found_title": "L3Cube-MahaSBERT and HindSBERT: Sentence BERT Models and Benchmarking BERT Sentence Representations for Hindi and Marathi",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "deode2023l3cube||2304.11434|l3cube-indicsbert: a simple approach for learning cross-lingual sentence representations using multilingual bert|2023": {
+            "stored_at": 1796076206.7344055,
+            "value": {
+                "verdict": "OK",
+                "found_title": "L3Cube-IndicSBERT: A simple approach for learning cross-lingual sentence representations using multilingual BERT",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }
