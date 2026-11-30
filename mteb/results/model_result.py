@@ -43,6 +43,26 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _drop_incomplete_tasks(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+    """Drop the tasks a run only partly covered, and rows without a score.
+
+    A run covers a task when it has a score for every subset and split combination
+    observed for that task. ``columns`` identify a run.
+    """
+    scored = df.dropna(subset=["score"])
+    observed = scored.groupby("task_name", observed=True)[["subset", "split"]].nunique()
+    required = observed["subset"] * observed["split"]
+    run_task = [*columns, "task_name"]
+    covered = (
+        scored.drop_duplicates([*run_task, "subset", "split"])
+        .groupby(run_task, observed=True)
+        .size()
+    )
+    expected = required.loc[covered.index.get_level_values("task_name")]
+    complete = covered.index[covered.to_numpy() >= expected.to_numpy()]
+    return scored[pd.MultiIndex.from_frame(scored[run_task]).isin(complete)]
+
+
 def _aggregate_and_pivot(
     df: pd.DataFrame,
     columns: list[str],
@@ -62,6 +82,7 @@ def _aggregate_and_pivot(
 
     elif aggregation_level == "language":
         index_columns = ["language"]
+        df = _drop_incomplete_tasks(df, columns)
         df = df.explode("language").reset_index(
             drop=True
         )  # each language in its own row before aggregation
@@ -69,6 +90,15 @@ def _aggregate_and_pivot(
     # perform aggregation
     # Pass "mean" string rather than np.mean to avoid a pandas FutureWarning:
     aggregation_fn_pandas = "mean" if aggregation_fn is None else aggregation_fn
+
+    if aggregation_level == "language":
+        # Aggregate within each task first, so tasks with more splits or subsets
+        # don't weigh more in a language's score.
+        df = (
+            df.groupby(columns + index_columns + ["task_name"], observed=True)
+            .agg(score=("score", aggregation_fn_pandas))
+            .reset_index()
+        )
 
     if output_format == "wide":
         return df.pivot_table(

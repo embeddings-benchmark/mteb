@@ -1177,10 +1177,13 @@ def _create_per_language_table_from_benchmark_results(
     """Create per-language table from a long polars pre-aggregation frame.
 
     Returns one row per model and experiment, with one score column per language.
+    A language score is the mean over tasks of the mean over each task's
+    (subset, split) scores in that language. Tasks a run only partly covered
+    are left out (:func:`_null_incomplete_scores`).
 
     Args:
-        pl_df: Long polars frame with at least ``model_name``, ``language`` (list[str]),
-            and ``score`` columns.
+        pl_df: Long polars frame with at least ``model_name``, ``task_name``,
+            ``split``, ``subset``, ``language`` (list[str]), and ``score`` columns.
         language_view: List of languages to include, or ``"all"`` for every language
             present in the results.
 
@@ -1199,7 +1202,14 @@ def _create_per_language_table_from_benchmark_results(
     # whose language list intersects the selection — this avoids materialising
     # exploded rows we'll discard.
     keys = ["model_name", _EXPERIMENT_ID_COL]
-    lazy = _ensure_experiment_id(pl_df).lazy().select(*keys, "language", "score")
+    pl_df = _ensure_experiment_id(pl_df)
+    # Judge coverage before the language filter, over each task's full frame.
+    pl_df = _null_incomplete_scores(
+        pl_df,
+        _incomplete_task_pairs(pl_df),
+        keys=(*keys, "task_name"),
+    )
+    lazy = pl_df.lazy().select(*keys, "task_name", "language", "score")
     if language_view != "all":
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
@@ -1210,7 +1220,9 @@ def _create_per_language_table_from_benchmark_results(
     # Streaming engine handles the explode → group_by chain on tens of millions of
     # post-explode rows ~3-4× faster than the default in-memory engine here.
     lang_df = (
-        lazy.group_by([*keys, "language"])
+        lazy.group_by([*keys, "language", "task_name"])
+        .agg(pl.col("score").mean())
+        .group_by([*keys, "language"])
         .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )

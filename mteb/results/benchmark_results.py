@@ -443,7 +443,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 - "subset"/None: No aggregation will be done. The DataFrame will have one row per model, task, split and subset.
                 - "split": Aggregates the scores by split. The DataFrame will have one row per model, task and split.
                 - "task": Aggregates the scores by task. The DataFrame will have one row per model and task.
-                - "language": Aggregates the scores by language. The DataFrame will have one row per model and language.
+                - "language": Aggregates the scores by language. The DataFrame will have one row per model and language. Scores are aggregated within each task first, then across tasks, applying the aggregation function at both steps. Tasks a model only partly ran (missing a subset or split) are left out.
             aggregation_fn: The function to use for aggregation. If None, the mean will be used.
             include_model_revision: If True, the model revision will be included in the DataFrame. If False, it will be excluded.
                 If there are multiple revisions for the same model, they will be joined using the `join_revisions` method.

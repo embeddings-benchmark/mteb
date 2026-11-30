@@ -492,8 +492,12 @@ def _build_per_language_rows(
     grouped = (
         long_df.lazy()
         .explode("language")
+        # Average within each task first, so tasks with more splits or subsets
+        # don't weigh more in a language's score.
+        .group_by(["model_name", _EXPERIMENT_ID_COL, "language", "task_name"])
+        .agg(pl.col("score").mean())
         .group_by(["model_name", _EXPERIMENT_ID_COL, "language"])
-        .agg(pl.col("score").mean().alias("score"))
+        .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )
     model_names = grouped["model_name"].to_list()

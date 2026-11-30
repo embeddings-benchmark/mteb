@@ -392,6 +392,9 @@ def test_per_language_table_separates_and_sorts_experiments(language_view, expec
         {
             "model_name": [FULL_MODEL] * 4,
             _EXPERIMENT_ID_COL: ["", "", "multivec", "multivec"],
+            "task_name": ["first", "second"] * 2,
+            "split": ["test"] * 4,
+            "subset": ["default"] * 4,
             "language": [["en"], ["fr", "de"], ["en"], ["fr", "de"]],
             "score": [0.9, 0.2, 0.1, 0.8],
         }
@@ -400,3 +403,39 @@ def test_per_language_table_separates_and_sorts_experiments(language_view, expec
     languages = ["en", "fr", "de"] if language_view == "all" else language_view
     assert table.select(_EXPERIMENT_ID_COL, *languages).rows() == expected
     assert table["Model"].to_list() == [FULL_MODEL, FULL_MODEL]
+
+
+def test_per_language_table_weighs_tasks_equally():
+    # One task has three cells in the language, the other has one.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4,
+            "task_name": ["many_cells"] * 3 + ["one_cell"],
+            "split": ["train", "validation", "test", "test"],
+            "subset": ["default"] * 4,
+            "language": [["en"]] * 4,
+            "score": [0.9, 0.9, 0.9, 0.1],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, "all")
+    assert table["en"].to_list() == pytest.approx([0.5])
+
+
+@pytest.mark.parametrize("language_view", [["en"], "all"])
+def test_per_language_table_leaves_out_partly_run_tasks(language_view):
+    # The partial run skipped the French subset of "multilingual", so its high
+    # English score there must not count, even when only English is shown.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 3 + [PARTIAL_MODEL] * 2,
+            "task_name": ["multilingual", "multilingual", "other"]
+            + ["multilingual", "other"],
+            "split": ["test"] * 5,
+            "subset": ["en", "fr", "default", "en", "default"],
+            "language": [["en"], ["fr"], ["en"], ["en"], ["en"]],
+            "score": [0.6, 0.6, 0.6, 1.0, 0.2],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, language_view)
+    scores = dict(table.select("Model", "en").iter_rows())
+    assert scores == pytest.approx({FULL_MODEL: 0.6, PARTIAL_MODEL: 0.2})

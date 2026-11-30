@@ -369,3 +369,24 @@ def test_experiment_kwargs_survive_summary_language_and_model_detail():
         ({"normalize": False}, 1, 0.8),
         (None, 2, 0.2),
     ]
+
+
+def test_per_language_rows_weigh_tasks_equally():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_per_language_rows
+
+    task = "CataloniaTweetClassification"
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 3,
+            "task_name": [task, task, "Banking77Classification"],
+            "split": ["validation", "test", "test"],
+            "subset": ["catalan", "catalan", "default"],
+            "language": [["eng-Latn"]] * 3,
+            "score": [0.9, 0.9, 0.3],
+        }
+    )
+
+    [row] = _build_per_language_rows(frame)
+
+    assert row.scores_by_language == pytest.approx({"English": 0.6})
