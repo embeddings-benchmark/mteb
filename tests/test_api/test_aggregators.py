@@ -199,6 +199,30 @@ def test_build_task_scores_ignores_subsets_outside_hf_subsets():
     assert scores == pytest.approx({FULL_MODEL: 0.6, other_model: 0.7})
 
 
+def test_build_task_scores_averages_splits():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    task = "CataloniaTweetClassification"
+    assert list(mteb.get_task(task).metadata.eval_splits) == ["validation", "test"]
+    other_model = "sentence-transformers/all-MiniLM-L6-v2"
+    unified = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4 + [other_model] * 4,
+            "task_name": [task] * 8,
+            "split": ["validation", "test"] * 4,
+            "subset": ["catalan", "catalan", "spanish", "spanish"] * 2,
+            "score": [0.9, 0.1, 0.9, 0.1] + [0.6] * 4,
+        }
+    )
+
+    rows = build_task_scores(task, all_df=unified).rows
+
+    scores = {row.model.name: row.score for row in rows}
+    assert scores == pytest.approx({FULL_MODEL: 0.5, other_model: 0.6})
+    assert [row.model.name for row in rows] == [other_model, FULL_MODEL]
+
+
 @pytest.mark.parametrize("stored_id", [None, "named-run"])
 def test_variant_kwargs_follow_table_experiment_id(stored_id: str | None):
     pytest.importorskip("fastapi")
@@ -345,6 +369,27 @@ def test_experiment_kwargs_survive_summary_language_and_model_detail():
         ({"normalize": False}, 1, 0.8),
         (None, 2, 0.2),
     ]
+
+
+def test_per_language_rows_weigh_tasks_equally():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_per_language_rows
+
+    task = "CataloniaTweetClassification"
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 3,
+            "task_name": [task, task, "Banking77Classification"],
+            "split": ["validation", "test", "test"],
+            "subset": ["catalan", "catalan", "default"],
+            "language": [["eng-Latn"]] * 3,
+            "score": [0.9, 0.9, 0.3],
+        }
+    )
+
+    [row] = _build_per_language_rows(frame)
+
+    assert row.scores_by_language == pytest.approx({"English": 0.6})
 
 
 @pytest.mark.parametrize(

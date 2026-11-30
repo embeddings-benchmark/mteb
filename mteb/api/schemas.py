@@ -428,8 +428,8 @@ class BenchmarkLeadersSchema(_CamelModel):
 class TaskScoreRowSchema(_CamelModel):
     """One row of `/tasks/{name}/scores`.
 
-    ``score`` is mean across subsets (each subset = max across splits the model
-    ran), or ``null`` for partial coverage. ``subset_scores[subset][split]``
+    ``score`` is mean across subsets (each subset = mean across its splits), or
+    ``null`` for partial coverage. ``subset_scores[subset][split]``
     lets the frontend pivot either way without a second request.
     """
 

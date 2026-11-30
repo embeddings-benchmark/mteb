@@ -492,8 +492,12 @@ def _build_per_language_rows(
     grouped = (
         long_df.lazy()
         .explode("language")
+        # Average within each task first, so tasks with more splits or subsets
+        # don't weigh more in a language's score.
+        .group_by(["model_name", _EXPERIMENT_ID_COL, "language", "task_name"])
+        .agg(pl.col("score").mean())
         .group_by(["model_name", _EXPERIMENT_ID_COL, "language"])
-        .agg(pl.col("score").mean().alias("score"))
+        .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )
     model_names = grouped["model_name"].to_list()
@@ -533,9 +537,9 @@ def build_task_scores(  # noqa: PLR0914
     """Per-model scores for a single task across every benchmark hosting it.
 
     ``subset_scores`` is nested ``{subset: {split: score}}`` so the UI can pivot
-    either way. The rolled-up ``score`` means across subsets (using max across
-    splits per subset), but only when the model covers every (subset, split) in
-    the task metadata; ``null`` otherwise so partial-coverage models can't
+    either way. The rolled-up ``score`` means across subsets (using the mean
+    across splits per subset), but only when the model covers every (subset, split)
+    in the task metadata; ``null`` otherwise so partial-coverage models can't
     outrank full-coverage peers.
     """
     cls = _TASKS_REGISTRY[name]
@@ -589,7 +593,7 @@ def build_task_scores(  # noqa: PLR0914
         )
         if fully_covered:
             score = sum(
-                max(splits.values()) for splits in subset_scores.values()
+                sum(splits.values()) / len(splits) for splits in subset_scores.values()
             ) / len(subset_scores)
         else:
             score = None

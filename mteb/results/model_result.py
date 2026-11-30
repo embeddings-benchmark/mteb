@@ -88,6 +88,15 @@ def _aggregate_and_pivot(
     # Pass "mean" string rather than np.mean to avoid a pandas FutureWarning:
     aggregation_fn_pandas = "mean" if aggregation_fn is None else aggregation_fn
 
+    if aggregation_level == "language":
+        # Aggregate within each task first, so tasks with more splits or subsets
+        # don't weigh more in a language's score.
+        df = (
+            df.groupby(columns + index_columns + ["task_name"], observed=True)
+            .agg(score=("score", aggregation_fn_pandas))
+            .reset_index()
+        )
+
     if output_format == "wide":
         # Not pivot_table: it drops rows and columns where every score is NaN,
         # which would remove partly evaluated models and tasks from the table.

@@ -406,6 +406,22 @@ def test_per_language_table_separates_and_sorts_experiments(language_view, expec
     assert table["Model"].to_list() == [FULL_MODEL, FULL_MODEL]
 
 
+def test_per_language_table_weighs_tasks_equally():
+    # One task has three cells in the language, the other has one.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4,
+            "task_name": ["many_cells"] * 3 + ["one_cell"],
+            "split": ["train", "validation", "test", "test"],
+            "subset": ["default"] * 4,
+            "language": [["en"]] * 4,
+            "score": [0.9, 0.9, 0.9, 0.1],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, "all")
+    assert table["en"].to_list() == pytest.approx([0.5])
+
+
 @_skip_if_datasets_too_old
 def test_per_language_table_leaves_out_partly_evaluated_tasks(
     mock_mteb_cache: ResultCache,

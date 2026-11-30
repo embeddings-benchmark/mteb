@@ -1237,8 +1237,10 @@ def _create_per_language_table_from_benchmark_results(
     """Create per-language table from a long polars pre-aggregation frame.
 
     Returns one row per model and experiment, with one score column per language.
-    A task the model and experiment only partly covered is left out of their
-    language means, as in the per-task table.
+    A language score is the mean over tasks of the mean over each task's
+    (subset, split) scores in that language. A task the model and experiment
+    only partly covered is left out of their language means, as in the per-task
+    table.
 
     Args:
         pl_df: Long polars frame with at least ``model_name``, ``task_name``,
@@ -1265,7 +1267,7 @@ def _create_per_language_table_from_benchmark_results(
     pl_df = _null_incomplete_scores(
         pl_df, _incomplete_task_pairs(pl_df), keys=(*keys, "task_name")
     )
-    lazy = pl_df.lazy().select(*keys, "language", "score")
+    lazy = pl_df.lazy().select(*keys, "task_name", "language", "score")
     if language_view != "all":
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
@@ -1276,7 +1278,9 @@ def _create_per_language_table_from_benchmark_results(
     # Streaming engine handles the explode → group_by chain on tens of millions of
     # post-explode rows ~3-4× faster than the default in-memory engine here.
     lang_df = (
-        lazy.group_by([*keys, "language"])
+        lazy.group_by([*keys, "language", "task_name"])
+        .agg(pl.col("score").mean())
+        .group_by([*keys, "language"])
         .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )

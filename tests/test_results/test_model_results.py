@@ -5,6 +5,7 @@ import pytest
 
 import mteb
 from mteb.results import ModelResult, TaskResult
+from mteb.results.model_result import _aggregate_and_pivot
 
 pytestmark = pytest.mark.core
 
@@ -155,6 +156,30 @@ def test_modalities_from_task_results() -> None:
         "CIFAR10ZeroShot",
         "Banking77Classification",
     ]
+
+
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_language_aggregation_weighs_tasks_equally(output_format):
+    # One task has three cells in the language, the other has one.
+    df = pd.DataFrame(
+        {
+            "model_name": ["model"] * 4,
+            "task_name": ["many_cells"] * 3 + ["one_cell"],
+            "split": ["train", "validation", "test", "test"],
+            "subset": ["default"] * 4,
+            "language": [["eng-Latn"]] * 4,
+            "score": [0.9, 0.9, 0.9, 0.1],
+        }
+    )
+    result = _aggregate_and_pivot(
+        df,
+        columns=["model_name"],
+        aggregation_level="language",
+        output_format=output_format,
+        aggregation_fn=None,
+    )
+    score_column = "model" if output_format == "wide" else "score"
+    assert result[score_column].tolist() == pytest.approx([0.5])
 
 
 def test_to_dataframe_nulls_partly_evaluated_task() -> None:
