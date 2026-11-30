@@ -24,6 +24,7 @@ from mteb.benchmarks._create_table import (
     _get_embedding_size,
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
+    _pad_missing_scores,
 )
 from mteb.benchmarks.benchmark import BenchmarkAggregation, CustomGroup, CustomGrouping
 from tests.conftest import _skip_if_datasets_too_old
@@ -418,3 +419,33 @@ def test_per_language_table_leaves_out_partly_evaluated_tasks(
     assert rows[PARTIAL_MODEL]["spa-Latn"] is None
     assert rows[PARTIAL_MODEL]["eng-Latn"] == pytest.approx(0.800422)
     assert rows[FULL_MODEL]["cat-Latn"] == pytest.approx(0.339179)
+
+
+@pytest.mark.parametrize("placeholders", [True, False])
+def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
+    cells = [(split, subset) for split in ("validation", "test") for subset in "ab"]
+    rows = [
+        (model, CATALONIA, split, subset, ["cat-Latn"], score)
+        for model, score in ((FULL_MODEL, 0.6), (PARTIAL_MODEL, 0.4))
+        for split, subset in cells
+        if model == FULL_MODEL or split == "test"
+    ]
+    if placeholders:
+        rows += [
+            (PARTIAL_MODEL, CATALONIA, "validation", subset, ["cat-Latn"], None)
+            for subset in "ab"
+        ]
+    pl_df = pl.DataFrame(
+        rows,
+        schema=["model_name", "task_name", "split", "subset", "language", "score"],
+        orient="row",
+    )
+    if not placeholders:
+        pl_df = _pad_missing_scores(pl_df)
+
+    assert pl_df.height == 8
+    partial_only = pl_df.filter(pl.col("model_name") == PARTIAL_MODEL)
+    for incomplete in (_incomplete_task_pairs, _incomplete_subset_pairs):
+        assert set(incomplete(partial_only)["model_name"]) == {PARTIAL_MODEL}
+        assert incomplete(pl_df.filter(pl.col("model_name") == FULL_MODEL)).is_empty()
+    assert _build_per_task_pivot(partial_only) is None

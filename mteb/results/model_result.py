@@ -89,13 +89,14 @@ def _aggregate_and_pivot(
     aggregation_fn_pandas = "mean" if aggregation_fn is None else aggregation_fn
 
     if output_format == "wide":
-        return df.pivot_table(
-            index=index_columns,
-            columns=columns,
-            values="score",
-            aggfunc=aggregation_fn_pandas,  # type: ignore[arg-type]
-            observed=True,
-        ).reset_index()
+        # Not pivot_table: it drops rows and columns where every score is NaN,
+        # which would remove partly evaluated models and tasks from the table.
+        return (
+            df.groupby(index_columns + columns, observed=True)["score"]  # noqa: PD010
+            .agg(aggregation_fn_pandas)
+            .unstack(columns)
+            .reset_index()
+        )
     if output_format == "long":
         return (
             df.groupby(columns + index_columns, observed=True)

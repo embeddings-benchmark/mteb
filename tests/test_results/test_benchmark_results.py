@@ -595,3 +595,19 @@ def test_to_dataframe_nulls_partly_evaluated_tasks(
     # A custom aggregation still gets every score, missing ones included.
     custom = scores("task", aggregation_fn=lambda task_scores: task_scores.mean())
     assert custom[(partial,)] == pytest.approx(0.451613)
+
+
+@pytest.mark.parametrize("aggregation_level", ["task", "language"])
+def test_to_dataframe_wide_keeps_partly_evaluated_models(
+    benchmark_results: BenchmarkResults, aggregation_level: str
+):
+    partial = "sentence-transformers/all-MiniLM-L6-v2"
+    task = mteb.get_task("CataloniaTweetClassification")
+    results = (
+        benchmark_results.select_models([partial]).join_revisions().select_tasks([task])
+    )
+
+    df = results.to_dataframe(aggregation_level=aggregation_level)
+
+    assert len(df) > 0
+    assert df[partial].isna().all()
