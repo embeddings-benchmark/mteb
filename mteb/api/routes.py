@@ -443,10 +443,25 @@ async def benchmark_scores(
     "/benchmarks/{name:path}/per-language",
     response_model=BenchmarkPerLanguageSchema,
 )
-async def benchmark_per_language(request: Request, name: str) -> Response:
+async def benchmark_per_language(
+    request: Request,
+    name: str,
+    tasks: Annotated[
+        list[str] | None,
+        Query(
+            description="Task names to aggregate; comma-separated or repeated. Omitted means all benchmark tasks."
+        ),
+    ] = None,
+) -> Response:
     """Per-(model, language) mean main_score, lazy-loaded by the Per-language tab."""
     _require_benchmark(name)
-    return _cached_json(request, await get_per_language_bytes(name))
+    picked = tuple(sorted(set(_as_tuple(tasks) or ())))
+    allowed = {t.metadata.name for t in mteb.get_benchmark(name).tasks}
+    if set(picked) - allowed:
+        raise HTTPException(
+            status_code=422, detail="Tasks must belong to the requested benchmark"
+        )
+    return _cached_json(request, await get_per_language_bytes(name, picked))
 
 
 def _parse_buckets_json(raw: str) -> list[tuple[float, float | None]]:

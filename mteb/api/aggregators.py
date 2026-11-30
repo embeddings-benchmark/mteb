@@ -15,6 +15,13 @@ from mteb.api.adapters import (
     scoped_task_meta_schema,
     task_to_meta_schema,
 )
+from mteb.api.modality_results import (
+    export_modality_results,
+    is_modality_experiment,
+    preserve_modality_revisions,
+    run_revisions,
+    validate_modality_coverage,
+)
 from mteb.api.schemas import (
     BenchmarkLeadersSchema,
     BenchmarkPerLanguageRowSchema,
@@ -208,16 +215,19 @@ async def build_benchmark_summary(  # noqa: PLR0914
     long_df = frames.get(bench.name)
     if long_df is None:
         # Benchmark missing from the parquet cache (newly added).
-        results = cache.load_results(tasks=bench, require_model_meta=True)
-        long_df = results._to_results_df(bench.tasks)
+        results = cache.load_results(
+            tasks=bench, require_model_meta=True, load_experiments="match_name"
+        )
+        long_df = export_modality_results(results.select_tasks(bench.tasks))
 
     if long_df.is_empty() or "model_name" not in long_df.columns:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
 
+    long_df = preserve_modality_revisions(long_df)
     filtered = _filter_long_df_by_languages(long_df, languages, bench.name)
     if filtered is None:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
-    long_df = filtered
+    long_df = validate_modality_coverage(filtered, bench, languages)
 
     # The summary builder recomputes its own pivot (needs ``is_public`` column);
     # pre-compute the basic pivot only for the per-task table.
@@ -271,6 +281,26 @@ async def build_benchmark_summary(  # noqa: PLR0914
         variants_by_model=variants_by_model,
         custom_group_cols_by_dim=custom_group_cols_by_dim,
     )
+
+    revisions = run_revisions(long_df)
+    for row in rows:
+        row.model_revision = revisions.get((row.model.name, row.experiment_id or ""))
+
+    if any(is_modality_experiment(row.experiments) for row in rows):
+        # The client can narrow tasks later. Keep the full task universe and do
+        # not present a partial modality run as a complete benchmark aggregate.
+        task_cols_out = list(bench_schema.tasks)
+        for row in rows:
+            if not is_modality_experiment(row.experiments):
+                continue
+            for field, selected in (
+                ("mean_task", bench.tasks),
+                ("mean_public", [t for t in bench.tasks if t.metadata.is_public]),
+                ("mean_private", [t for t in bench.tasks if not t.metadata.is_public]),
+            ):
+                scores = [row.scores_by_task.get(t.metadata.name) for t in selected]
+                if not scores or any(v is None for v in scores):
+                    setattr(row, field, None)
 
     custom_groupings_out: list[CustomGroupingSchema] = []
     for dim, cols in custom_group_cols_by_dim.items():
@@ -378,6 +408,7 @@ def _build_summary_rows(  # noqa: PLR0914
             SummaryRowSchema.model_construct(
                 rank=rank,
                 model=model_schema,
+                experiment_id=experiment_id or None,
                 zero_shot_pct=model_schema.zero_shot_pct,
                 active_params_b=model_schema.active_params_b,
                 total_params_b=model_schema.total_params_b,
@@ -407,7 +438,9 @@ def _build_summary_rows(  # noqa: PLR0914
     return rows
 
 
-async def build_benchmark_per_language(name: str) -> BenchmarkPerLanguageSchema:
+async def build_benchmark_per_language(
+    name: str, tasks: tuple[str, ...] = ()
+) -> BenchmarkPerLanguageSchema:
     """Per-(model, language) mean main_score for one benchmark."""
     from mteb.api.frames import _load_per_benchmark_frames
 
@@ -421,6 +454,10 @@ async def build_benchmark_per_language(name: str) -> BenchmarkPerLanguageSchema:
         or "language" not in long_df.columns
     ):
         return BenchmarkPerLanguageSchema(benchmark_name=bench.name, rows=[])
+
+    if tasks:
+        long_df = long_df.filter(pl.col("task_name").is_in(tasks))
+    long_df = preserve_modality_revisions(long_df)
 
     # One to_thread span covers both the polars collect and the N×M Python accum.
     rows = await asyncio.to_thread(_build_per_language_rows, long_df)
@@ -482,6 +519,8 @@ def _build_per_language_rows(
     long_df = _ensure_experiment_id(long_df)
     variants_by_model = _extract_variant_kwargs(long_df)
 
+    revisions = run_revisions(long_df)
+
     # Null partially-covered (model, variant, task) scores before averaging
     # — same rule _create_table.py applies elsewhere (issue #5101).
     long_df = _null_incomplete_scores(
@@ -510,6 +549,8 @@ def _build_per_language_rows(
     return [
         BenchmarkPerLanguageRowSchema.model_construct(
             model_name=mn,
+            experiment_id=eid or None,
+            model_revision=revisions.get((mn, eid)),
             scores_by_language=s,
             experiments=variants_by_model.get((mn, eid)) if eid else None,
         )
