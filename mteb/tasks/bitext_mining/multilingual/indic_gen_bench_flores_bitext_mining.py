@@ -27,7 +27,7 @@ _LANGUAGES = [
     "hne_Deva",
     "raj_Deva",
     "mai_Deva",
-    "mni_Mtei",
+    "mni_Beng",
     "mup_Deva",
     "mwr_Deva",
     "sat_Olck",
