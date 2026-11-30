@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.abs_encoder import AbsEncoder, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.similarity_functions import dot_score, max_sim
+from mteb.similarity_functions import cos_sim, dot_score, max_sim, pairwise_cos_sim
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -130,10 +130,18 @@ def _best_window_scores(
     return best
 
 
+def _is_hybrid_documents(embeddings: Array) -> bool:
+    return isinstance(embeddings, list) and (
+        not embeddings or isinstance(embeddings[0], dict)
+    )
+
+
 def _hybrid_scores(queries: Array, documents: list[dict[str, Any]]) -> torch.Tensor:
     """Hybrid dense + MaxSim score of every query against every document."""
     import torch
 
+    if not len(queries) or not documents:
+        return torch.empty((len(queries), len(documents)))
     queries = [torch.as_tensor(query) for query in queries]
     dense_rows = documents[0]["dense"].shape[-1] // queries[0].shape[-1]
     query_dense = torch.stack([q[:dense_rows].reshape(-1) for q in queries])
@@ -162,6 +170,7 @@ class Hyper3EmbedWrapper(AbsEncoder):
             the full document and on the best 512-token window; other tasks keep the dense
             vectors. The 128-d token vectors of every document in a corpus chunk are kept in
             memory, so long-document corpora need much more RAM than the default.
+            Use dense mode with MTEB's NumPy embedding cache, which expects fixed-size vectors.
         **kwargs: Additional keyword arguments forwarded to ``AutoModel.from_pretrained``.
     """
 
@@ -202,7 +211,11 @@ class Hyper3EmbedWrapper(AbsEncoder):
     def mteb_model_meta(self, meta: ModelMeta | None) -> None:
         if meta is not None and self.multivector:
             meta = meta.model_copy(
-                update={"model_type": ["dense", "late-interaction"]}, deep=True
+                update={
+                    "model_type": ["dense", "late-interaction"],
+                    "similarity_fn_name": ScoringFunction.CUSTOM,
+                },
+                deep=True,
             )
         elif meta is not None:
             # An explicit multivector=False is the default model: keep it out of experiments/.
@@ -277,13 +290,21 @@ class Hyper3EmbedWrapper(AbsEncoder):
 
     def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Hybrid dense + MaxSim scores for multi-vector documents, otherwise cosine similarity."""
-        if (
-            isinstance(embeddings2, list)
-            and embeddings2
-            and isinstance(embeddings2[0], dict)
-        ):
+        if self.multivector and _is_hybrid_documents(embeddings2):
             return _hybrid_scores(embeddings1, embeddings2)
-        return super().similarity(embeddings1, embeddings2)
+        return cos_sim(embeddings1, embeddings2)
+
+    def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
+        """Score aligned pairs with the same rule used for the retrieval matrix."""
+        if self.multivector and _is_hybrid_documents(embeddings2):
+            import torch
+
+            scores = [
+                _hybrid_scores([query], [document])[0, 0]
+                for query, document in zip(embeddings1, embeddings2, strict=True)
+            ]
+            return torch.stack(scores) if scores else torch.empty(0)
+        return pairwise_cos_sim(embeddings1, embeddings2)
 
 
 # Train splits of these tasks, or data derived from them (translations, synthetic rows seeded from
