@@ -246,12 +246,12 @@ def test_task_detail_keeps_complementary_experiment_scores():
     task = "CataloniaTweetClassification"
     raw = pl.DataFrame(
         {
-            "model_name": [FULL_MODEL] * 4,
-            "experiments": [None, None, {"normalize": False}, {"normalize": False}],
-            "task_name": [task] * 4,
-            "split": ["test"] * 4,
-            "subset": ["catalan", "spanish"] * 2,
-            "score": [0.9, 0.1, 0.1, 0.9],
+            "model_name": [FULL_MODEL] * 8,
+            "experiments": [None, None, {"normalize": False}, {"normalize": False}] * 2,
+            "task_name": [task] * 8,
+            "split": ["test"] * 4 + ["validation"] * 4,
+            "subset": ["catalan", "spanish"] * 4,
+            "score": [0.9, 0.1, 0.1, 0.9] * 2,
         }
     )
     unified = frames._dedupe_unified(raw)
@@ -390,3 +390,39 @@ def test_per_language_rows_weigh_tasks_equally():
     [row] = _build_per_language_rows(frame)
 
     assert row.scores_by_language == pytest.approx({"English": 0.6})
+
+
+@pytest.mark.parametrize(
+    ("splits", "expected_count", "expected_score"),
+    [
+        (["validation", "test"], 1, 0.5),
+        # no model has run "validation", which the metadata still requires
+        (["test"], 0, None),
+    ],
+)
+def test_coverage_requires_every_split_and_subset(
+    splits: list[str], expected_count: int, expected_score: float | None
+):
+    pytest.importorskip("fastapi")
+    from mteb.api import routes
+    from mteb.api.aggregators import build_task_scores
+
+    task = "CataloniaTweetClassification"
+    benchmark = Benchmark(name="coverage", tasks=mteb.get_tasks([task]))
+    cells = [(split, subset) for split in splits for subset in ("catalan", "spanish")]
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * len(cells),
+            "_experiment_id": [""] * len(cells),
+            "task_name": [task] * len(cells),
+            "split": [split for split, _ in cells],
+            "subset": [subset for _, subset in cells],
+            "score": [0.5] * len(cells),
+        }
+    )
+
+    assert routes._count_full_models_by_benchmark({"coverage": frame}, [benchmark]) == {
+        "coverage": expected_count
+    }
+    (row,) = build_task_scores(task, all_df=frame).rows
+    assert row.score == expected_score

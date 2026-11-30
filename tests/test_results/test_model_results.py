@@ -182,28 +182,33 @@ def test_language_aggregation_weighs_tasks_equally(output_format):
     assert result[score_column].tolist() == pytest.approx([0.5])
 
 
-@pytest.mark.parametrize("aggregation_fn", [None, "sum"])
-def test_language_aggregation_leaves_out_partly_run_tasks(aggregation_fn):
-    # "partial" skipped the French subset of "multilingual".
-    df = pd.DataFrame(
-        {
-            "model_name": ["full"] * 3 + ["partial"] * 2,
-            "task_name": ["multilingual", "multilingual", "other"]
-            + ["multilingual", "other"],
-            "split": ["test"] * 5,
-            "subset": ["en", "fr", "default", "en", "default"],
-            "language": [["eng-Latn"], ["fra-Latn"]] + [["eng-Latn"]] * 3,
-            "score": [0.6, 0.6, 0.6, 1.0, 0.2],
-        }
-    ).astype({"model_name": "category", "task_name": "category"})
-    result = _aggregate_and_pivot(
-        df,
-        columns=["model_name"],
-        aggregation_level="language",
-        output_format="long",
-        aggregation_fn=aggregation_fn,
+def test_to_dataframe_nulls_partly_evaluated_task() -> None:
+    task = mteb.get_task("CataloniaTweetClassification")
+    task_result = TaskResult(
+        dataset_revision=task.metadata.revision,
+        task_name=task.metadata.name,
+        mteb_version="2.27.0",
+        evaluation_time=1.0,
+        scores={
+            "validation": [
+                {"main_score": 0.4, "hf_subset": "spanish", "languages": ["spa-Latn"]},
+                {"main_score": 0.6, "hf_subset": "catalan", "languages": ["cat-Latn"]},
+            ],
+            # no test/catalan score
+            "test": [
+                {"main_score": 0.8, "hf_subset": "spanish", "languages": ["spa-Latn"]}
+            ],
+        },
     )
-    english = result[result["language"] == "eng-Latn"]
-    scores = dict(zip(english["model_name"], english["score"], strict=True))
-    full = 1.2 if aggregation_fn == "sum" else 0.6
-    assert scores == pytest.approx({"full": full, "partial": 0.2})
+    model_result = ModelResult(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        model_revision="8b3219a92973c328a8e22fadcfa821b5dc75636a",
+        task_results=[task_result],
+    ).select_tasks([task])
+
+    task_df = model_result.to_dataframe(format="long")
+    assert pd.isna(task_df["score"].item())
+    split_df = model_result.to_dataframe(aggregation_level="split", format="long")
+    split_scores = dict(zip(split_df["split"], split_df["score"], strict=True))
+    assert pd.isna(split_scores["test"])
+    assert split_scores["validation"] == pytest.approx(0.5)

@@ -43,26 +43,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _drop_incomplete_tasks(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
-    """Drop the tasks a run only partly covered, and rows without a score.
-
-    A run covers a task when it has a score for every subset and split combination
-    observed for that task. ``columns`` identify a run.
-    """
-    scored = df.dropna(subset=["score"])
-    observed = scored.groupby("task_name", observed=True)[["subset", "split"]].nunique()
-    required = observed["subset"] * observed["split"]
-    run_task = [*columns, "task_name"]
-    covered = (
-        scored.drop_duplicates([*run_task, "subset", "split"])
-        .groupby(run_task, observed=True)
-        .size()
-    )
-    expected = required.loc[covered.index.get_level_values("task_name")]
-    complete = covered.index[covered.to_numpy() >= expected.to_numpy()]
-    return scored[pd.MultiIndex.from_frame(scored[run_task]).isin(complete)]
-
-
 def _aggregate_and_pivot(
     df: pd.DataFrame,
     columns: list[str],
@@ -70,6 +50,24 @@ def _aggregate_and_pivot(
     output_format: Literal["wide", "long"],
     aggregation_fn: Callable[[list[Score]], Any] | str | None,
 ) -> pd.DataFrame:
+    if aggregation_fn is None and aggregation_level != "subset":
+        # A (split, subset) without a result has a NaN score. Mask the rest of
+        # its task (its split, for "split") too, so the task gets NaN instead
+        # of the mean of the scores it has and a language mean skips it, like
+        # the leaderboard tables (#5101).
+        task_keys = (
+            ["task_name", "split"] if aggregation_level == "split" else ["task_name"]
+        )
+        incomplete = (
+            df["score"]
+            .isna()
+            .groupby(
+                [df[c] for c in [*columns, *task_keys]], dropna=False, observed=True
+            )
+            .transform("any")
+        )
+        df = df.assign(score=df["score"].mask(incomplete))
+
     if aggregation_level == "subset":
         index_columns = ["task_name", "split", "subset"]
 
@@ -82,7 +80,6 @@ def _aggregate_and_pivot(
 
     elif aggregation_level == "language":
         index_columns = ["language"]
-        df = _drop_incomplete_tasks(df, columns)
         df = df.explode("language").reset_index(
             drop=True
         )  # each language in its own row before aggregation
@@ -101,13 +98,14 @@ def _aggregate_and_pivot(
         )
 
     if output_format == "wide":
-        return df.pivot_table(
-            index=index_columns,
-            columns=columns,
-            values="score",
-            aggfunc=aggregation_fn_pandas,  # type: ignore[arg-type]
-            observed=True,
-        ).reset_index()
+        # Not pivot_table: it drops rows and columns where every score is NaN,
+        # which would remove partly evaluated models and tasks from the table.
+        return (
+            df.groupby(index_columns + columns, observed=True)["score"]  # noqa: PD010
+            .agg(aggregation_fn_pandas)
+            .unstack(columns)
+            .reset_index()
+        )
     if output_format == "long":
         return (
             df.groupby(columns + index_columns, observed=True)
@@ -373,7 +371,10 @@ class ModelResult(BaseModel):
                 - "subset"/None: No aggregation will be done. The DataFrame will have one row per model, task, split and subset.
                 - "split": Aggregates the scores by split. The DataFrame will have one row per model, task and split.
                 - "task": Aggregates the scores by task. The DataFrame will have one row per model and task.
-            aggregation_fn: The function to use for aggregation. If None, the mean will be used.
+            aggregation_fn: The function to use for aggregation. If None, the mean will be used, and a task (or a
+                split for "split") with a missing score is NaN instead of the mean of the scores it has. A score is
+                missing when it is NaN, like the splits and subsets that `select_tasks` adds for results that
+                don't have them.
             include_model_revision: If True, the model revision will be included in the DataFrame. If False, it will be excluded.
             format: The format of the DataFrame. Can be one of:
                 - "wide": The DataFrame will be of shape (number of tasks, number of models). Scores will be in the cells.
