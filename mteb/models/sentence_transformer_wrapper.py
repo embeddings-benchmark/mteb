@@ -25,7 +25,7 @@ from .model_meta import ScoringFunction
 from .search_wrappers import chunked_full_corpus_search, rerank_top_ranked_documents
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
     import torch
     from sentence_transformers import (
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
         RetrievalOutputType,
         TopRankedDocumentsType,
     )
+    from mteb.types._encoder_io import TextInput
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +125,7 @@ def _setup_modality_collator(
 
 
 def _batch_to_modality_dicts(
-    batch: dict[str, Any],
+    batch: Mapping[str, Any],
     supported_modalities: list[Modalities],
 ) -> list[dict[str, Any]]:
     modality_batch = {k: v for k, v in batch.items() if k in supported_modalities}
@@ -388,7 +389,7 @@ def _encode_batches(
             all_embeddings.append(postprocess(_embeddings))
         return cast("Array", concatenate(all_embeddings))
 
-    sentences = [text for batch in inputs for text in batch["text"]]
+    sentences = [text for batch in inputs for text in cast("TextInput", batch)["text"]]
     # Explicit text inputs prevent multimodal models from treating media URLs as media.
     text_inputs: list[str] | list[dict[str, str]] = sentences
     if set(modalities) != {"text"}:
@@ -406,8 +407,10 @@ def _encode_batches(
             desc="Encoding",
             disable=not show_progress_bar,
         ):
-            batch = [text_inputs[i] for i in order[start : start + batch_size]]
-            batch_embeddings = encode_function(batch, prompt=prompt, **per_batch_kwargs)
+            text_batch = [text_inputs[i] for i in order[start : start + batch_size]]
+            batch_embeddings = encode_function(
+                text_batch, prompt=prompt, **per_batch_kwargs
+            )
             batched_embeddings.extend(postprocess(batch_embeddings))
         embeddings = [None] * len(sentences)
         for position, index in enumerate(order):
