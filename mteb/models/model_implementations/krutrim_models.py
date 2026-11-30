@@ -36,10 +36,6 @@ vyakyarth = ModelMeta(
     # fine-tuned with contrastive learning on data that is not disclosed
     training_datasets=None,
     adapted_from="sentence-transformers/stsb-xlm-r-multilingual",
-    citation="""@misc{singh2024vyakyarth,
-  author = {Singh, Pushkar and Pandey, Sandeep Kumar and Panuganti, Rajkiran},
-  title = {Vyakyarth: A Multilingual Sentence Embedding Model for Indic Languages},
-  url = {https://github.com/ola-krutrim/Vyakyarth},
-  year = {2024},
-}""",
+    # no paper: the README cites only the GitHub repository
+    citation=None,
 )
