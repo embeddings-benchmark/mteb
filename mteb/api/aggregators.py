@@ -40,6 +40,7 @@ from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _training_datasets_cached,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -81,6 +82,15 @@ _SUMMARY_META_COLS = frozenset(
     }
 )
 
+# Summary column -> the name the API uses for that metric.
+_METRIC_KEYS = {
+    "Mean (Task)": "mean_task",
+    "Mean (TaskType)": "mean_task_type",
+    "Mean (Subset)": "mean_subset",
+    "Mean (Public)": "mean_public",
+    "Mean (Private)": "mean_private",
+}
+
 
 def _empty_summary(
     bench_name: str,
@@ -117,29 +127,22 @@ def _per_task_rows_and_cols(
 
 @functools.lru_cache(maxsize=128)
 def _trained_on_map_cached(bench_name: str) -> dict[str, tuple[str, ...]]:
-    """``model_name -> (task_name, ...)`` from the unfiltered per-benchmark frame.
+    """``model_name -> (task_name, ...)`` for every benchmark task the model trained on.
 
-    Why: ``trained_on`` is invariant under the language filter, so caching skips
-    the polars groupby on filtered rebuilds.
+    Includes tasks the model has no results for, as the zero-shot percentage
+    does. Doesn't depend on the language filter, so it is cached per benchmark.
     """
     from mteb.api.frames import _load_per_benchmark_frames
 
     frames, _ = _load_per_benchmark_frames()
     long_df = frames.get(bench_name)
-    if long_df is None or "trained_on" not in long_df.columns:
+    if long_df is None or "model_name" not in long_df.columns:
         return {}
-    grouped = (
-        long_df.lazy()
-        .filter(pl.col("trained_on"))
-        .group_by("model_name")
-        .agg(pl.col("task_name").unique().sort())
-        .collect()
-    )
+    task_names = {t.metadata.name for t in mteb.get_benchmark(bench_name).tasks}
     return {
-        mn: tuple(tasks)
-        for mn, tasks in zip(
-            grouped["model_name"].to_list(), grouped["task_name"].to_list(), strict=True
-        )
+        mn: tuple(sorted(trained_on))
+        for mn in long_df["model_name"].unique().to_list()
+        if (trained_on := task_names & (_training_datasets_cached(mn) or frozenset()))
     }
 
 
@@ -311,7 +314,37 @@ async def build_benchmark_summary(  # noqa: PLR0914
         aggregations=bench_schema.aggregations,
         custom_groupings=custom_groupings_out,
         show_zero_shot=bench_schema.show_zero_shot,
+        ranked_tasks=sorted(summary.task_cols),
+        primary_metric=_METRIC_KEYS.get(summary.primary_metric_col),
+        sort_by=[_METRIC_KEYS[col] for col in summary.sort_cols],
+        subsets_by_task=_subsets_by_task(summary),
     )
+
+
+def _subsets_by_task(summary: SummaryTable) -> dict[str, list[str]] | None:
+    """``task -> subsets`` that count towards ``Mean (Subset)``, if it is computed."""
+    if summary.subset_scores is None:
+        return None
+    out: dict[str, list[str]] = {}
+    pairs = summary.subset_scores.select("task_name", "subset").unique()
+    for task, subset in pairs.sort("task_name", "subset").iter_rows():
+        out.setdefault(task, []).append(subset)
+    return out
+
+
+def _subset_scores_by_run(
+    summary: SummaryTable,
+) -> dict[tuple[str, str], dict[str, dict[str, float]]] | None:
+    """``(model, experiment_id) -> task -> subset -> score``, if ``Mean (Subset)`` is computed."""
+    if summary.subset_scores is None:
+        return None
+    out: dict[tuple[str, str], dict[str, dict[str, float]]] = {}
+    cells = summary.subset_scores.drop_nulls("score").select(
+        "model_name", _EXPERIMENT_ID_COL, "task_name", "subset", "score"
+    )
+    for model, eid, task, subset, score in cells.iter_rows():
+        out.setdefault((model, eid), {}).setdefault(task, {})[subset] = score
+    return out
 
 
 def _build_summary_rows(  # noqa: PLR0914
@@ -327,6 +360,8 @@ def _build_summary_rows(  # noqa: PLR0914
 ) -> list[SummaryRowSchema]:
     """Sync row-construction loop; off-loaded via ``asyncio.to_thread``."""
     custom_group_cols_by_dim = custom_group_cols_by_dim or {}
+    subset_scores = _subset_scores_by_run(summary)
+    ranked_tasks = frozenset(summary.task_cols)
     rows: list[SummaryRowSchema] = []
     for idx, row in enumerate(summary_pl.iter_rows(named=True)):
         full = row["Model"]
@@ -370,8 +405,14 @@ def _build_summary_rows(  # noqa: PLR0914
         }
 
         if language_filtered and scores_by_task:
+            # Same tasks as the summary means, e.g. no private tasks for RTEB.
             scores_by_task_type, mean_task, mean_type = _recompute_lenient_means(
-                scores_by_task, task_to_type
+                {
+                    task: score
+                    for task, score in scores_by_task.items()
+                    if not ranked_tasks or task in ranked_tasks
+                },
+                task_to_type,
             )
 
         rows.append(
@@ -397,6 +438,11 @@ def _build_summary_rows(  # noqa: PLR0914
                 ),
                 scores_by_task_type=scores_by_task_type,
                 scores_by_task=scores_by_task,
+                scores_by_subset=(
+                    subset_scores.get((full, experiment_id), {})
+                    if subset_scores is not None
+                    else None
+                ),
                 scores_by_custom_group=scores_by_custom_group,
                 trained_on_tasks=list(trained_on_by_model.get(full, ())),
                 experiments=variants_by_model.get((full, experiment_id))
@@ -407,8 +453,17 @@ def _build_summary_rows(  # noqa: PLR0914
     return rows
 
 
-async def build_benchmark_per_language(name: str) -> BenchmarkPerLanguageSchema:
-    """Per-(model, language) mean main_score for one benchmark."""
+async def build_benchmark_per_language(
+    name: str,
+    tasks: tuple[str, ...] = (),
+    languages: tuple[str, ...] = (),
+) -> BenchmarkPerLanguageSchema:
+    """Per-(model, language) mean main_score for one benchmark.
+
+    ``tasks`` and ``languages`` restrict the scores that are averaged;
+    ``languages`` selects subsets the way the summary's filter does. Empty
+    means no restriction.
+    """
     from mteb.api.frames import _load_per_benchmark_frames
 
     bench = mteb.get_benchmark(name)
@@ -421,6 +476,13 @@ async def build_benchmark_per_language(name: str) -> BenchmarkPerLanguageSchema:
         or "language" not in long_df.columns
     ):
         return BenchmarkPerLanguageSchema(benchmark_name=bench.name, rows=[])
+
+    filtered = _filter_long_df_by_languages(long_df, languages, bench.name)
+    if filtered is None:
+        return BenchmarkPerLanguageSchema(benchmark_name=bench.name, rows=[])
+    long_df = filtered
+    if tasks:
+        long_df = long_df.filter(pl.col("task_name").cast(pl.Utf8).is_in(tasks))
 
     # One to_thread span covers both the polars collect and the N×M Python accum.
     rows = await asyncio.to_thread(_build_per_language_rows, long_df)
@@ -635,6 +697,8 @@ def build_task_scores(  # noqa: PLR0914
         benchmarks=hosting_benchmarks,
         subsets=sorted(all_subsets),
         splits=sorted(all_splits),
+        required_subsets=sorted(hf_subsets or all_subsets),
+        required_splits=sorted(eval_splits or all_splits),
         rows=rows,
     )
 

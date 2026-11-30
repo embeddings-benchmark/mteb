@@ -40,7 +40,10 @@ from mteb.benchmarks.get_benchmark import get_benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
+from mteb.models.model_meta import (
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.task_result import (
     _read_run_settings_from_file,
@@ -56,6 +59,18 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _EXPERIMENTS_FOLDER_NAME = "experiments"
+
+
+def _get_run_experiment_name(
+    experiment_kwargs: Mapping[str, Any] | None,
+) -> str | None:
+    """Experiment name of a run, or ``None`` if its kwargs don't change anything.
+
+    A run with e.g. ``{"model_kwargs": {}}`` is the same as the default run.
+    """
+    if not any(_has_meaningful_value(v) for v in (experiment_kwargs or {}).values()):
+        return None
+    return _serialize_experiment_kwargs_to_name(experiment_kwargs)
 
 
 def _get_package_versions() -> dict[str, str | None]:
@@ -1019,7 +1034,7 @@ class ResultCache:
         model_name = model_meta_json["name"]
         revision = model_meta_json["revision"]
         experiment_kwargs = model_meta_json.get("experiment_kwargs", None)
-        experiment_name = _serialize_experiment_kwargs_to_name(experiment_kwargs)
+        experiment_name = _get_run_experiment_name(experiment_kwargs)
         meta = ModelMeta.model_construct(**model_meta_json)
         return model_name, revision, experiment_name, meta
 
@@ -1476,10 +1491,13 @@ class ResultCache:
             experiment_kwargs = [experiment_kwargs]
         if isinstance(experiment_kwargs, list):
             experiment_names = {
-                _serialize_experiment_kwargs_to_name(params)
-                for params in experiment_kwargs
+                _get_run_experiment_name(params) for params in experiment_kwargs
             }
         model_metas: dict[tuple[ModelName, Revision, str | None], ModelMeta | None] = {}
+        # Results of experiment folders that are the same as the default run.
+        default_extras: list[
+            tuple[tuple[ModelName, Revision, str | None], TaskResult, ModelMeta | None]
+        ] = []
         for path in paths:
             task_result = TaskResult.from_disk(path)
 
@@ -1518,6 +1536,17 @@ class ResultCache:
                 continue
 
             key = (model_name, revision, experiment_name)
+            if experiment_name is None and _EXPERIMENTS_FOLDER_NAME in path.parts:
+                default_extras.append((key, task_result, model_meta))
+                continue
+            models_results[key].append(task_result)
+            model_metas.setdefault(key, model_meta)
+
+        # They only add the tasks the default run doesn't have. Adding a task
+        # twice would average its scores.
+        for key, task_result, model_meta in default_extras:
+            if any(r.task_name == task_result.task_name for r in models_results[key]):
+                continue
             models_results[key].append(task_result)
             model_metas.setdefault(key, model_meta)
 

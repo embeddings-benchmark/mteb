@@ -1,5 +1,6 @@
 """Test cases for the ResultCache class in the mteb.cache module."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -1031,3 +1032,43 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert result["status"] == "ready_for_submission"
     assert result["result_count"] == 1
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
+
+
+def test_experiment_with_only_empty_kwargs_is_merged_into_the_default_run(
+    tmp_path: Path,
+):
+    """It only adds the tasks the default run doesn't have, so no task is loaded twice."""
+    revision_path = tmp_path / "results" / "org__model" / "1"
+    experiment_path = revision_path / "experiments" / "model_kwargs_{}"
+
+    def save(path: Path, kwargs: dict[str, Any] | None, scores: dict[str, float]):
+        path.mkdir(parents=True, exist_ok=True)
+        meta = {"name": "org/model", "revision": "1", "experiment_kwargs": kwargs}
+        (path / "model_meta.json").write_text(json.dumps(meta), encoding="utf-8")
+        for task_name, score in scores.items():
+            TaskResult(
+                dataset_revision="1",
+                task_name=task_name,
+                mteb_version="2.0.0",
+                evaluation_time=1.0,
+                scores={
+                    "test": [
+                        {
+                            "hf_subset": "default",
+                            "main_score": score,
+                            "languages": ["eng-Latn"],
+                        }
+                    ]
+                },
+            ).to_disk(path / f"{task_name}.json")
+
+    save(revision_path, None, {"SciFact": 0.1})
+    save(experiment_path, {"model_kwargs": {}}, {"SciFact": 0.9, "NFCorpus": 0.5})
+
+    results = ResultCache(tmp_path).load_results(
+        load_experiments=LoadExperimentEnum.MATCH_NAME, require_model_meta=False
+    )
+    (model_result,) = results.model_results
+    assert model_result.experiment_name is None
+    scores = [(r.task_name, r.get_score()) for r in model_result.task_results]
+    assert sorted(scores) == [("NFCorpus", 0.5), ("SciFact", 0.1)]

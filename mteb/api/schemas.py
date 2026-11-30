@@ -355,6 +355,8 @@ class SummaryRowSchema(_CamelModel):
     mean_private: float | None = None
     scores_by_task_type: dict[str, float]
     scores_by_task: dict[str, float]
+    # task -> subset -> score; only for benchmarks that weight subsets equally.
+    scores_by_subset: dict[str, dict[str, float]] | None = None
     scores_by_custom_group: dict[str, dict[str, float]] = Field(default_factory=dict)
     trained_on_tasks: list[str] = Field(default_factory=list)
     experiments: dict[str, Any] | None = None
@@ -371,6 +373,16 @@ class BenchmarkSummarySchema(_CamelModel):
     aggregations: list[str] = Field(default_factory=list)
     custom_groupings: list[CustomGroupingSchema] = Field(default_factory=list)
     show_zero_shot: bool = True
+    # How the rows are scored and ranked, so clients that narrow the tasks can
+    # apply the same rules.
+    # Tasks that count towards the means and the rank (RTEB: public ones only).
+    ranked_tasks: list[str] = Field(default_factory=list)
+    # The metric `mean_task` holds, e.g. `mean_task_type` for MIEB.
+    primary_metric: str | None = None
+    # Metrics the rank is based on, in order; empty when ranked by Borda count.
+    sort_by: list[str] = Field(default_factory=list)
+    # task -> subsets behind `mean_subset`; only set with `scores_by_subset`.
+    subsets_by_task: dict[str, list[str]] | None = None
 
 
 class BenchmarkPerLanguageRowSchema(_CamelModel):
@@ -449,6 +461,10 @@ class TaskScoresSchema(_CamelModel):
     benchmarks: list[str]
     subsets: list[str]
     splits: list[str]
+    # What a run needs for a score. Includes subsets and splits without results,
+    # which `subsets` and `splits` leave out.
+    required_subsets: list[str] = Field(default_factory=list)
+    required_splits: list[str] = Field(default_factory=list)
     rows: list[TaskScoreRowSchema]
 
 

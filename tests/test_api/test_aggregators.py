@@ -426,3 +426,203 @@ def test_coverage_requires_every_split_and_subset(
     }
     (row,) = build_task_scores(task, all_df=frame).rows
     assert row.score == expected_score
+
+
+def _summary_for(monkeypatch, bench, scores_by_model, languages=()):
+    """Build ``bench``'s API summary; ``scores_by_model`` maps a model to ``(task, subset) -> score``."""
+    import asyncio
+
+    from mteb.api import aggregators, frames
+    from mteb.results import BenchmarkResults, ModelResult, TaskResult
+
+    def result(task, score):
+        return TaskResult(
+            dataset_revision="1",
+            task_name=task.metadata.name,
+            mteb_version="2.0.0",
+            evaluation_time=1.0,
+            scores={
+                split: [
+                    {
+                        "hf_subset": subset,
+                        "main_score": score(task, subset),
+                        "languages": task.metadata.hf_subsets_to_langscripts[subset],
+                    }
+                    for subset in task.hf_subsets
+                ]
+                for split in task.eval_splits
+            },
+        )
+
+    results = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_name=model,
+                model_revision="1",
+                task_results=[result(task, score) for task in bench.tasks],
+            )
+            for model, score in scores_by_model.items()
+        ]
+    )
+    long_df = results._to_results_df(bench.tasks)
+    monkeypatch.setattr(
+        frames, "_load_per_benchmark_frames", lambda: ({bench.name: long_df}, long_df)
+    )
+    aggregators._benchmark_language_codes.cache_clear()
+    aggregators._trained_on_map_cached.cache_clear()
+    try:
+        return asyncio.run(
+            aggregators.build_benchmark_summary(bench.name, None, languages)
+        )
+    finally:
+        aggregators._benchmark_language_codes.cache_clear()
+        aggregators._trained_on_map_cached.cache_clear()
+
+
+def test_rteb_ranked_tasks_leave_out_private_tasks(monkeypatch):
+    pytest.importorskip("fastapi")
+    bench = mteb.get_benchmark("RTEB(fin, beta)")
+    public = {t.metadata.name for t in bench.tasks if t.metadata.is_public}
+
+    def score(task, _subset):
+        return 0.8 if task.metadata.is_public else 0.1
+
+    summary = _summary_for(monkeypatch, bench, {FULL_MODEL: score})
+    assert set(summary.ranked_tasks) == public
+    assert set(summary.tasks) > public
+    assert summary.primary_metric == "mean_task"
+    assert summary.sort_by == []
+    assert summary.rows[0].mean_task == pytest.approx(0.8)
+
+    # The language filter's means use the same tasks.
+    codes = tuple(
+        sorted(
+            {
+                code
+                for task in bench.tasks
+                for langs in task.metadata.hf_subsets_to_langscripts.values()
+                for code in langs
+            }
+        )
+    )
+    filtered = _summary_for(monkeypatch, bench, {FULL_MODEL: score}, codes)
+    assert filtered.rows[0].mean_task == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize(
+    ("name", "primary_metric", "sort_by"),
+    [
+        ("ViDoRe(v3)", "mean_task", ["mean_task", "mean_public", "mean_private"]),
+        ("MIEB(lite)", "mean_task_type", ["mean_task_type"]),
+    ],
+)
+def test_summary_describes_how_rows_are_ranked(
+    monkeypatch, name, primary_metric, sort_by
+):
+    pytest.importorskip("fastapi")
+    bench = mteb.get_benchmark(name)
+    summary = _summary_for(monkeypatch, bench, {FULL_MODEL: lambda *_: 0.5})
+    assert summary.primary_metric == primary_metric
+    assert summary.sort_by == sort_by
+    assert summary.subsets_by_task is None
+    assert summary.rows[0].scores_by_subset is None
+
+
+def test_hume_summary_has_the_subset_scores_behind_its_mean(monkeypatch):
+    pytest.importorskip("fastapi")
+    bench = mteb.get_benchmark("HUME(v1)")
+
+    def score(task, subset):
+        return (task.hf_subsets.index(subset) + 1) / 10
+
+    summary = _summary_for(monkeypatch, bench, {FULL_MODEL: score})
+    (row,) = summary.rows
+    assert summary.primary_metric == "mean_subset"
+    cells = [
+        row.scores_by_subset[task][subset]
+        for task, subsets in summary.subsets_by_task.items()
+        for subset in subsets
+    ]
+    assert len(cells) == sum(len(t.hf_subsets) for t in bench.tasks)
+    assert row.mean_task == pytest.approx(sum(cells) / len(cells))
+
+
+def test_trained_on_tasks_include_tasks_without_results(monkeypatch):
+    pytest.importorskip("fastapi")
+    from mteb.api import aggregators, frames
+
+    bench = mteb.get_benchmark("NanoBEIR")
+    monkeypatch.setattr(
+        aggregators,
+        "_training_datasets_cached",
+        lambda _: frozenset({"NanoNQRetrieval", "NotInTheBenchmark"}),
+    )
+    long_df = pl.DataFrame(
+        {"model_name": [FULL_MODEL], "task_name": ["NanoSciFactRetrieval"]}
+    )
+    monkeypatch.setattr(
+        frames, "_load_per_benchmark_frames", lambda: ({bench.name: long_df}, long_df)
+    )
+    aggregators._trained_on_map_cached.cache_clear()
+    try:
+        trained_on = aggregators._trained_on_map_cached(bench.name)
+    finally:
+        aggregators._trained_on_map_cached.cache_clear()
+    assert trained_on == {FULL_MODEL: ("NanoNQRetrieval",)}
+
+
+def test_task_scores_list_required_subsets_without_results():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL],
+            "task_name": ["CataloniaTweetClassification"],
+            "split": ["test"],
+            "subset": ["spanish"],
+            "score": [0.5],
+        }
+    )
+    out = build_task_scores("CataloniaTweetClassification", frame)
+    assert out.subsets == ["spanish"]
+    assert out.required_subsets == ["catalan", "spanish"]
+    assert out.required_splits == ["test", "validation"]
+    assert out.rows[0].score is None
+
+
+def test_per_language_scores_follow_task_and_language_filters(monkeypatch):
+    pytest.importorskip("fastapi")
+    import asyncio
+
+    from mteb.api import aggregators, frames
+
+    long_df = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 3,
+            "task_name": ["A", "B", "B"],
+            "split": ["test"] * 3,
+            "subset": ["en", "en", "fr"],
+            "language": [["eng-Latn"], ["eng-Latn"], ["fra-Latn"]],
+            "score": [0.2, 0.6, 0.4],
+        }
+    )
+    name = "NanoBEIR"
+    monkeypatch.setattr(
+        frames, "_load_per_benchmark_frames", lambda: ({name: long_df}, long_df)
+    )
+
+    def scores(tasks=(), languages=()):
+        aggregators._benchmark_language_codes.cache_clear()
+        out = asyncio.run(
+            aggregators.build_benchmark_per_language(name, tasks, languages)
+        )
+        return [row.scores_by_language for row in out.rows]
+
+    try:
+        assert scores() == [pytest.approx({"English": 0.4, "French": 0.4})]
+        assert scores(tasks=("B",)) == [pytest.approx({"English": 0.6, "French": 0.4})]
+        assert scores(languages=("French",)) == [pytest.approx({"French": 0.4})]
+        assert scores(languages=("Klingon",)) == []
+    finally:
+        aggregators._benchmark_language_codes.cache_clear()

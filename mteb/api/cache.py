@@ -73,6 +73,9 @@ _model_score_bytes: CacheLayer[str, Serialized] = CacheLayer(
 _per_language_bytes: CacheLayer[str, Serialized] = CacheLayer(
     name="per_language", store=OrderedDict()
 )
+_per_language_scoped_bytes: CacheLayer[
+    tuple[str, tuple[str, ...], tuple[str, ...]], Serialized
+] = CacheLayer(name="per_language_scoped", store=OrderedDict(), max_size=256)
 
 
 def _lock_for(locks: WeakValueDictionary[_K, asyncio.Lock], key: _K) -> asyncio.Lock:
@@ -149,10 +152,20 @@ async def get_summary_bytes(name: str, languages: tuple[str, ...] = ()) -> Seria
     return await _cached_bytes(_summary_lang_bytes, (name, languages), _build)
 
 
-async def get_per_language_bytes(name: str) -> Serialized:
+async def get_per_language_bytes(
+    name: str,
+    tasks: tuple[str, ...] = (),
+    languages: tuple[str, ...] = (),
+) -> Serialized:
     """JSON bytes + gzip + ETag for the per-language endpoint."""
+    if not tasks and not languages:
+        return await _cached_bytes(
+            _per_language_bytes, name, lambda: build_benchmark_per_language(name)
+        )
     return await _cached_bytes(
-        _per_language_bytes, name, lambda: build_benchmark_per_language(name)
+        _per_language_scoped_bytes,
+        (name, tasks, languages),
+        lambda: build_benchmark_per_language(name, tasks, languages),
     )
 
 

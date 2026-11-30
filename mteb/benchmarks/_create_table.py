@@ -50,6 +50,13 @@ class SummaryTable:
             by `mteb.api.aggregators` instead of being inferred by scanning
             `df.columns`, so custom-group columns never get conflated with
             the `TASK_TYPES` columns there.
+        task_cols: Tasks the means and the rank are computed from. Can be fewer
+            than the benchmark's tasks, e.g. RTEB leaves out its private tasks.
+        sort_cols: Columns the rank is based on, in order, when the benchmark
+            doesn't rank by Borda count. Empty for Borda.
+        subset_scores: ``(model_name, _experiment_id, task_name, subset, score)``
+            behind ``Mean (Subset)`` and its Borda rank, or ``None`` when
+            ``MEAN_SUBSET`` wasn't requested.
         is_empty: True for the ``No results`` sentinel — consumers short-circuit.
     """
 
@@ -60,6 +67,9 @@ class SummaryTable:
     mean_public_col: str | None = None
     mean_private_col: str | None = None
     custom_group_cols: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    task_cols: tuple[str, ...] = ()
+    sort_cols: tuple[str, ...] = ()
+    subset_scores: pl.DataFrame | None = None
     is_empty: bool = False
 
 
@@ -882,6 +892,7 @@ def _finalize_summary(
     rank_column_name: str | None,
     custom_group_cols_by_dim: dict[str, list[str]] | None = None,
     run_embedding_dims: pl.DataFrame | None = None,
+    subset_scores: pl.DataFrame | None = None,
 ) -> SummaryTable:
     """Attach model metadata, sort, rank, order columns, wrap in SummaryTable.
 
@@ -908,6 +919,7 @@ def _finalize_summary(
             Dimensions`` for runs with their own ``embed_dim``, see
             [_run_embedding_dims][mteb.benchmarks._create_table._run_embedding_dims].
             ``None`` keeps the model-level value for every run.
+        subset_scores: Per-subset scores, passed through to the result.
 
     Returns:
         SummaryTable: Ready-to-style summary with metadata attached and
@@ -918,6 +930,7 @@ def _finalize_summary(
         task_names_key=tuple(sorted(task_cols)),
         run_embedding_dims=run_embedding_dims,
     )
+    sort_cols: list[str] = []
     if sort_by is not None:
         sort_cols = [sort_by] if isinstance(sort_by, str) else list(sort_by)
         rank_col = rank_column_name or "Rank"
@@ -957,6 +970,9 @@ def _finalize_summary(
         custom_group_cols={
             dim: tuple(cols) for dim, cols in custom_group_cols_by_dim.items()
         },
+        task_cols=tuple(task_cols),
+        sort_cols=tuple(sort_cols),
+        subset_scores=subset_scores,
     )
 
 
@@ -1130,6 +1146,7 @@ def _create_summary_table(  # noqa: PLR0914
 
     # Mean (Subset) + subset-partition Borda only when the benchmark actually
     # wants subset weighting — costs an extra group_by we'd otherwise skip.
+    per_subset_long: pl.DataFrame | None = None
     if want_subset:
         (mean_subset_col,) = BenchmarkAggregation.MEAN_SUBSET.summary_columns
         per_subset_long = pl_df.group_by(
@@ -1190,6 +1207,7 @@ def _create_summary_table(  # noqa: PLR0914
         rank_column_name=rank_column_name,
         custom_group_cols_by_dim=custom_group_cols_by_dim,
         run_embedding_dims=_run_embedding_dims(pl_df),
+        subset_scores=per_subset_long,
     )
 
 

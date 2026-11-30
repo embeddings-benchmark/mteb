@@ -452,10 +452,25 @@ async def benchmark_scores(
     "/benchmarks/{name:path}/per-language",
     response_model=BenchmarkPerLanguageSchema,
 )
-async def benchmark_per_language(request: Request, name: str) -> Response:
+async def benchmark_per_language(
+    request: Request,
+    name: str,
+    tasks: Annotated[
+        list[str] | None,
+        Query(description="Only average these tasks. Comma-separated or repeated."),
+    ] = None,
+    languages: Annotated[
+        list[str] | None,
+        Query(description="Same subset filter as `languages` on `/scores`."),
+    ] = None,
+) -> Response:
     """Per-(model, language) mean main_score, lazy-loaded by the Per-language tab."""
     _require_benchmark(name)
-    return _cached_json(request, await get_per_language_bytes(name))
+    picked_tasks = tuple(sorted(set(_as_tuple(tasks) or ())))
+    picked_languages = tuple(sorted(set(_as_tuple(languages) or ())))
+    return _cached_json(
+        request, await get_per_language_bytes(name, picked_tasks, picked_languages)
+    )
 
 
 def _parse_buckets_json(raw: str) -> list[tuple[float, float | None]]:
