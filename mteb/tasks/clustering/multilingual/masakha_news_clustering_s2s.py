@@ -9,7 +9,7 @@ _LANGUAGES = {
     "ibo": ["ibo-Latn"],
     "lin": ["lin-Latn"],
     "lug": ["lug-Latn"],
-    "orm": ["orm-Ethi"],
+    "orm": ["orm-Latn"],
     "pcm": ["pcm-Latn"],
     "run": ["run-Latn"],
     "sna": ["sna-Latn"],
