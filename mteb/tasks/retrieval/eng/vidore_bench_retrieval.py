@@ -122,7 +122,7 @@ class VidoreTabfquadRetrieval(AbsTaskRetrieval):
         reference="https://openreview.net/forum?id=ogjBpZ8uSi",
         dataset={
             "path": "mteb/VidoreTabfquadRetrieval",
-            "revision": "44b120147bfb0be64a157e1c0edcfbc0378a977e",
+            "revision": "1503d065ce49b154b53c41e635b645a692cbd46d",
         },
         type="DocumentUnderstanding",
         category="t2i",
