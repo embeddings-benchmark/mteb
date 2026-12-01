@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import pandas as pd
 
 from mteb._log_once import LogOnce
+from mteb._reject_str import _reject_str
 from mteb.abstasks import (
     AbsTask,
 )
@@ -259,7 +260,7 @@ def get_tasks(  # noqa: PLR0913, PLR0917
         script: A list of script codes (ISO 15924 codes, e.g. "Latn"). If None, all scripts are included. For multilingual tasks this will also remove scripts
             that are not in the specified list.
         domains: A list of task domains, e.g. "Legal", "Medical", "Fiction".
-        task_types: A string specifying the type of task e.g. "Classification" or "Retrieval". If None, all tasks are included.
+        task_types: A list of task types, e.g. "Classification" or "Retrieval". If None, all tasks are included.
         categories: A list of task categories these include "t2t" (text to text), "t2i" (text to image). See TaskMetadata for the full list.
         exclude_superseded: A boolean flag to exclude datasets which are superseded by another.
         eval_splits: A list of evaluation splits to include. If None, all splits are included.
@@ -284,6 +285,10 @@ def get_tasks(  # noqa: PLR0913, PLR0917
         >>> get_tasks(languages=["eng"], tasks=["WikipediaRetrievalMultilingual"], eval_splits=["test"])
         >>> get_tasks(tasks=["STS22"], languages=["eng"], exclusive_language_filter=True) # don't include multilingual subsets containing English
     """
+    _reject_str(
+        tasks=tasks, languages=languages, script=script, eval_splits=eval_splits
+    )
+
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)
 

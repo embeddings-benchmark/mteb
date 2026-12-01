@@ -9,7 +9,7 @@ _LANGUAGES = {
     "italian": ["ita-Latn"],
     "portuguese": ["por-Latn"],
     "spanish": ["spa-Latn"],
-    "hindi": ["hin-Deva"],
+    "hindi": ["hin-Latn"],
 }
 
 

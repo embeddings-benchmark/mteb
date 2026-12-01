@@ -18,7 +18,10 @@ from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import _has_meaningful_value
+from mteb.models.model_meta import (
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 
 from .model_result import ModelResult, _aggregate_and_pivot, _join_model_parts
 from .task_result import _parse_mteb_version_min
@@ -425,6 +428,8 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         - model_name: The name of the model.
         - task_name: The name of the task.
         - score: The main score of the model on the task.
+        - experiment_id: When experiments are present, identifies each run in long
+          format and adds a column level in wide format. Default runs use an empty string.
 
         In addition, the DataFrame can have the following columns depending on the aggregation level:
 
@@ -438,8 +443,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 - "subset"/None: No aggregation will be done. The DataFrame will have one row per model, task, split and subset.
                 - "split": Aggregates the scores by split. The DataFrame will have one row per model, task and split.
                 - "task": Aggregates the scores by task. The DataFrame will have one row per model and task.
-                - "language": Aggregates the scores by language. The DataFrame will have one row per model and language.
-            aggregation_fn: The function to use for aggregation. If None, the mean will be used.
+                - "language": Aggregates the scores by language. The DataFrame will have one row per model and language. Scores are aggregated within each task first, then across tasks, applying the aggregation function at both steps.
+            aggregation_fn: The function to use for aggregation. If None, the mean will be used, and a task (or a
+                split for "split") with a missing score is NaN instead of the mean of the scores it has. For
+                "language", such a task is left out of the mean. A score is missing when it is NaN, like the
+                splits and subsets that `select_tasks` adds for results that don't have them.
             include_model_revision: If True, the model revision will be included in the DataFrame. If False, it will be excluded.
                 If there are multiple revisions for the same model, they will be joined using the `join_revisions` method.
             format: The format of the DataFrame. Can be one of:
@@ -459,6 +467,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         columns = ["model_name"]
         if include_model_revision:
             columns.append("model_revision")
+
+        if df["_experiment_id"].ne("").any():
+            df = df.rename(columns={"_experiment_id": "experiment_id"})
+            columns.append("experiment_id")
 
         result = _aggregate_and_pivot(
             df,
@@ -489,6 +501,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         col_subset: list[Any] = []
         col_score: list[Any] = []
         col_experiments: list[Any] = []
+        experiment_ids: list[str] = []
 
         for model_result in bench_results:
             mn = model_result.model_name
@@ -520,6 +533,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         continue
                     if _has_meaningful_value(value):
                         exp_kwargs[field] = value
+            experiment_id = (
+                model_result.experiment_name
+                or _serialize_experiment_kwargs_to_name(exp_kwargs)
+                or ""
+            )
             for task_result in model_result.task_results:
                 tn = task_result.task_name
                 for split, scores_list in task_result.scores.items():
@@ -532,6 +550,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         col_subset.append(score_item.get("hf_subset", "default"))
                         col_score.append(score_item.get("main_score", None))
                         col_experiments.append(exp_kwargs)
+                        experiment_ids.append(experiment_id)
 
         if not col_model_name:
             return None
@@ -546,6 +565,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 "subset": col_subset,
                 "score": col_score,
                 "experiments": col_experiments,
+                "_experiment_id": experiment_ids,
             }
         )
         if include_model_revision is False:
