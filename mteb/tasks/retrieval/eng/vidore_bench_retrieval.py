@@ -47,8 +47,8 @@ class VidoreDocVQARetrieval(AbsTaskRetrieval):
         description="Retrieve associated pages according to questions.",
         reference="https://openreview.net/forum?id=ogjBpZ8uSi",
         dataset={
-            "path": "mteb/VidoreDocVQARetrieval",
-            "revision": "7237bd4b327affd856b7f2e8a5ac9a35192e1254",
+            "path": "mteb/docvqa_test_subsampled_beir",
+            "revision": "02f4899dddf7325b8b45232c83139d5083f02557",
         },
         type="DocumentUnderstanding",
         category="t2i",

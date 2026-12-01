@@ -33,5 +33,5 @@ class SKQuadRetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
+        bibtex_citation=None,
     )

@@ -38,5 +38,5 @@ class VDRMultilingualRetrieval(AbsTaskRetrieval):
         annotations_creators="LM-generated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
+        bibtex_citation=None,
     )

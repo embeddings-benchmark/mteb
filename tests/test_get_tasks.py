@@ -95,6 +95,50 @@ def test_get_tasks_filtering():
                 )
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "tasks",
+        "languages",
+        "script",
+        "domains",
+        "task_types",
+        "categories",
+        "modalities",
+        "eval_splits",
+    ],
+)
+def test_get_tasks_rejects_single_string(name: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        get_tasks(**{name: "eng"})
+
+
+@pytest.mark.parametrize("name", ["languages", "script", "eval_splits", "hf_subsets"])
+def test_get_task_rejects_single_string(name: str):
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        get_task("MassiveIntentClassification", **{name: "nb"})
+
+
+@pytest.mark.parametrize(
+    ("method", "name"),
+    [
+        ("filter_eval_splits", "eval_splits"),
+        ("filter_languages", "languages"),
+        ("filter_languages", "script"),
+        ("filter_languages", "hf_subsets"),
+    ],
+)
+def test_task_filter_methods_reject_single_string(method: str, name: str):
+    task = get_task("MassiveIntentClassification")
+    kwargs: dict[str, object] = {name: "nb"}
+    if method == "filter_languages":
+        kwargs.setdefault("languages", None)
+
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        getattr(task, method)(**kwargs)
+
+
 @pytest.mark.parametrize("script", [["Cyrl"], None])
 @pytest.mark.parametrize("task_types", [["Classification"], ["Clustering"], None])
 @pytest.mark.parametrize("modalities", [["text"], ["image"], None])
