@@ -96,9 +96,7 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
     # Specify which languages to load
     tasks = [
         mteb.get_task("AmazonReviewsClassification", languages=["eng", "fra"]),
-        mteb.get_task(
-            "BUCCBitextMining", languages=["deu"]
-        ),  # all subsets containing "deu"
+        mteb.get_task("BUCC.v2", languages=["deu"]),  # all subsets containing "deu"
     ]
 
     # Filter tasks supporting multiple languages
@@ -155,8 +153,12 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
         task
         for task in benchmark.tasks
         if task.metadata.type == "Retrieval"
-        and hasattr(task, "metadata_dict")
-        and task.metadata_dict.get("n_documents", float("inf")) < 10000
+        and task.metadata.descriptive_stats
+        and sum(
+            split.get("num_documents", float("inf"))
+            for split in task.metadata.descriptive_stats.values()
+        )
+        < 10_000
     ]
 
     # Filter by task name patterns

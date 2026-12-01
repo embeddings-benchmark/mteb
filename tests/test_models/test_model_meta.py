@@ -727,3 +727,17 @@ def test_model_meta_dtypes_are_named_not_torch_objects() -> None:
     assert isinstance(declared, OutputDType)
     assert declared.get_dtype() is torch.float16
     assert getattr(torch, declared) is torch.float16
+
+
+@pytest.mark.parametrize(
+    "name", ["model_names", "languages", "frameworks", "model_types", "modalities"]
+)
+def test_get_model_metas_rejects_single_string(name: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        mteb.get_model_metas(**{name: "text"})
+
+
+def test_get_benchmarks_rejects_single_string():
+    with pytest.raises(TypeError, match="`names` must be a list of strings"):
+        mteb.get_benchmarks(names="MTEB(eng, v2)")
