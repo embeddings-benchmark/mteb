@@ -7,7 +7,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _DATASET = {
     "path": "mteb/MoisesDB",
-    "revision": "32a7d00d4e3e8b2b193f39401d8ea54d3cccaaa9",
+    "revision": "f7e01cb35b38dddb54475d307235aefcefaeb1ff",
 }
 _REFERENCE = "https://arxiv.org/abs/2411.19806"
 _BIBTEX = r"""
