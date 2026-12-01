@@ -78,6 +78,7 @@ class FridaV2(AbsEncoder):
         if token_pooling_args is not None and token_pooling is None:
             raise ValueError("Token pooling args passed without `token_pooling`.")
 
+        self.token_pooling = None
         if (
             token_pooling is not None
             and token_pooling_args is not None
@@ -228,7 +229,7 @@ frida_v2 = ModelMeta(
     public_training_data=None,
     framework=["Sentence Transformers", "PyTorch"],
     reference="https://huggingface.co/ai-forever/FRIDA-Embeddings-V2-2B",
-    similarity_fn_name=ScoringFunction.COSINE,
+    similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=True,
     training_datasets=set(),  # synthetic data only
     adapted_from="Qwen/Qwen3.5-2B",
@@ -236,5 +237,5 @@ frida_v2 = ModelMeta(
     model_type=["late-interaction"],
     contacts=["Samoed"],
     output_dtypes=OutputDType.FLOAT32,
-    extra_requirements_groups=["transformers-v5", "sentence-transformesr-v6"],
+    extra_requirements_groups=["transformers-v5", "sentence-transformers-v6"],
 )
