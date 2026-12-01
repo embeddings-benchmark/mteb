@@ -11751,6 +11751,11 @@
                 "note": "no close title match found"
             }
         },
+        "roark-etal-2020-processing||2007.01176|processing {s}outh {a}sian languages written in the {l}atin script: the {d}akshina dataset|2020": {
+            "stored_at": 1795982248.1398716,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset",
         "joshi2022l3cubemahasbert||2211.11187|l3cube-mahasbert and hindsbert: sentence bert models and benchmarking bert sentence representations for hindi and marathi|2022": {
             "stored_at": 1796076203.9068396,
             "value": {
