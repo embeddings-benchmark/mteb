@@ -1031,3 +1031,20 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert result["status"] == "ready_for_submission"
     assert result["result_count"] == 1
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
+
+
+@pytest.mark.parametrize(
+    ("method", "name"),
+    [
+        ("get_cache_paths", "models"),
+        ("get_cache_paths", "tasks"),
+        ("get_models", "tasks"),
+        ("get_task_names", "models"),
+        ("load_results", "models"),
+    ],
+)
+def test_result_cache_rejects_single_string(tmp_path: Path, method: str, name: str):
+    """A single string would be read as a sequence of characters and match nothing."""
+    cache = ResultCache(cache_path=tmp_path)
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        getattr(cache, method)(**{name: "STS12"})
