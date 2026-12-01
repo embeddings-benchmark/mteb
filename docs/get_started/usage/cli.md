@@ -10,10 +10,10 @@ This described the is the command line interface for `mteb`.
 `mteb` is a toolkit for evaluating the quality of embedding models on various benchmarks. It supports the following commands:
 
 - [`mteb run`](#running-models-on-tasks): Runs a model on a set of tasks
-- [`mteb available_tasks`](#listing-available-tasks): Lists the available tasks within MTEB
-- [`mteb available_benchmarks`](#listing-available-benchmarks): Lists the available benchmarks
+- [`mteb available-tasks`](#listing-available-tasks): Lists the available tasks within MTEB
+- [`mteb available-benchmarks`](#listing-available-benchmarks): Lists the available benchmarks
 - [`mteb submit-results`](#submitting-results): Submits results to the results repository
-- [`mteb create_meta`](#creating-model-metadata): Creates the metadata for a model card from a folder of results
+- [`mteb create-model-results`](#creating-model-metadata): Creates the metadata for a model card from a folder of results
 - [`mteb leaderboard`](#running-the-leaderboard): Runs the MTEB leaderboard locally
 - [`mteb mock-run`](#checking-model-implementations): Sanity checks a model implementation using mock tasks
 
@@ -80,11 +80,12 @@ mteb available-benchmarks # list all available benchmarks
 
 ## Creating Model Metadata
 
-Once a model is run you can create the metadata for a model card from a folder of results, use the `mteb create-meta` command. For example:
+Once a model is run you can create the metadata for a model card from a folder of results, use the `mteb create-model-results` command. For example:
 
 ```bash
-mteb create-meta --results-folder mteb_output/sentence-transformers__average_word_embeddings_komninos/{revision} \
-                 --output-path model_card.md
+mteb create-model-results --model-name sentence-transformers/all-MiniLM-L6-v2 \
+                          --results-folder mteb_output \
+                          --output-path model_card.md
 ```
 
 This will create a model card at `model_card.md` containing the metadata for the model on MTEB within the YAML frontmatter. This will make the model
