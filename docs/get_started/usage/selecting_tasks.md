@@ -96,9 +96,7 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
     # Specify which languages to load
     tasks = [
         mteb.get_task("AmazonReviewsClassification", languages=["eng", "fra"]),
-        mteb.get_task(
-            "BUCC.v2", languages=["deu"]
-        ),  # all subsets containing "deu"
+        mteb.get_task("BUCC.v2", languages=["deu"]),  # all subsets containing "deu"
     ]
 
     # Filter tasks supporting multiple languages
