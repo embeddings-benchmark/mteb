@@ -2,12 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from packaging.version import Version
-
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
-    SENTENCE_TRANSFORMERS_MULTI_VECTOR_VERSION,
     _concatenate_ragged_batches,
     _encode_batches,
     _load_token_pooling,
@@ -65,16 +62,6 @@ class FridaV2(AbsEncoder):
         max_image_size: int | None = 2000,
         **kwargs: Any,
     ) -> None:
-        import sentence_transformers
-
-        if (
-            Version(sentence_transformers.__version__).release
-            < Version(SENTENCE_TRANSFORMERS_MULTI_VECTOR_VERSION).release
-        ):
-            raise ImportError(
-                f"sentence-transformers version must be >= {SENTENCE_TRANSFORMERS_MULTI_VECTOR_VERSION} to load a MultiVectorEncoder model."
-            )
-
         from sentence_transformers import SentenceTransformer
 
         if vector_type not in {"single_vector", "multi_vector"}:
@@ -249,5 +236,5 @@ frida_v2 = ModelMeta(
     model_type=["late-interaction"],
     contacts=["Samoed"],
     output_dtypes=OutputDType.FLOAT32,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers-v5", "sentence-transformesr-v6"],
 )

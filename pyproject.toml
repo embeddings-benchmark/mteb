@@ -169,6 +169,7 @@ vllm = ["vllm>=0.11.1"]
 moca = ["transformers>=4.49.0,<4.53"]
 transformers-v4 = ["transformers<5"]
 transformers-v5 = ["transformers>=5"]
+sentence-transformesr-v6 = ["sentence-transformers>=6"]
 e5-v = ["transformers<=4.44.2"] # https://github.com/embeddings-benchmark/mteb/issues/1647
 # NV-Embed previously needs sentence-transformers==2.7.0, which cannot be expressed here:
 # mteb itself requires sentence-transformers>=3.0.0, so the extra would be unsatisfiable.
@@ -612,6 +613,7 @@ conflicts = [
         { extra = "colnanovdr" },
         { extra = "pplx-embed-v2" }, # needs transformers>=5.4.0
         { extra = "chopper" }, # chopper-rag needs transformers>=4.48
+        { extra = "sentence-transformesr-v6" },
     ],
 ]
 
