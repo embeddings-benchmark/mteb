@@ -2,13 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from packaging.version import Version
-
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
     _concatenate_ragged_batches,
     _encode_batches,
+    _load_token_pooling,
     _multi_vector_similarity,
     _select_encode_function,
 )
@@ -19,9 +18,6 @@ if TYPE_CHECKING:
 
     import torch
     from PIL.Image import Image
-    from sentence_transformers.multi_vector_encoder.modules import (
-        HierarchicalTokenPooling,
-    )
     from torch.utils.data import DataLoader
     from typing_extensions import Unpack
 
@@ -82,7 +78,13 @@ class FridaV2(AbsEncoder):
         if token_pooling_args is not None and token_pooling is None:
             raise ValueError("Token pooling args passed without `token_pooling`.")
 
-        self.token_pooling = _load_token_pooling(token_pooling_args)
+        if (
+            token_pooling is not None
+            and token_pooling_args is not None
+            and len(token_pooling_args) > 0
+        ):
+            self.token_pooling = _load_token_pooling(token_pooling, token_pooling_args)
+
         self._token_pooling_config = (
             dict(token_pooling_args) if token_pooling_args is not None else None
         )
@@ -209,27 +211,6 @@ class FridaV2(AbsEncoder):
         return maxsim_pairwise(embeddings1, embeddings2, device=self.model.device)
 
 
-# delete after merge https://github.com/embeddings-benchmark/mteb/pull/5991
-def _load_token_pooling(
-    config: dict[str, Any] | None,
-) -> HierarchicalTokenPooling | None:
-    if config is None:
-        return None
-    if not isinstance(config, dict):
-        raise TypeError("token_pooling must be a configuration dictionary.")
-
-    import sentence_transformers
-
-    if Version(sentence_transformers.__version__).release < (6, 1, 0):
-        raise ImportError("Token pooling requires sentence-transformers >= 6.1.0.")
-
-    from sentence_transformers.multi_vector_encoder.modules import (
-        HierarchicalTokenPooling,
-    )
-
-    return HierarchicalTokenPooling(**config)
-
-
 frida_v2 = ModelMeta(
     loader=FridaV2,
     name="ai-forever/FRIDA-Embeddings-V2-2B",
@@ -240,7 +221,7 @@ frida_v2 = ModelMeta(
     n_embedding_parameters=508559360,
     memory_usage_mb=4221,
     max_tokens=4096,
-    embed_dim=2048,
+    embed_dim=[32, 64, 128],
     license="mit",
     open_weights=True,
     public_training_code=None,
@@ -249,11 +230,11 @@ frida_v2 = ModelMeta(
     reference="https://huggingface.co/ai-forever/FRIDA-Embeddings-V2-2B",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=True,
-    training_datasets=set(),
+    training_datasets=set(),  # synthetic data only
     adapted_from="Qwen/Qwen3.5-2B",
     modalities=["text", "image"],
-    model_type=["dense"],
+    model_type=["late-interaction"],
     contacts=["Samoed"],
     output_dtypes=OutputDType.FLOAT32,
-    extra_requirements_groups=None,
+    extra_requirements_groups=["transformers-v5"],
 )
