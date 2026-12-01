@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from typing import Any
+from typing import Any, Literal
 
 import pyarrow as pa
 import pyarrow.compute as pc
-import pyarrow.parquet as pq
-from datasets import Audio, Dataset
+from datasets import Audio, Dataset, load_dataset
 from huggingface_hub import hf_hub_download
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -99,24 +98,30 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
     # The stock cross-encoder wrapper requires a shortlist.
     _support_cross_encoder = False
 
+    @classmethod
+    def load_expresso_split(
+        cls, kind: Literal["query", "document"], columns: list[str]
+    ) -> pa.Table:
+        source = cls.metadata.dataset
+        # Resolve just the pinned Expresso file, including from an offline Hub cache.
+        path = hf_hub_download(
+            repo_id=source["path"],
+            revision=source["revision"],
+            repo_type="dataset",
+            filename=f"{kind}/Expresso-00000-of-00001.parquet",
+        )
+        data = load_dataset("parquet", data_files={"Expresso": path}, split="Expresso")
+        return data.with_format("arrow", columns=columns)[:]
+
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         if self.data_loaded:
             return
 
-        def read_shard(kind: str, columns: list[str]) -> pa.Table:
-            path = hf_hub_download(
-                repo_id=self.metadata.dataset["path"],
-                revision=self.metadata.dataset["revision"],
-                repo_type="dataset",
-                filename=f"{kind}/Expresso-00000-of-00001.parquet",
-            )
-            return pq.read_table(path, columns=columns)
-
-        documents = read_shard("document", ["audio_id", "audio"])
+        documents = self.load_expresso_split("document", ["audio_id", "audio"])
         corpus, ids = _model_inputs(documents)
         source_to_id = dict(zip(documents["audio_id"].to_pylist(), ids, strict=True))
         del documents
-        rows = read_shard(
+        rows = self.load_expresso_split(
             "query", ["audio", "instruction", "positive_documents", "excluded_ids"]
         )
         queries, query_ids = _model_inputs(rows)

@@ -22,10 +22,9 @@ from collections import defaultdict
 
 import numpy as np
 import pyarrow.compute as pc
-import pyarrow.parquet as pq
 import torch
 from datasets import Dataset
-from huggingface_hub import hf_hub_download, snapshot_download
+from huggingface_hub import snapshot_download
 from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 
@@ -39,17 +38,6 @@ SPEAKER = "same speaker"
 STYLE = "same speaking style"
 BOTH = "same speaker and same speaking style"
 GALLERY_DIGEST = "a0a67473915f22eafec63b3712e1a685b0fbf060853849bf11e125d334c33e01"
-
-
-def load_shard(kind, columns):
-    source = INSPIREExpressoAT2ARetrieval.metadata.dataset
-    path = hf_hub_download(
-        source["path"],
-        f"{kind}/Expresso-00000-of-00001.parquet",
-        repo_type="dataset",
-        revision=source["revision"],
-    )
-    return pq.read_table(path, columns=columns)
 
 
 def galleries(rows, documents):
@@ -288,7 +276,7 @@ def main():
     torch.manual_seed(42)
     torch.set_num_threads(4)
     np.random.seed(42)
-    query = load_shard(
+    query = INSPIREExpressoAT2ARetrieval.load_expresso_split(
         "query",
         [
             "audio",
@@ -299,7 +287,9 @@ def main():
             "excluded_ids",
         ],
     )
-    document = load_shard("document", ["audio", "audio_id"])
+    document = INSPIREExpressoAT2ARetrieval.load_expresso_split(
+        "document", ["audio", "audio_id"]
+    )
     rows = query.drop(["audio"]).to_pylist()
     references = {}
     for row, clip in zip(rows, pc.struct_field(query["audio"], "bytes"), strict=True):

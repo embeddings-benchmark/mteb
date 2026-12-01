@@ -55,6 +55,7 @@ def expresso(tmp_path, monkeypatch):
         assert revision == "4202b965891ca79897ce8cb639e08c591e993c06"
         return files[filename]
 
+    monkeypatch.setattr("datasets.config.HF_DATASETS_CACHE", tmp_path / "cache")
     monkeypatch.setattr(
         "mteb.tasks.retrieval.eng.inspire_expresso_retrieval.hf_hub_download", download
     )
