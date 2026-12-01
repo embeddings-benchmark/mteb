@@ -5,7 +5,12 @@ predictive architectures" (ICASSP 2025, arXiv 2411.19806): every stem of every s
 a target. Its query is the full-length song without that stem (the sum of all other
 stems, as the official MoisesDB loader mixes them) plus the stem's instrument label.
 The corpus is every stem of every song, so a query must find the right part among the
-stems of all 240 songs.
+stems of all songs.
+
+MoisesDB has a few upload errors, which ``select`` removes: a stem uploaded twice within
+a song is kept once (also in the mixes), a song whose stems are all identical to another
+song's is dropped, and a song with fewer than 3 stems is dropped, since there each query
+would be identical to the other stem. Digitally silent stems are left out as targets.
 
 Source: MoisesDB (Pereira et al. 2023, arXiv 2307.15913), CC BY-NC-SA 4.0. It is only
 distributed as one 88.8 GB ``moisesdb.zip`` behind a form at https://music.ai/research/,
@@ -25,6 +30,8 @@ Usage (pip install numpy soundfile requests datasets huggingface_hub tqdm):
 from __future__ import annotations
 
 import argparse
+import collections
+import hashlib
 import io
 import json
 import shutil
@@ -161,16 +168,39 @@ def active_fraction(x: np.ndarray) -> float:
 
 
 def build_song(source: str, song_id: str, song: dict, out: Path) -> list[dict]:
-    """Write every stem of one song and its query (the song without it)."""
+    """Write every stem of one song and its query (the song without it).
+
+    A stem whose audio is identical to an earlier stem of the same song is a duplicated
+    upload, so it is left out of the song (and of every mix) instead of doubling that
+    part.
+    """
     done = out / "records.json"
     if done.exists():
-        return json.loads(done.read_text())
+        records = json.loads(done.read_text())
+        if all("md5" in r for r in records):
+            return records
     zf = open_zip(source)
-    tracks = []
+    tracks, records, first = [], [], {}
     for st in song["stems"]:
         x, sr = sf.read(io.BytesIO(zf.read(st["path"])), dtype="float32")
         assert sr == SR, (st["path"], sr)
-        tracks.append(x.mean(1) if x.ndim == 2 else x)
+        x = np.ascontiguousarray(x.mean(1) if x.ndim == 2 else x)
+        md5 = hashlib.md5(x.tobytes()).hexdigest()
+        rec = {
+            "song_id": song_id,
+            "id": st["id"],
+            "instrument": st["instrument"],
+            "category": st["category"],
+            "has_bleed": st["has_bleed"],
+            "md5": md5,
+        }
+        if md5 in first:
+            rec.update(dropped="duplicate within song", duplicate_of=first[md5])
+        else:
+            first[md5] = st["id"]
+            tracks.append(x)
+        records.append(rec)
+    kept = [r for r in records if "dropped" not in r]
     n = max(len(x) for x in tracks)
     stack = np.zeros((len(tracks), n), np.float32)
     for i, x in enumerate(tracks):
@@ -186,21 +216,13 @@ def build_song(source: str, song_id: str, song: dict, out: Path) -> list[dict]:
     tmp = out.with_suffix(".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    records = []
-    for st, x in zip(song["stems"], stack):
-        sf.write(tmp / f"{st['id']}.flac", x * gain, SR, subtype="PCM_16")
-        sf.write(tmp / f"q-{st['id']}.flac", (mix - x) * gain, SR, subtype="PCM_16")
-        records.append(
-            {
-                "song_id": song_id,
-                "id": st["id"],
-                "instrument": st["instrument"],
-                "category": st["category"],
-                "has_bleed": st["has_bleed"],
-                "duration": round(n / SR, 2),
-                "active": round(active_fraction(x), 4),
-                "peak": round(float(np.abs(x).max()), 6),
-            }
+    for rec, x in zip(kept, stack):
+        sf.write(tmp / f"{rec['id']}.flac", x * gain, SR, subtype="PCM_16")
+        sf.write(tmp / f"q-{rec['id']}.flac", (mix - x) * gain, SR, subtype="PCM_16")
+        rec.update(
+            duration=round(n / SR, 2),
+            active=round(active_fraction(x), 4),
+            peak=round(float(np.abs(x).max()), 6),
         )
     (tmp / "records.json").write_text(json.dumps(records))
     shutil.rmtree(out, ignore_errors=True)
@@ -313,10 +335,46 @@ def _write(ds: Dataset, d: Path, media_bytes: int = 0) -> None:
         )
 
 
+DROP_TEXT = {
+    "duplicate within song": "were uploaded twice within their song (kept once, also in the mixes)",
+    "duplicate song": "belong to a second copy of a song (identical audio under another song id)",
+    "fewer than 3 stems": "belong to a song with fewer than 3 stems, where each query would equal the other stem",
+    "silent": "are digitally silent",
+}
+
+
+def select(records: list[dict], songs: dict) -> list[dict]:
+    """Mark the stems to leave out (``dropped``) and return the kept ones."""
+    by_song = collections.defaultdict(list)
+    for r in records:
+        if "dropped" not in r and r["peak"] == 0.0:
+            r["dropped"] = "silent"
+        by_song[r["song_id"]].append(r)
+    seen: dict[tuple, str] = {}
+    for song_id in sorted(by_song):
+        live = [r for r in by_song[song_id] if "dropped" not in r]
+        sig = tuple(sorted(r["md5"] for r in live))
+        if sig in seen:
+            reason, extra = "duplicate song", {"duplicate_of": seen[sig]}
+        elif len(live) < 3:
+            reason, extra = "fewer than 3 stems", {}
+        else:
+            seen[sig] = song_id
+            continue
+        songs[song_id]["dropped"] = reason
+        for r in live:
+            r.update(dropped=reason, **extra)
+    kept = [r for r in records if "dropped" not in r]
+    owners = collections.defaultdict(list)
+    for r in kept:
+        owners[r["md5"]].append(r["id"])
+    shared = [v for v in owners.values() if len(v) > 1]
+    assert not shared, f"identical stems left in different songs: {shared}"
+    return kept
+
+
 def package(records: list[dict], songs: dict, work: Path, out: Path) -> None:
-    # A digitally silent stem has nothing to retrieve, and its query is the whole song.
-    silent = [r for r in records if r["peak"] == 0.0]
-    kept = [r for r in records if r["peak"] > 0.0]
+    kept = select(records, songs)
     stem_file = {
         r["id"]: str(work / "songs" / r["song_id"] / f"{r['id']}.flac") for r in kept
     }
@@ -364,21 +422,23 @@ def package(records: list[dict], songs: dict, work: Path, out: Path) -> None:
     _write(qrels, out / "data")
     (out / "songs.json").write_text(json.dumps(songs, indent=1, ensure_ascii=False))
     (out / "stems.json").write_text(json.dumps(records, indent=1))
-    dropped = (
-        f"\n{len(silent)} of the {len(records):,} source stems are digitally silent and are "
-        "left out as targets (see `stems.json`).\n"
-        if silent
-        else ""
-    )
+    reasons = collections.Counter(r["dropped"] for r in records if "dropped" in r)
+    dropped = ""
+    if reasons:
+        parts = [f"{n} {DROP_TEXT[k]}" for k, n in reasons.most_common()]
+        dropped = (
+            f"\n{sum(reasons.values())} of MoisesDB's {len(records):,} stems are left out "
+            f"(listed with the reason in `stems.json`): {'; '.join(parts)}.\n"
+        )
+    n_songs = len({r["song_id"] for r in kept})
     (out / "README.md").write_text(
         CARD.format(
-            n_stems=len(kept),
-            n_queries=len(kept),
-            n_songs=len({r["song_id"] for r in kept}),
-            dropped=dropped,
+            n_stems=len(kept), n_queries=len(kept), n_songs=n_songs, dropped=dropped
         )
     )
-    print(f"wrote {out}: {len(kept)} stems ({len(silent)} silent left out)")
+    print(
+        f"wrote {out}: {len(kept)} stems from {n_songs} songs; left out: {dict(reasons)}"
+    )
 
 
 def main() -> None:

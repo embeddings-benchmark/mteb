@@ -31,8 +31,11 @@ _DESCRIPTION = (
     "Musical stem retrieval on MoisesDB, following Riou et al. (ICASSP 2025): the query "
     "is a full-length song with one stem removed (the sum of all its other stems) plus "
     "the name of the missing instrument, and the target is that stem, among the stems of "
-    "all 240 songs. MoisesDB has 240 previously unreleased songs by 47 artists, with "
-    "stems labeled by producers. "
+    "all songs. MoisesDB has 240 previously unreleased songs by 47 artists, with stems "
+    "labeled by producers. Upload errors in the source are left out: a second copy of "
+    "one song, two stems uploaded twice within a song (kept once), and the only song "
+    "with 2 stems, where each query equals the other stem. That leaves 2,568 stems from "
+    "238 songs. "
 )
 
 _COMMON: dict[str, Any] = dict(
@@ -43,7 +46,7 @@ _COMMON: dict[str, Any] = dict(
     modalities=["audio", "text"],
     eval_splits=["test"],
     eval_langs=["eng-Latn"],
-    main_score="hit_rate_at_1",
+    main_score="recall_at_10",
     date=("2023-07-28", "2023-07-28"),  # MoisesDB release; recording dates not given
     domains=["Music"],
     task_subtypes=["Music Stem Retrieval"],
