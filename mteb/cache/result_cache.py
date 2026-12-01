@@ -1106,20 +1106,23 @@ class ResultCache:
         self,
         model_name: str,
         revision: str,
+        experiment_name: str | None = None,
     ) -> ModelMeta | None:
         """Load ModelMeta from cache directory.
 
         Args:
             model_name: The model name.
             revision: The model revision.
+            experiment_name: The name of the experiment folder. If None, the model's default ModelMeta is loaded.
 
         Returns:
             ModelMeta object if found, None otherwise.
         """
         model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        meta_file = (
-            self.cache_path / "results" / model_name_path / revision / "model_meta.json"
-        )
+        model_dir = self.cache_path / "results" / model_name_path / revision
+        if experiment_name is not None:
+            model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment_name
+        meta_file = model_dir / "model_meta.json"
 
         if not meta_file.exists():
             logger.warning(
@@ -1135,15 +1138,59 @@ class ResultCache:
             logger.warning(f"Failed to load ModelMeta from {meta_file}: {e}")
             return None
 
+    def _load_experiment_metas_from_cache(
+        self,
+        model_name: str,
+        revision: str,
+    ) -> list[ModelMeta]:
+        """Load the ModelMeta of every experiment stored for a model revision in the cache directory.
+
+        Args:
+            model_name: The model name.
+            revision: The model revision.
+
+        Returns:
+            List of ModelMeta objects, one per experiment folder with a model_meta.json file.
+        """
+        model_name_path = model_name.replace("/", "__").replace(" ", "_")
+        experiments_dir = (
+            self.cache_path
+            / "results"
+            / model_name_path
+            / revision
+            / _EXPERIMENTS_FOLDER_NAME
+        )
+        if not experiments_dir.is_dir():
+            return []
+
+        metas = [
+            self._load_model_meta_from_cache(model_name, revision, exp_dir.name)
+            for exp_dir in sorted(experiments_dir.iterdir())
+            if exp_dir.is_dir()
+        ]
+        return [meta for meta in metas if meta is not None]
+
+    def _warn_unsubmitted_experiments(self, model_name: str, revision: str) -> None:
+        n_experiments = len(
+            self._load_experiment_metas_from_cache(model_name, revision)
+        )
+        if n_experiments:
+            logger.warning(
+                f"{model_name} (revision: {revision}) has {n_experiments} experiment(s) in the cache "
+                "that are not submitted. Use load_experiments=LoadExperimentEnum.MATCH_KWARGS to include them."
+            )
+
     def _normalize_models(
         self,
         models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
+        load_experiments: LoadExperimentEnum = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> list[ModelMeta]:
         """Normalize model input to list of ModelMeta objects.
 
         Args:
             models: Model(s) to normalize. Can either a list of string or ModelMeta objects.
             If None it will get all models from local cache.
+            load_experiments: If not NO_EXPERIMENTS, the ModelMeta of each experiment of the models loaded from the cache is included.
 
         Returns:
             List of ModelMeta objects.
@@ -1151,6 +1198,8 @@ class ResultCache:
         Raises:
             ValueError: If no models found or invalid input.
         """
+        include_experiments = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+
         if models is None:
             local_models = self.get_models(
                 require_model_meta=True, include_remote=False
@@ -1164,6 +1213,12 @@ class ResultCache:
                 model_meta = self._load_model_meta_from_cache(model_name, revision)
                 if model_meta:
                     normalized.append(model_meta)
+                if include_experiments:
+                    normalized.extend(
+                        self._load_experiment_metas_from_cache(model_name, revision)
+                    )
+                else:
+                    self._warn_unsubmitted_experiments(model_name, revision)
             return normalized
 
         if isinstance(models, (str, ModelMeta)):
@@ -1180,6 +1235,8 @@ class ResultCache:
                         "Cannot submit results without both."
                     )
                 normalized.append(model)
+                if not include_experiments and model.experiment_name is None:
+                    self._warn_unsubmitted_experiments(model.name, model.revision)
             elif isinstance(model, str):
                 local_models = self.get_models(
                     require_model_meta=False, include_remote=False
@@ -1197,6 +1254,12 @@ class ResultCache:
                     model_meta = self._load_model_meta_from_cache(model_name, revision)
                     if model_meta:
                         normalized.append(model_meta)
+                    if include_experiments:
+                        normalized.extend(
+                            self._load_experiment_metas_from_cache(model_name, revision)
+                        )
+                    else:
+                        self._warn_unsubmitted_experiments(model_name, revision)
             else:
                 raise TypeError(f"Invalid model type: {type(model)}")
 
@@ -1244,6 +1307,7 @@ class ResultCache:
         tasks: Sequence[str] | Iterable[AbsTask] | None = None,
         create_pr: bool = False,
         message: str | None = None,
+        load_experiments: LoadExperimentEnum | str = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> SubmitResultsResponse:
         """Create a commit of the results to the official MTEB results repository (https://github.com/embeddings-benchmark/results).
 
@@ -1261,6 +1325,9 @@ class ResultCache:
             create_pr: If True, create a PR directly to the remote. If False, prints
                   instructions for manual submission.
             message: Title of the commit and PR. If None, a title listing the submitted models is used.
+            load_experiments: Whether to include experiment results. If NO_EXPERIMENTS (default), only results with default
+                keyword arguments are submitted. Otherwise, the experiments of the models loaded from the cache (when `models`
+                is None or a string) are submitted as well. Experiments passed as ModelMeta objects are always matched by their kwargs.
 
         Returns:
             Dictionary containing submission metadata:
@@ -1298,7 +1365,12 @@ class ResultCache:
 
         # Always create a new branch to keep the original branch clean
         branch_name = f"mteb-results-{int(datetime.now(UTC).timestamp())}"
-        normalized_models = self._normalize_models(models)
+        if isinstance(load_experiments, str):
+            load_experiments = LoadExperimentEnum.from_str(load_experiments)
+        normalized_models = self._normalize_models(
+            models,
+            load_experiments=load_experiments,
+        )
 
         try:
             self.download_from_remote()

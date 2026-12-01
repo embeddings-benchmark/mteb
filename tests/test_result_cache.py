@@ -1031,3 +1031,93 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert result["status"] == "ready_for_submission"
     assert result["result_count"] == 1
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
+
+
+def _save_base_and_experiment_results(cache: ResultCache) -> None:
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, base)
+    _save_sts_result(cache, experiment)
+
+
+def test_submit_results_excludes_experiments_by_default(tmp_path: Path):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(create_pr=False)
+
+    committed = _committed_files(remote_path)
+    assert result["result_count"] == 1
+    assert "org__model/rev/STS12.json" in committed
+    assert "experiments/a_test" not in committed
+
+
+@pytest.mark.parametrize(
+    "load_experiments",
+    [LoadExperimentEnum.MATCH_KWARGS, LoadExperimentEnum.MATCH_NAME],
+)
+def test_submit_results_includes_experiments_with_flag(
+    tmp_path: Path, load_experiments: LoadExperimentEnum
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            create_pr=False, load_experiments=load_experiments
+        )
+
+    committed = _committed_files(remote_path)
+    assert result["result_count"] == 2
+    assert "org__model/rev/STS12.json" in committed
+    assert "org__model/rev/experiments/a_test/STS12.json" in committed
+
+
+def test_unsubmitted_results_map_each_experiment_to_its_own_file(tmp_path: Path):
+    cache = ResultCache(cache_path=tmp_path)
+    _save_base_and_experiment_results(cache)
+
+    metas = cache._normalize_models(
+        ["org/model"], load_experiments=LoadExperimentEnum.MATCH_NAME
+    )
+    unsubmitted = cache._get_unsubmitted_results(metas)
+
+    for meta, paths in unsubmitted.items():
+        assert len(paths) == 1
+        expected_dir = meta.experiment_name or "rev"
+        assert paths[0].parent.name == expected_dir
+
+
+def test_submit_results_warns_about_unsubmitted_experiments(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    cache_path, _ = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        cache.submit_results(models=["org/model"], create_pr=False)
+
+    assert "1 experiment(s) in the cache that are not submitted" in caplog.text
+
+
+def test_submit_results_no_warning_when_experiments_are_submitted(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    cache_path, _ = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        cache.submit_results(
+            models=["org/model"],
+            create_pr=False,
+            load_experiments=LoadExperimentEnum.MATCH_KWARGS,
+        )
+
+    assert "not submitted" not in caplog.text
