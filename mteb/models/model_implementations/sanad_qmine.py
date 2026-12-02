@@ -29,7 +29,7 @@ sanad_qmine = ModelMeta(
     adapted_from="BAAI/bge-large-en-v1.5",
     superseded_by=None,
     citation=None,
-    # Majdi Shokri (majdiatsshokri@gmail.com)
+    # Majdi Shokri (majdiatshokri@gmail.com)
     contacts=["majdishokri"],
     loader_kwargs={
         "model_prompts": {
