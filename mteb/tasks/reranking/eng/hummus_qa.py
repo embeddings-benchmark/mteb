@@ -162,15 +162,15 @@ class HumMusQAAT2TReranking(AbsTaskRetrieval):
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="""
+        bibtex_citation=r"""
 @inproceedings{weck-etal-2026-hummusqa,
-  title = "{H}um{M}us{QA}: A Human-written Music Understanding {QA} Benchmark Dataset",
-  author = "Weck, Benno and Puentes, Pablo and Poltronieri, Andrea and Prabhu, Satyajeet and Bogdanov, Dmitry",
-  booktitle = "Proceedings of the 4th Workshop on NLP for Music and Audio (NLP4MusA 2026)",
-  year = "2026",
-  pages = "58--67",
-  url = "https://aclanthology.org/2026.nlp4musa-1.9/",
-  doi = "10.18653/v1/2026.nlp4musa-1.9",
+  title = {{H}um{M}us{QA}: A Human-written Music Understanding {QA} Benchmark Dataset},
+  author = {Weck, Benno and Puentes, Pablo and Poltronieri, Andrea and Prabhu, Satyajeet and Bogdanov, Dmitry},
+  booktitle = {Proceedings of the 4th Workshop on NLP for Music and Audio (NLP4MusA 2026)},
+  year = {2026},
+  pages = {58--67},
+  url = {https://aclanthology.org/2026.nlp4musa-1.9/},
+  doi = {10.18653/v1/2026.nlp4musa-1.9},
 }
 """,
         is_public=True,
