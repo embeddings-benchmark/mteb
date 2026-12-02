@@ -72,6 +72,7 @@ from mteb.filter_tasks import filter_tasks
 from mteb.get_tasks import _TASKS_REGISTRY, TASK_LIST
 from mteb.models.get_model_meta import get_model_meta, get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.results.benchmark_results import _build_valid_triples
 from mteb.types.statistics import DescriptiveStatsValue
 
 if TYPE_CHECKING:
@@ -162,20 +163,28 @@ def _num_models_map() -> dict[str, int]:
 def _count_full_models_by_benchmark(
     frames: dict[str, pl.DataFrame], benchmarks: Iterable[Benchmark]
 ) -> dict[str, int]:
-    expected_tasks = {b.name: len(b.tasks) for b in benchmarks}
+    tasks_by_benchmark = {b.name: b.tasks for b in benchmarks}
     out: dict[str, int] = {}
     for name, frame in frames.items():
-        total = expected_tasks.get(name, 0)
-        if total <= 0 or "model_name" not in frame.columns:
+        tasks = tasks_by_benchmark.get(name)
+        if not tasks or "model_name" not in frame.columns:
             continue
         if "task_name" not in frame.columns:
             continue
+        # A full run has a score for every (task, split, subset) the benchmark
+        # selects, not just some score for every task.
+        expected = _build_valid_triples(
+            tasks, "split" in frame.columns, "subset" in frame.columns
+        ).unique()
+        cells = expected.columns
         fully_evaluated = (
             frame.lazy()
             .drop_nulls("score")
+            .with_columns(pl.col(cells).cast(pl.Utf8))
+            .join(expected.lazy(), on=cells, how="inner")
             .group_by(["model_name", _EXPERIMENT_ID_COL])
-            .agg(pl.col("task_name").n_unique().alias("n_tasks"))
-            .filter(pl.col("n_tasks") >= total)
+            .agg(pl.struct(cells).n_unique().alias("n_cells"))
+            .filter(pl.col("n_cells") >= expected.height)
             .select(pl.col("model_name").n_unique())
             .collect()
             .item()

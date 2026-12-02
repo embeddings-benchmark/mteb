@@ -24,6 +24,7 @@ from mteb.benchmarks._create_table import (
     _get_embedding_size,
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
+    _pad_missing_scores,
 )
 from mteb.benchmarks.benchmark import BenchmarkAggregation, CustomGroup, CustomGrouping
 from tests.conftest import _skip_if_datasets_too_old
@@ -392,6 +393,9 @@ def test_per_language_table_separates_and_sorts_experiments(language_view, expec
         {
             "model_name": [FULL_MODEL] * 4,
             _EXPERIMENT_ID_COL: ["", "", "multivec", "multivec"],
+            "task_name": [BANKING77, BORNHOLM] * 2,
+            "split": ["test"] * 4,
+            "subset": ["default"] * 4,
             "language": [["en"], ["fr", "de"], ["en"], ["fr", "de"]],
             "score": [0.9, 0.2, 0.1, 0.8],
         }
@@ -400,3 +404,64 @@ def test_per_language_table_separates_and_sorts_experiments(language_view, expec
     languages = ["en", "fr", "de"] if language_view == "all" else language_view
     assert table.select(_EXPERIMENT_ID_COL, *languages).rows() == expected
     assert table["Model"].to_list() == [FULL_MODEL, FULL_MODEL]
+
+
+def test_per_language_table_weighs_tasks_equally():
+    # One task has three cells in the language, the other has one.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4,
+            "task_name": ["many_cells"] * 3 + ["one_cell"],
+            "split": ["train", "validation", "test", "test"],
+            "subset": ["default"] * 4,
+            "language": [["en"]] * 4,
+            "score": [0.9, 0.9, 0.9, 0.1],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, "all")
+    assert table["en"].to_list() == pytest.approx([0.5])
+
+
+@_skip_if_datasets_too_old
+def test_per_language_table_leaves_out_partly_evaluated_tasks(
+    mock_mteb_cache: ResultCache,
+):
+    # PARTIAL_MODEL has no test/catalan score for CATALONIA.
+    pl_df = _task_frame(mock_mteb_cache, [CATALONIA, BANKING77])
+    table = _create_per_language_table_from_benchmark_results(pl_df, "all")
+    rows = {r["Model"]: r for r in table.to_dicts()}
+
+    assert rows[PARTIAL_MODEL]["cat-Latn"] is None
+    assert rows[PARTIAL_MODEL]["spa-Latn"] is None
+    assert rows[PARTIAL_MODEL]["eng-Latn"] == pytest.approx(0.800422)
+    assert rows[FULL_MODEL]["cat-Latn"] == pytest.approx(0.339179)
+
+
+@pytest.mark.parametrize("placeholders", [True, False])
+def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
+    cells = [(split, subset) for split in ("validation", "test") for subset in "ab"]
+    rows = [
+        (model, CATALONIA, split, subset, ["cat-Latn"], score)
+        for model, score in ((FULL_MODEL, 0.6), (PARTIAL_MODEL, 0.4))
+        for split, subset in cells
+        if model == FULL_MODEL or split == "test"
+    ]
+    if placeholders:
+        rows += [
+            (PARTIAL_MODEL, CATALONIA, "validation", subset, ["cat-Latn"], None)
+            for subset in "ab"
+        ]
+    pl_df = pl.DataFrame(
+        rows,
+        schema=["model_name", "task_name", "split", "subset", "language", "score"],
+        orient="row",
+    )
+    if not placeholders:
+        pl_df = _pad_missing_scores(pl_df)
+
+    assert pl_df.height == 8
+    partial_only = pl_df.filter(pl.col("model_name") == PARTIAL_MODEL)
+    for incomplete in (_incomplete_task_pairs, _incomplete_subset_pairs):
+        assert set(incomplete(partial_only)["model_name"]) == {PARTIAL_MODEL}
+        assert incomplete(pl_df.filter(pl.col("model_name") == FULL_MODEL)).is_empty()
+    assert _build_per_task_pivot(partial_only) is None
