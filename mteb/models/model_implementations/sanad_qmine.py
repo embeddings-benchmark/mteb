@@ -12,7 +12,7 @@ sanad_qmine = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code=None,
-    public_training_data=True,
+    public_training_data="https://huggingface.co/datasets/mteb/scifact",
     framework=["Sentence Transformers", "PyTorch"],
     reference="https://huggingface.co/MajdiA/SANAD-Qmine",
     similarity_fn_name="cosine",
@@ -29,7 +29,8 @@ sanad_qmine = ModelMeta(
     adapted_from="BAAI/bge-large-en-v1.5",
     superseded_by=None,
     citation=None,
-    contacts=None,
+    # Majdi Shokri (majdiatsshokri@gmail.com)
+    contacts=["majdishokri"],
     loader_kwargs={
         "model_prompts": {
             "query": "Represent this sentence for searching relevant passages: ",
