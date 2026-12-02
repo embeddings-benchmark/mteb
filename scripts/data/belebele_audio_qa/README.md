@@ -75,6 +75,49 @@ VoiceCLAP-Small is an English voice-caption model. Its registered MTEB wrapper
 uses the first 30 seconds. The script records the number of truncated queries
 and passages in each condition.
 
+## Reproduce the Whisper and E5 baseline
+
+This baseline was tested on Apple Silicon with Python 3.11. After building the
+dataset above, select Python 3.11 for the MTEB environment and install the
+optional MLX dependencies in a separate directory.
+
+```bash
+uv sync --python 3.11 --extra audio --extra image
+whisper_deps="$(mktemp -d)"
+uv pip install --target "$whisper_deps" --python .venv/bin/python \
+  mlx==0.32.5 tiktoken==0.14.0 more-itertools==11.2.1 numba==0.68.1 numpy==2.4.6
+uv pip install --no-deps --target "$whisper_deps" --python .venv/bin/python \
+  mlx-whisper==0.4.3
+
+PYTHONPATH="$whisper_deps" uv run --no-sync python \
+  -m scripts.data.belebele_audio_qa.evaluate_whisper_e5 \
+  --output-dir /tmp/belebele-whisper-e5
+```
+
+The runner loads [Whisper large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo/tree/a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb)
+and [multilingual E5-small](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3)
+at the tested revisions. Whisper transcribes each full WAV once in the subset's
+language. E5 embeds the written question followed by the generated transcript
+with its `query:` prefix and embeds each original answer with its `passage:`
+prefix. Question-only omits the transcript. Shuffled uses the same seeded
+passage derangement as the VoiceCLAP run (seed 2026).
+
+Reuse the output directory to resume transcription. The runner saves the model
+and dataset revisions, audio coverage, token truncation counts, and scores in
+`full.json`, with MTEB predictions under `full/<condition>/`. Add
+`--passages-per-language 2` for a smoke test that saves its results under
+`pilot/` and in `pilot.json`.
+
+| Top-1 accuracy | English | Swahili |
+| --- | ---: | ---: |
+| Chance | 25.00% | 25.00% |
+| Matched audio | 32.74% | 26.17% |
+| Question only | 29.18% | 24.94% |
+| Shuffled audio | 27.28% | 23.39% |
+
+The full run used 488 recordings and 898 questions per language. Whisper
+received the complete recordings and no query reached E5's 512-token limit.
+
 ## Source audit
 
 | Subset | Source rows | Questions | Passages | Duration min / median / max |
