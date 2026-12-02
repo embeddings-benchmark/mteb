@@ -80,19 +80,27 @@ clip of another question (seed 42).
 | `laion/clap-htsat-fused`, question only | 277 / 995 | 27.84% |
 | `laion/clap-htsat-fused`, shuffled audio | 311 / 995 | 31.26% |
 | `laion/clap-htsat-fused`, matched audio | 325 / 995 | 32.66% |
+| `jinaai/jina-embeddings-v5-omni-nano`, question only | 272 / 995 | 27.34% |
+| `jinaai/jina-embeddings-v5-omni-nano`, shuffled audio | 295 / 995 | 29.65% |
+| `jinaai/jina-embeddings-v5-omni-nano`, matched audio | 399 / 995 | 40.10% |
 
-Question text alone does not beat chance with any of the three text encoders,
-so the options cannot be picked from the wording of the question. The gold
-answer string occurs inside the question for 61 queries, and for 45 of them
-another option occurs there as well (questions of the form "A or B"). The gold
-answer is the unique longest option for 23.0% of queries and the unique
-shortest for 22.7%, both below chance.
+Question text alone does not beat chance with any of the four encoders, so
+the options cannot be picked from the wording of the question. The gold answer
+string occurs inside the question for 61 queries, and for 45 of them another
+option occurs there as well (questions of the form "A or B"). The gold answer
+is the unique longest option for 23.0% of queries and the unique shortest for
+22.7%, both below chance.
 
-CLAP sums its audio and text embeddings for the query. Its matched score is
+The Jina omni model encodes the clip and the question jointly. It reaches
+40.10% with the matched clip, 10.7 points above chance, and falls back to
+chance when the clip is shuffled or removed. The score therefore comes from
+the audio. CLAP sums separate audio and text embeddings. Its matched score is
 3.3 points above chance and 1.4 points above its own shuffled audio control,
 which is within sampling noise for 995 queries (one standard error is about
-1.4 points). The task needs reasoning over the audio and is not solved by a
-small contrastive model.
+1.4 points). The task is far from solved by small embedding models. The paper
+reports that generative audio language models also find it difficult.
+
+All runs were local on Apple silicon, with the model revisions pinned in MTEB.
 
 ```bash
 uv run --no-sync python scripts/data/mmar/evaluate.py
@@ -100,4 +108,7 @@ uv run --no-sync python scripts/data/mmar/evaluate.py \
   --model intfloat/multilingual-e5-small --control question-only
 uv run --no-sync python scripts/data/mmar/evaluate.py \
   --model laion/clap-htsat-fused --control matched
+# needs the peft extra and runs the model's remote code
+uv run --no-sync python scripts/data/mmar/evaluate.py \
+  --model jinaai/jina-embeddings-v5-omni-nano --control matched --batch-size 4
 ```
