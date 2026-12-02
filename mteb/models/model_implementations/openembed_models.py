@@ -148,7 +148,8 @@ OPENEMBED_CITATION = """@article{liu2026openembed,
   title   = {{OpenEmbed}: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights},
   author  = {Liu, Yanqing and Zhang, Letian and Yao, Huaxiu and Zheng, Zeyu and Zhou, Yuyin and Xie, Cihang},
   journal = {arXiv preprint arXiv:2612.02432},
-  year    = {2026}
+  year    = {2026},
+  doi     = {10.48550/arXiv.2612.02432}
 }"""
 
 # n_embedding_parameters: the token embedding (248,320 tokens x hidden size); memory_usage_mb: four bytes per parameter.
