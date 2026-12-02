@@ -42,6 +42,8 @@ CDE_CITATION = """@inproceedings{morris2024contextualdocumentembeddings,
 
 
 class CDEWrapper(SentenceTransformerEncoderWrapper):
+    # the context is sampled from the inputs and reused by later calls, so it would differ between processes
+    supports_multi_process = False
     dataset_embeddings: torch.Tensor | None = None
     prev_embeddings_key: tuple[str, str] | None = None
     classification_task_types = (

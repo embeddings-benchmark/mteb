@@ -168,6 +168,8 @@ sentence_trf_model.half()  # half precision
 
 A last option is to make a [custom implementation](defining_the_model.md#using-a-custom-model) of the model. This way you have full flexibility of how the model handles the input.
 
+If you have several GPUs, you can run a copy of the model on each of them, see [multi-GPU evaluation](../advanced_usage/multi_gpu.md).
+
 ### Reduce Memory During Evaluation
 
 For retrieval tasks, the corpus is encoded in chunks of 50,000 documents. If you run out of memory on large corpora, you can lower the chunk size by wrapping the model in a `SearchEncoderWrapper`:

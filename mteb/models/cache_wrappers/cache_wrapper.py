@@ -44,6 +44,9 @@ class CachedEmbeddingWrapper:
         >>> mteb.evaluate(cached_model, task)
     """
 
+    # has to be used around a multi-process model, rather than in each of its processes
+    supports_multi_process = False
+
     def __init__(
         self,
         model: EncoderProtocol,
