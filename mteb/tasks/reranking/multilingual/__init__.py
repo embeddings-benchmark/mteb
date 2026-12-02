@@ -1,3 +1,4 @@
+from .belebele_audio_qa import BelebeleAT2TReranking
 from .esci_reranking import ESCIReranking
 from .hume_wikipedia_reranking_multilingual import HUMEWikipediaRerankingMultilingual
 from .miracl_reranking import MIRACLReranking
@@ -49,6 +50,7 @@ from .wikipedia_reranking_multilingual import WikipediaRerankingMultilingual
 from .x_glue_wpr_reranking import XGlueWPRReranking
 
 __all__ = [
+    "BelebeleAT2TReranking",
     "ESCIReranking",
     "HUMEWikipediaRerankingMultilingual",
     "MIRACLReranking",
