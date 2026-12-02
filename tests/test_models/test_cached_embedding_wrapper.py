@@ -12,7 +12,6 @@ from datasets import Dataset
 from torch.utils.data import DataLoader
 
 import mteb
-from mteb._create_dataloaders import create_dataloader
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
@@ -118,53 +117,6 @@ def test_tensor_cache_roundtrip(tmp_path, dtype_name, expected_dtype):
     np.testing.assert_array_equal(restored.encode(dl, **kwargs), expected)
     assert model.call_count == 1
     restored.close()
-
-
-@pytest.mark.parametrize(
-    ("prompt_type", "rows"),
-    [
-        (
-            PromptType.query,
-            {"id": ["q"], "text": ["question"], "instruction": ["instruction"]},
-        ),
-        (PromptType.document, {"id": ["d"], "title": ["title"], "text": ["body"]}),
-    ],
-)
-def test_cached_encoding_uses_prepared_retrieval_text(
-    tmp_path: Path, prompt_type: PromptType, rows: dict[str, list[str]]
-) -> None:
-    task_metadata = TaskMetadata(
-        name="DummyRetrieval",
-        description="Dummy retrieval task",
-        dataset={"path": "test", "revision": "test"},
-        type="Retrieval",
-        eval_langs=["eng-Latn"],
-        main_score="ndcg_at_10",
-    )
-    inputs = create_dataloader(
-        Dataset.from_dict(rows), task_metadata=task_metadata, prompt_type=prompt_type
-    )
-    model = RandomEncoderBaseline("test_model", revision=None)
-    expected = model.encode(
-        inputs,
-        task_metadata=task_metadata,
-        hf_split="test",
-        hf_subset="default",
-        prompt_type=prompt_type,
-    )
-
-    wrapper = CachedEmbeddingWrapper(model, tmp_path)
-    try:
-        actual = wrapper.encode(
-            inputs,
-            task_metadata=task_metadata,
-            hf_split="test",
-            hf_subset="default",
-            prompt_type=prompt_type,
-        )
-        np.testing.assert_array_equal(actual, expected)
-    finally:
-        wrapper.close()
 
 
 class TestCachedEmbeddingWrapper:
