@@ -4941,6 +4941,16 @@
                 "note": ""
             }
         },
+        "costa-jussa-etal-2025-2m|10.18653/v1/2025.findings-acl.569||2{m}-{belebele}: highly multilingual speech and {a}merican {s}ign {l}anguage comprehension dataset|2025": {
+            "stored_at": 1796213544.342674,
+            "value": {
+                "verdict": "OK",
+                "found_title": "2M-BELEBELE: Highly Multilingual Speech and American Sign Language Comprehension Dataset Download PDF",
+                "source": "crossref:doi",
+                "similarity": 0.95,
+                "note": ""
+            }
+        },
         "sen-etal-2022-mintaka||2210.01613|mintaka: a complex, natural, and multilingual dataset for end-to-end question answering|2022": {
             "stored_at": 1796122147.689642,
             "value": {

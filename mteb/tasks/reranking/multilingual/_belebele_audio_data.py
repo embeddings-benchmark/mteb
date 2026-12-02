@@ -265,13 +265,14 @@ def prepare_subset(root: Path, subset: str) -> Path:
 
 
 def load_subset(directory: Path) -> RetrievalSplitData:
-    from datasets import Audio, Dataset, Features, Value
+    from datasets import Audio, Dataset
 
     from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 
     data = json.loads((directory / "data.json").read_text(encoding="utf-8"))
     answers = data["answers"]
     questions = data["questions"]
+    # Cast stored paths directly so older datasets do not require audio codecs to register them.
     queries = Dataset.from_dict(
         {
             "id": [row["id"] for row in questions],
@@ -281,14 +282,7 @@ def load_subset(directory: Path) -> RetrievalSplitData:
                 for row in questions
             ],
         },
-        features=Features(
-            {
-                "id": Value("string"),
-                "text": Value("string"),
-                "audio": Audio(sampling_rate=SAMPLE_RATE),
-            }
-        ),
-    )
+    ).cast_column("audio", Audio(sampling_rate=SAMPLE_RATE))
     return RetrievalSplitData(
         corpus=Dataset.from_dict({"id": list(answers), "text": list(answers.values())}),
         queries=queries,

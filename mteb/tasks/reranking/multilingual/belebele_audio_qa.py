@@ -26,6 +26,8 @@ class BelebeleAT2TReranking(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs={"eng_Latn": ["eng-Latn"], "swh_Latn": ["swh-Latn"]},
         main_score="accuracy",
+        # Use the first paper date because recording dates are unspecified.
+        date=("2024-12-11", "2024-12-11"),
         domains=["Spoken", "Written"],
         task_subtypes=["Question answering"],
         license="cc-by-sa-4.0",
@@ -36,7 +38,7 @@ class BelebeleAT2TReranking(AbsTaskRetrieval):
         bibtex_citation=r"""
 @inproceedings{costa-jussa-etal-2025-2m,
   title = {2{M}-{BELEBELE}: Highly Multilingual Speech and {A}merican {S}ign {L}anguage Comprehension Dataset},
-  author = {Costa-juss{\`a}, Marta R. and Yu, Bokai and Andrews, Pierre and Alastruey, Belen and Camgoz, Necati Cihan and Chuang, Joe and Maillard, Jean and Ropers, Christophe and Turkatenko, Arina and Wood, Carleigh},
+  author = {Costa-jussà, Marta R. and Yu, Bokai and Andrews, Pierre and Alastruey, Belen and Camgoz, Necati Cihan and Chuang, Joe and Maillard, Jean and Ropers, Christophe and Turkatenko, Arina and Wood, Carleigh},
   booktitle = {Findings of the Association for Computational Linguistics: ACL 2025},
   year = {2025},
   pages = {10893--10904},
