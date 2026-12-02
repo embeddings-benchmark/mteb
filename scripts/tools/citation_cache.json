@@ -7710,6 +7710,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "liu2026openembed|10.48550/arXiv.2612.02432|2612.02432|{openembed}: a family of frontier multimodal embedding models with open data, code, and weights|2026": {
+            "stored_at": 1796211561.473792,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OpenEmbed: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights",
+                "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }
