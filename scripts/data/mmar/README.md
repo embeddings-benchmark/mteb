@@ -97,8 +97,7 @@ chance when the clip is shuffled or removed. The score therefore comes from
 the audio. CLAP sums separate audio and text embeddings. Its matched score is
 3.3 points above chance and 1.4 points above its own shuffled audio control,
 which is within sampling noise for 995 queries (one standard error is about
-1.4 points). The task is far from solved by small embedding models. The paper
-reports that generative audio language models also find it difficult.
+1.4 points). The task is far from solved by small embedding models.
 
 All runs were local on Apple silicon, with the model revisions pinned in MTEB.
 
