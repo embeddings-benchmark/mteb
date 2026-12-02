@@ -19,7 +19,6 @@ from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    import torch
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -28,39 +27,8 @@ if TYPE_CHECKING:
 DEFAULT_INSTRUCTION = "Represent the user's input."
 
 
-def _without_rope_deltas(module: torch.nn.Module) -> None:
-    """Make every forward of `module` start without cached rotary position offsets. The forward method itself is
-    wrapped: Sentence Transformers calls `model.forward(...)`, which bypasses forward hooks."""
-    forward = module.forward
-
-    def wrapped(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401 -- the wrapped forward's own output
-        module.rope_deltas = None
-        return forward(*args, **kwargs)
-
-    module.forward = wrapped
-
-
 class OpenEmbedWrapper(InstructSentenceTransformerModel):
     """Sentence Transformers with the model's stock modules; the inputs are built here as chat messages."""
-
-    def __init__(
-        self,
-        model_name: str,
-        revision: str | None = None,
-        device: str | None = None,
-        **kwargs: Any,
-    ) -> None:
-        kwargs.setdefault("model_kwargs", {}).setdefault("dtype", "bfloat16")
-        kwargs.setdefault("processor_kwargs", {}).setdefault(
-            "use_fast", False
-        )  # PIL resizing, as in our evaluation
-        super().__init__(model_name, revision=revision, device=device, **kwargs)
-        # Before 5.15, transformers keeps the rotary position offsets of the last batch with images and applies them
-        # to a following batch without images: harmless (a constant shift), but it fails when the batch sizes do not
-        # divide. Every forward starts without them.
-        for module in list(self.model.modules()):
-            if hasattr(module, "rope_deltas"):
-                _without_rope_deltas(module)
 
     def get_task_instruction(
         self, task_metadata: TaskMetadata, prompt_type: PromptType | None
@@ -183,53 +151,132 @@ OPENEMBED_CITATION = """@article{liu2026openembed,
   year    = {2026}
 }"""
 
-_COMMON: dict[str, Any] = dict(
+# n_embedding_parameters: the token embedding (248,320 tokens x hidden size); memory_usage_mb: four bytes per parameter.
+# The slow image processor resizes with PIL, as in our evaluation.
+openembed_0p8b = ModelMeta(
     loader=OpenEmbedWrapper,
+    loader_kwargs=dict(
+        model_kwargs={"dtype": "bfloat16"},
+        processor_kwargs={"use_fast": False},
+    ),
+    name="UCSC-VLAA/OpenEmbed-0.8B",
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
+    revision="703b111c5b523adf9f43e55ec7581cd0640619be",
     release_date="2026-12-01",
     modalities=["image", "text"],
+    n_parameters=852_985_920,
+    n_embedding_parameters=254_279_680,
+    memory_usage_mb=3254,
+    embed_dim=1024,
     license="cc-by-nc-4.0",
     max_tokens=262144,
+    reference="https://huggingface.co/UCSC-VLAA/OpenEmbed-0.8B",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
+    adapted_from="Qwen/Qwen3.5-0.8B-Base",
     public_training_code="https://github.com/UCSC-VLAA/OpenEmbed",
     public_training_data="https://huggingface.co/datasets/UCSC-VLAA/OpenEmbed-Data",
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
     output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["openembed"],
 )
 
-
-def _meta(size: str, revision: str, n_parameters: int, embed_dim: int) -> ModelMeta:
-    return ModelMeta(
-        name=f"UCSC-VLAA/OpenEmbed-{size}",
-        revision=revision,
-        adapted_from=f"Qwen/Qwen3.5-{size}-Base",
-        n_parameters=n_parameters,
-        n_embedding_parameters=248_320
-        * embed_dim,  # the token embedding (vocabulary x hidden size)
-        memory_usage_mb=round(
-            n_parameters * 4 / 2**20
-        ),  # mteb's estimate: four bytes per parameter
-        embed_dim=embed_dim,
-        reference=f"https://huggingface.co/UCSC-VLAA/OpenEmbed-{size}",
-        **_COMMON,
-    )
-
-
-openembed_0p8b = _meta(
-    "0.8B", "703b111c5b523adf9f43e55ec7581cd0640619be", 852_985_920, 1024
+openembed_2b = ModelMeta(
+    loader=OpenEmbedWrapper,
+    loader_kwargs=dict(
+        model_kwargs={"dtype": "bfloat16"},
+        processor_kwargs={"use_fast": False},
+    ),
+    name="UCSC-VLAA/OpenEmbed-2B",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="8a4e74b6fde8a888a254f7918c6a65ee1e1bc236",
+    release_date="2026-12-01",
+    modalities=["image", "text"],
+    n_parameters=2_213_241_664,
+    n_embedding_parameters=508_559_360,
+    memory_usage_mb=8443,
+    embed_dim=2048,
+    license="cc-by-nc-4.0",
+    max_tokens=262144,
+    reference="https://huggingface.co/UCSC-VLAA/OpenEmbed-2B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
+    use_instructions=True,
+    adapted_from="Qwen/Qwen3.5-2B-Base",
+    public_training_code="https://github.com/UCSC-VLAA/OpenEmbed",
+    public_training_data="https://huggingface.co/datasets/UCSC-VLAA/OpenEmbed-Data",
+    training_datasets=OPENEMBED_TRAINING_DATASETS,
+    citation=OPENEMBED_CITATION,
+    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["openembed"],
 )
-openembed_2b = _meta(
-    "2B", "8a4e74b6fde8a888a254f7918c6a65ee1e1bc236", 2_213_241_664, 2048
+
+openembed_4b = ModelMeta(
+    loader=OpenEmbedWrapper,
+    loader_kwargs=dict(
+        model_kwargs={"dtype": "bfloat16"},
+        processor_kwargs={"use_fast": False},
+    ),
+    name="UCSC-VLAA/OpenEmbed-4B",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="9c903f62d1350091f8c9edc55fe838be9be61e25",
+    release_date="2026-12-01",
+    modalities=["image", "text"],
+    n_parameters=4_539_265_536,
+    n_embedding_parameters=635_699_200,
+    memory_usage_mb=17316,
+    embed_dim=2560,
+    license="cc-by-nc-4.0",
+    max_tokens=262144,
+    reference="https://huggingface.co/UCSC-VLAA/OpenEmbed-4B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
+    use_instructions=True,
+    adapted_from="Qwen/Qwen3.5-4B-Base",
+    public_training_code="https://github.com/UCSC-VLAA/OpenEmbed",
+    public_training_data="https://huggingface.co/datasets/UCSC-VLAA/OpenEmbed-Data",
+    training_datasets=OPENEMBED_TRAINING_DATASETS,
+    citation=OPENEMBED_CITATION,
+    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["openembed"],
 )
-openembed_4b = _meta(
-    "4B", "9c903f62d1350091f8c9edc55fe838be9be61e25", 4_539_265_536, 2560
-)
-openembed_9b = _meta(
-    "9B", "a079bdc27ef73b2998bcd9550f4cf49219dd4781", 8_392_695_024, 4096
+
+openembed_9b = ModelMeta(
+    loader=OpenEmbedWrapper,
+    loader_kwargs=dict(
+        model_kwargs={"dtype": "bfloat16"},
+        processor_kwargs={"use_fast": False},
+    ),
+    name="UCSC-VLAA/OpenEmbed-9B",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="a079bdc27ef73b2998bcd9550f4cf49219dd4781",
+    release_date="2026-12-01",
+    modalities=["image", "text"],
+    n_parameters=8_392_695_024,
+    n_embedding_parameters=1_017_118_720,
+    memory_usage_mb=32016,
+    embed_dim=4096,
+    license="cc-by-nc-4.0",
+    max_tokens=262144,
+    reference="https://huggingface.co/UCSC-VLAA/OpenEmbed-9B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
+    use_instructions=True,
+    adapted_from="Qwen/Qwen3.5-9B-Base",
+    public_training_code="https://github.com/UCSC-VLAA/OpenEmbed",
+    public_training_data="https://huggingface.co/datasets/UCSC-VLAA/OpenEmbed-Data",
+    training_datasets=OPENEMBED_TRAINING_DATASETS,
+    citation=OPENEMBED_CITATION,
+    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["openembed"],
 )
