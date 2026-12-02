@@ -1266,35 +1266,42 @@ MTEB_multilingual_v2 = Benchmark(
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
     benchmark_hf_repo="mteb/MMTEB-Multilingual-v2",
-    superseded_by=["MTEB(Multilingual, v3)"],
+    superseded_by=["MTEB(Multilingual, v2.1)"],
 )
 
-# Tasks removed in MTEB(Multilingual, v3) and MTEB(Europe, v2), see
+# Tasks removed in MTEB(Multilingual, v2.1) and MTEB(Europe, v1.1), see
 # https://github.com/embeddings-benchmark/mteb/issues/5416
-_v3_removed_tasks = {
+_v2_1_removed_tasks = {
     # reasoning instead of retrieval: the answer follows from the query, and the corpus is a set of candidate answers
     "TempReasonL1",
     "SpartQA",
     "WinoGrande",
     # candidate pruning for web agents rather than general-purpose reranking
     "WebLINXCandidatesReranking",
-    # labels derived from hashtags with notable label noise
+    # instruction-following retrieval (FollowIR) is more specialized than needed for a general-purpose benchmark
+    "Core17InstructionRetrieval",
+    "News21InstructionRetrieval",
+    "Robust04InstructionRetrieval",
+    # linguistic acceptability
+    "ScalaClassification",
+    "DalajClassification",
+    # noisy labels: positives are tweets with sarcasm-related hashtags and negatives random tweets (per the dataset README)
     "KorSarcasmClassification",
 }
 
 
-def _remove_v3_tasks(tasks: MTEBTasks) -> MTEBTasks:
-    return MTEBTasks(t for t in tasks if t.metadata.name not in _v3_removed_tasks)
+def _remove_v2_1_tasks(tasks: MTEBTasks) -> MTEBTasks:
+    return MTEBTasks(t for t in tasks if t.metadata.name not in _v2_1_removed_tasks)
 
 
-MTEB_multilingual_v3 = Benchmark(
-    name="MTEB(Multilingual, v3)",
+MTEB_multilingual_v2_1 = Benchmark(
+    name="MTEB(Multilingual, v2.1)",
     aliases=["MTEB(Multilingual)", "MMTEB"],
     display_name="Multilingual",
     language_view=MTEB_multilingual_v2.language_view,
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
-    tasks=_remove_v3_tasks(mteb_multilingual_tasks),
-    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v3 removes 5 tasks due to concern about relevance and quality, these incldue TempReasonL1, SpartQA, and WinoGrande, WebLINXCandidatesReranking, and KorSarcasmClassification.",
+    tasks=_remove_v2_1_tasks(mteb_multilingual_tasks),
+    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality.",
     reference="https://arxiv.org/abs/2502.13595",
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
@@ -1718,17 +1725,17 @@ MTEB_EU = Benchmark(
     reference=None,
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
-    superseded_by=["MTEB(Europe, v2)"],
+    superseded_by=["MTEB(Europe, v1.1)"],
 )
 
-MTEB_EU_v2 = Benchmark(
-    name="MTEB(Europe, v2)",
+MTEB_EU_v1_1 = Benchmark(
+    name="MTEB(Europe, v1.1)",
     aliases=["MTEB(Europe)"],
     display_name="European",
     language_view="all",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/eu.svg",
-    tasks=_remove_v3_tasks(_mteb_eu_tasks),
-    description="Text embedding quality across European languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity. Compared to v1, v2 removes TempReasonL1, SpartQA, and WinoGrande (reasoning rather than retrieval) and WebLINXCandidatesReranking (specialized web-agent reranking).",
+    tasks=_remove_v2_1_tasks(_mteb_eu_tasks),
+    description="Text embedding quality across European languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity. Compared to v1, v1.1 removes TempReasonL1, SpartQA, and WinoGrande (reasoning rather than retrieval), WebLINXCandidatesReranking (specialized web-agent reranking), the instruction-retrieval (FollowIR) tasks Core17InstructionRetrieval, News21InstructionRetrieval, and Robust04InstructionRetrieval, and the linguistic acceptability tasks ScalaClassification and DalajClassification.",
     reference=None,
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
