@@ -7720,6 +7720,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "kumar2025mmau||2508.13992|mmau-pro: a challenging and comprehensive benchmark for holistic evaluation of audio general intelligence|2025": {
+            "stored_at": 1796253535.643556,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }

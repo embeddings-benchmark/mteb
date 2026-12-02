@@ -434,6 +434,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WinoGrande",
         "WisesightSentimentClassification",
         "WisesightSentimentClassification.v2",
+        "MMAUProAT2TReranking",  # original options include counts, single words and note names
         "XModBenchAT2TReranking",
         "XModBenchIT2TReranking",
         "XGlueWPRReranking",
@@ -763,6 +764,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
+        "MMAUProAT2TReranking",  # short options and generic question wordings recur across distinct clips
         "XModBenchAT2IReranking",
         "XModBenchAT2TReranking",
         "XModBenchAT2VReranking",
@@ -1055,6 +1057,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Kinetics600VAZeroShot",
         "Kinetics700VA",
         "Kinetics700VAZeroShot",
+        "MMAUProAT2TReranking",  # the source asks several distinct questions about some clips
         "NSynth",  # repeated notes across instrument/pitch/velocity combinations
         "NSynthInstrumentFamilyClustering",  # same upstream duplicate notes as NSynth
         "SpeechCommands",  # many repeated recordings of the same short command word
