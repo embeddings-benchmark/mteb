@@ -1,6 +1,7 @@
 from .esci_reranking import ESCIReranking
 from .hume_wikipedia_reranking_multilingual import HUMEWikipediaRerankingMultilingual
 from .miracl_reranking import MIRACLReranking
+from .mmar import MMARAT2TReranking
 from .multi_long_doc_reranking import MultiLongDocReranking
 from .mvl_sib_sent2img import MVLSIBSent2Img
 from .vidore3_bench_reranking import (
@@ -52,6 +53,7 @@ __all__ = [
     "ESCIReranking",
     "HUMEWikipediaRerankingMultilingual",
     "MIRACLReranking",
+    "MMARAT2TReranking",
     "MVLSIBSent2Img",
     "MultiLongDocReranking",
     "Vidore3ComputerScienceBGEm3Rerankingv2",

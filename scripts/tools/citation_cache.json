@@ -7720,6 +7720,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "ma2025mmar|10.52202/085713-2252||mmar: a challenging benchmark for deep reasoning in speech, audio, music, and their mix|2025": {
+            "stored_at": 1796250489.158986,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }

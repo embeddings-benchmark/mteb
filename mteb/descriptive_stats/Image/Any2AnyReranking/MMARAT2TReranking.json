@@ -1,0 +1,59 @@
+{
+    "test": {
+        "num_samples": 3679,
+        "num_queries": 995,
+        "num_documents": 2684,
+        "number_of_characters": 113558,
+        "documents_text_statistics": {
+            "total_text_length": 60511,
+            "min_text_length": 1,
+            "average_text_length": 22.545081967213115,
+            "max_text_length": 230,
+            "unique_texts": 2684
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 53047,
+            "min_text_length": 11,
+            "average_text_length": 53.31356783919598,
+            "max_text_length": 316,
+            "unique_texts": 975
+        },
+        "queries_image_statistics": null,
+        "queries_audio_statistics": {
+            "total_duration_seconds": 19806.508691468254,
+            "min_duration_seconds": 3.0,
+            "average_duration_seconds": 19.906038885897743,
+            "max_duration_seconds": 56.0,
+            "unique_audios": 995,
+            "average_sampling_rate": 46908.94472361809,
+            "sampling_rates": {
+                "48000": 726,
+                "44100": 263,
+                "22050": 2,
+                "32000": 2,
+                "24000": 1,
+                "96000": 1
+            }
+        },
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 995,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 767,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 3629,
+            "min_top_ranked_per_query": 2,
+            "average_top_ranked_per_query": 3.6472361809045224,
+            "max_top_ranked_per_query": 4
+        }
+    }
+}
