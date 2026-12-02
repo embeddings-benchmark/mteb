@@ -135,9 +135,9 @@ granite_training_data = {
     "NQHardNegatives",
     # SQuAD2.0
     # HotpotQA
-    "HotPotQA",
-    "HotPotQAHardNegatives",
-    "HotPotQA-PL",  # translated from hotpotQA (not trained on)
+    "HotpotQA",
+    "HotpotQAHardNegatives",
+    "HotpotQA-PL",  # translated from hotpotQA (not trained on)
     "HotpotQA-NL",  # translated from hotpotQA (not trained on)
     # Fever
     "FEVER",
@@ -166,7 +166,7 @@ granite_multilingual_r2_training_data = {
     "DBPedia",
     "FEVER",
     "FEVERHardNegatives",
-    "HotPotQA",
+    "HotpotQA",
     "HotpotQAHardNegatives",
     "MIRACLRetrieval",
     "MIRACLRetrievalHardNegatives",
