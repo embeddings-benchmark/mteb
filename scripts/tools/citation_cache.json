@@ -7721,6 +7721,16 @@
                 "note": ""
             }
         },
+        "li2026mipr||2611.22509|mipr: a benchmark for reasoning-intensive multimodal intent-to-product retrieval with multi-category solutions|2026": {
+            "stored_at": 1796303196.1744642,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MIPR: A Benchmark for Reasoning-Intensive Multimodal Intent-to-Product Retrieval with Multi-Category Solutions",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "kumar2025mmau||2508.13992|mmau-pro: a challenging and comprehensive benchmark for holistic evaluation of audio general intelligence|2025": {
             "stored_at": 1796253535.643556,
             "value": {

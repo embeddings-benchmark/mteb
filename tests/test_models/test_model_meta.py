@@ -278,6 +278,40 @@ def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.revision is not None
 
 
+# Models added before this check that set `public_training_data=True`. `True` is still
+# accepted by ModelMeta for backward compatibility, but new models must provide a link.
+_PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST = {
+    "Alibaba-NLP/UEmbed-2B",
+    "Alibaba-NLP/UEmbed-4B",
+    "Alibaba-NLP/UEmbed-9B",
+    "Shuu12121/NightOwl-CodeEmbedding",
+    "kakaobrain/align-base",
+    "naver/splade-v3",
+    "naver/splade_v2_distil",
+    "naver/v-splade-efficient",
+    "naver/v-splade-quality",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
+    "opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
+}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_public_training_code_and_data_are_not_true(model_meta: ModelMeta):
+    """Public training code/data should be a link (or None/False), not just `True`."""
+    if model_meta.name in _PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST:
+        pytest.skip(reason="public_training_data=True kept for backward compatibility")
+    assert model_meta.public_training_code is not True, (
+        f"{model_meta.name}: public_training_code should be a link to the code, not True"
+    )
+    assert model_meta.public_training_data is not True, (
+        f"{model_meta.name}: public_training_data should be a link to the data, not True"
+    )
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # E.g. if a model if adapted_from is set to the model itself, this would cause infinite recursion. This ensures that this attribute can be called
