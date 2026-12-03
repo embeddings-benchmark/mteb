@@ -94,7 +94,7 @@ _LANGUAGES = {
     "orv-eng": ["orv-Cyrl", "eng-Latn"],
     "ind-eng": ["ind-Latn", "eng-Latn"],
     "tuk-eng": ["tuk-Latn", "eng-Latn"],
-    "max-eng": ["max-Deva", "eng-Latn"],
+    "max-eng": ["max-Latn", "eng-Latn"],
     "swh-eng": ["swh-Latn", "eng-Latn"],
     "hin-eng": ["hin-Deva", "eng-Latn"],
     "dsb-eng": ["dsb-Latn", "eng-Latn"],

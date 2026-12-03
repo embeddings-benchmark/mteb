@@ -7,7 +7,7 @@ _LANGUAGES = {
     "eng": ["eng-Latn"],
     "deu": ["deu-Latn"],
     "fra": ["fra-Latn"],
-    "hin": ["hin-Deva"],
+    "hin": ["hin-Latn"],
     "ita": ["ita-Latn"],
     "nld": ["nld-Latn"],
     "pol": ["pol-Latn"],

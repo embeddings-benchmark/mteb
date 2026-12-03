@@ -72,7 +72,7 @@ class CbdClassificationV2(AbsTaskClassification):
   year = {2019},
 }
 """,
-        adapted_from=["CbdClassification"],
+        adapted_from=["CBD"],
     )
 
 
@@ -158,7 +158,7 @@ Za{\'s}ko-Zieli{\'n}ska, Monika},
   year = {2019},
 }
 """,
-        adapted_from=["PolEmo2InClassification"],
+        adapted_from=["PolEmo2.0-IN"],
     )
 
 
@@ -248,7 +248,7 @@ Za{\'s}ko-Zieli{\'n}ska, Monika},
   year = {2019},
 }
 """,
-        adapted_from=["PolEmo2OutClassification"],
+        adapted_from=["PolEmo2.0-OUT"],
     )
 
 
@@ -348,14 +348,14 @@ Tetreault, Joel},
   year = {2020},
 }
 """,
-        adapted_from=["AllegroReviewsClassification"],
+        adapted_from=["AllegroReviews"],
     )
 
 
 class PacClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="PAC",
-        description="Polish Paraphrase Corpus",
+        description="Polish Abusive Clauses Dataset (PAC): binary classification of whether a clause in a Polish consumer contract is abusive (unfair).",
         reference="https://openreview.net/forum?id=CZAd_6uiUx0",
         dataset={
             "path": "mteb/PAC",
@@ -392,7 +392,7 @@ class PacClassification(AbsTaskClassification):
 class PacClassificationV2(AbsTaskClassification):
     metadata = TaskMetadata(
         name="PAC.v2",
-        description="Polish Paraphrase Corpus This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
+        description="Polish Abusive Clauses Dataset (PAC): binary classification of whether a clause in a Polish consumer contract is abusive (unfair). This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
         reference="https://openreview.net/forum?id=CZAd_6uiUx0",
         dataset={
             "path": "mteb/pac",
@@ -422,5 +422,5 @@ class PacClassificationV2(AbsTaskClassification):
   year = {2022},
 }
 """,
-        adapted_from=["PacClassification"],
+        adapted_from=["PAC"],
     )

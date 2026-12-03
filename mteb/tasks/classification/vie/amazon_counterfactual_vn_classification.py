@@ -3,8 +3,6 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class AmazonCounterfactualVNClassification(AbsTaskClassification):
-    num_samples = 32
-
     metadata = TaskMetadata(
         name="AmazonCounterfactualVNClassification",
         dataset={

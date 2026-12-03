@@ -36,7 +36,7 @@ class InjongoIntent(AbsTaskClassification):
             "kin": ["kin-Latn"],
             "lin": ["lin-Latn"],
             "lug": ["lug-Latn"],
-            "gaz": ["orm-Ethi"],
+            "gaz": ["orm-Latn"],
             "sna": ["sna-Latn"],
             "sot": ["sot-Latn"],
             "swh": ["swa-Latn"],
