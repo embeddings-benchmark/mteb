@@ -57,6 +57,7 @@
     "lin2014microsoft": "Correct as cited (MS COCO, ECCV 2014, https://doi.org/10.1007/978-3-319-10602-1_48), Crossref holds it as a book chapter",
     "liquidai2025lfm2": "Correct as cited (arXiv 2511.23404), the report is credited to Liquid AI as a team while arXiv lists the individual authors",
     "lotfi2025bilingual": "Correct as cited (COLING 2025 workshop, https://aclanthology.org/2025.regnlp-1.1/), indexes date the preprint 2024",
+    "loukachevitch2016sentirueval": "Correct as cited (Dialogue 2016, https://dialogue-conf.org/media/3410/loukachevitchnvrubtsovayv.pdf); title search misses the proceedings paper",
     "manor-li-2019-plain": "Correct as cited (NLLP workshop 2019, https://aclanthology.org/W19-2201/), ACL workshops have no Crossref DOIs",
     "mastersthesis": "Correct as cited (TalTech MSc thesis 2021 by Anu Kaver, https://digikogu.taltech.ee/en/Item/234d8fd6-108b-446a-847d-008eeb902737), theses are not indexed",
     "medev": "Correct as cited (LREC-COLING 2024, https://aclanthology.org/2024.lrec-main.774/)",
