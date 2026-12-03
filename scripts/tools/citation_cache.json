@@ -7730,6 +7730,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "tan2026globeaudio||2606.08194|globeaudio: a multilingual multicultural benchmark for naturalistic evaluation of large audio-language models|2026": {
+            "stored_at": 1796324336.8677151,
+            "value": {
+                "verdict": "OK",
+                "found_title": "GlobeAudio: A Multilingual Multicultural Benchmark for Naturalistic Evaluation of Large Audio-Language Models",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }
