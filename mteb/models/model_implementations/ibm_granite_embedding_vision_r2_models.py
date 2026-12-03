@@ -49,7 +49,6 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
-NAME = "ibm-granite/granite-embedding-748m-vision-r2"
 REVISION = "7998c8b63ecc66aa266005eff1bba8b920c1b2d5"
 
 GRANITE_VISION_R2_CITATION = """@misc{awasthy2026graniteembeddingvisionr2,
@@ -259,7 +258,7 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
 
 granite_embedding_vision_r2 = ModelMeta(
     loader=GraniteEmbeddingVisionR2,
-    name=NAME,
+    name="ibm-granite/granite-embedding-748m-vision-r2",
     model_type=["late-interaction"],
     embed_dim=128,
     similarity_fn_name=ScoringFunction.MAX_SIM,
@@ -284,5 +283,5 @@ granite_embedding_vision_r2 = ModelMeta(
     citation=GRANITE_VISION_R2_CITATION,
     contacts=["aashka-trivedi", "pawasthy", "hansolosan"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["image"],
+    extra_requirements_groups=["image", "transformers-v5", "sentence-transformers-v6"],
 )
