@@ -561,6 +561,7 @@ override-dependencies = [
 conflicts = [
     [{ extra = "clap2" }, { extra = "open-clip-torch" }],
     [
+        { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30
         { extra = "timm" },
     { extra = "presonance-metric-vision" },
         { extra = "radio" }, # pins timm, same conflict as the timm extra
