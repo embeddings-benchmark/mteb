@@ -8,6 +8,14 @@ Run from the repository root:
 
     python -m scripts.data.mmau_pro.create_data --work-dir <dir> --log-dir <dir>
     python -m scripts.data.mmau_pro.create_data --work-dir <dir> --log-dir <dir> --push
+
+The defaults build the 60 second subset. The full version has no duration cap,
+stores PCM WAV as lossless FLAC and is built and uploaded one shard at a time so
+that only one shard of audio is on disk at any moment:
+
+    python -m scripts.data.mmau_pro.create_data --work-dir <dir> --log-dir <dir> \
+        --max-duration=none --audio-format=flac --shard-bytes=500000000 --workers=2 \
+        --repo-id=<user>/MMAU-Pro-AT2T-Reranking-Full --push --public
 """
 
 from __future__ import annotations
@@ -17,8 +25,12 @@ import csv
 import hashlib
 import json
 import logging
+import math
+import shutil
 import statistics
 import struct
+import subprocess
+import tempfile
 import time
 import unicodedata
 import zipfile
@@ -29,6 +41,7 @@ from pathlib import Path
 from typing import Any
 
 import pyarrow.parquet as pq
+import torch
 from datasets import Audio, Dataset, Features, Value
 from datasets import List as ListFeature
 from huggingface_hub import (
@@ -66,6 +79,9 @@ DROPPED_CATEGORIES = {
 }
 NUM_OPTIONS = 4
 MAX_DURATION_SECONDS = 60.0
+# Upper edges of the duration buckets used in the logs and the dataset card.
+DURATION_BUCKETS = (("at most 60 s", 60.0), ("60 s to 3 min", 180.0))
+LONGEST_BUCKET = "over 3 min"
 _PLACEHOLDERS = {"", "nan", "null", "n/a", "<na>"}
 # The 180 "acoustic trend" items share this option set and their answer is fixed
 # by the question wording ("What trend ..." is always Increase and "If the audio
@@ -90,7 +106,25 @@ ROW_FIELDS = [
     "codec",
     "source_bytes",
     "source_sha256",
+    "stored_format",
+    "stored_bytes",
 ]
+QUERY_FEATURES = Features(
+    {
+        "id": Value("string"),
+        "text": Value("string"),
+        "audio": Audio(),
+        "category": Value("string"),
+    }
+)
+
+
+def duration_bucket(seconds: float) -> str:
+    """Name the duration bucket of a clip."""
+    for name, upper in DURATION_BUCKETS:
+        if seconds <= upper:
+            return name
+    return LONGEST_BUCKET
 
 
 def _norm(text: Any) -> str:
@@ -206,7 +240,7 @@ def wav_duration_from_header(head: bytes, file_size: int) -> float | None:
     return None
 
 
-def inspect_audio(data: bytes) -> dict[str, Any]:
+def inspect_audio(data: bytes, keep_waveform: bool = False) -> dict[str, Any]:
     """Fully decode a clip and return its properties. Raises if it is unusable."""
     decoder = AudioDecoder(data)
     samples = decoder.get_all_samples()
@@ -217,12 +251,49 @@ def inspect_audio(data: bytes) -> dict[str, Any]:
         raise ValueError("non-finite samples")
     if float(waveform.abs().max()) == 0.0:
         raise ValueError("silent clip")
-    return {
+    info = {
         "sampling_rate": int(samples.sample_rate),
         "channels": int(waveform.shape[0]),
         "codec": str(decoder.metadata.codec),
         "duration_seconds": waveform.shape[-1] / samples.sample_rate,
     }
+    if keep_waveform:
+        info["waveform"] = waveform
+    return info
+
+
+def to_flac(data: bytes, waveform: torch.Tensor, sampling_rate: int) -> bytes:
+    """Transcode PCM audio to FLAC and prove that it decodes to the same samples."""
+    with tempfile.TemporaryDirectory() as tmp:
+        source, target = Path(tmp) / "in.wav", Path(tmp) / "out.flac"
+        source.write_bytes(data)
+        subprocess.run(  # noqa: S603
+            [  # noqa: S607
+                "ffmpeg",
+                "-v",
+                "error",
+                "-nostdin",
+                "-i",
+                str(source),
+                "-map_metadata",
+                "-1",
+                "-bitexact",
+                "-c:a",
+                "flac",
+                "-compression_level",
+                "8",
+                str(target),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        flac = target.read_bytes()
+    decoded = AudioDecoder(flac).get_all_samples()
+    if int(decoded.sample_rate) != sampling_rate:
+        raise ValueError("FLAC sampling rate differs from the source")
+    if decoded.data.shape != waveform.shape or not torch.equal(decoded.data, waveform):
+        raise ValueError("FLAC does not decode to the source samples")
+    return flac
 
 
 def _order_key(query_id: str, doc_id: str) -> bytes:
@@ -288,15 +359,21 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     probe_path.write_text(json.dumps(probe))
 
     # Step 2: fetch the clips that can pass the cap and decode every one of them.
+    cap = math.inf if args.max_duration is None else args.max_duration
+    as_flac = args.audio_format == "flac"
+
+    def _over_cap(record: dict[str, Any]) -> bool:
+        # Unparseable headers and compressed formats are fetched and measured.
+        estimate = probe.get(record["_row"]["audio_path"][0])
+        return estimate is not None and estimate > cap + 1.0
+
     def _fetch(record: dict[str, Any]) -> None:
         name = record["_row"]["audio_path"][0]
-        estimate = probe.get(name)
-        # Unparseable headers and compressed formats are fetched and measured.
-        if estimate is not None and estimate > args.max_duration + 1.0:
+        if _over_cap(record):
             record.update(
                 decision="drop",
-                reason=f"longer than {args.max_duration:g} s",
-                duration_seconds=round(estimate, 3),
+                reason=f"longer than {cap:g} s",
+                duration_seconds=round(probe[name], 3),
             )
             return
         local = audio_dir / name.replace("/", "__")
@@ -308,25 +385,135 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         record["source_bytes"] = len(data)
         record["source_sha256"] = hashlib.sha256(data).hexdigest()
         try:
-            info = inspect_audio(data)
+            info = inspect_audio(data, keep_waveform=as_flac)
         except Exception as error:  # noqa: BLE001
             record.update(decision="drop", reason=f"audio does not decode: {error}")
+            local.unlink()
             return
         record.update(
             duration_seconds=round(info["duration_seconds"], 3),
             sampling_rate=info["sampling_rate"],
             channels=info["channels"],
             codec=info["codec"],
+            stored_format=local.suffix.lstrip(".").lower(),
+            stored_bytes=len(data),
         )
-        if info["duration_seconds"] > args.max_duration:
-            record.update(
-                decision="drop", reason=f"longer than {args.max_duration:g} s"
-            )
+        if info["duration_seconds"] > cap:
+            record.update(decision="drop", reason=f"longer than {cap:g} s")
+            local.unlink()
             return
+        if as_flac and info["codec"].startswith("pcm_"):
+            # Lossless only: a clip whose FLAC does not decode to exactly the
+            # source samples keeps its source bytes.
+            try:
+                flac = to_flac(data, info["waveform"], info["sampling_rate"])
+            except Exception as error:  # noqa: BLE001
+                logger.warning("%s stays in its source format: %s", name, error)
+            else:
+                local.unlink()
+                local = local.with_suffix(".flac")
+                local.write_bytes(flac)
+                record.update(stored_format="flac", stored_bytes=len(flac))
         record.update(decision="keep", _audio_path=local)
 
-    with ThreadPoolExecutor(args.workers) as pool:
-        list(pool.map(_fetch, candidates))
+    def _query(record: dict[str, Any], with_audio: bool = True) -> dict[str, Any]:
+        row = record["_row"]
+        source = record["_audio_path"]
+        query = {"id": row["id"], "text": row["question"].strip()}
+        if with_audio:
+            # Audio bytes are read lazily so the clips are never all in memory.
+            query["audio"] = {
+                "bytes": source.read_bytes(),
+                "path": f"{row['id']}{source.suffix}",
+            }
+        return {**query, "category": row["category"]}
+
+    shard_files: list[str] = []
+    if args.shard_bytes:
+        # Streaming build: fetch, verify, write, upload and delete one shard of
+        # clips at a time. A finished shard leaves a marker, so a rerun resumes.
+        shards: list[list[dict[str, Any]]] = [[]]
+        shard_size = 0
+        for record in candidates:
+            if _over_cap(record):
+                _fetch(record)
+                continue
+            size = archive.members[record["_row"]["audio_path"][0]].file_size
+            if shards[-1] and shard_size + size > args.shard_bytes:
+                shards.append([])
+                shard_size = 0
+            shards[-1].append(record)
+            shard_size += size
+        api = HfApi()
+        api.create_repo(args.repo_id, repo_type="dataset", private=True, exist_ok=True)
+        marker_dir = work_dir / "shards"
+        marker_dir.mkdir(exist_ok=True)
+        for index, shard in enumerate(shards):
+            name = f"queries/test-{index:05d}-of-{len(shards):05d}.parquet"
+            shard_files.append(name)
+            marker = marker_dir / f"{index:05d}.json"
+            if marker.exists():
+                done = json.loads(marker.read_text())
+                for record in shard:
+                    record.update(done[record["source_id"]])
+                continue
+            with ThreadPoolExecutor(args.workers) as pool:
+                list(pool.map(_fetch, shard))
+            shard_kept = [r for r in shard if r["decision"] == "keep"]
+            if not shard_kept:
+                raise ValueError(f"Shard {index} has no usable clip")
+            cache_dir = work_dir / "hf_cache"
+            parquet = work_dir / "shard.parquet"
+            Dataset.from_generator(
+                lambda rows=shard_kept: (_query(record) for record in rows),
+                cache_dir=str(cache_dir),
+                features=QUERY_FEATURES,
+            ).to_parquet(str(parquet), batch_size=8)
+            for attempt in range(5):
+                try:
+                    api.upload_file(
+                        path_or_fileobj=str(parquet),
+                        path_in_repo=name,
+                        repo_id=args.repo_id,
+                        repo_type="dataset",
+                        commit_message=f"Add queries shard {index}",
+                    )
+                    break
+                except Exception:
+                    if attempt == 4:
+                        raise
+                    time.sleep(30 * (attempt + 1))
+            parquet.unlink()
+            shutil.rmtree(cache_dir, ignore_errors=True)
+            for record in shard_kept:
+                record["_audio_path"].unlink()
+                # Only the suffix of the deleted file is needed from here on.
+                record["_audio_path"] = Path(record["_audio_path"].name)
+            marker.write_text(
+                json.dumps(
+                    {
+                        r["source_id"]: {
+                            k: (str(v) if isinstance(v, Path) else v)
+                            for k, v in r.items()
+                            if k != "_row"
+                        }
+                        for r in shard
+                    }
+                )
+            )
+            logger.info(
+                "shard %d of %d uploaded: %d clips, %.0f MB stored",
+                index + 1,
+                len(shards),
+                len(shard_kept),
+                sum(r["stored_bytes"] for r in shard_kept) / 1e6,
+            )
+        for record in candidates:
+            if "_audio_path" in record:
+                record["_audio_path"] = Path(record["_audio_path"])
+    else:
+        with ThreadPoolExecutor(args.workers) as pool:
+            list(pool.map(_fetch, candidates))
 
     kept = [record for record in records if record["decision"] == "keep"]
     if len({record["source_id"] for record in kept}) != len(kept):
@@ -342,14 +529,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         options = list(row["choices"])
         doc_ids = [f"{query_id}_{index}" for index in range(len(options))]
         gold = doc_ids[options.index(row["answer"])]
-        queries.append(
-            {
-                "id": query_id,
-                "text": row["question"].strip(),
-                "audio_file": str(record["_audio_path"]),
-                "category": row["category"],
-            }
-        )
+        queries.append(record)
         corpus.extend(
             {"id": doc_id, "text": option.strip()}
             for doc_id, option in zip(doc_ids, options, strict=True)
@@ -377,33 +557,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             }
         )
 
-    def _queries() -> Any:
-        # Audio bytes are read lazily so the clips are never all held in memory.
-        for query in queries:
-            source = Path(query["audio_file"])
-            yield {
-                "id": query["id"],
-                "text": query["text"],
-                "audio": {
-                    "bytes": source.read_bytes(),
-                    "path": f"{query['id']}{source.suffix}",
-                },
-                "category": query["category"],
-            }
-
     datasets = {
-        "queries": Dataset.from_generator(
-            _queries,
-            cache_dir=str(work_dir / "hf_cache"),
-            features=Features(
-                {
-                    "id": Value("string"),
-                    "text": Value("string"),
-                    "audio": Audio(),
-                    "category": Value("string"),
-                }
-            ),
-        ),
         "corpus": Dataset.from_list(corpus),
         "qrels": Dataset.from_list(qrels),
         "top_ranked": Dataset.from_list(
@@ -417,6 +571,12 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         ),
         "metadata": Dataset.from_list(metadata),
     }
+    if not args.shard_bytes:
+        datasets["queries"] = Dataset.from_generator(
+            lambda: (_query(record) for record in queries),
+            cache_dir=str(work_dir / "hf_cache"),
+            features=QUERY_FEATURES,
+        )
 
     with (args.log_dir / "rows.csv").open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=ROW_FIELDS, extrasaction="ignore")
@@ -436,6 +596,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             "num_options": NUM_OPTIONS,
             "max_duration_seconds": args.max_duration,
             "workers": args.workers,
+            "shard_bytes": args.shard_bytes,
         },
         "source_rows": len(source_rows),
         "source_rows_by_category": dict(Counter(r["category"] for r in records)),
@@ -470,6 +631,22 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "channels": dict(Counter(str(r["channels"]) for r in kept)),
         "codecs": dict(Counter(r["codec"] for r in kept)),
         "audio_bytes_kept": sum(r["source_bytes"] for r in kept),
+        "audio_format": args.audio_format,
+        "stored_formats": dict(Counter(r["stored_format"] for r in kept)),
+        "audio_bytes_stored": sum(r["stored_bytes"] for r in kept),
+        "duration_buckets": {
+            name: {
+                "queries": len(rows),
+                "hours": round(sum(r["duration_seconds"] for r in rows) / 3600, 2),
+                "stored_bytes": sum(r["stored_bytes"] for r in rows),
+                "by_category": dict(Counter(r["category"] for r in rows)),
+            }
+            for name in [*(name for name, _ in DURATION_BUCKETS), LONGEST_BUCKET]
+            for rows in [
+                [r for r in kept if duration_bucket(r["duration_seconds"]) == name]
+            ]
+        },
+        "queries_shards": shard_files,
         "build_seconds": round(time.time() - started, 1),
     }
     return {"datasets": datasets, "summary": summary}
@@ -489,6 +666,53 @@ def dataset_card(summary: dict[str, Any]) -> str:
     )
     duration = summary["duration_seconds"]
     cap = summary["parameters"]["max_duration_seconds"]
+    title = "MMAU-Pro AT2T Reranking" + ("" if cap is not None else " Full")
+    subset = (
+        "a subset of" if cap is not None else "the single-clip multiple-choice part of"
+    )
+    length_rule = (
+        f"is at most {cap:g} seconds long"
+        if cap is not None
+        else "has any length (there is no duration cap)"
+    )
+    fetch_step = (
+        "Read the WAV header of every remaining clip to estimate its duration, then\n"
+        "   fetch only the clips that can pass the duration cap and verify their CRC."
+        if cap is not None
+        else "Fetch every remaining clip and verify its CRC."
+    )
+    if summary["audio_format"] == "flac":
+        formats = ", ".join(
+            f"{count} {name.upper()}"
+            for name, count in sorted(summary["stored_formats"].items())
+        )
+        store_step = (
+            "Store PCM WAV clips as FLAC, which is lossless: every FLAC file was\n"
+            "   decoded again and compared sample for sample with the decoded source\n"
+            "   before upload. Sampling rate, bit depth and channel layout are\n"
+            "   unchanged, and other formats keep their source bytes. Stored clips:\n"
+            f"   {formats}, {summary['audio_bytes_stored'] / 1e9:.1f} GB in total against\n"
+            f"   {summary['audio_bytes_kept'] / 1e9:.1f} GB in the source."
+        )
+    else:
+        store_step = (
+            "Store the source audio bytes unchanged (WAV or MP3, original sampling rate\n"
+            "   and channel layout)."
+        )
+    buckets = "\n".join(
+        f"| {name} | {bucket['queries']} | {bucket['hours']:.1f} | {bucket['stored_bytes'] / 1e9:.1f} |"
+        for name, bucket in summary["duration_buckets"].items()
+    )
+    bucket_categories = "\n".join(
+        f"| {category} | "
+        + " | ".join(
+            str(bucket["by_category"].get(category, 0))
+            for bucket in summary["duration_buckets"].values()
+        )
+        + " |"
+        for category in sorted(summary["kept_by_category"])
+    )
+    bucket_names = " | ".join(summary["duration_buckets"])
     return f"""---
 license: cc-by-nc-4.0
 language:
@@ -501,7 +725,7 @@ tags:
 - mteb
 - reranking
 - multiple-choice
-pretty_name: MMAU-Pro AT2T Reranking
+pretty_name: {title}
 configs:
 - config_name: queries
   data_files:
@@ -525,9 +749,9 @@ configs:
     path: metadata/test-*
 ---
 
-# MMAU-Pro AT2T Reranking
+# {title}
 
-A multiple-choice reranking view of a subset of
+A multiple-choice reranking view of {subset}
 [MMAU-Pro](https://huggingface.co/datasets/{summary["source_repo"]})
 ([paper](https://arxiv.org/abs/2508.13992)). Each query is one audio clip plus a
 written English question. The candidates are the four answer options of that
@@ -557,7 +781,7 @@ A source item is kept when all of the following hold.
    constant, Not enough information). The 180 source items with that option
    set are answered by the question wording alone ("What trend ..." is always
    Increase, "If the audio is reversed ..." is always Decrease).
-5. The clip decodes completely, is not silent, and is at most {cap:g} seconds long.
+5. The clip decodes completely, is not silent, and {length_rule}.
 
 {summary["kept"]} of {summary["source_rows"]} source items are kept.
 
@@ -574,11 +798,9 @@ A source item is kept when all of the following hold.
 1. Read `test.parquet` and apply rules 1 to 4.
 2. Read the central directory of `data.zip` with HTTP range requests. The
    archive is never downloaded whole.
-3. Read the WAV header of every remaining clip to estimate its duration, then
-   fetch only the clips that can pass the duration cap and verify their CRC.
+3. {fetch_step}
 4. Decode every fetched clip and apply rule 5 on the decoded duration.
-5. Store the source audio bytes unchanged (WAV or MP3, original sampling rate
-   and channel layout).
+5. {store_step}
 6. Write one corpus document per option with id `<query id>_<option index>`,
    one positive qrel per query, and a candidate list ordered by a hash of the
    query and document ids so that list position carries no label signal.
@@ -589,9 +811,18 @@ A source item is kept when all of the following hold.
 - Corpus documents: {summary["corpus_documents"]} ({summary["parameters"]["num_options"]} per query, chance accuracy {1 / summary["parameters"]["num_options"]:.2f})
 - Audio duration in seconds: min {duration["min"]:.2f}, median {duration["median"]:.2f}, mean {duration["mean"]:.2f}, max {duration["max"]:.2f}, total {duration["total"] / 3600:.2f} hours
 
+| Clip duration | Queries | Hours of audio | Stored GB |
+|---|---|---|---|
+{buckets}
+
+| Category | {bucket_names} |
+|---|---|---|---|
+{bucket_categories}
+
 The `metadata` config maps each query id to its source audio path, category,
 length type, skill labels, duration and the SHA-256 of the source audio bytes.
-
+Use `duration_seconds` and `category` from it to break scores down.
+{summary.get("card_extra", "")}
 ## Citation
 
 ```bibtex
@@ -610,6 +841,11 @@ def push(result: dict[str, Any], args: argparse.Namespace) -> dict[str, str]:
     api = HfApi()
     repo_id = args.repo_id or f"{api.whoami()['name']}/{TARGET_REPO_NAME}"
     api.create_repo(repo_id, repo_type="dataset", private=True, exist_ok=True)
+    shards = result["summary"]["queries_shards"]
+    present = set(api.list_repo_files(repo_id, repo_type="dataset"))
+    stale = {f for f in present if f.startswith("queries/")} - set(shards)
+    if shards and (stale or set(shards) - present):
+        raise ValueError("Query shards on the Hub do not match this build")
     for config, dataset in result["datasets"].items():
         dataset.push_to_hub(
             repo_id,
@@ -625,6 +861,8 @@ def push(result: dict[str, Any], args: argparse.Namespace) -> dict[str, str]:
         repo_type="dataset",
         commit_message="Add dataset card",
     )
+    if args.public:
+        api.update_repo_settings(repo_id, repo_type="dataset", private=False)
     info = api.dataset_info(repo_id)
     return {"repo_id": repo_id, "revision": info.sha, "private": str(info.private)}
 
@@ -634,15 +872,48 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--log-dir", type=Path, required=True)
-    parser.add_argument("--max-duration", type=float, default=MAX_DURATION_SECONDS)
+    parser.add_argument(
+        "--max-duration",
+        type=lambda value: None if value.lower() == "none" else float(value),
+        default=MAX_DURATION_SECONDS,
+        help="Duration cap in seconds, or 'none' for the full version.",
+    )
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--repo-id", default=None)
+    parser.add_argument(
+        "--audio-format",
+        choices=("source", "flac"),
+        default="source",
+        help="'flac' stores PCM WAV clips as FLAC after a verified lossless round trip.",
+    )
+    parser.add_argument(
+        "--shard-bytes",
+        type=int,
+        default=0,
+        help="Build and upload the queries in shards of about this many source "
+        "bytes, deleting each shard after upload. Needs --push and --repo-id.",
+    )
     parser.add_argument("--push", action="store_true")
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Make the repository public after the push.",
+    )
+    parser.add_argument(
+        "--card-extra",
+        type=Path,
+        default=None,
+        help="Markdown file appended to the dataset card, for example baselines.",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
+    if args.shard_bytes and not (args.push and args.repo_id):
+        parser.error("--shard-bytes needs --push and --repo-id")
 
     result = build(args)
     summary = result["summary"]
+    if args.card_extra:
+        summary["card_extra"] = "\n" + args.card_extra.read_text(encoding="utf-8")
     if args.push:
         summary["hub"] = push(result, args)
     (args.log_dir / "summary.json").write_text(

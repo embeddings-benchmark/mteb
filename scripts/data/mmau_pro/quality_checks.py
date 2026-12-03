@@ -1,4 +1,4 @@
-"""Quality checks for MMAUProAT2TReranking that do not need the audio.
+"""Quality checks for the MMAU-Pro reranking tasks that do not need the audio.
 
 Checks answer leakage in the question text, how often question wordings repeat,
 draws a fixed sample of questions for manual reading, and measures a text-only
@@ -8,6 +8,10 @@ embedding model.
 Run from the repository root:
 
     python -m scripts.data.mmau_pro.quality_checks --log-dir <dir>
+    python -m scripts.data.mmau_pro.quality_checks --log-dir <dir> \
+        --task=MMAUProFullAT2TReranking --text-model=none
+
+`--text-model=none` skips the embedding model and runs only the static checks.
 """
 
 from __future__ import annotations
@@ -53,6 +57,11 @@ def main() -> None:
     """Run all checks and write per-row and summary logs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path, required=True)
+    parser.add_argument(
+        "--task",
+        choices=("MMAUProAT2TReranking", "MMAUProFullAT2TReranking"),
+        default="MMAUProAT2TReranking",
+    )
     parser.add_argument("--text-model", default="intfloat/multilingual-e5-small")
     parser.add_argument("--sample-size", type=int, default=30)
     parser.add_argument("--seed", type=int, default=42)
@@ -60,7 +69,7 @@ def main() -> None:
     started = time.time()
     args.log_dir.mkdir(parents=True, exist_ok=True)
 
-    dataset = mteb.get_task("MMAUProAT2TReranking").metadata.dataset
+    dataset = mteb.get_task(args.task).metadata.dataset
 
     def _load(config: str, columns: list[str]) -> list[dict]:
         return load_dataset(
@@ -82,22 +91,29 @@ def main() -> None:
         for row in _load("top_ranked", ["query-id", "corpus-ids"])
     }
 
-    from sentence_transformers import SentenceTransformer
-
-    model = SentenceTransformer(args.text_model)
-    is_e5 = "e5" in args.text_model
-    question_vectors = model.encode(
-        [("query: " if is_e5 else "") + query["text"] for query in queries],
-        normalize_embeddings=True,
-        batch_size=64,
-    )
     doc_ids = sorted(corpus)
     doc_index = {doc_id: index for index, doc_id in enumerate(doc_ids)}
-    doc_vectors = model.encode(
-        [("passage: " if is_e5 else "") + corpus[doc_id] for doc_id in doc_ids],
-        normalize_embeddings=True,
-        batch_size=64,
-    )
+    use_model = args.text_model.lower() != "none"
+    if use_model:
+        from sentence_transformers import SentenceTransformer
+
+        model = SentenceTransformer(args.text_model)
+        is_e5 = "e5" in args.text_model
+        question_vectors = model.encode(
+            [("query: " if is_e5 else "") + query["text"] for query in queries],
+            normalize_embeddings=True,
+            batch_size=64,
+        )
+        doc_vectors = model.encode(
+            [("passage: " if is_e5 else "") + corpus[doc_id] for doc_id in doc_ids],
+            normalize_embeddings=True,
+            batch_size=64,
+        )
+    else:
+        # Constant vectors: the text-only columns are then not meaningful and
+        # are left out of the summary.
+        question_vectors = np.zeros((len(queries), 1))
+        doc_vectors = np.zeros((len(doc_ids), 1))
 
     wording = Counter(_norm(query["text"]) for query in queries)
     prefix = Counter(" ".join(_norm(query["text"]).split()[:5]) for query in queries)
@@ -169,7 +185,17 @@ def main() -> None:
         "queries": total,
         "options_per_query": dict(num_options),
         "chance_accuracy": sum(count / n for n, count in num_options.items()) / total,
-        "text_only": {
+        "gold_position_in_candidate_list": dict(
+            sorted(
+                Counter(
+                    candidates[query_id].index(doc_id)
+                    for query_id, doc_id in gold.items()
+                ).items()
+            )
+        ),
+        "text_only": None
+        if not use_model
+        else {
             "model": args.text_model,
             "accuracy": correct / total,
             "wilson_95": _wilson(correct, total),
