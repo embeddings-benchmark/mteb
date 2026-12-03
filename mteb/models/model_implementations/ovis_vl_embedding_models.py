@@ -97,7 +97,7 @@ OVIS_EMBEDDING_CITATION = """@article{ovisembedding2026,
 # https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/vidore_dataset.py#L12
 # https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/visrag_dataset.py#L13
 # The model is sensitive to it: with mteb's own prompt for these tasks the 2B model scores 4 to 8 points of
-# nDCG@5 below the authors on four ViDoRe v1 tasks, with this instruction it is within 1.5 on each.
+# nDCG@5 below the authors on five ViDoRe v1 tasks, with this instruction it is within about 2 on each.
 MMEB_VISDOC_INSTRUCTION = "Find a document image that matches the given query:"
 _OVIS_VL_PROMPTS = {
     "DocumentUnderstanding": MMEB_VISDOC_INSTRUCTION,
