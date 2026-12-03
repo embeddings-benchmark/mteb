@@ -7720,6 +7720,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "li2026mipr||2611.22509|mipr: a benchmark for reasoning-intensive multimodal intent-to-product retrieval with multi-category solutions|2026": {
+            "stored_at": 1796303196.1744642,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MIPR: A Benchmark for Reasoning-Intensive Multimodal Intent-to-Product Retrieval with Multi-Category Solutions",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }
