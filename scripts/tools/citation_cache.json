@@ -7730,6 +7730,16 @@
                 "similarity": 1.0,
                 "note": ""
             }
+        },
+        "ovisembedding2026||2609.25165|ovis-embedding: pushing the frontiers of universal omni-modal embeddings|2026": {
+            "stored_at": 1796322697.2805781,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Ovis-Embedding: Pushing the Frontiers of Universal Omni-Modal Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
         }
     }
 }
