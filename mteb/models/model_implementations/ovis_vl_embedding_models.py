@@ -19,6 +19,11 @@ if TYPE_CHECKING:
 # The saved `query` and `document` prompts, and the default of `encode()`
 # https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/config_sentence_transformers.json
 DEFAULT_INSTRUCTION = "Represent the user's input."
+# An mteb cap on the pixels of one sampled clip (frames x height x width), about 7,680 visual tokens. It is the
+# budget Qwen3-VL-Embedding is evaluated with (total_pixels of 10 frames of 768 tokens, per pair of frames):
+# https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B/blob/main/scripts/qwen3_vl_embedding.py
+# The checkpoint's own limit is 234,881,024, which is about 28,000 tokens for 64 frames of 720p video.
+VIDEO_MAX_PIXELS = 2 * 10 * 768 * 32 * 32
 
 
 class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
@@ -35,6 +40,9 @@ class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
         # 64 is an mteb cap; the checkpoint's video config allows max_frames=768
         max_frames: int | None = 64,
         num_frames: int | None = None,
+        # None keeps the checkpoint's image limit of 16,777,216 pixels (16,384 visual tokens)
+        max_pixels: int | None = None,
+        video_max_pixels: int | None = VIDEO_MAX_PIXELS,
         **kwargs: Any,
     ) -> None:
         super().__init__(
@@ -48,10 +56,20 @@ class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
             **kwargs,
         )
         # VideoCollator has sampled the frames already, so the processor must not sample them again.
-        # Frames and images keep the checkpoint's own pixel limits.
-        self.model[0].processing_kwargs.setdefault("video", {})["do_sample_frames"] = (
-            False
-        )
+        processing_kwargs = self.model[0].processing_kwargs
+        processing_kwargs.setdefault("video", {})["do_sample_frames"] = False
+        if max_pixels is not None:
+            size = dict(self.model[0].processor.image_processor.size)
+            processing_kwargs.setdefault("image", {})["size"] = {
+                "shortest_edge": size["shortest_edge"],
+                "longest_edge": max_pixels,
+            }
+        if video_max_pixels is not None:
+            size = dict(self.model[0].processor.video_processor.size)
+            processing_kwargs["video"]["size"] = {
+                "shortest_edge": size["shortest_edge"],
+                "longest_edge": video_max_pixels,
+            }
 
     def get_task_instruction(
         self,
@@ -74,8 +92,28 @@ OVIS_EMBEDDING_CITATION = """@article{ovisembedding2026,
   year = {2026},
 }"""
 
-# The weights are stored in bfloat16 (`dtype` in model/config.json)
-_OVIS_VL_LOADER_KWARGS = dict(model_kwargs={"torch_dtype": OutputDType.BF16})
+# The authors evaluate on MMEB-v2 with "the task instruction defined by the corresponding benchmark"
+# (section 5.1 of the paper). For the visual document tasks that is one instruction:
+# https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/vidore_dataset.py#L12
+# https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/visrag_dataset.py#L13
+# The model is sensitive to it: with mteb's own prompt for these tasks the 2B model scores 4 to 8 points of
+# nDCG@5 below the authors on four ViDoRe v1 tasks, with this instruction it is within 1.5 on each.
+MMEB_VISDOC_INSTRUCTION = "Find a document image that matches the given query:"
+_OVIS_VL_PROMPTS = {
+    "DocumentUnderstanding": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetArxivQA": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetChartQA": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetInfoVQA": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetMPDocVQA": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetPlotQA": MMEB_VISDOC_INSTRUCTION,
+    "VisRAGRetSlideVQA": MMEB_VISDOC_INSTRUCTION,
+}
+
+_OVIS_VL_LOADER_KWARGS = dict(
+    # The weights are stored in bfloat16 (`dtype` in model/config.json)
+    model_kwargs={"torch_dtype": OutputDType.BF16},
+    prompts_dict=_OVIS_VL_PROMPTS,
+)
 
 ovis_vl_embedding_2b = ModelMeta(
     loader=OvisVLEmbeddingWrapper,
