@@ -51,7 +51,7 @@ if TYPE_CHECKING:
 
 REVISION = "7998c8b63ecc66aa266005eff1bba8b920c1b2d5"
 
-GRANITE_VISION_R2_CITATION = """@misc{awasthy2026graniteembeddingvisionr2,
+GRANITE_VISION_R2_CITATION = """@misc{awasthy_granite_2026a,
       title={Granite Embedding Vision R2},
       author={Parul Awasthy and Yahan Yang and Aashka Trivedi and Ken Barker and Yushu Yang and Martin Franz and Yulong Li and Bhavani Iyer and Todd Ward and Radu Florian},
       year={2026},
