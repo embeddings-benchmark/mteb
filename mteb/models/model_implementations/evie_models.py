@@ -120,7 +120,7 @@ _EVIE_LANGUAGES = [
 ]
 
 _CITATION = """
-@misc{wang2026evieevidencevectorinformedembeddingsvisual,
+@misc{wang_evie_2026,
     title={EVIE: Evidence-Vector-Informed Embeddings for Visual Document Retrieval},
     author={Zifei Wang and Wei Wen and Qiang Ji and Qian-Wen Zhang and Ruizhi Qiao and Xing Sun},
     year={2026},
