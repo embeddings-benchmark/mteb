@@ -27,7 +27,7 @@ class ADVANCEImageAudioClassification(AbsTaskClassification):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/ADVANCE-classification",
-            "revision": "main",
+            "revision": "b00b53c1f159c63d315219c60e86b95e17a39e0f",
         },
         type="ImageClassification",
         category="ia2c",
