@@ -1,16 +1,12 @@
 """mteb entry for ibm-granite/granite-embedding-748m-vision-r2.
 
-The checkpoint is a sentence-transformers 6 ``MultiVectorEncoder`` with two heads, registered as one
-model whose loader takes ``vector_type``:
-- ``"multi_vector"`` (default): 128-d token vectors scored with MaxSim, through mteb's
-  ``MultiVectorWrapper``. These are the leaderboard results.
-- ``"single_vector"``: the 768-d ``[CLS]`` vector scored with cosine similarity, through
-  ``GraniteEmbeddingVisionSingleVectorWrapper``. ``SentenceTransformerEncoderWrapper`` cannot be used,
-  because ``SentenceTransformer`` silently converts a MultiVectorEncoder checkpoint and drops its
-  heads. Run it with ``mteb.get_model(name, vector_type="single_vector")``;
-  its results are saved as an experiment of the same model.
-
-Pages reach the model as mteb's RGB PIL images and are passed through without another copy.
+The checkpoint is a sentence-transformers 6 ``MultiVectorEncoder`` with two heads, computed in one
+forward pass. ``GraniteEmbeddingVisionR2`` loads it once and returns the head chosen by
+``vector_type``:
+- ``"multi_vector"`` (default): 128-d token vectors scored with MaxSim. These are the leaderboard
+  results.
+- ``"single_vector"``: the 768-d ``[CLS]`` vector scored with cosine similarity; its results are
+  saved as an experiment of the same model.
 
 Example::
 
@@ -29,32 +25,41 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.ibm_granite_models import (
     GRANITE_R2_LANGUAGES,
     granite_multilingual_r2_training_data,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
-    MultiVectorWrapper,
-    SentenceTransformerEncoderWrapper,
-    _resolve_model_prompts,
+    _concatenate_ragged_batches,
+    _encode_batches,
+    _load_token_pooling,
+    _multi_vector_similarity,
+    _select_encode_function,
+    _setup_modality_collator,
 )
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     import torch
-    from sentence_transformers import MultiVectorEncoder
+    from torch.utils.data import DataLoader
+    from typing_extensions import Unpack
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
 NAME = "ibm-granite/granite-embedding-748m-vision-r2"
-_VECTOR_TYPES = ("multi_vector", "single_vector")
 REVISION = "7998c8b63ecc66aa266005eff1bba8b920c1b2d5"
 
-GRANITE_VISION_R2_CITATION = """@misc{granite-embedding-748m-vision-r2,
+GRANITE_VISION_R2_CITATION = """@misc{awasthy2026graniteembeddingvisionr2,
       title={Granite Embedding Vision R2},
-      author={IBM Granite Embedding Team},
+      author={Parul Awasthy and Yahan Yang and Aashka Trivedi and Ken Barker and Yushu Yang and Martin Franz and Yulong Li and Bhavani Iyer and Todd Ward and Radu Florian},
       year={2026},
+      eprint={2611.35217},
+      archivePrefix={arXiv},
+      primaryClass={cs.IR},
+      url={https://arxiv.org/abs/2611.35217},
 }"""
 
 # Languages of the visual training data (the model card's list); queries also inherit the
@@ -111,100 +116,45 @@ GRANITE_VISION_R2_TRAINING_DATA = (
 )
 
 
-class _SentenceEmbeddingView:
-    """Exposes a MultiVectorEncoder's pooled CLS head through the SentenceTransformer encode API."""
+class GraniteEmbeddingVisionR2(AbsEncoder):
+    """Encode either head of the granite-embedding-748m-vision-r2 MultiVectorEncoder checkpoint.
 
-    def __init__(self, model: MultiVectorEncoder) -> None:
-        self._model = model
-        self.prompts = getattr(model, "prompts", {})
-        self.default_prompt_name = getattr(model, "default_prompt_name", None)
-
-    def __getattr__(self, name: str) -> object:
-        return getattr(self._model, name)
-
-    @staticmethod
-    def _pooled(
-        fn: Callable[..., Any], inputs: list[Any], **kwargs: Any
-    ) -> torch.Tensor:
-        import torch
-
-        for key in ("output_value", "convert_to_numpy", "convert_to_tensor"):
-            kwargs.pop(key, None)
-        feats = fn(inputs, output_value=None, **kwargs)
-        if isinstance(feats, dict):  # a single input
-            feats = [feats]
-        return torch.stack([f["sentence_embedding"] for f in feats])
-
-    def encode_query(self, inputs: list[Any], **kwargs: Any) -> torch.Tensor:
-        return self._pooled(self._model.encode_query, inputs, **kwargs)
-
-    def encode_document(self, inputs: list[Any], **kwargs: Any) -> torch.Tensor:
-        return self._pooled(self._model.encode_document, inputs, **kwargs)
-
-    def encode(self, inputs: list[Any], **kwargs: Any) -> torch.Tensor:
-        return self._pooled(self._model.encode, inputs, **kwargs)
-
-    @staticmethod
-    def similarity(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
-        import torch
-
-        a = torch.nn.functional.normalize(torch.as_tensor(a).float(), dim=-1)
-        b = torch.nn.functional.normalize(torch.as_tensor(b).float(), dim=-1)
-        return a @ b.T
-
-
-class GraniteEmbeddingVisionSingleVectorWrapper(SentenceTransformerEncoderWrapper):
-    """Single-vector (CLS) head of a MultiVectorEncoder checkpoint."""
+    Both heads come from one forward pass (``output_value=None``): ``token_embeddings`` for the
+    multi-vector head and ``sentence_embedding`` (the L2-normalized ``[CLS]`` vector) for the
+    single-vector head. The checkpoint must be loaded with ``MultiVectorEncoder``:
+    ``SentenceTransformer`` silently converts it and drops the multi-vector head.
+    """
 
     def __init__(
         self,
-        model: str,
+        model_name: str,
         revision: str | None = None,
         device: str | None = None,
-        model_prompts: dict[str, str] | None = None,
+        *,
+        vector_type: Literal["single_vector", "multi_vector"] = "multi_vector",
+        token_pooling: Literal["HierarchicalTokenPooling"] | None = None,
+        token_pooling_args: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         from sentence_transformers import MultiVectorEncoder
 
-        mve = MultiVectorEncoder(model, revision=revision, device=device, **kwargs)
-        # Not super().__init__: it would either load the path with SentenceTransformer (which
-        # drops the heads) or derive a meta from SentenceTransformer-only attributes.
-        self.model = _SentenceEmbeddingView(mve)
-        self.model_prompts = _resolve_model_prompts(self.model, model_prompts)
-        self.fps = self.max_frames = self.num_frames = None
-        self.target_sampling_rate = self.max_samples = None
-        self.mteb_model_meta = ModelMeta.create_empty(
-            overwrites=dict(
-                name=model,
-                revision=revision,
-                loader=type(self),
-                similarity_fn_name=ScoringFunction.COSINE,
-            )
+        if vector_type not in {"single_vector", "multi_vector"}:
+            raise ValueError(f"Unknown vector_type {vector_type!r}.")
+        if vector_type == "single_vector" and token_pooling is not None:
+            raise ValueError("Token pooling requires the multi_vector head.")
+        if token_pooling_args is not None and token_pooling is None:
+            raise ValueError("Token pooling args passed without `token_pooling`.")
+
+        self.vector_type = vector_type
+        self.token_pooling = (
+            _load_token_pooling(token_pooling, token_pooling_args or {})
+            if token_pooling is not None
+            else None
         )
-
-    @property
-    def mteb_model_meta(self) -> ModelMeta | None:
-        return self._mteb_model_meta
-
-    @mteb_model_meta.setter
-    def mteb_model_meta(self, meta: ModelMeta | None) -> None:
-        # The registered meta describes the multi-vector head; this head is a 768-d cosine vector.
-        self._mteb_model_meta = (
-            None
-            if meta is None
-            else meta.model_copy(
-                update={
-                    "embed_dim": 768,
-                    "model_type": ["dense"],
-                    "similarity_fn_name": ScoringFunction.COSINE,
-                },
-                deep=True,
-            )
+        self.model = MultiVectorEncoder(
+            model_name, revision=revision, device=device, **kwargs
         )
-
-
-class GraniteEmbeddingVisionMultiVectorWrapper(MultiVectorWrapper):
-    """Multi-vector (MaxSim) head; the default, so its results stay in the plain revision folder."""
+        self._mteb_model_meta: ModelMeta | None = None
 
     @property
     def mteb_model_meta(self) -> ModelMeta | None:
@@ -215,38 +165,104 @@ class GraniteEmbeddingVisionMultiVectorWrapper(MultiVectorWrapper):
         if meta is None:
             self._mteb_model_meta = None
             return
-        # mteb saves results under experiments/ when experiment_kwargs is set; dropping the default
-        # vector_type keeps multi-vector results where the leaderboard reads them.
-        experiment_kwargs = dict(meta.experiment_kwargs or {})
-        experiment_kwargs.pop("vector_type", None)
-        self._mteb_model_meta = meta.model_copy(
-            update={"experiment_kwargs": experiment_kwargs or None}, deep=True
+        if self.vector_type == "single_vector":
+            update: dict[str, Any] = {
+                "embed_dim": 768,
+                "model_type": ["dense"],
+                "similarity_fn_name": ScoringFunction.COSINE,
+            }
+        else:
+            # The default head: drop vector_type so its results stay in the plain revision
+            # folder, which the leaderboard reads.
+            experiment_kwargs = dict(meta.experiment_kwargs or {})
+            experiment_kwargs.pop("vector_type", None)
+            update = {"experiment_kwargs": experiment_kwargs or None}
+        self._mteb_model_meta = meta.model_copy(update=update, deep=True)
+
+    def encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Unpack[EncodeKwargs],
+    ) -> Array:
+        """Encode with the checkpoint's query or document prompt and return the chosen head."""
+        import torch
+
+        dense = self.vector_type == "single_vector"
+        encode = _select_encode_function(self.model, prompt_type)
+
+        def encode_batch(
+            rows: list[dict[str, Any]], **batch_kwargs: Any
+        ) -> Array | list[torch.Tensor]:
+            batch_kwargs.pop("output_value", None)
+            features = encode(rows, output_value=None, **batch_kwargs)
+            if isinstance(features, dict):
+                features = [features]
+            if dense:
+                # numpy, used to join dense batches, has no bfloat16.
+                return (
+                    torch.stack([item["sentence_embedding"] for item in features])
+                    .float()
+                    .cpu()
+                )
+            embeddings = [
+                item["token_embeddings"][item["attention_mask"].bool()].cpu()
+                for item in features
+            ]
+            if self.token_pooling is not None:
+                embeddings = self.token_pooling.pool(embeddings)
+            return embeddings
+
+        is_multimodal = _setup_modality_collator(
+            inputs,
+            fps=None,
+            max_frames=None,
+            num_frames=None,
+            target_sampling_rate=None,
+            max_samples=None,
+        )
+        return _encode_batches(
+            inputs,
+            is_multimodal=is_multimodal,
+            encode_function=encode_batch,
+            prompt=None,
+            modalities=self._mteb_model_meta.modalities,
+            concatenate_batches=None if dense else _concatenate_ragged_batches,
+            # MultiVectorEncoder keeps a call's token embeddings on the device until it
+            # returns, so text is encoded one batch at a time.
+            encode_text_per_batch=not dense,
+            **kwargs,
         )
 
+    def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
+        """Score all pairs with cosine (single vector) or device-blocked MaxSim (multi-vector)."""
+        if self.vector_type == "single_vector":
+            return super().similarity(embeddings1, embeddings2)
+        from sentence_transformers.util import maxsim
 
-def granite_embedding_vision_loader(
-    model_name: str,
-    revision: str | None = None,
-    vector_type: Literal["multi_vector", "single_vector"] = "multi_vector",
-    **kwargs: Any,
-) -> (
-    GraniteEmbeddingVisionMultiVectorWrapper | GraniteEmbeddingVisionSingleVectorWrapper
-):
-    """Load one head of the checkpoint: ``"multi_vector"`` (MaxSim) or ``"single_vector"`` (cosine)."""
-    if vector_type == "multi_vector":
-        return GraniteEmbeddingVisionMultiVectorWrapper(
-            model_name, revision=revision, **kwargs
+        return _multi_vector_similarity(
+            embeddings1, embeddings2, device=self.model.device, score_function=maxsim
         )
-    if vector_type == "single_vector":
-        return GraniteEmbeddingVisionSingleVectorWrapper(
-            model_name, revision=revision, **kwargs
-        )
-    raise ValueError(
-        f"vector_type must be one of {list(_VECTOR_TYPES)}, got {vector_type!r}"
-    )
+
+    def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
+        """Score corresponding pairs with cosine or MaxSim."""
+        if self.vector_type == "single_vector":
+            return super().similarity_pairwise(embeddings1, embeddings2)
+        from sentence_transformers.util import maxsim_pairwise
+
+        return maxsim_pairwise(embeddings1, embeddings2, device=self.model.device)
 
 
-_COMMON = dict(
+granite_embedding_vision_r2 = ModelMeta(
+    loader=GraniteEmbeddingVisionR2,
+    name=NAME,
+    model_type=["late-interaction"],
+    embed_dim=128,
+    similarity_fn_name=ScoringFunction.MAX_SIM,
     loader_kwargs=dict(trust_remote_code=True, model_kwargs={"dtype": "bfloat16"}),
     revision=REVISION,
     release_date="2026-11-30",
@@ -269,13 +285,4 @@ _COMMON = dict(
     contacts=["aashka-trivedi", "pawasthy", "hansolosan"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=["image"],
-)
-
-granite_embedding_vision_r2 = ModelMeta(
-    loader=granite_embedding_vision_loader,
-    name=NAME,
-    model_type=["late-interaction"],
-    embed_dim=128,
-    similarity_fn_name=ScoringFunction.MAX_SIM,
-    **_COMMON,
 )
