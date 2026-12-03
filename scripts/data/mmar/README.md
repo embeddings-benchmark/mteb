@@ -83,6 +83,7 @@ clip of another question (seed 42).
 | `jinaai/jina-embeddings-v5-omni-nano`, question only | 272 / 995 | 27.34% |
 | `jinaai/jina-embeddings-v5-omni-nano`, shuffled audio | 295 / 995 | 29.65% |
 | `jinaai/jina-embeddings-v5-omni-nano`, matched audio | 399 / 995 | 40.10% |
+| `LCO-Embedding/LCO-Embedding-Omni-3B`, matched audio | 496 / 995 | 49.85% |
 
 Question text alone does not beat chance with any of the four encoders, so
 the options cannot be picked from the wording of the question. The gold answer
@@ -97,9 +98,11 @@ chance when the clip is shuffled or removed. The score therefore comes from
 the audio. CLAP sums separate audio and text embeddings. Its matched score is
 3.3 points above chance and 1.4 points above its own shuffled audio control,
 which is within sampling noise for 995 queries (one standard error is about
-1.4 points). The task is far from solved by small embedding models.
+1.4 points). The larger LCO omni model reaches 49.85%, so the task separates
+models by capacity and is far from solved.
 
-All runs were local on Apple silicon, with the model revisions pinned in MTEB.
+The LCO run used one NVIDIA L4 GPU. All other runs were local on Apple silicon.
+Model revisions are the ones pinned in MTEB.
 
 ```bash
 uv run --no-sync python scripts/data/mmar/evaluate.py
