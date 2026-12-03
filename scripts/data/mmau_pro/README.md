@@ -119,7 +119,10 @@ All runs use 1,488 queries. Chance is 0.25.
 | `jinaai/jina-embeddings-v5-omni-nano`, question only | 0.288 |
 | `jinaai/jina-embeddings-v5-omni-nano`, shuffled audio | 0.228 |
 | `jinaai/jina-embeddings-v5-omni-nano`, matched | 0.378 |
+| `LCO-Embedding/LCO-Embedding-Omni-3B`, matched | 0.493 |
 
 The omni model is 12.8 points above chance with the matched clip and falls to
 chance or below when the clip is shuffled or removed, so its score comes from
-the audio. CLAP stays close to the longest option heuristic.
+the audio. CLAP stays close to the longest option heuristic. The larger LCO
+omni model reaches 0.493, so the task separates models by capacity and is far
+from solved.
