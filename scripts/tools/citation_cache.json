@@ -1551,6 +1551,16 @@
                 "note": ""
             }
         },
+        "deode_l3cube-indicsbert_2023||2304.11434|l3cube-indicsbert: a simple approach for learning cross-lingual sentence representations using multilingual bert|2023": {
+            "stored_at": 1796326812.662842,
+            "value": {
+                "verdict": "OK",
+                "found_title": "L3Cube-IndicSBERT: A simple approach for learning cross-lingual sentence representations using multilingual BERT",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "derczynski_bornholmsk_2019|||bornholmsk natural language processing: resources and tools|": {
             "stored_at": 1794303996.56813,
             "value": {
@@ -1637,6 +1647,16 @@
                 "verdict": "OK",
                 "found_title": "WebFAQ: A Multilingual Collection of Natural Q&amp;A Datasets for Dense Retrieval",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "dixit_foleybench_2026|||foleybench: a benchmark for video-to-audio models|2026": {
+            "stored_at": 1796326775.466191,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FoleyBench: A Benchmark for Video-to-Audio Models",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -2007,6 +2027,16 @@
                 "verdict": "OK",
                 "found_title": "Learning Sound Event Classifiers from Web Audio with Noisy Labels",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "formal_sparseup_2026||2611.09680|sparseup: towards better recipes for training modern learned sparse retrievers|2026": {
+            "stored_at": 1796326798.2190201,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SPARSEUP: Towards Better Recipes for Training Modern Learned Sparse Retrievers",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -2951,6 +2981,16 @@
                 "note": ""
             }
         },
+        "joshi_l3cube-mahasbert_2022||2211.11187|l3cube-mahasbert and hindsbert: sentence bert models and benchmarking bert sentence representations for hindi and marathi|2022": {
+            "stored_at": 1796326817.8197272,
+            "value": {
+                "verdict": "OK",
+                "found_title": "L3Cube-MahaSBERT and HindSBERT: Sentence BERT Models and Benchmarking BERT Sentence Representations for Hindi and Marathi",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "kajiwara_wrime_2021|10.18653/v1/2021.naacl-main.169||{wrime}: a new dataset for emotional intensity estimation with subjective and objective annotations|2021": {
             "stored_at": 1794304347.044493,
             "value": {
@@ -3281,6 +3321,16 @@
                 "note": ""
             }
         },
+        "kriz_multivent_2025||2410.11619|multivent 2.0: a massive multilingual benchmark for event-centric video retrieval|2025": {
+            "stored_at": 1796326780.043533,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MultiVENT 2.0: A Massive Multilingual Benchmark for Event-Centric Video Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "krojer_image_2022|10.18653/v1/2022.acl-long.241||image retrieval from contextual descriptions|2022": {
             "stored_at": 1794304566.741861,
             "value": {
@@ -3367,6 +3417,16 @@
                 "verdict": "OK",
                 "found_title": "Natural Questions: A Benchmark for Question Answering                     Research",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "lac_neomme_2026||2609.01657|neomme: a single-tower multimodal-native multilingual foundation encoder for efficient fine-tuning and inference|2026": {
+            "stored_at": 1796326804.194361,
+            "value": {
+                "verdict": "OK",
+                "found_title": "NeoMME: A Single-Tower Multimodal-Native Multilingual Foundation Encoder for Efficient Fine-Tuning and Inference",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -3691,6 +3751,16 @@
                 "note": ""
             }
         },
+        "li_mipr_2026||2611.22509|mipr: a benchmark for reasoning-intensive multimodal intent-to-product retrieval with multi-category solutions|2026": {
+            "stored_at": 1796326795.148708,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MIPR: A Benchmark for Reasoning-Intensive Multimodal Intent-to-Product Retrieval with Multi-Category Solutions",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "li_mtop_2021|10.18653/v1/2021.eacl-main.257||{mtop}: a comprehensive multilingual task-oriented semantic parsing benchmark|2021": {
             "stored_at": 1794304378.6639512,
             "value": {
@@ -3927,6 +3997,16 @@
                 "verdict": "OK",
                 "found_title": "OmniRetriever: Any-to-Any Audio-Video-Text Retrieval via Fusion-as-Teacher Distillation",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "liu_openembed_2026|10.48550/arXiv.2612.02432|2612.02432|{openembed}: a family of frontier multimodal embedding models with open data, code, and weights|2026": {
+            "stored_at": 1796326802.1371908,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OpenEmbed: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights",
+                "source": "datacite:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -4358,6 +4438,16 @@
                 "found_title": "ParsBERT: Transformer-based Model for Persian Language Understanding",
                 "source": "crossref:title",
                 "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "melo_semantic_2023|10.1007/978-3-031-49011-8_12||a semantic search system for the supremo tribunal de justi{\\c{c}}a|2023": {
+            "stored_at": 1796326786.684246,
+            "value": {
+                "verdict": "OK",
+                "found_title": "A Semantic Search System for the Supremo Tribunal de Justi\u00e7a",
+                "source": "crossref:doi",
+                "similarity": 0.9917355371900827,
                 "note": ""
             }
         },
@@ -5061,6 +5151,16 @@
                 "note": ""
             }
         },
+        "pereira_domain-adaptive_2026||2605.04005|domain-adaptive dense retrieval for brazilian legal search|2026": {
+            "stored_at": 1796326792.469884,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Domain-Adaptive Dense Retrieval for Brazilian Legal Search",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pettersson_multimodal_2024|10.1007/s00138-024-01549-9||multimodal fine-grained grocery product recognition using image and ocr text|2024": {
             "stored_at": 1794304512.709078,
             "value": {
@@ -5137,6 +5237,16 @@
                 "verdict": "OK",
                 "found_title": "PyThaiNLP/classification-benchmarks: v0.1-alpha",
                 "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "pont-tuset_connecting_2020|10.1007/978-3-030-58558-7_38||connecting vision and language with localized narratives|2020": {
+            "stored_at": 1796326775.976246,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Connecting Vision and Language with Localized Narratives",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -5451,12 +5561,32 @@
                 "note": ""
             }
         },
+        "roark_processing_2020||2007.01176|processing {s}outh {a}sian languages written in the {l}atin script: the {d}akshina dataset|2020": {
+            "stored_at": 1796326774.116899,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "roberts_searching_2021|10.1016/j.jbi.2021.103865||searching for scientific evidence in a pandemic: an overview of trec-covid|2021": {
             "stored_at": 1794304797.660243,
             "value": {
                 "verdict": "OK",
                 "found_title": "Searching for scientific evidence in a pandemic: An overview of TREC-COVID",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "rodrigues_advancing_2023||2305.06721|advancing neural encoding of portuguese with transformer albertina pt-*|2023": {
+            "stored_at": 1796326786.147676,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Advancing Neural Encoding of Portuguese with Transformer Albertina PT-*",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -5911,6 +6041,16 @@
                 "note": ""
             }
         },
+        "silva_evaluating_2021|||evaluating topic models in portuguese political comments about bills from brazil's chamber of deputies|2021": {
+            "stored_at": 1796326787.4371169,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Evaluating Topic Models in Portuguese Political Comments About Bills from Brazil\u2019s Chamber of Deputies",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "simeoni_dinov3_2025||2508.10104|dinov3|2025": {
             "stored_at": 1794305457.363456,
             "value": {
@@ -6087,6 +6227,16 @@
                 "verdict": "OK",
                 "found_title": "DenseOn with the LateOn: Fully Open Dense and Late-Interaction Models for Multilingual, Long-Context, and Code Search",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "souza_bertimbau_2020|10.1007/978-3-030-61377-8_28||{bert}imbau: pretrained {bert} models for {b}razilian {p}ortuguese|2020": {
+            "stored_at": 1796326783.5792608,
+            "value": {
+                "verdict": "OK",
+                "found_title": "BERTimbau: Pretrained BERT Models for Brazilian Portuguese",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -6611,6 +6761,16 @@
                 "note": ""
             }
         },
+        "tulkens_model2vec_2024|10.5281/zenodo.17270888||model2vec: fast state-of-the-art static embeddings|2024": {
+            "stored_at": 1796326802.958317,
+            "value": {
+                "verdict": "YEAR_MISMATCH",
+                "found_title": "Model2Vec: Fast State-of-the-Art Static Embeddings",
+                "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": "bib=2024 vs 2026"
+            }
+        },
         "tulkens_pynife_2025|10.5281/zenodo.17512919||pynife: nearly inference free embeddings in python|2025": {
             "stored_at": 1794305400.057715,
             "value": {
@@ -6751,6 +6911,16 @@
                 "note": ""
             }
         },
+        "verma_rteb_2026|||{rteb}: an overfitting-resistant benchmark for embedding model evaluation|2026": {
+            "stored_at": 1796326783.2192059,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Covariate-menu overfitting in policy learning: evidence from a published heterogeneity benchmark",
+                "source": "crossref:title",
+                "similarity": 0.42424242424242425,
+                "note": "no close title match found"
+            }
+        },
         "vo_improving_2024|||{improving vietnamese-english medical machine translation}|2024": {
             "stored_at": 1794304045.8503869,
             "value": {
@@ -6841,6 +7011,16 @@
                 "note": ""
             }
         },
+        "wang_evie_2026||2610.11553|evie: evidence-vector-informed embeddings for visual document retrieval|2026": {
+            "stored_at": 1796326801.133059,
+            "value": {
+                "verdict": "OK",
+                "found_title": "EVIE: Evidence-Vector-Informed Embeddings for Visual Document Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "wang_globe_2024|10.21437/interspeech.2024-70||globe: a high-quality english corpus with global accents for zero-shot speaker adaptive text-to-speech|2024": {
             "stored_at": 1794304208.50543,
             "value": {
@@ -6916,6 +7096,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Multilingual E5 Text Embeddings: A Technical Report",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wang_swe-bench_2025||2512.17419|{swe-bench++}: a framework for the scalable generation of software engineering benchmarks from open-source repositories|2025": {
+            "stored_at": 1796326777.124809,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SWE-Bench++: A Framework for the Scalable Generation of Software Engineering Benchmarks from Open-Source Repositories",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -7471,6 +7661,16 @@
                 "note": ""
             }
         },
+        "xu_swingarena_2025||2505.23932|{swingarena}: competitive programming arena for long-context {github} issue solving|2025": {
+            "stored_at": 1796326783.0367,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SwingArena: Competitive Programming Arena for Long-context GitHub Issue Solving",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "xue_retrieval_2026||2605.04615|beyond retrieval: a multitask benchmark and model for code search|2026": {
             "stored_at": 1794304671.5854342,
             "value": {
@@ -7917,6 +8117,16 @@
                 "verdict": "OK",
                 "found_title": "SpeechEditBench: A Bilingual Multi-Attribute Benchmark for Instruction-Guided Speech Editing",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhang_swe-bench_2025||2505.23419|{swe}-bench goes live!|2025": {
+            "stored_at": 1796326789.210678,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SWE-bench Goes Live!",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }

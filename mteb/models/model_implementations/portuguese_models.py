@@ -35,7 +35,7 @@ SERAFIM_CITATION = """
 """
 
 BERTIMBAU_CITATION = r"""
-@inproceedings{souza2020bertimbau,
+@inproceedings{souza_bertimbau_2020,
   author = {F{\'a}bio Souza and Rodrigo Nogueira and Roberto Lotufo},
   booktitle = {Intelligent Systems, {BRACIS} 2020},
   doi = {10.1007/978-3-030-61377-8_28},
@@ -47,7 +47,7 @@ BERTIMBAU_CITATION = r"""
 """
 
 ALBERTINA_CITATION = r"""
-@misc{rodrigues2023albertina,
+@misc{rodrigues_advancing_2023,
   archiveprefix = {arXiv},
   author = {Jo{\~a}o Rodrigues and Lu{\'i}s Gomes and Jo{\~a}o Silva and Ant{\'o}nio Branco and Rodrigo Santos and Henrique Lopes Cardoso and Tom{\'a}s Os{\'o}rio},
   eprint = {2305.06721},
@@ -58,7 +58,7 @@ ALBERTINA_CITATION = r"""
 """
 
 ULYSSES_LEGAL_BERT_CITATION = r"""
-@inproceedings{silva2021evaluating,
+@inproceedings{silva_evaluating_2021,
   author = {N{\'a}dia Silva and Mar{\'i}lia Silva and Fab{\'i}ola Pereira and Jo{\~a}o Tarrega and Jo{\~a}o Beinotti and M{\'a}rcio Fonseca and Francisco Andrade and Andr{\'e} Carvalho},
   booktitle = {Anais da X Brazilian Conference on Intelligent Systems},
   publisher = {SBC},
@@ -69,7 +69,7 @@ ULYSSES_LEGAL_BERT_CITATION = r"""
 """
 
 STJIRIS_CITATION = r"""
-@inproceedings{melo2023semantic,
+@inproceedings{melo_semantic_2023,
   author = {Melo, Rui and Santos, Pedro A. and Dias, Jo{\~a}o},
   booktitle = {Progress in Artificial Intelligence},
   doi = {10.1007/978-3-031-49011-8_12},
@@ -81,7 +81,7 @@ STJIRIS_CITATION = r"""
 """
 
 JUA_CITATION = r"""
-@misc{pereira2026domainadaptive,
+@misc{pereira_domain-adaptive_2026,
   archiveprefix = {arXiv},
   author = {Jayr Pereira and Roberto Lotufo and Luiz Bonifacio},
   eprint = {2605.04005},

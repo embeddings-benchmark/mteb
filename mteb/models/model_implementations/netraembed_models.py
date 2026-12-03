@@ -79,7 +79,7 @@ class NetraEmbedWrapper(ColPaliEngineWrapper):
         return self.mdl(**inputs, embedding_dim=self.embed_dim)
 
 
-NETRAEMBED_CITATION = r"""@misc{kolavi2025m3druniversalmultilingualmultimodal,
+NETRAEMBED_CITATION = r"""@misc{kolavi_m3dr_2025,
   archiveprefix = {arXiv},
   author = {Adithya S Kolavi and Vyoman Jain},
   eprint = {2512.03514},
