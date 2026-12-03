@@ -102,8 +102,10 @@ def main() -> None:
     parser.add_argument(
         "--shard",
         default="0/1",
-        help="i/n scores only queries with index % n == i, so that a slow model "
-        "can be split over machines. Accuracy is per query, so shards add up.",
+        help="i/n scores only the i-th of n contiguous blocks of queries, so that "
+        "a slow model can be split over machines. Accuracy is per query, so "
+        "shards add up. Blocks are contiguous because a scattered selection "
+        "would make `datasets` rewrite the audio.",
     )
     parser.add_argument("--device", default=None)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -126,8 +128,12 @@ def main() -> None:
     }
     shard_index, num_shards = (int(part) for part in args.shard.split("/"))
     if num_shards > 1:
+        total = len(split["queries"])
         split["queries"] = split["queries"].select(
-            range(shard_index, len(split["queries"]), num_shards)
+            range(
+                shard_index * total // num_shards,
+                (shard_index + 1) * total // num_shards,
+            )
         )
         keep = set(split["queries"]["id"])
         for name in ("relevant_docs", "top_ranked"):

@@ -72,13 +72,17 @@ def main() -> None:
     dataset = mteb.get_task(args.task).metadata.dataset
 
     def _load(config: str, columns: list[str]) -> list[dict]:
-        return load_dataset(
-            dataset["path"],
-            config,
-            split="test",
-            revision=dataset["revision"],
-            columns=columns,
-        ).to_list()
+        # Streaming reads only the requested columns, so no audio is downloaded.
+        return list(
+            load_dataset(
+                dataset["path"],
+                config,
+                split="test",
+                revision=dataset["revision"],
+                columns=columns,
+                streaming=True,
+            )
+        )
 
     queries = _load("queries", ["id", "text", "category"])
     corpus = {row["id"]: row["text"] for row in _load("corpus", ["id", "text"])}
