@@ -381,6 +381,16 @@
                 "note": ""
             }
         },
+        "awasthy2026graniteembeddingvisionr2||2611.35217|granite embedding vision r2|2026": {
+            "stored_at": 1796332028.7885168,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Granite Embedding Vision R2",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "awasthy_granite_2025a||2508.21085|granite embedding r2 models|2025": {
             "stored_at": 1794305667.57692,
             "value": {
