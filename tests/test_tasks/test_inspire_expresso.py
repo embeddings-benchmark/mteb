@@ -60,8 +60,7 @@ def expresso(tmp_path, monkeypatch):
         "mteb.tasks.retrieval.eng.inspire_expresso_retrieval.hf_hub_download", download
     )
     task.load_data()
-    task.k_values = (1, 2)
-    task.metadata = task.metadata.model_copy(update={"main_score": "ndcg_at_2"})
+    task.k_values = (1, 2, 10)
     task._top_k = 2
     return task
 
@@ -138,8 +137,10 @@ def test_official_exclusions_are_private_and_precede_top_k(expresso, tmp_path: P
     }
     scores = expresso.evaluate(
         FullGallerySearch(), split="test", encode_kwargs={}, prediction_folder=tmp_path
-    )
-    assert scores["default"]["ndcg_at_2"] == 1.0
+    )["default"]
+    assert expresso.metadata.main_score == "recall_at_10"
+    assert scores["main_score"] == scores["recall_at_10"] == 1.0
+    assert scores["ndcg_at_10"] == 1.0
     predictions = json.loads(expresso._predictions_path(tmp_path).read_text())
     assert predictions["default"]["test"] == {
         style: {docs["c"]: 2.0, docs["d"]: 1.0},

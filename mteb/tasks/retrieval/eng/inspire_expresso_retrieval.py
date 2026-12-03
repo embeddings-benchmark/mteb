@@ -1,15 +1,29 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from typing import Any, Literal
+from heapq import nlargest
+from math import isfinite
+from typing import TYPE_CHECKING, Any, Literal
 
 import pyarrow as pa
 import pyarrow.compute as pc
 from datasets import Audio, Dataset, load_dataset
 from huggingface_hub import hf_hub_download
 
+from mteb._evaluators import RetrievalEvaluator
+from mteb._evaluators.retrieval_metrics import make_score_dict
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.models import EncoderProtocol, SearchEncoderWrapper, SearchProtocol
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from typing import Self
+
+    from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
+    from mteb.models import MTEBModels
+    from mteb.timing import TimingStack
+    from mteb.types import EncodeKwargs, RetrievalOutputType, ScoresDict
 
 
 def _model_inputs(rows: pa.Table) -> tuple[Dataset, list[str]]:
@@ -37,6 +51,29 @@ def _model_inputs(rows: pa.Table) -> tuple[Dataset, list[str]]:
     # Sort the Arrow table itself so the backing rows also have the public order.
     dataset = Dataset(inputs.sort_by("id")).cast_column("audio", Audio())
     return dataset, ids
+
+
+def _filter_full_corpus_results(
+    results: RetrievalOutputType, data_split: RetrievalSplitData, top_k: int
+) -> RetrievalOutputType:
+    """Apply Expresso's candidate lists only after validating exhaustive results."""
+    candidates = data_split["top_ranked"]
+    if candidates is None:
+        raise ValueError("Expresso requires its official per-query candidate lists.")
+    if results.keys() != set(data_split["queries"]["id"]):
+        raise ValueError("Full-corpus search must return scores for every query.")
+
+    corpus_ids = set(data_split["corpus"]["id"])
+    filtered = {}
+    for qid, scores in results.items():
+        if scores.keys() != corpus_ids or not all(map(isfinite, scores.values())):
+            raise ValueError(
+                f"Full-corpus search must return a finite score for every corpus document for query {qid!r}."
+            )
+        # Match trec_eval's descending document-ID tie break.
+        kept = nlargest(top_k, candidates[qid], key=lambda doc: (scores[doc], doc))
+        filtered[qid] = {doc: scores[doc] for doc in kept}
+    return filtered
 
 
 class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
@@ -69,7 +106,7 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
         modalities=["audio", "text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
-        main_score="ndcg_at_10",
+        main_score="recall_at_10",
         # Bounds for the instructions: GPT-5.2's public release to the pinned data.
         date=("2025-12-11", "2026-02-04"),
         domains=["Spoken", "Speech"],
@@ -94,7 +131,6 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
 """,
     )
     k_values = (1, 5, 10, 20, 50, 100)
-    filter_candidates_after_search = True
     # The stock cross-encoder wrapper requires a shortlist.
     _support_cross_encoder = False
 
@@ -147,3 +183,81 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
             }
         }
         self.data_loaded = True
+
+    def _evaluate_subset(
+        self,
+        model: MTEBModels,
+        data_split: RetrievalSplitData,
+        *,
+        encode_kwargs: EncodeKwargs,
+        hf_split: str,
+        hf_subset: str,
+        prediction_folder: Path | None = None,
+        num_proc: int | None = None,
+        timer: TimingStack,
+        **kwargs: Any,
+    ) -> ScoresDict:
+        search_model: SearchProtocol
+        if isinstance(model, SearchProtocol):
+            search_model = model
+        elif isinstance(model, EncoderProtocol):
+            search_model = SearchEncoderWrapper(model)
+        else:
+            raise TypeError(
+                "Expresso requires an encoder or a full-corpus search model."
+            )
+
+        retriever = RetrievalEvaluator(
+            corpus=data_split["corpus"],
+            queries=data_split["queries"],
+            task_metadata=self.metadata,
+            hf_split=hf_split,
+            hf_subset=hf_subset,
+            top_k=len(data_split["corpus"]),
+            top_ranked=None,
+            timer=timer,
+            **kwargs,
+        )
+        results = retriever(
+            search_model, encode_kwargs=encode_kwargs, num_proc=num_proc
+        )
+        results = _filter_full_corpus_results(
+            results, data_split, self._top_k + int(self.ignore_identical_ids)
+        )
+        if prediction_folder:
+            self._save_task_predictions(
+                results,
+                model,
+                prediction_folder,
+                hf_subset=hf_subset,
+                hf_split=hf_split,
+            )
+
+        with timer("Scoring", split=hf_split, subset=hf_subset):
+            _, ndcg, mean_ap, recall, precision, naucs, mrr, naucs_mrr, hit_rate = (
+                retriever.evaluate(
+                    data_split["relevant_docs"],
+                    results,
+                    self.k_values,
+                    ignore_identical_ids=self.ignore_identical_ids,
+                    skip_first_result=self.skip_first_result,
+                )
+            )
+        return make_score_dict(
+            ndcg=ndcg,
+            _map=mean_ap,
+            recall=recall,
+            precision=precision,
+            mrr=mrr,
+            naucs=naucs,
+            naucs_mrr=naucs_mrr,
+            hit_rate=hit_rate,
+            task_scores={},
+        )
+
+    def convert_to_reranking(  # noqa: PLR6301
+        self, top_ranked_path: str | Path, top_k: int = 10
+    ) -> Self:
+        raise ValueError(
+            "Expresso requires the full corpus and its official candidate lists."
+        )
