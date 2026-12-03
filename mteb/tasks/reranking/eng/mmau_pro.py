@@ -72,7 +72,7 @@ class MMAUProFullAT2TReranking(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking-Full",
-            "revision": "0d6d8b74e39552681ef3f9648f64f64579d750d5",
+            "revision": "90069cff861bdff17d733016077bbb531dc0abfb",
         },
         **_COMMON_METADATA,
     )
