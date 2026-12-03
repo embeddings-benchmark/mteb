@@ -3,24 +3,18 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from datasets import Audio, Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.models import EncoderProtocol, SearchProtocol
 from mteb.timing import TimingStack
-from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from torch.utils.data import DataLoader
-
     from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
-    from mteb.models import MTEBModels
-    from mteb.types import Array, BatchedInput, ScoresDict
 
 _OPEN_RECORDING_LICENSE = re.compile(
     r"https?://creativecommons\.org/licenses/(?:by|by-sa)/(?:1\.0|2\.[05]|3\.0|4\.0)(?:/[a-z]{2})?/?"
@@ -105,36 +99,9 @@ def _build_reranking_split(source: Dataset) -> RetrievalSplitData:
     }
 
 
-class _HumMusQAEncoder:
-    """Keep query IDs in the evaluator and pass only the listening input to the encoder."""
-
-    def __init__(self, encoder: EncoderProtocol) -> None:
-        self.encoder = encoder
-        self.mteb_model_meta = encoder.mteb_model_meta
-        self.similarity = encoder.similarity
-        self.similarity_pairwise = encoder.similarity_pairwise
-
-    def encode(
-        self,
-        inputs: DataLoader[BatchedInput],
-        *,
-        prompt_type: PromptType | None = None,
-        **kwargs: Any,
-    ) -> Array:
-        if prompt_type == PromptType.query:
-            from torch.utils.data import DataLoader
-
-            queries = cast("Dataset", inputs.dataset)
-            inputs = DataLoader(
-                queries.remove_columns("id"),
-                batch_size=inputs.batch_size,
-                collate_fn=inputs.collate_fn,
-                num_workers=inputs.num_workers,
-            )
-        return self.encoder.encode(inputs, prompt_type=prompt_type, **kwargs)
-
-
 class HumMusQAAT2TReranking(AbsTaskRetrieval):
+    include_query_ids = False
+
     metadata = TaskMetadata(
         name="HumMusQAAT2TReranking",
         description=(
@@ -199,13 +166,3 @@ class HumMusQAAT2TReranking(AbsTaskRetrieval):
         with timer("Dataset transform"):
             self.dataset = {"default": {"test": _build_reranking_split(source)}}
         self.data_loaded = True
-
-    def _evaluate_subset(
-        self,
-        model: MTEBModels,
-        data_split: RetrievalSplitData,
-        **kwargs: Any,
-    ) -> ScoresDict:
-        if isinstance(model, EncoderProtocol) and not isinstance(model, SearchProtocol):
-            model = _HumMusQAEncoder(model)
-        return super()._evaluate_subset(model, data_split, **kwargs)
