@@ -263,7 +263,7 @@ granite_embedding_vision_r2 = ModelMeta(
     embed_dim=128,
     similarity_fn_name=ScoringFunction.MAX_SIM,
     loader_kwargs=dict(trust_remote_code=True, model_kwargs={"dtype": "bfloat16"}),
-    revision=REVISION,
+    revision="7998c8b63ecc66aa266005eff1bba8b920c1b2d5",
     release_date="2026-11-30",
     languages=GRANITE_VISION_R2_LANGUAGES,
     modalities=["image", "text"],
