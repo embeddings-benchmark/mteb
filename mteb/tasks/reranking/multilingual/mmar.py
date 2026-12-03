@@ -11,13 +11,14 @@ class MMARAT2TReranking(AbsTaskRetrieval):
             "MMAR audio+text-to-text multiple-choice question answering. Given "
             "a real-world audio clip (speech, sound, music, or a mix) and a "
             "written question that needs multi-step reasoning over the audio, "
-            "rank the original text answer options. Uses 995 of the 1,000 "
-            "source items, each with two to four options and one correct answer."
+            "rank the original text answer options. Uses all 1,000 source "
+            "items with the answer corrections published by the authors, each "
+            "with two to six options and one correct answer."
         ),
         reference="https://arxiv.org/abs/2505.13032",
         dataset={
             "path": "omkar334/MMAR-MTEB",
-            "revision": "622345e336d2b087be3a32d0f2889a9aa087f0ef",
+            "revision": "aba358631f437fec3692358caae18acdd6bfb780",
         },
         type="Any2AnyReranking",
         category="at2t",

@@ -5,7 +5,11 @@ MMAR (https://arxiv.org/abs/2505.13032) holds 1,000 audio question answer items
 over real internet audio. Each retained item becomes one query (audio clip and
 written question) whose candidates are the answer options of that item.
 
-The default invocation downloads only the pinned metadata (about 0.5 MB),
+The question, options, and answer of every item come from `MMAR-meta.jsonl` in
+the authors' GitHub repository, which carries their corrected answers. The
+audio comes from the archive on the Hugging Face Hub. Both are pinned.
+
+The default invocation downloads only the pinned metadata (about 3 MB),
 validates it, and prints construction statistics:
 
     uv run --no-sync python scripts/data/mmar/create_data.py
@@ -33,6 +37,7 @@ import statistics
 import tarfile
 import time
 import unicodedata
+import urllib.request
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,9 +49,18 @@ from huggingface_hub import DatasetCard, HfApi, hf_hub_download
 from torchcodec.decoders import AudioDecoder
 from torchcodec.encoders import AudioEncoder
 
+# Metadata: the authors' GitHub repository. It corrects five answers of the
+# metadata file that ships with the audio on the Hub.
+META_REPO = "ddlBoJack/MMAR"
+META_COMMIT = "a355584b33638e48462c817a7c001db1c54f6eb2"
+META_FILE = "MMAR-meta.jsonl"
+META_URL = f"https://raw.githubusercontent.com/{META_REPO}/{META_COMMIT}/{META_FILE}"
+META_SHA256 = "1c9a343e7bebf1037482b935c54eacd43cc63df7b2c668724b5560caf1f84fad"
+# Audio: the archive on the Hub. Its own metadata file is only read to check
+# that both sources describe the same items.
 SOURCE_DATASET = "BoJack/MMAR"
 SOURCE_REVISION = "3bd051123480e80d273ae9e8e9f1653f49010ac7"
-META_FILE = "MMAR-meta.json"
+ARCHIVE_META_FILE = "MMAR-meta.json"
 AUDIO_ARCHIVE = "mmar-audio.tar.gz"
 EXPECTED_SOURCE_ROWS = 1_000
 LOSSLESS_PCM_CODECS = {"pcm_s16le", "pcm_s24le"}
@@ -65,6 +79,10 @@ REQUIRED_FIELDS = (
     "url",
     "timestamp",
 )
+# The GitHub metadata also holds the audio cue, a grading rubric, and a worked
+# solution for every item. All three describe the answer, so they are never
+# read and never reach the converted dataset.
+ANSWER_REVEALING_FIELDS = ("cue", "rubric", "thinking")
 
 # The source `language` field is the spoken language of the clip, written as
 # ISO 639-1 codes joined by "|". One row uses the country code "kr" for Korean.
@@ -193,6 +211,69 @@ def normalize_row(row: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]
     )
 
 
+def load_metadata(path: Path) -> list[dict[str, Any]]:
+    """Read the JSON Lines metadata and discard the answer revealing fields."""
+    rows = []
+    with path.open(encoding="utf-8") as file:
+        for line in file:
+            if line.strip():
+                row = json.loads(line)
+                rows.append(
+                    {
+                        key: value
+                        for key, value in row.items()
+                        if key not in ANSWER_REVEALING_FIELDS
+                    }
+                )
+    return rows
+
+
+def compare_with_archive_metadata(
+    rows: list[dict[str, Any]], archive_rows: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Check that the GitHub metadata and the Hub archive describe the same items.
+
+    IDs and audio paths must be identical. Differences in any other field are
+    returned so that they end up in the log.
+    """
+    audio_paths = {row["id"]: row["audio_path"] for row in rows}
+    archive = {row["id"]: row for row in archive_rows}
+    if len(archive) != len(archive_rows) or len(audio_paths) != len(rows):
+        raise ValueError("Duplicate source IDs")
+    if set(audio_paths) != set(archive):
+        raise ValueError(
+            "The GitHub metadata and the Hub archive metadata list different IDs: "
+            f"{sorted(set(audio_paths) ^ set(archive))[:10]}"
+        )
+    mismatched = sorted(
+        row_id
+        for row_id, audio_path in audio_paths.items()
+        if audio_path != archive[row_id]["audio_path"]
+    )
+    if mismatched:
+        raise ValueError(f"Audio paths differ between the sources: {mismatched[:10]}")
+
+    differences: dict[str, list[str]] = {}
+    for row in rows:
+        other = archive[row["id"]]
+        for key in sorted(set(row) | set(other)):
+            if row.get(key) != other.get(key):
+                differences.setdefault(key, []).append(row["id"])
+    return {"rows": len(rows), "fields_that_differ": differences}
+
+
+def check_audio_files(rows: list[dict[str, Any]], audio_dir: Path) -> None:
+    """Check that the extracted archive holds exactly the clips of the metadata."""
+    expected = {Path(row["audio_path"]).name for row in rows}
+    found = {path.name for path in audio_dir.iterdir() if path.suffix == ".wav"}
+    if expected != found:
+        raise ValueError(
+            f"Metadata and archive disagree on the audio files: "
+            f"{len(expected - found)} missing, {len(found - expected)} unexpected, "
+            f"for example {sorted(expected ^ found)[:10]}"
+        )
+
+
 def encode_audio(path: Path) -> tuple[bytes, dict[str, Any]]:
     """Fully decode one WAV file and re-encode it losslessly as FLAC.
 
@@ -241,6 +322,8 @@ def build(rows: list[dict[str, Any]], audio_dir: Path | None) -> BuildResult:
         raise ValueError("Duplicate source IDs")
     if len({Path(row["audio_path"]).name for row in rows}) != len(rows):
         raise ValueError("Two source rows share an audio file")
+    if audio_dir is not None:
+        check_audio_files(rows, audio_dir)
 
     result = BuildResult()
     for source_index, row in enumerate(rows):
@@ -429,14 +512,21 @@ def as_datasets(result: BuildResult) -> dict[str, DatasetDict]:
             for doc_id in sorted(result.documents)
         ]
     )
-    return {
+    for row in result.metadata + result.exclusions:
+        if any(key in row for key in ANSWER_REVEALING_FIELDS):
+            raise ValueError("An answer revealing field reached the output")
+    datasets = {
         "queries": DatasetDict({"test": queries}),
         "corpus": DatasetDict({"test": corpus}),
         "qrels": DatasetDict({"test": Dataset.from_list(result.qrels)}),
         "top_ranked": DatasetDict({"test": Dataset.from_list(result.top_ranked)}),
         "metadata": DatasetDict({"test": Dataset.from_list(result.metadata)}),
-        "exclusions": DatasetDict({"test": Dataset.from_list(result.exclusions)}),
     }
+    if result.exclusions:
+        datasets["exclusions"] = DatasetDict(
+            {"test": Dataset.from_list(result.exclusions)}
+        )
+    return datasets
 
 
 def _safe_extract(archive: Path, destination: Path) -> None:
@@ -454,19 +544,39 @@ def _find_audio_dir(root: Path, sample_name: str) -> Path:
     return matches[0].parent
 
 
-def _download(work_dir: Path, *, download_audio: bool) -> tuple[Path, Path | None]:
+def _download_metadata(source_dir: Path) -> Path:
+    """Fetch the pinned GitHub metadata and verify its SHA-256."""
+    meta = source_dir / META_FILE
+    if not meta.is_file():
+        source_dir.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(META_URL, timeout=120) as response:
+            meta.write_bytes(response.read())
+    digest = hashlib.sha256(meta.read_bytes()).hexdigest()
+    if digest != META_SHA256:
+        meta.unlink()
+        raise ValueError(
+            f"{META_URL} has SHA-256 {digest}, expected {META_SHA256}. "
+            "The file was removed."
+        )
+    return meta
+
+
+def _download(
+    work_dir: Path, *, download_audio: bool
+) -> tuple[Path, Path, Path | None]:
     source_dir = work_dir / "source"
-    meta = Path(
+    meta = _download_metadata(source_dir)
+    archive_meta = Path(
         hf_hub_download(
             repo_id=SOURCE_DATASET,
             repo_type="dataset",
             revision=SOURCE_REVISION,
-            filename=META_FILE,
+            filename=ARCHIVE_META_FILE,
             local_dir=source_dir,
         )
     )
     if not download_audio:
-        return meta, None
+        return meta, archive_meta, None
     extracted = work_dir / "extracted"
     if not extracted.is_dir():
         archive = Path(
@@ -480,7 +590,7 @@ def _download(work_dir: Path, *, download_audio: bool) -> tuple[Path, Path | Non
         )
         print(f"Extracting {archive} into {extracted}")
         _safe_extract(archive, extracted)
-    return meta, extracted
+    return meta, archive_meta, extracted
 
 
 def _card_body(summary: dict[str, Any]) -> str:
@@ -489,20 +599,48 @@ def _card_body(summary: dict[str, Any]) -> str:
         f"{count} with {number}"
         for number, count in summary["options_per_query"].items()
     )
-    dropped = "\n".join(
-        f"- `{query_id}`: {reason}"
-        for query_id, reason in summary["dropped_ids"].items()
-    )
+    option_numbers = [int(number) for number in summary["options_per_query"]]
+    if summary["dropped_ids"]:
+        dropped = (
+            f"{summary['dropped_rows']} of {summary['source_rows']} source rows "
+            "were dropped and are listed in the `exclusions` configuration:\n\n"
+            + "\n".join(
+                f"- `{query_id}`: {reason}"
+                for query_id, reason in summary["dropped_ids"].items()
+            )
+        )
+        exclusions = (
+            "\n- `exclusions`: every source row that was dropped, with the reason."
+        )
+    else:
+        dropped = (
+            f"All {summary['source_rows']:,} source rows pass these checks, so "
+            "no row is dropped."
+        )
+        exclusions = ""
+    corrected = ", ".join(f"`{row_id}`" for row_id in summary["corrected_answers"])
     return f"""
 # MMAR for MTEB
 
-This repository is a deterministic MTEB normalization of
-[`{SOURCE_DATASET}`](https://huggingface.co/datasets/{SOURCE_DATASET}) at
-revision `{SOURCE_REVISION}`. MMAR is a benchmark of 1,000 human curated audio
-question answer items over real internet audio covering speech, sound, music,
-and their mixes ([paper](https://arxiv.org/abs/2505.13032)).
+This repository is a deterministic MTEB normalization of MMAR, a benchmark of
+1,000 human curated audio question answer items over real internet audio
+covering speech, sound, music, and their mixes
+([paper](https://arxiv.org/abs/2505.13032)).
 
-Each retained item is a reranking problem. The query is the audio clip together
+- Questions, options, and answers come from
+  [`{META_FILE}`](https://github.com/{META_REPO}/blob/{META_COMMIT}/{META_FILE})
+  in the authors' GitHub repository `{META_REPO}` at commit `{META_COMMIT}`.
+- Audio comes from `{AUDIO_ARCHIVE}` in
+  [`{SOURCE_DATASET}`](https://huggingface.co/datasets/{SOURCE_DATASET}) at
+  revision `{SOURCE_REVISION}`.
+
+The GitHub file is newer than the `{ARCHIVE_META_FILE}` stored next to the audio.
+It lists the same {summary["source_rows"]:,} items and audio paths, and corrects
+the answer of {len(summary["corrected_answers"])} items ({corrected}). Earlier
+revisions of this repository were built from the older file and left those
+items out.
+
+Each item is a reranking problem. The query is the audio clip together
 with the written question. The candidates are the answer options of that item,
 exactly one of which is relevant, and the `top_ranked` list restricts ranking to
 those options. Top 1 accuracy therefore equals the multiple choice accuracy of
@@ -517,10 +655,12 @@ the source benchmark.
 - `top_ranked`: the candidate documents of each query, ordered by a hash of the
   query and document IDs so that position is independent of the label.
 - `metadata`: source index, modality, category, sub category, spoken language,
-  source URL and timestamp, original options and answer, audio properties.
-- `exclusions`: every source row that was dropped, with the reason.
+  source URL and timestamp, original options and answer, audio properties.{exclusions}
 
-Queries have two to four options ({options}). The chance accuracy of a
+The `cue`, `rubric`, and `thinking` fields of the GitHub metadata describe the
+answer and are not included in any configuration.
+
+Queries have {min(option_numbers)} to {max(option_numbers)} options ({options}). The chance accuracy of a
 uniform random ranking is {summary["chance_accuracy"]:.4f}. The audio totals
 {audio["total_seconds"] / 3600:.2f} hours, with clips from
 {audio["min_seconds"]:.1f} to {audio["max_seconds"]:.1f} seconds (median
@@ -530,15 +670,15 @@ uniform random ranking is {summary["chance_accuracy"]:.4f}. The audio totals
 
 Generated by `scripts/data/mmar/create_data.py` in MTEB.
 
-1. Download `{META_FILE}` and `{AUDIO_ARCHIVE}` at the pinned revision.
+1. Download `{META_FILE}` (SHA-256 `{META_SHA256}`) and `{AUDIO_ARCHIVE}` at
+   the pinned revisions. Check that both sources list the same item IDs and
+   audio paths, and that the archive holds exactly one file per item.
 2. Collapse whitespace in questions, options, and answers. Remove empty options.
 3. Keep a row only if its answer is identical to exactly one option, no two
    options are equal after case folding, and the audio decodes completely.
 4. Store each clip as FLAC at the source sample rate and channel count. The
    FLAC is decoded and compared with the source samples, so the audio is
    unchanged.
-
-{summary["dropped_rows"]} of {summary["source_rows"]} source rows were dropped:
 
 {dropped}
 
@@ -547,8 +687,9 @@ Questions and options are written in English, with one item in Chinese.
 
 ## License and citation
 
-The source dataset is released under CC BY NC 4.0, and this derivative keeps
-that license. The clips are excerpts of videos from YouTube and Bilibili, and
+The source dataset is released under CC BY NC 4.0 on the Hugging Face Hub, and
+this derivative keeps that license. The GitHub repository of the same authors
+states no separate license for its metadata file. The clips are excerpts of videos from YouTube and Bilibili, and
 the rights to the underlying recordings remain with their owners. Review the
 [source dataset card](https://huggingface.co/datasets/{SOURCE_DATASET}) before
 reuse.
@@ -578,7 +719,23 @@ def _push(
         dataset.push_to_hub(repo_id, config_name=config_name, private=private)
         print(f"Pushed {repo_id}/{config_name}")
 
+    if "exclusions" not in datasets and api.file_exists(
+        repo_id, "exclusions/test-00000-of-00001.parquet", repo_type="dataset"
+    ):
+        api.delete_folder(
+            "exclusions",
+            repo_id,
+            repo_type="dataset",
+            commit_message="Remove the exclusions config, no source row is dropped",
+        )
+
     card = DatasetCard.load(repo_id, repo_type="dataset")
+    for key in ("configs", "dataset_info"):
+        entries = card.data.get(key)
+        if isinstance(entries, list):
+            card.data[key] = [
+                entry for entry in entries if entry["config_name"] in datasets
+            ]
     card.data.license = "cc-by-nc-4.0"
     card.data.language = sorted(summary["spoken_languages"])
     card.data.task_categories = ["audio-text-to-text", "question-answering"]
@@ -623,10 +780,13 @@ def main() -> None:
         parser.error("--push requires --repo-id")
 
     started = time.time()
-    meta_path, extracted = _download(
+    meta_path, archive_meta_path, extracted = _download(
         args.work_dir, download_audio=args.download_audio and args.audio_dir is None
     )
-    rows = json.loads(meta_path.read_text(encoding="utf-8"))
+    rows = load_metadata(meta_path)
+    comparison = compare_with_archive_metadata(
+        rows, json.loads(archive_meta_path.read_text(encoding="utf-8"))
+    )
     audio_dir = args.audio_dir
     if audio_dir is None and extracted is not None:
         audio_dir = _find_audio_dir(extracted, Path(rows[0]["audio_path"]).name)
@@ -636,9 +796,16 @@ def main() -> None:
     result = build(rows, audio_dir)
     summary = summarize(result)
     summary |= {
-        "source_dataset": SOURCE_DATASET,
-        "source_revision": SOURCE_REVISION,
+        "meta_url": META_URL,
         "meta_sha256": hashlib.sha256(meta_path.read_bytes()).hexdigest(),
+        "audio_dataset": SOURCE_DATASET,
+        "audio_revision": SOURCE_REVISION,
+        "archive_meta_sha256": hashlib.sha256(
+            archive_meta_path.read_bytes()
+        ).hexdigest(),
+        "comparison_with_archive_metadata": comparison,
+        "corrected_answers": comparison["fields_that_differ"].get("answer", []),
+        "audio_files_checked_against_archive": audio_dir is not None,
         "parameters": {
             key: str(value) if isinstance(value, Path) else value
             for key, value in vars(args).items()
