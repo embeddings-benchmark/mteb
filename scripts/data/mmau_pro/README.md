@@ -96,3 +96,30 @@ against the question text alone with a small text embedding model.
 ```bash
 python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir>
 ```
+
+## Baselines
+
+`controls.py` scores a model through `mteb.evaluate` on the task as shipped
+(`matched`), with the audio column removed (`question-only`), or with every
+question paired with the clip of another question (`shuffled-audio`).
+
+```bash
+python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano --control=shuffled-audio --log-dir=<log dir>
+```
+
+All runs use 1,488 queries. Chance is 0.25.
+
+| Run | Accuracy |
+|---|---|
+| `mteb/baseline-random-encoder` | 0.237 |
+| `intfloat/multilingual-e5-small`, question only | 0.270 |
+| longest option heuristic, no model | 0.296 |
+| `laion/clap-htsat-fused`, question only | 0.264 |
+| `laion/clap-htsat-fused`, matched | 0.300 |
+| `jinaai/jina-embeddings-v5-omni-nano`, question only | 0.288 |
+| `jinaai/jina-embeddings-v5-omni-nano`, shuffled audio | 0.228 |
+| `jinaai/jina-embeddings-v5-omni-nano`, matched | 0.378 |
+
+The omni model is 12.8 points above chance with the matched clip and falls to
+chance or below when the clip is shuffled or removed, so its score comes from
+the audio. CLAP stays close to the longest option heuristic.
