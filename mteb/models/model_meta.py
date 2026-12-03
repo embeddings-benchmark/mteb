@@ -218,6 +218,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         open_weights: Whether the model is open source or proprietary.
         public_training_code: A link to the publicly available training code. If None, it is assumed that the training code is not publicly available.
         public_training_data: A link to the publicly available training data. If None, it is assumed that the training data is not publicly available.
+            `True` is accepted for backward compatibility with existing model metadata and results, but new models should provide a link
+            instead.
         similarity_fn_name: The distance metric used by the model.
         framework: The framework the model is implemented in, can be a list of frameworks e.g. `["Sentence Transformers", "PyTorch"]`.
         reference: A URL to the model's page on huggingface or another source.
