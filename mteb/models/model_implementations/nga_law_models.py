@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType
+from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
     import numpy as np
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput, PromptType
+    from mteb.types import Array, BatchedInput
 
 PROMPTS = {
     "query": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:",
@@ -29,9 +29,12 @@ PROMPTS = {
 }
 
 
-class NGALawEncoder(InstructSentenceTransformerModel):
-    model_prompts = PROMPTS
+def _instruction_template(instruction: str, prompt_type: PromptType | None) -> str:
+    # The released document prefix is exactly one space for every task.
+    return " " if prompt_type == PromptType.document else instruction
 
+
+class NGALawEncoder(InstructSentenceTransformerModel):
     def __init__(
         self,
         model_name: str,
@@ -46,11 +49,14 @@ class NGALawEncoder(InstructSentenceTransformerModel):
             model_name,
             revision=revision,
             device=device,
-            instruction_template="{instruction}",
+            instruction_template=_instruction_template,
+            prompts_dict={
+                key.removesuffix("-query"): value for key, value in PROMPTS.items()
+            },
+            max_seq_length=32768,
             model_kwargs={"torch_dtype": "bfloat16"},
             **kwargs,
         )
-        self.model.max_seq_length = 32768
         self.adapters = {}
         for name in ("gerda_query", "gerda_symmetric", "lecard_symmetric"):
             path = hf_hub_download(
@@ -61,13 +67,6 @@ class NGALawEncoder(InstructSentenceTransformerModel):
                     weights["down"].astype(np.float32),
                     weights["up"].astype(np.float32),
                 )
-
-    def get_task_instruction(
-        self, task_metadata: TaskMetadata, prompt_type: PromptType | None
-    ) -> str:
-        # Preserve the published task-specific prompts, including the space for documents.
-        prompt_name = self.get_prompt_name(task_metadata, prompt_type)
-        return PROMPTS[prompt_name] if prompt_name is not None else ""
 
     def _adapt(self, values: Array, name: str) -> np.ndarray:
         import numpy as np
