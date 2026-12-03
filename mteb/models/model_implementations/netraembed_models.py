@@ -80,13 +80,13 @@ class NetraEmbedWrapper(ColPaliEngineWrapper):
 
 
 NETRAEMBED_CITATION = r"""@misc{kolavi_m3dr_2025,
-  archiveprefix = {arXiv},
-  author = {Adithya S Kolavi and Vyoman Jain},
-  eprint = {2512.03514},
-  primaryclass = {cs.IR},
-  title = {M3DR: Towards Universal Multilingual Multimodal Document Retrieval},
-  url = {https://arxiv.org/abs/2512.03514},
-  year = {2025},
+    title={M3DR: Towards Universal Multilingual Multimodal Document Retrieval},
+    author={Adithya S Kolavi and Vyoman Jain},
+    year={2025},
+    eprint={2512.03514},
+    archivePrefix={arXiv},
+    primaryClass={cs.IR},
+    url={https://arxiv.org/abs/2512.03514},
 }"""
 
 NETRAEMBED_LANGUAGES = [
