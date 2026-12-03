@@ -7,6 +7,7 @@ from .advance import ADVANCEA2IRetrieval, ADVANCEI2ARetrieval
 from .aila_casedocs_retrieval import AILACasedocs
 from .aila_statutes_retrieval import AILAStatutes
 from .alpha_nli_retrieval import AlphaNLI
+from .apple10k_retrieval import Apple10KRetrieval
 from .arc_challenge_retrieval import ARCChallenge
 from .argu_ana_retrieval import ArguAna
 from .audio_set_strong import (
@@ -480,6 +481,7 @@ from .spoken_coco_retrieval import SpokenCOCOA2IRetrieval, SpokenCOCOI2ARetrieva
 from .spoken_s_qu_ad import SpokenSQuADT2ARetrieval
 from .ssw60 import SSW60A2IRetrieval, SSW60I2ARetrieval
 from .stanford_cars_i2i_retrieval import StanfordCarsI2I
+from .tatqa_retrieval import TATQARetrieval
 from .temp_reason_l1_retrieval import TempReasonL1
 from .temp_reason_l2_context_retrieval import TempReasonL2Context
 from .temp_reason_l2_fact_retrieval import TempReasonL2Fact
@@ -618,6 +620,7 @@ __all__ = [
     "ActivityNetCaptionsT2VRetrieval",
     "ActivityNetCaptionsV2TRetrieval",
     "AlphaNLI",
+    "Apple10KRetrieval",
     "ArguAna",
     "ArguAnaDecontaminated",
     "AudioCapsAVA2VRetrieval",
@@ -998,6 +1001,7 @@ __all__ = [
     "SpokenCOCOI2ARetrieval",
     "SpokenSQuADT2ARetrieval",
     "StanfordCarsI2I",
+    "TATQARetrieval",
     "TUBerlinT2IRetrieval",
     "TUNABenchT2VRetrieval",
     "TUNABenchV2TRetrieval",
