@@ -48,11 +48,6 @@
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
         },
-        "top_ranked_statistics": {
-            "num_top_ranked": 2736993,
-            "min_top_ranked_per_query": 2870,
-            "average_top_ranked_per_query": 3421.24125,
-            "max_top_ranked_per_query": 3743
-        }
+        "top_ranked_statistics": null
     }
 }

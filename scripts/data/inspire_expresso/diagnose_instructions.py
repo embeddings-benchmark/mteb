@@ -110,7 +110,7 @@ def registered_order_scores():
         PositionSearch(), encode_kwargs={}
     )["default"]
     return {
-        key: scores[key]
+        key: scores[f"inspire_{key}"]
         for key in ("recall_at_1", "recall_at_10", "recall_at_50", "ndcg_at_10")
     }
 

@@ -9,6 +9,10 @@ import pytest
 from datasets import Audio, Dataset
 
 import mteb
+from mteb.abstasks.retrieval import AbsTaskRetrieval
+
+CORPUS_IDS = "abcdefghijklm"
+DISTRACTORS = CORPUS_IDS[5:]
 
 
 def wav(sample: int) -> dict[str, bytes | None]:
@@ -25,19 +29,21 @@ def expresso(tmp_path, monkeypatch):
     source = {
         "document": Dataset.from_dict(
             {
-                "audio_id": list("abcde"),
-                "audio": [dict(wav(i), path=f"source-{i}.wav") for i in range(5)],
-                "speaker": ["actor"] * 5,
+                "audio_id": list(CORPUS_IDS),
+                "audio": [
+                    dict(wav(i), path=f"source-{i}.wav") for i in range(len(CORPUS_IDS))
+                ],
+                "speaker": ["actor"] * len(CORPUS_IDS),
             }
         ),
         "query": Dataset.from_dict(
             {
                 "audio_id": ["ref", "ref"],
-                "audio": [dict(wav(12), path="ref.wav")] * 2,
+                "audio": [dict(wav(100), path="ref.wav")] * 2,
                 "text": ["transcript", "transcript"],
                 "instruction": ["same style", "same speaker whispering"],
                 "positive_documents": [["c", "d"], ["a", "b"]],
-                "excluded_ids": [["a", "b"], ["c", "d"]],
+                "excluded_ids": [list("ab" + DISTRACTORS), list("cd" + DISTRACTORS)],
             }
         ),
     }
@@ -61,12 +67,11 @@ def expresso(tmp_path, monkeypatch):
     )
     task.load_data()
     task.k_values = (1, 2, 10)
-    task._top_k = 2
     return task
 
 
 def document_ids(corpus):
-    by_waveform = {wav(i)["bytes"]: letter for i, letter in enumerate("abcde")}
+    by_waveform = {wav(i)["bytes"]: letter for i, letter in enumerate(CORPUS_IDS)}
     return {
         by_waveform[row["audio"]["bytes"]]: row["id"]
         for row in corpus.cast_column("audio", Audio(decode=False))
@@ -82,16 +87,18 @@ class FullGallerySearch:
 
     def search(self, queries, *, top_ranked, top_k, **kwargs: Any):
         assert top_ranked is None
-        assert top_k == 5
+        assert top_k == len(CORPUS_IDS)
         assert {"excluded_ids", "relevant_docs", "candidates"}.isdisjoint(kwargs)
         assert set(queries.column_names) == {"id", "audio", "text"}
         assert list(queries.cast_column("audio", Audio(decode=False))["audio"]) == [
-            wav(12),
-            wav(12),
+            wav(100),
+            wav(100),
         ]
         assert set(queries["text"]) == {"same style", "same speaker whispering"}
         return {
-            qid: {self.ids[doc]: float(i) for i, doc in enumerate("edcba")}
+            qid: {
+                self.ids[doc]: float(i) for i, doc in enumerate("edcba" + DISTRACTORS)
+            }
             for qid in queries["id"]
         }
 
@@ -100,11 +107,11 @@ def test_model_inputs_hide_release_ids_file_paths_and_row_order(expresso, tmp_pa
     split = expresso.dataset["default"]["test"]
     corpus = split["corpus"].cast_column("audio", Audio(decode=False))
     queries = split["queries"].cast_column("audio", Audio(decode=False))
-    assert not set(corpus["id"]).intersection("abcde")
+    assert not set(corpus["id"]).intersection(CORPUS_IDS)
     assert not set(queries["id"]).intersection(("q00000", "q00001", "ref"))
     assert all(item["path"] is None for item in [*corpus["audio"], *queries["audio"]])
     assert [item["bytes"] for item in corpus["audio"]] != [
-        wav(i)["bytes"] for i in range(5)
+        wav(i)["bytes"] for i in range(len(CORPUS_IDS))
     ]
     assert list(corpus["id"]) == sorted(corpus["id"])
     assert list(queries["id"]) == sorted(queries["id"])
@@ -118,10 +125,11 @@ def test_model_inputs_hide_release_ids_file_paths_and_row_order(expresso, tmp_pa
     for side in ("corpus", "queries"):
         assert split[side].data.table.equals(other[side].data.table)
     assert split["relevant_docs"] == other["relevant_docs"]
-    assert split["top_ranked"] == other["top_ranked"]
+    assert expresso._excluded_ids == reordered._excluded_ids
 
 
 def test_official_exclusions_are_private_and_precede_top_k(expresso, tmp_path: Path):
+    assert type(expresso)._evaluate_subset is AbsTaskRetrieval._evaluate_subset
     split = expresso.dataset["default"]["test"]
     docs = document_ids(split["corpus"])
     queries = split["queries"]
@@ -131,21 +139,21 @@ def test_official_exclusions_are_private_and_precede_top_k(expresso, tmp_path: P
         style: {docs["c"]: 1, docs["d"]: 1},
         whisper: {docs["a"]: 1, docs["b"]: 1},
     }
-    assert split["top_ranked"] == {
-        style: sorted(docs[letter] for letter in "cde"),
-        whisper: sorted(docs[letter] for letter in "abe"),
+    assert split["top_ranked"] is None
+    assert expresso._excluded_ids == {
+        style: {docs[letter] for letter in "ab" + DISTRACTORS},
+        whisper: {docs[letter] for letter in "cd" + DISTRACTORS},
     }
     scores = expresso.evaluate(
         FullGallerySearch(), split="test", encode_kwargs={}, prediction_folder=tmp_path
     )["default"]
-    assert expresso.metadata.main_score == "recall_at_10"
-    assert scores["main_score"] == scores["recall_at_10"] == 1.0
-    assert scores["ndcg_at_10"] == 1.0
+    assert expresso.metadata.main_score == "inspire_recall_at_10"
+    assert scores["main_score"] == scores["inspire_recall_at_10"] == 1.0
+    assert scores["inspire_recall_at_2"] == scores["inspire_ndcg_at_10"] == 1.0
+    assert scores["recall_at_10"] == 0.5
     predictions = json.loads(expresso._predictions_path(tmp_path).read_text())
-    assert predictions["default"]["test"] == {
-        style: {docs["c"]: 2.0, docs["d"]: 1.0},
-        whisper: {docs["a"]: 4.0, docs["b"]: 3.0},
-    }
+    expected = {docs[doc]: float(i) for i, doc in enumerate("edcba" + DISTRACTORS)}
+    assert predictions["default"]["test"] == {style: expected, whisper: expected}
 
 
 @pytest.mark.parametrize("error", ["missing", "unknown", "nonfinite"])
@@ -169,7 +177,7 @@ def test_rejects_incomplete_gallery_scores(expresso, error):
 @pytest.mark.parametrize(
     "use_position", [False, True], ids=["constant", "row-position"]
 )
-def test_input_free_rankings_follow_content_id_order(expresso, tmp_path, use_position):
+def test_input_free_rankings_follow_content_id_order(expresso, use_position):
     class NoInputSearch:
         mteb_model_meta = FullGallerySearch.mteb_model_meta
 
@@ -183,12 +191,14 @@ def test_input_free_rankings_follow_content_id_order(expresso, tmp_path, use_pos
             assert top_ranked is None and top_k == len(self.scores)
             return dict.fromkeys(queries["id"], self.scores)
 
-    expresso.evaluate(NoInputSearch(), encode_kwargs={}, prediction_folder=tmp_path)
-    predictions = json.loads(expresso._predictions_path(tmp_path).read_text())
-    rankings = predictions["default"]["test"]
-    candidates = expresso.dataset["default"]["test"]["top_ranked"]
-    for qid, eligible in candidates.items():
-        assert list(rankings[qid]) == sorted(eligible, reverse=True)[:2]
+    scores = expresso.evaluate(NoInputSearch(), encode_kwargs={})["default"]
+    split = expresso.dataset["default"]["test"]
+    corpus_ids = set(split["corpus"]["id"])
+    recalls = [
+        int(max(corpus_ids - expresso._excluded_ids[qid]) in positives) / len(positives)
+        for qid, positives in split["relevant_docs"].items()
+    ]
+    assert scores["inspire_recall_at_1"] == sum(recalls) / len(recalls)
 
 
 def test_external_shortlist_cannot_replace_official_candidates(expresso, tmp_path):
