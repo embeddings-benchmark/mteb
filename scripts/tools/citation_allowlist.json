@@ -3,6 +3,7 @@
     "11234/1-3105": "Correct as cited (Universal Dependencies 2.5, LINDAT/CLARIAH-CZ, 2019, http://hdl.handle.net/11234/1-3105); the dataset has a Handle identifier rather than a DOI and title search does not reliably find this release",
     "Khine2017": "Correct as cited (ICCA 2017), Semantic Scholar lists the same three authors in a different order",
     "Kurihara_nlp2020": "Correct as cited (NLP2020, https://www.anlp.jp/proceedings/annual_meeting/2020/pdf_dir/P2-24.pdf), the Japanese annual meeting is not indexed",
+    "loukachevitch2016sentirueval": "Correct as cited (Dialogue 2016, Computational Linguistics and Intellectual Technologies, pp. 416-426); the conference paper has no DOI or arXiv eprint and title search only finds an unrelated work",
     "Remus2019GermEval2T": "Correct as cited (GermEval 2019 Task 1, KONVENS, https://api.semanticscholar.org/CorpusID:208334484)",
     "SAMsentiment": "Correct as cited (Sentiment Analysis Multitool, SAM; 2019 bachelor project, IT University of Copenhagen, https://github.com/lucaspuvis/SAM/blob/master/Thesis.pdf), student theses are not in the article indexes",
     "Tulkens2025pyNIFE": "Correct as cited (Zenodo software record), DataCite titles it after the GitHub release, 'stephantul/pynife: 0.1.0'",

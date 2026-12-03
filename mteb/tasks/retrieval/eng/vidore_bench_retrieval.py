@@ -47,8 +47,8 @@ class VidoreDocVQARetrieval(AbsTaskRetrieval):
         description="Retrieve associated pages according to questions.",
         reference="https://openreview.net/forum?id=ogjBpZ8uSi",
         dataset={
-            "path": "mteb/docvqa_test_subsampled_beir",
-            "revision": "02f4899dddf7325b8b45232c83139d5083f02557",
+            "path": "mteb/VidoreDocVQARetrieval",
+            "revision": "1503d065ce49b154b53c41e635b645a692cbd46d",
         },
         type="DocumentUnderstanding",
         category="t2i",
@@ -122,7 +122,7 @@ class VidoreTabfquadRetrieval(AbsTaskRetrieval):
         reference="https://openreview.net/forum?id=ogjBpZ8uSi",
         dataset={
             "path": "mteb/VidoreTabfquadRetrieval",
-            "revision": "1503d065ce49b154b53c41e635b645a692cbd46d",
+            "revision": "44b120147bfb0be64a157e1c0edcfbc0378a977e",
         },
         type="DocumentUnderstanding",
         category="t2i",
