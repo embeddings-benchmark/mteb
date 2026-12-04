@@ -55,14 +55,14 @@ def audio_window_seconds(model: object) -> float | str:
 def _accuracy(rows: list[dict], key: str) -> dict[str, dict[str, float]]:
     groups: dict[str, list[int]] = {}
     for row in rows:
-        groups.setdefault(row[key], []).append(row["correct"])
+        groups.setdefault(str(row[key]), []).append(row["correct"])
     return {
         name: {
             "queries": len(values),
             "correct": sum(values),
             "accuracy": round(sum(values) / len(values), 5),
         }
-        for name, values in sorted(groups.items())
+        for name, values in sorted(groups.items(), key=lambda item: str(item[0]))
     }
 
 
@@ -107,6 +107,14 @@ def main() -> None:
         "shards add up. Blocks are contiguous because a scattered selection "
         "would make `datasets` rewrite the audio.",
     )
+    parser.add_argument(
+        "--tail",
+        type=int,
+        default=0,
+        help="Score only the last N queries of the dataset, for example the "
+        "queries added by a later build. Their candidates are their own "
+        "options, so the counts can be added to those of an earlier run.",
+    )
     parser.add_argument("--device", default=None)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
@@ -138,6 +146,12 @@ def main() -> None:
         keep = set(split["queries"]["id"])
         for name in ("relevant_docs", "top_ranked"):
             split[name] = {k: v for k, v in split[name].items() if k in keep}
+    if args.tail:
+        total = len(split["queries"])
+        split["queries"] = split["queries"].select(range(total - args.tail, total))
+        keep = set(split["queries"]["id"])
+        for name in ("relevant_docs", "top_ranked"):
+            split[name] = {k: v for k, v in split[name].items() if k in keep}
     if args.control == "question-only":
         split["queries"] = split["queries"].remove_columns("audio")
     elif args.control == "shuffled-audio":
@@ -149,6 +163,8 @@ def main() -> None:
     out_dir = args.log_dir / f"{args.control}__{args.model.replace('/', '__')}"
     if num_shards > 1:
         out_dir = out_dir / f"shard_{shard_index}_of_{num_shards}"
+    if args.tail:
+        out_dir = out_dir / f"tail_{args.tail}"
     out_dir.mkdir(parents=True, exist_ok=True)
     result = mteb.evaluate(
         model,
@@ -175,6 +191,8 @@ def main() -> None:
                 "duration_bucket": duration_bucket(
                     metadata[query_id]["duration_seconds"]
                 ),
+                "num_options": len(split["top_ranked"][query_id]),
+                "trend_template": bool(metadata[query_id].get("trend_template")),
             }
         )
     with (out_dir / "rows.jsonl").open("w") as handle:
@@ -190,6 +208,11 @@ def main() -> None:
         "accuracy": round(correct / len(rows), 5),
         "mteb_main_score": result.task_results[0].get_score(),
         "audio_window_seconds": audio_window_seconds(model),
+        "expected_chance_accuracy": round(
+            sum(1 / row["num_options"] for row in rows) / len(rows), 5
+        ),
+        "by_trend_template": _accuracy(rows, "trend_template"),
+        "by_num_options": _accuracy(rows, "num_options"),
         "by_duration_bucket": _accuracy(rows, "duration_bucket"),
         "by_category": _accuracy(rows, "category"),
         "seconds": round(time.time() - started, 1),

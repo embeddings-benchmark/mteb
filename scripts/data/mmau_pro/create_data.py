@@ -77,17 +77,19 @@ DROPPED_CATEGORIES = {
     "voice_chat": "the question itself is spoken inside the audio",
     "spatial_audio": "spatial item, not answerable after the mono downmix used by MTEB",
 }
-NUM_OPTIONS = 4
+MIN_OPTIONS = 2
 MAX_DURATION_SECONDS = 60.0
 # Upper edges of the duration buckets used in the logs and the dataset card.
 DURATION_BUCKETS = (("at most 60 s", 60.0), ("60 s to 3 min", 180.0))
 LONGEST_BUCKET = "over 3 min"
 _PLACEHOLDERS = {"", "nan", "null", "n/a", "<na>"}
-# The 180 "acoustic trend" items share this option set and their answer is fixed
-# by the question wording ("What trend ..." is always Increase and "If the audio
-# is reversed ..." is always Decrease), so they are solvable without audio.
+# The "acoustic trend" items carry this option set and their answer is fixed by
+# the question wording ("What trend ..." is always Increase and "If the audio is
+# reversed ..." is always Decrease), so they are solvable without audio. They are
+# kept, to stay close to the source, and flagged in the metadata config.
 _TREND_OPTIONS = {"increase", "decrease", "remain constant", "not enough information"}
-TREND_REASON = "templated trend item, answer fixed by the question wording"
+REPAIR_EMPTY_OPTION = "empty option removed"
+REPAIR_ANSWER = "answer matched after whitespace, Unicode and case normalisation"
 _LOCAL_HEADER = struct.Struct("<4s5H3I2H")
 _PROBE_BYTES = 64 * 1024
 
@@ -98,6 +100,10 @@ ROW_FIELDS = [
     "audio_path",
     "num_audio",
     "num_options",
+    "kept_options",
+    "trend_template",
+    "repair",
+    "in_base",
     "decision",
     "reason",
     "duration_seconds",
@@ -133,30 +139,51 @@ def _norm(text: Any) -> str:
     return " ".join(unicodedata.normalize("NFKC", str(text)).casefold().split())
 
 
-def metadata_decision(row: dict[str, Any]) -> str | None:
-    """Return the reason a source row is dropped on metadata alone, or None."""
+def resolve_item(row: dict[str, Any]) -> dict[str, Any]:
+    """Apply the metadata rules to one source row.
+
+    Returns `reason` (why the row is dropped, or None), and for kept rows the
+    `options` as (source index, text) pairs, the `gold` source index, whether
+    the row is a templated trend item and the `repair` that was needed, if any.
+    """
+    result: dict[str, Any] = {"reason": None, "options": [], "trend": False}
+    repairs = []
     category = row["category"]
     if category in DROPPED_CATEGORIES:
-        return DROPPED_CATEGORIES[category]
+        return result | {"reason": DROPPED_CATEGORIES[category]}
     if category not in KEPT_CATEGORIES:
-        return f"unknown category {category}"
+        return result | {"reason": f"unknown category {category}"}
     if len(row["audio_path"]) != 1:
-        return "multi-audio item"
+        return result | {"reason": "multi-audio item"}
     question, answer = row["question"], row["answer"]
-    options = list(row["choices"]) if row["choices"] is not None else []
+    options = list(enumerate(row["choices"] if row["choices"] is not None else []))
     if _norm(question) in _PLACEHOLDERS:
-        return "empty question"
-    if len(options) != NUM_OPTIONS:
-        return f"number of options is not {NUM_OPTIONS}"
-    if any(_norm(option) in _PLACEHOLDERS for option in options):
-        return "empty or placeholder option"
-    if len({_norm(option) for option in options}) != len(options):
-        return "duplicate options"
-    if sum(option == answer for option in options) != 1:
-        return "answer is not exactly one of the options"
-    if {_norm(option) for option in options} == _TREND_OPTIONS:
-        return TREND_REASON
-    return None
+        return result | {"reason": "empty question"}
+    if any(not text.strip() for _, text in options):
+        # An empty string cannot be the answer, so dropping it loses nothing.
+        options = [(index, text) for index, text in options if text.strip()]
+        repairs.append(REPAIR_EMPTY_OPTION)
+    if len(options) < MIN_OPTIONS:
+        return result | {"reason": f"fewer than {MIN_OPTIONS} options"}
+    if any(_norm(text) in _PLACEHOLDERS for _, text in options):
+        return result | {"reason": "placeholder option"}
+    if len({_norm(text) for _, text in options}) != len(options):
+        return result | {"reason": "duplicate options"}
+    gold = [index for index, text in options if text == answer]
+    if not gold:
+        # Only a match that is unique after normalisation is accepted.
+        gold = [index for index, text in options if _norm(text) == _norm(answer)]
+        if len(gold) == 1:
+            repairs.append(REPAIR_ANSWER)
+    if len(gold) != 1:
+        return result | {"reason": "answer is not exactly one of the options"}
+    return {
+        "reason": None,
+        "options": options,
+        "gold": gold[0],
+        "trend": _TREND_OPTIONS <= {_norm(text) for _, text in options},
+        "repair": "; ".join(repairs),
+    }
 
 
 class RemoteZip:
@@ -323,7 +350,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
 
     records: list[dict[str, Any]] = []
     for row in source_rows:
-        reason = metadata_decision(row)
+        item = resolve_item(row)
+        reason = item["reason"]
         name = row["audio_path"][0]
         if reason is None and name not in archive.members:
             reason = "audio file missing from data.zip"
@@ -335,9 +363,13 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "audio_path": "|".join(row["audio_path"]),
                 "num_audio": len(row["audio_path"]),
                 "num_options": len(row["choices"]) if row["choices"] is not None else 0,
+                "kept_options": len(item["options"]),
+                "trend_template": item["trend"],
+                "repair": item.get("repair", ""),
                 "decision": "drop" if reason else "candidate",
                 "reason": reason or "",
                 "_row": row,
+                "_item": item,
             }
         )
     candidates = [record for record in records if record["decision"] == "candidate"]
@@ -432,9 +464,41 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     if args.shard_bytes:
         # Streaming build: fetch, verify, write, upload and delete one shard of
         # clips at a time. A finished shard leaves a marker, so a rerun resumes.
+        # With --base-log-dir, items kept by an earlier build stay in the query
+        # shards that build uploaded and only the other items are fetched.
+        base: dict[str, dict[str, str]] = {}
+        if args.base_log_dir:
+            with (args.base_log_dir / "rows.csv").open(encoding="utf-8") as file:
+                base = {
+                    row["source_id"]: row
+                    for row in csv.DictReader(file)
+                    if row["decision"] == "keep"
+                }
+            if missing := set(base) - {r["source_id"] for r in candidates}:
+                raise ValueError(f"Base items no longer selected: {sorted(missing)}")
+        prefix = "test-added" if base else "test"
         shards: list[list[dict[str, Any]]] = [[]]
         shard_size = 0
         for record in candidates:
+            if earlier := base.get(record["source_id"]):
+                name = Path(record["_row"]["audio_path"][0])
+                stored = earlier.get("stored_format") or name.suffix.lstrip(".")
+                record.update(
+                    decision="keep",
+                    duration_seconds=float(earlier["duration_seconds"]),
+                    sampling_rate=int(earlier["sampling_rate"]),
+                    channels=int(earlier["channels"]),
+                    codec=earlier["codec"],
+                    source_bytes=int(earlier["source_bytes"]),
+                    source_sha256=earlier["source_sha256"],
+                    stored_format=stored.lower(),
+                    stored_bytes=int(
+                        earlier.get("stored_bytes") or earlier["source_bytes"]
+                    ),
+                    in_base=True,
+                    _audio_path=Path(name.name).with_suffix(f".{stored}"),
+                )
+                continue
             if _over_cap(record):
                 _fetch(record)
                 continue
@@ -446,10 +510,12 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             shard_size += size
         api = HfApi()
         api.create_repo(args.repo_id, repo_type="dataset", private=True, exist_ok=True)
-        marker_dir = work_dir / "shards"
+        marker_dir = work_dir / ("shards_added" if base else "shards")
         marker_dir.mkdir(exist_ok=True)
         for index, shard in enumerate(shards):
-            name = f"queries/test-{index:05d}-of-{len(shards):05d}.parquet"
+            if not shard:
+                continue
+            name = f"queries/{prefix}-{index:05d}-of-{len(shards):05d}.parquet"
             shard_files.append(name)
             marker = marker_dir / f"{index:05d}.json"
             if marker.exists():
@@ -495,7 +561,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                         r["source_id"]: {
                             k: (str(v) if isinstance(v, Path) else v)
                             for k, v in r.items()
-                            if k != "_row"
+                            if k not in ("_row", "_item")
                         }
                         for r in shard
                     }
@@ -526,9 +592,10 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     for record in kept:
         row = record["_row"]
         query_id = row["id"]
-        options = list(row["choices"])
-        doc_ids = [f"{query_id}_{index}" for index in range(len(options))]
-        gold = doc_ids[options.index(row["answer"])]
+        item = record["_item"]
+        options = [text for _, text in item["options"]]
+        doc_ids = [f"{query_id}_{index}" for index, _ in item["options"]]
+        gold = f"{query_id}_{item['gold']}"
         queries.append(record)
         corpus.extend(
             {"id": doc_id, "text": option.strip()}
@@ -554,6 +621,10 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "sampling_rate": record["sampling_rate"],
                 "channels": record["channels"],
                 "source_sha256": record["source_sha256"],
+                "num_options": len(options),
+                "trend_template": item["trend"],
+                "duration_bucket": duration_bucket(record["duration_seconds"]),
+                "repair": item["repair"],
             }
         )
 
@@ -593,7 +664,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "source_revision": SOURCE_REVISION,
         "parameters": {
             "kept_categories": KEPT_CATEGORIES,
-            "num_options": NUM_OPTIONS,
+            "min_options": MIN_OPTIONS,
             "max_duration_seconds": args.max_duration,
             "workers": args.workers,
             "shard_bytes": args.shard_bytes,
@@ -617,6 +688,20 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             )
         },
         "corpus_documents": len(corpus),
+        "kept_by_num_options": dict(
+            sorted(Counter(len(r["_item"]["options"]) for r in kept).items())
+        ),
+        "expected_chance_accuracy": statistics.mean(
+            1 / len(r["_item"]["options"]) for r in kept
+        ),
+        "trend_template_items": sum(r["_item"]["trend"] for r in kept),
+        "expected_chance_accuracy_without_trend_items": statistics.mean(
+            1 / len(r["_item"]["options"]) for r in kept if not r["_item"]["trend"]
+        ),
+        "repairs": {
+            r["source_id"]: r["_item"]["repair"] for r in kept if r["_item"]["repair"]
+        },
+        "kept_from_base_build": sum(bool(r.get("in_base")) for r in kept),
         "kept_rows_sharing_identical_audio_bytes": duplicate_audio,
         "gold_position_in_candidate_list": dict(sorted(gold_positions.items())),
         "duration_seconds": {
@@ -666,6 +751,11 @@ def dataset_card(summary: dict[str, Any]) -> str:
     )
     duration = summary["duration_seconds"]
     cap = summary["parameters"]["max_duration_seconds"]
+    option_counts = sorted(int(count) for count in summary["kept_by_num_options"])
+    options_table = ", ".join(
+        f"{number} options for {summary['kept_by_num_options'][number]} queries"
+        for number in summary["kept_by_num_options"]
+    )
     title = "MMAU-Pro AT2T Reranking" + ("" if cap is not None else " Full")
     subset = (
         "a subset of" if cap is not None else "the single-clip multiple-choice part of"
@@ -754,8 +844,8 @@ configs:
 A multiple-choice reranking view of {subset}
 [MMAU-Pro](https://huggingface.co/datasets/{summary["source_repo"]})
 ([paper](https://arxiv.org/abs/2508.13992)). Each query is one audio clip plus a
-written English question. The candidates are the four answer options of that
-item, and exactly one is correct. The data is laid out for the MTEB retrieval
+written English question. The candidates are the answer options of that item
+(between {option_counts[0]} and {option_counts[-1]}, four for most items), and exactly one is correct. The data is laid out for the MTEB retrieval
 loader (configs `queries`, `corpus`, `qrels`, `top_ranked`).
 
 ## Source and licence
@@ -774,14 +864,25 @@ A source item is kept when all of the following hold.
    `spatial_audio` are dropped (open-ended, no options, several clips, spoken
    question, and spatial cues that do not survive a mono downmix).
 2. It references exactly one audio file.
-3. It has exactly {summary["parameters"]["num_options"]} options, none empty, no duplicates
-   after Unicode and case normalisation, and the answer string equals exactly
-   one option.
-4. Its option set is not the fixed trend template (Increase, Decrease, Remain
-   constant, Not enough information). The 180 source items with that option
-   set are answered by the question wording alone ("What trend ..." is always
-   Increase, "If the audio is reversed ..." is always Decrease).
+3. It has at least {summary["parameters"]["min_options"]} options with no duplicates after Unicode and case
+   normalisation. All source options are used, whatever their number. An
+   empty option is removed first.
+4. The answer string equals exactly one option. If it equals none, it is
+   matched again after whitespace, Unicode and case normalisation, and the
+   item is kept only if that gives exactly one option. {len(summary["repairs"])} kept items needed
+   one of these two repairs and carry a note in the `repair` column of the
+   `metadata` config.
 5. The clip decodes completely, is not silent, and {length_rule}.
+
+## Templated trend items
+
+{summary["trend_template_items"]} kept items come from one source template whose options include
+Increase, Decrease, Remain constant and Not enough information. Their answer
+follows from the question wording alone ("What trend ..." is always Increase,
+"If the audio is reversed ..." is always Decrease), so they can be answered
+without the audio. They are kept to stay close to the source benchmark and are
+marked with `trend_template` in the `metadata` config, so that scores can be
+reported with and without them.
 
 {summary["kept"]} of {summary["source_rows"]} source items are kept.
 
@@ -808,7 +909,9 @@ A source item is kept when all of the following hold.
 ## Statistics
 
 - Queries: {summary["kept"]}
-- Corpus documents: {summary["corpus_documents"]} ({summary["parameters"]["num_options"]} per query, chance accuracy {1 / summary["parameters"]["num_options"]:.2f})
+- Corpus documents: {summary["corpus_documents"]}
+- Options per query: {options_table}
+- Expected chance accuracy (mean of 1 / number of options): {summary["expected_chance_accuracy"]:.3f}, and {summary["expected_chance_accuracy_without_trend_items"]:.3f} without the trend items
 - Audio duration in seconds: min {duration["min"]:.2f}, median {duration["median"]:.2f}, mean {duration["mean"]:.2f}, max {duration["max"]:.2f}, total {duration["total"] / 3600:.2f} hours
 
 | Clip duration | Queries | Hours of audio | Stored GB |
@@ -820,8 +923,9 @@ A source item is kept when all of the following hold.
 {bucket_categories}
 
 The `metadata` config maps each query id to its source audio path, category,
-length type, skill labels, duration and the SHA-256 of the source audio bytes.
-Use `duration_seconds` and `category` from it to break scores down.
+length type, skill labels, duration, duration bucket, number of options, the
+`trend_template` flag, the repair note and the SHA-256 of the source audio
+bytes. Use it to break scores down.
 {summary.get("card_extra", "")}
 ## Citation
 
@@ -844,7 +948,7 @@ def push(result: dict[str, Any], args: argparse.Namespace) -> dict[str, str]:
     shards = result["summary"]["queries_shards"]
     present = set(api.list_repo_files(repo_id, repo_type="dataset"))
     stale = {f for f in present if f.startswith("queries/")} - set(shards)
-    if shards and (stale or set(shards) - present):
+    if set(shards) - present or (shards and stale and not args.base_log_dir):
         raise ValueError("Query shards on the Hub do not match this build")
     for config, dataset in result["datasets"].items():
         dataset.push_to_hub(
@@ -893,6 +997,14 @@ def main() -> None:
         help="Build and upload the queries in shards of about this many source "
         "bytes, deleting each shard after upload. Needs --push and --repo-id.",
     )
+    parser.add_argument(
+        "--base-log-dir",
+        type=Path,
+        default=None,
+        help="Log directory of an earlier build pushed to the same repository. "
+        "Its kept items are not fetched or uploaded again; the other items are "
+        "added as extra query shards. Needs --shard-bytes.",
+    )
     parser.add_argument("--push", action="store_true")
     parser.add_argument(
         "--public",
@@ -909,6 +1021,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     if args.shard_bytes and not (args.push and args.repo_id):
         parser.error("--shard-bytes needs --push and --repo-id")
+    if args.base_log_dir and not args.shard_bytes:
+        parser.error("--base-log-dir needs --shard-bytes")
 
     result = build(args)
     summary = result["summary"]

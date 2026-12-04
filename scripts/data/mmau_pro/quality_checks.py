@@ -35,6 +35,14 @@ def _norm(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", text.casefold()).split())
 
 
+_TREND_OPTIONS = {"increase", "decrease", "remain constant", "not enough information"}
+
+
+def _trend_guess(question: str) -> str:
+    """Answer a templated trend item from its question wording alone."""
+    return "decrease" if "reversed" in question.casefold() else "increase"
+
+
 def _contains(question: str, option: str) -> bool:
     option = _norm(option)
     # Very short options (digits, single letters) match by accident.
@@ -147,6 +155,10 @@ def main() -> None:
                 "question": query["text"],
                 "answer": corpus[gold[query["id"]]],
                 "options": json.dumps(options, ensure_ascii=False),
+                "num_options": len(options),
+                "trend_template": _TREND_OPTIONS <= {_norm(o) for o in options},
+                "trend_wording_rule_correct": _trend_guess(query["text"])
+                == _norm(corpus[gold[query["id"]]]),
                 "question_contains_answer": _contains(
                     query["text"], corpus[gold[query["id"]]]
                 ),
@@ -178,6 +190,8 @@ def main() -> None:
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     total = len(rows)
+    trend = [row for row in rows if row["trend_template"]]
+    others = [row for row in rows if not row["trend_template"]]
     correct = sum(row["text_only_correct"] for row in rows)
     by_category: dict[str, list[bool]] = defaultdict(list)
     for row in rows:
@@ -210,6 +224,17 @@ def main() -> None:
         },
         "longest_option_accuracy": sum(r["longest_option_correct"] for r in rows)
         / total,
+        "trend_template": {
+            "queries": len(trend),
+            "wording_rule_accuracy": sum(r["trend_wording_rule_correct"] for r in trend)
+            / max(1, len(trend)),
+            "chance_accuracy_without_them": sum(1 / r["num_options"] for r in others)
+            / max(1, len(others)),
+            "longest_option_accuracy_without_them": sum(
+                r["longest_option_correct"] for r in others
+            )
+            / max(1, len(others)),
+        },
         "same_wording_answer_prior": {
             "queries_with_prior": sum(r["wording_prior_available"] for r in rows),
             "accuracy_on_those": sum(r["wording_prior_correct"] for r in rows)

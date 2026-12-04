@@ -37,20 +37,22 @@ class MMAUProAT2TReranking(AbsTaskRetrieval):
         description=(
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
-            "a written question, rank the four source answer options. Uses all "
-            "3,116 single-audio, closed-ended items with exactly four options. "
-            "Clips run from 2 seconds to 10 minutes and more than half are longer "
-            "than 60 seconds, so the score also depends on how much audio a model "
-            "can take in. Open-ended, instruction-following, multi-audio, "
-            "voice-chat and spatial items are excluded, as are 180 templated "
-            "trend items whose answer follows from the question wording. "
+            "a written question, rank the source answer options. Uses all 3,523 "
+            "single-audio, closed-ended items whose answer is one of the options. "
+            "Most items have four options and some have between 2 and 11, so the "
+            "expected chance accuracy is 0.251. Clips run from 2 seconds to 10 "
+            "minutes and about half are longer than 60 seconds, so the score "
+            "also depends on how much audio a model can take in. 194 templated "
+            "trend items can be answered from the question wording alone and are "
+            "kept to stay close to the source. Open-ended, instruction-following, "
+            "multi-audio, voice-chat and spatial items are excluded. "
             "MMAUProMiniAT2TReranking is the subset with clips of at most 60 "
             "seconds."
         ),
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking-Full",
-            "revision": "196719bf9b37a7d09e7cc8fabba8035da9fa4a5a",
+            "revision": "d727e3090fb13767a237531148c9240be28b945f",
         },
         **_COMMON_METADATA,
     )
@@ -62,15 +64,15 @@ class MMAUProMiniAT2TReranking(AbsTaskRetrieval):
         description=(
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
-            "a written question, rank the four source answer options. This is a "
-            "mini version of MMAUProAT2TReranking: the 1,488 of its 3,116 items "
-            "whose clip is at most 60 seconds long, with the same questions, "
-            "options and audio."
+            "a written question, rank the source answer options. This is a mini "
+            "version of MMAUProAT2TReranking: the 1,805 of its 3,523 items whose "
+            "clip is at most 60 seconds long, with the same questions, options "
+            "and audio. The expected chance accuracy is 0.253."
         ),
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking",
-            "revision": "5bda2426ea3a573c643248f442f293d520d97999",
+            "revision": "4ee795629fc82eca18aa52e7cc24a3399fb349b3",
         },
         **_COMMON_METADATA,
     )
