@@ -4,7 +4,6 @@
 #
 # usage (from the repository root, so that the venv and results folder resolve):
 #   sbatch scripts/run_cinematic_tasks_slurm.sh                  # no partition: routing picks Owner/Guest
-#   sbatch --nodelist=slinky-2 scripts/run_cinematic_tasks_slurm.sh   # pin to one slinky node
 #   sbatch --array=0,3 scripts/run_cinematic_tasks_slurm.sh      # only some tasks (indices into TASKS below)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #
@@ -16,7 +15,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:0
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --time=12:00:00
 #SBATCH --array=0-20
