@@ -104,16 +104,24 @@ def test_run_task(
     [
         (
             [],
-            {"models": None, "tasks": None, "create_pr": False, "message": None},
+            {
+                "models": None,
+                "tasks": None,
+                "create_pr": False,
+                "message": None,
+                "load_experiments": "no_experiments",
+            },
         ),
         (
             ["-m", "org/model1", "org/model2", "-t", "ArguAna", "--create-pr"]
-            + ["--message", "Add ArguAna results"],
+            + ["--message", "Add ArguAna results"]
+            + ["--load-experiments", "match_kwargs"],
             {
                 "models": ["org/model1", "org/model2"],
                 "tasks": ["ArguAna"],
                 "create_pr": True,
                 "message": "Add ArguAna results",
+                "load_experiments": "match_kwargs",
             },
         ),
     ],
@@ -131,6 +139,7 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
         tasks=expected["tasks"],
         create_pr=expected["create_pr"],
         message=expected["message"],
+        load_experiments=expected["load_experiments"],
     )
 
 

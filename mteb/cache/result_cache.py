@@ -1170,16 +1170,6 @@ class ResultCache:
         ]
         return [meta for meta in metas if meta is not None]
 
-    def _warn_unsubmitted_experiments(self, model_name: str, revision: str) -> None:
-        n_experiments = len(
-            self._load_experiment_metas_from_cache(model_name, revision)
-        )
-        if n_experiments:
-            logger.warning(
-                f"{model_name} (revision: {revision}) has {n_experiments} experiment(s) in the cache "
-                "that are not submitted. Use load_experiments=LoadExperimentEnum.MATCH_KWARGS to include them."
-            )
-
     def _normalize_models(
         self,
         models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
@@ -1217,8 +1207,6 @@ class ResultCache:
                     normalized.extend(
                         self._load_experiment_metas_from_cache(model_name, revision)
                     )
-                else:
-                    self._warn_unsubmitted_experiments(model_name, revision)
             return normalized
 
         if isinstance(models, (str, ModelMeta)):
@@ -1235,8 +1223,6 @@ class ResultCache:
                         "Cannot submit results without both."
                     )
                 normalized.append(model)
-                if not include_experiments and model.experiment_name is None:
-                    self._warn_unsubmitted_experiments(model.name, model.revision)
             elif isinstance(model, str):
                 local_models = self.get_models(
                     require_model_meta=False, include_remote=False
@@ -1258,8 +1244,6 @@ class ResultCache:
                         normalized.extend(
                             self._load_experiment_metas_from_cache(model_name, revision)
                         )
-                    else:
-                        self._warn_unsubmitted_experiments(model_name, revision)
             else:
                 raise TypeError(f"Invalid model type: {type(model)}")
 
@@ -1299,6 +1283,26 @@ class ResultCache:
             if result_files:
                 unsubmitted[model] = result_files
         return unsubmitted
+
+    def _warn_skipped_experiments(
+        self,
+        models: list[ModelMeta],
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
+    ) -> None:
+        """Warn about experiments of the models with scores that the results repository does not have and that are not submitted."""
+        for model in models:
+            if model.experiment_name is not None or model.name is None:
+                continue
+            experiments = self._load_experiment_metas_from_cache(
+                model.name, cast("str", model.revision)
+            )
+            skipped = self._get_unsubmitted_results(experiments, tasks)
+            if skipped:
+                logger.warning(
+                    f"{model.name} (revision: {model.revision}) has {len(skipped)} experiment(s) with results "
+                    "that are not included in this submission. Use load_experiments='match_kwargs' "
+                    "(`--load-experiments match_kwargs` in the CLI) to include them."
+                )
 
     def submit_results(
         self,
@@ -1375,6 +1379,8 @@ class ResultCache:
         try:
             self.download_from_remote()
             unsubmitted = self._get_unsubmitted_results(normalized_models, tasks)
+            if load_experiments is LoadExperimentEnum.NO_EXPERIMENTS:
+                self._warn_skipped_experiments(normalized_models, tasks)
 
             if not unsubmitted:
                 logger.warning("No unsubmitted results found.")
@@ -1635,8 +1641,13 @@ def _prepare_pr_body(
         if model in unsubmitted:
             result_count = len(unsubmitted[model])
             total_results += result_count
+            experiment = (
+                f", experiment: `{model.experiment_name}`, kwargs: `{json.dumps(model.experiment_kwargs, default=str)}`"
+                if model.experiment_name
+                else ""
+            )
             model_details.append(
-                f"- **{model.name}** (revision: `{model.revision}`): {result_count} results"
+                f"- **{model.name}** (revision: `{model.revision}`{experiment}): {result_count} results"
             )
 
     model_details_str = "\n".join(model_details)
@@ -1714,7 +1725,9 @@ def _build_commit_message(
     Returns:
         Tuple containing the formatted commit message and result count.
     """
-    model_str = ", ".join(model.name for model in normalized_models if model.name)
+    model_str = ", ".join(
+        _model_label(model) for model in normalized_models if model.name
+    )
     result_count = sum(len(files) for files in unsubmitted.values())
     title = (
         message
@@ -1729,12 +1742,23 @@ def _build_commit_message(
     return commit_message, result_count
 
 
+def _model_label(model: ModelMeta) -> str:
+    """The model name, followed by the experiment folder name for experiments, e.g. "org/model (experiment: a_test)"."""
+    if model.experiment_name:
+        return f"{model.name} (experiment: {model.experiment_name})"
+    return cast("str", model.name)
+
+
 def _format_model_names(models: list[ModelMeta], max_names: int = 2) -> str:
-    """Join the model names, e.g. "model1, model2 (+1 more)", so that titles stay short."""
-    names = [model.name for model in models if model.name]
-    if len(names) <= max_names:
-        return ", ".join(names)
-    return f"{', '.join(names[:max_names])} (+{len(names) - max_names} more)"
+    """Join the unique model names, e.g. "model1, model2 (+1 more) with 3 experiments", so that titles stay short."""
+    names = list(dict.fromkeys(model.name for model in models if model.name))
+    title = ", ".join(names[:max_names])
+    if len(names) > max_names:
+        title += f" (+{len(names) - max_names} more)"
+    n_experiments = sum(1 for model in models if model.experiment_name)
+    if n_experiments:
+        title += f" with {n_experiments} experiment{'s' if n_experiments > 1 else ''}"
+    return title
 
 
 def _remote_model_dir(remote_results_path: Path, model_meta: ModelMeta) -> Path:
