@@ -30,15 +30,17 @@
 
 set -euo pipefail
 
-# name | key used in the venv folder | extra pip requirements besides the mteb extras
+# name | key used in the venv folder | extra pip requirements besides the mteb extras | encode batch size
+# (video batches are memory heavy: the default of 32 ran LCO-Omni-7B out of memory on an 80 GB GPU;
+# the sizes below are first guesses, lower them if a model still runs out of memory)
 MODELS=(
-    "Qwen/Qwen3-VL-Embedding-8B|qwen3-vl-8b|multimodal-sbert"
-    "Qwen/Qwen3-VL-Embedding-2B|qwen3-vl-2b|multimodal-sbert"
-    "LCO-Embedding/LCO-Embedding-Omni-7B|lco-omni-7b|qwen_omni_utils"
-    "LCO-Embedding/LCO-Embedding-Omni-3B|lco-omni-3b|qwen_omni_utils"
-    "Haon-Chen/e5-omni-7B|e5-omni-7b|multimodal-sbert"
-    "encord-team/ebind-full|ebind-full|"
-    "BidirLM/BidirLM-Omni-2.5B-Embedding|bidirlm-omni-2.5b|bidirlm-omni"
+    "Qwen/Qwen3-VL-Embedding-8B|qwen3-vl-8b|multimodal-sbert|4"
+    "Qwen/Qwen3-VL-Embedding-2B|qwen3-vl-2b|multimodal-sbert|8"
+    "LCO-Embedding/LCO-Embedding-Omni-7B|lco-omni-7b|qwen_omni_utils|4"
+    "LCO-Embedding/LCO-Embedding-Omni-3B|lco-omni-3b|qwen_omni_utils|8"
+    "Haon-Chen/e5-omni-7B|e5-omni-7b|multimodal-sbert|4"
+    "encord-team/ebind-full|ebind-full||16"
+    "BidirLM/BidirLM-Omni-2.5B-Embedding|bidirlm-omni-2.5b|bidirlm-omni|8"
 )
 
 TASKS=(
@@ -76,11 +78,13 @@ if (( MODEL_INDEX >= ${#MODELS[@]} )); then
     exit 1
 fi
 
-IFS='|' read -r MODEL MODEL_KEY MODEL_EXTRAS <<< "${MODELS[${MODEL_INDEX}]}"
+IFS='|' read -r MODEL MODEL_KEY MODEL_EXTRAS MODEL_BATCH <<< "${MODELS[${MODEL_INDEX}]}"
 TASK="${TASKS[${TASK_INDEX}]}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
+BATCH_SIZE="${BATCH_SIZE:-${MODEL_BATCH}}"   # BATCH_SIZE=2 sbatch ... overrides every model
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # ── create the model's venv and install deps (once; array elements wait on the lock) ─────
 # video and image: the tasks; audio: the collators of every model import torchaudio.
@@ -116,4 +120,5 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
     -m "${MODEL}" \
     -t "${TASK}" \
     --device cuda \
+    --batch_size "${BATCH_SIZE}" \
     --output_folder "${RESULTS_DIR}"
