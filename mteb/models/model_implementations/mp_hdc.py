@@ -2,10 +2,12 @@
 
 from typing import Any
 
+import numpy as np
+
 from mteb.models import ModelMeta
 from mteb.types import OutputDType
 
-MODEL_NAME = "nilmeruo/MP-HDC"
+model_name = "nilmeruo/MP-HDC"
 MODEL_REVISION = "5604c71bf79e6ba5eee951bb0b3f9f1c3e593356"
 
 
@@ -17,16 +19,16 @@ class P1P2Encoder:
 
         self._encoder = RuntimeEncoder(*args, **kwargs)
 
-    def encode(self, *args: Any, **kwargs: Any):
+    def encode(self, *args: Any, **kwargs: Any) -> np.ndarray:
         return self._encoder.encode(*args, **kwargs)
 
-    def __getattr__(self, name: str) -> Any:
+    def __getattr__(self, name: str) -> object:
         return getattr(self._encoder, name)
 
 
 mp_hdc_p1p2 = ModelMeta(
     loader=P1P2Encoder,
-    name=MODEL_NAME,
+    name=model_name,
     revision=MODEL_REVISION,
     release_date="2026-12-02",
     languages=["eng-Latn"],
