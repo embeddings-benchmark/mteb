@@ -96,7 +96,7 @@ class Clap2Encoder(AbsEncoder):
         return torch.cat(outputs)
 
 
-_CLAP2_CITATION = """@misc{wijngaard2026laionaudioxl,
+_CLAP2_CITATION = """@misc{wijngaard_laion-audio-xl_2026,
   title={LAION-Audio-XL: A Web-Scale Corpus and Scaling Studies for Contrastive Language-Audio Pretraining},
   author={Gijs Wijngaard and Felix Förster and Ross Wightman and Marianna Nezhurina and Christoph Schuhmann and Jenia Jitsev and A. Sophia Koepke},
   year={2026},
