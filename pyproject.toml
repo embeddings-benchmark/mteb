@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 7812)
-Total output lines: 804
-
 [build-system]
 requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
@@ -96,15 +93,12 @@ og = [
 ]
 video = ["datasets>=4.0.0", "torchcodec"]
 github = ["PyGithub>=1.60"]
-mp-hdc = [
-    "mp-hdc-inference[torch]==0.2.0",
-]
+mp-hdc = ["mp-hdc-inference[torch]==0.2.0"]
 
 # model specific optional dependencies:
 peft = ["peft>=0.11.0"]
 flagembedding = ["FlagEmbedding==1.3.4"]
-jina = ["einops>=0.8.0", "sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"]  # ST>=5.4 double-passes cache_dir into custom_st.py
-jina-clip = ["peft>=0.15.2", "einops>=0.8.0", "transformers>=4.52.0,<5.0.0", "torchvision>=0.22.1", "timm>=1.0.15,<1.1.0"]
+jina = ["einops>=0.8.0", "sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"]  # ST>=5.4 double-passes cache_dir into custom_st.pyjina-clip = ["peft>=0.15.2", "einops>=0.8.0", "transformers>=4.52.0,<5.0.0", "torchvision>=0.22.1", "timm>=1.0.15,<1.1.0"]
 jina-v4 = ["peft>=0.15.2,<0.21.0", "transformers>=4.52.0,<5.0.0", "torchvision>=0.22.1"]  # peft>=0.21 leaves the task adapters inactive
 flash_attention = ["flash-attn>=2.6.3"]
 internvideo2 = ["peft>=0.13.0", "timm>=1.0.9", "einops>=0.8.0", "sentencepiece>=0.2.0", "protobuf>=3.0.0", "transformers<5", "open_clip_torch>=2.24.0", "torchaudio>=2.0.0"]
@@ -203,8 +197,7 @@ videoprism = ["transformers>=5.13.0"]  # first release with VideoPrism
 qwen_omni_utils = ["qwen_omni_utils"]
 embeddinggemma = ["transformers>=4.56.0"]
 # ebind = ["ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71", "soundfile>=0.13.1", "transformers>=4.57.1,!=5.0.0"]
-languagebind = [
-    "languagebind[video,audio]==0.1.0",
+languagebind = [    "languagebind[video,audio]==0.1.0",
     "transformers>=4.40.0,<4.46",
     "torchcodec>=0.1.0 ; sys_platform == 'linux'",
     "librosa>=0.10.0",
@@ -254,7 +247,220 @@ typing = [
     "types-pyyaml>=6.0.12.20250822",
     "types-requests>=2.32.4.20250913",
     "types-simplejson>=3.20.0.20250822",
-    "types-tqdm>=…1812 tokens truncated…   "TC",
+    "types-tqdm>=4.67.0.20250809",
+    "types-tensorflow>=2.18.0.20250809",
+    "types-pygments>=2.19.0.20251121",
+    "types-colorama>=0.4.15.20250801",
+    "types-gevent>=25.9.0.20251102",
+    "types-networkx>=3.6.1.20251220",
+    "types-openpyxl>=3.1.5.20250919",
+    "types-psutil>=7.1.3.20251211",
+    "types-python-dateutil>=2.9.0.20251115",
+    "types-pywin32>=311.0.0.20251008",
+    "types-regex>=2025.11.3.20251106",
+    "types-setuptools>=80.9.0.20251221",
+    "types-tabulate>=0.9.0.20241207",
+    "types-xlrd>=2.0.0.20251020",
+    "pandas-stubs>=2.3.2.250926",
+    "scipy-stubs>=1.15.3.0",
+    "types-defusedxml>=0.7.0.20250822",
+    "pillow>=12.0.0",
+]
+dev = [
+    {include-group = "lint"},
+    {include-group = "test"},
+    {include-group = "typing"},
+    {include-group = "docs"},
+    {include-group = "citations"},
+]
+
+
+[tool.coverage.report]
+omit = ["tests/*", "mteb/tasks/**/*", "scripts"]
+
+# Regexes for lines to exclude from consideration
+exclude_also = [
+    # Don't complain about missing debug-only code:
+    "def __repr__",
+    "if self\\.debug",
+
+    # Don't complain if tests don't hit defensive assertion code:
+    "raise AssertionError",
+    "raise NotImplementedError",
+
+    # Don't complain if non-runnable code isn't run:
+    "if 0:",
+    "if __name__ == .__main__.:",
+
+    # Don't complain about abstract methods, they aren't run:
+    "@(abc\\.)?abstractmethod",
+]
+
+[tool.setuptools.packages.find]where = ["."]
+include = ["mteb", "mteb.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"mteb" = [
+    "languages/*.json",  # for languages
+    "descriptive_stats/*/*.json",  # for descriptive_stats image
+    "descriptive_stats/Image/*/*.json",  # for descriptive_stats image
+]
+"mteb.api" = ["static/*"]  # favicon served from /favicon.ico
+"mteb.abstasks" = ["dataset_card_template.md"]
+"mteb.benchmarks" = ["benchmark_card_template.md"]
+"mteb.tasks.zeroshot_classification.eng.templates" = ["*.txt"]
+
+[tool.ruff]
+target-version = "py311"
+exclude = [
+    "tests/create_meta/*",  # don't format test md model cards
+]
+
+
+[tool.ruff.lint]
+select = [
+    "F",  # pyflakes rules,
+    "I",  # sorting for imports
+    "E",  # formatting for docs
+    "W",  # pycodestyle warnings
+    "D",  # formatting for docs
+    "UP", # upgrade to latest syntax if possible
+    "FA", # Future annotations
+    "C4", # cleaner comprehensions
+    "NPY", # numpy
+    "N",       # PEP8 naming convention
+    "RUF009",  # function-call-in-dataclass-default-argument
+    "RUF008",  # mutable-dataclass-default
+    "RUF013",  # implicit-optional
+    "RUF012",  # mutable-class-default
+    "RUF015",  # unnecessary-iterable-allocation-for-first-element
+    "RUF016",  # invalid-index-type
+    "RUF017",  # quadratic-list-summation
+    "RUF018",  # assignment-in-assert
+    "RUF019",  # unnecessary-key-check
+    "RUF020",  # never-union
+    "RUF021",  # parenthesize-chained-operators
+    "RUF022",  # unsorted-dunder-all
+    "RUF024",  # mutable-fromkeys-value
+    "RUF026",  # default-factory-kwarg
+    "RUF033",  # post-init-default
+    "RUF034",  # useless-if-else
+    "RUF041",  # unnecessary-nested-literal
+    "RUF040",  # invalid-assert-message-literal-argument
+    "RUF046",  # unnecessary-cast-to-int
+    "RUF051",  # if-key-in-dict-del
+    "RUF100",  # unused-noqa
+    "RUF101",  # redirected-noqa
+    "RUF200",  # invalid-pyproject-toml
+    "PTH",     # use pathlib
+    "TID",     # tidy-imports
+    "D",       # pydocstyle
+    "PGH",     # pygrep-hooks Use specific rule codes when ignoring type issues
+    "LOG",     # logging
+    "TC",      # type-checking
+    "T20",     # don't allow print
+    "PL",      # pylint
+    "S",       # flake8-bandit
+    "FAST",       # fastapi
+    "ICN",     # import conventions, e.g. `import numpy as np`
+    "PIE",     # misc. lints, e.g. unnecessary `pass`
+    "PD",      # pandas-vet
+    "DTZ",     # require timezone-aware datetimes
+    "SLOT",    # __slots__ on str/tuple/namedtuple subclasses
+    "RSE",     # no unnecessary parens on raised exceptions
+    "YTT",     # correct sys.version checks
+    "EXE",     # shebang/executable-bit consistency
+    "INT",     # gettext f-string misuse
+    "ASYNC",   # blocking calls in async functions
+    "ISC",     # implicit string concatenation
+    "B",       # flake8-bugbear
+    "PT",      # flake8-pytest-style
+    "A",       # flake8-builtins, don't shadow builtins
+    "RET",     # flake8-return
+    "SIM",     # flake8-simplify
+    "ANN",     # flake8-annotations
+]
+
+ignore = [
+    "E501",   # line too long
+    "E741",     # ambiguous variable name
+    "D100",     # Missing docstring in public module
+    "D105",     # Missing docstring in magic method
+    "D104",     # Missing docstring in public package
+    "D107",     # Missing docstring in __init__
+    "D415",     # First line should end with a period
+    "C408",     # don't use unecc. collection call, e.g. dict over {}
+    "S404",    # subprocess import insecure
+    "S311",     # standard pseudo-random generators are fine for non-crypto use
+    "S104",     # allow binding to all interfaces in tests
+    "S607",     # start a process with partial path
+    "S603",   # allow subprocess calls with shell=True    "PLR2004",   # magic value comparison
+    "PLC0415",   # import outside of top-level
+    "PLR0912",  # too many branches
+    "PLR0915",  # too many statements
+    "PLW0717",  # too-many-statements-in-try-clause
+    "ISC001",   # single-line implicit concat; conflicts with `ruff format`
+    "PT018",    # composite assertions; splitting `assert a and b` is not always clearer
+    "RET504",   # unnecessary-assign; named intermediate results often aid readability
+    "SIM108",   # ternary over if/else is a style preference, and displaces inline comments
+]
+future-annotations = true  # For TC rules
+typing-modules = ["typing_extensions", "mteb.types", "collections.abc"]
+preview = true
+
+
+[tool.ruff.lint.per-file-ignores]
+# every script except scripts/tools, which is used in CI and is linted
+"scripts/[!t]*" = ["ALL"]
+"scripts/t[!o]*" = ["ALL"]
+"scripts/tools/*" = [
+    "T201",  # scripts report on stdout
+    "D1",  # docstrings
+    "PLR0913",
+    "PLR0914",
+    "PLR0917",
+    "PLR1702",
+    "PLW0603",
+    "ASYNC240",
+]
+"docs/*" = [
+    "D",
+    "DOC",
+    "S101"
+]
+"tests/*" = [
+    "RUF012",
+    "D",
+    "DOC",
+    "TC",
+    "S101",  # allow asserts in tests
+    "S602",  # allow shell=True in tests
+    "S603",  # allow subprocess calls in tests
+    "PLC2701",  # Private name import
+    "PLR6301",  # Method could be a function - pytest test methods are instance methods
+    # tests are not type-checked (`make mypy` covers `mteb` only), so annotations
+    # here would go unverified.
+    "ANN001",
+    "ANN201",
+    "ANN202",
+]
+"mteb/mocks/*" = [
+    "RUF012",
+    "D",
+]
+"mteb/tasks/*__init__.py" = ["F403"]  # undefined import `from .lang import *`
+"mteb/tasks/*" = [
+    "D",
+    "DOC",
+]
+"mteb/models/model_implementations/*" = [
+    "D",
+    "DOC",
+]
+"mteb/benchmarks/benchmark.py" = [
+    # pydantic would try to validate fields in Benchmark class
+    "TC",
 ]
 "mteb/leaderboard/app.py" = [
     # gradio would try to validate typehints
@@ -289,7 +495,6 @@ suppress-none-returning = true
 # ANN003 requires `**kwargs` to be annotated; ANN401 rejects `Any`. `**kwargs` here is a
 # pass-through for arbitrary model/task options, so `Any` is the only correct annotation.
 allow-star-arg-any = true
-
 [tool.ruff.lint.flake8-type-checking]
 strict = true
 runtime-evaluated-base-classes = [
@@ -388,8 +593,7 @@ conflicts = [
         { extra = "transformers-v5" },
         { extra = "cosmos-embed1" }, # remote code needs transformers<5
         { extra = "viclip" }, # remote code needs transformers<5
-        { extra = "qwen-vl" },
-        { extra = "wemm" },
+        { extra = "qwen-vl" },        { extra = "wemm" },
         { extra = "uembed" }, # needs transformers>=5.4.0
         { extra = "videoprism" }, # needs transformers>=5.13.0
         { extra = "neomme" }, # needs transformers>=5.17.0
@@ -488,8 +692,7 @@ extend-ignore-words-re = [
     "Soler",
     # language keys:
     "tha",
-    "yor",
-    "als",
+    "yor",    "als",
     "bre",
     "thi",
     # ISO 15924 script codes
@@ -588,5 +791,3 @@ SME = "SME"
 SHS = "SHS"  # SecondHandSongs / SHS100K dataset
 shs = "shs"
 nd = "nd"
-
-
