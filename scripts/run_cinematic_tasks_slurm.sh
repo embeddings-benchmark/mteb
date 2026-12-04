@@ -8,7 +8,7 @@
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #
 # The first array element builds a venv (.venv-cinematic) with uv and installs this repository with the
-# `video` and `image` extras; the others wait for it. Needs on the node: uv, network access to
+# `video`, `image` and `audio` extras; the others wait for it. Needs on the node: uv, network access to
 # huggingface.co, and FFmpeg that torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
 #
 #SBATCH --job-name=mteb-cinematic
@@ -55,13 +55,15 @@ VENV_DIR="${REPO_ROOT}/.venv-cinematic"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 
 # ── create venv and install deps (once; array elements wait on the lock) ─────
+# The random baseline needs torchaudio even for video-only tasks, hence the audio extra.
+EXTRAS="video,image,audio"
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}"
 (
     flock 9
-    if [[ ! -f "${VENV_DIR}/.ready" ]]; then
-        rm -rf "${VENV_DIR}"
-        uv venv "${VENV_DIR}"
-        uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[video,image]"
-        touch "${VENV_DIR}/.ready"
+    if [[ ! -f "${READY}" ]]; then
+        [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
+        uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[${EXTRAS}]"
+        touch "${READY}"
     fi
 ) 9>"${REPO_ROOT}/.venv-cinematic.lock"
 
