@@ -7,8 +7,9 @@
 #   sbatch --array=0,3 scripts/run_cinematic_tasks_slurm.sh      # only some tasks (indices into TASKS below)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #
-# Needs on the node: network access to huggingface.co, and torchcodec able to load FFmpeg
-# (FFmpeg 4-9 on the library path), because the tasks decode video clips.
+# The first array element builds a venv (.venv-cinematic) with uv and installs this repository with the
+# `video` and `image` extras; the others wait for it. Needs on the node: uv, network access to
+# huggingface.co, and FFmpeg that torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
 #
 #SBATCH --job-name=mteb-cinematic
 #SBATCH --partition=slinky
@@ -50,19 +51,28 @@ TASKS=(
 )
 
 TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
-REPO_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
-RESULTS_DIR="${RESULTS_DIR:-${REPO_DIR}/results}"
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+VENV_DIR="${REPO_ROOT}/.venv-cinematic"
+RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 
-cd "${REPO_DIR}"
-if [ -f .venv/bin/activate ]; then
-    # shellcheck disable=SC1091
-    source .venv/bin/activate
-fi
+# ── create venv and install deps (once; array elements wait on the lock) ─────
+(
+    flock 9
+    if [[ ! -f "${VENV_DIR}/.ready" ]]; then
+        rm -rf "${VENV_DIR}"
+        uv venv "${VENV_DIR}"
+        uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[video,image]"
+        touch "${VENV_DIR}/.ready"
+    fi
+) 9>"${REPO_ROOT}/.venv-cinematic.lock"
+
+# ── run ───────────────────────────────────────────────────────────────────────
+mkdir -p "${RESULTS_DIR}"
 
 echo "Task ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cpu), node $(hostname), results in ${RESULTS_DIR}"
 
-mteb run \
-    --model "${MODEL}" \
-    --tasks "${TASK}" \
+"${VENV_DIR}/bin/mteb" run \
+    -m "${MODEL}" \
+    -t "${TASK}" \
     --device cpu \
-    --output-folder "${RESULTS_DIR}"
+    --output_folder "${RESULTS_DIR}"
