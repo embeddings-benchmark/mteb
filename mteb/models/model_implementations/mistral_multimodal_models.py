@@ -23,17 +23,13 @@ mistral_multimodal_embed_1b = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
         trust_remote_code=True,
-        # bfloat16, as the model card uses on GPU (README.md:170)
         model_kwargs={"dtype": "bfloat16"},
-        # 16 frames per clip, as in training and evaluation (paper, Sec. 3.2.2 and 4.1)
         num_frames=16,
     ),
     name="mistralai/Mistral-Multimodal-Embed-1B",
     revision="bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff",
     release_date="2026-11-30",
-    # The card and paper say "multilingual" without listing the training languages.
-    # These are the 36 languages of XM3600, on which the authors report retrieval
-    # scores (paper, Tab. 7).
+    # No training languages are listed; these are the 36 XM3600 languages evaluated in the paper
     languages=[
         "ara-Arab",
         "ben-Beng",
@@ -74,13 +70,12 @@ mistral_multimodal_embed_1b = ModelMeta(
     ],
     modalities=["text", "image", "video"],
     model_type=["dense"],
-    # safetensors metadata of the model repository
     n_parameters=1_241_620_225,
-    # text_vocab_size (131072) * text_dim (1792), config.json
     n_embedding_parameters=234_881_024,
     memory_usage_mb=2368,
     embed_dim=1024,
-    # No fixed context limit: rotary positions, and the authors do not truncate
+    # No context limit: the configs set no maximum length, the text tower uses RoPE with no
+    # position cap, and the paper reports no truncation for the model (Tab. 15)
     max_tokens=None,
     license="apache-2.0",
     open_weights=True,
@@ -90,9 +85,7 @@ mistral_multimodal_embed_1b = ModelMeta(
     reference="https://huggingface.co/mistralai/Mistral-Multimodal-Embed-1B",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
-    # About 7.6B image-text pairs and 57M video clips "from different sources"
-    # (paper, Sec. 3.2); the datasets are not named.
     training_datasets=None,
     citation=_CLIPSTRAL_CITATION,
-    extra_requirements_groups=["image", "video", "multimodal-sbert"],
+    extra_requirements_groups=["image", "video", "multimodal-sbert", "opencv"],
 )
