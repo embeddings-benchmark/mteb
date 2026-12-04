@@ -38,16 +38,16 @@ source URL and timestamp of every clip in its `metadata` configuration.
 
 `create_data.py` downloads the pinned metadata and audio archive, validates
 every row, and writes the standard retrieval configurations (`queries`,
-`corpus`, `qrels`, `top_ranked`) plus `metadata`. An `exclusions`
-configuration is written only when a row is dropped.
+`corpus`, `qrels`, `top_ranked`) plus `metadata`. A row that fails a check
+stops the build with an error.
 
 1. The SHA-256 of the GitHub metadata is verified. Its IDs and audio paths
    must equal those of the Hub metadata, and the extracted archive must hold
    exactly one file per item.
 2. Whitespace in questions, options, and answers is collapsed. Empty options
    are removed (4 rows had one empty trailing option).
-3. A row is kept only if its answer is identical to exactly one option, no two
-   options are equal after case folding, and the audio decodes completely.
+3. Every answer must be identical to exactly one option, no two options may
+   be equal after case folding, and the audio must decode completely.
 4. Each clip is stored as FLAC at the source sample rate and channel count.
    The FLAC bytes are decoded again and compared with the source samples, so
    the audio is unchanged.
@@ -89,7 +89,7 @@ uv run --no-sync python scripts/data/mmar/create_data.py \
   --work-dir /path/to/work --download-audio --push --repo-id USER/MMAR-MTEB
 ```
 
-Every run writes `rows.jsonl` (one decision per source row) and `summary.json`
+Every run writes `rows.jsonl` (one entry per source row) and `summary.json`
 to `results/mmar/create_data`.
 
 ## Shortcut checks and baselines

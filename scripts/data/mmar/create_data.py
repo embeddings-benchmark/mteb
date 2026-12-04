@@ -2,7 +2,7 @@
 """Build the MMAR audio + text to text multiple-choice reranking dataset for MTEB.
 
 MMAR (https://arxiv.org/abs/2505.13032) holds 1,000 audio question answer items
-over real internet audio. Each retained item becomes one query (audio clip and
+over real internet audio. Each item becomes one query (audio clip and
 written question) whose candidates are the answer options of that item.
 
 The question, options, and answer of every item come from `MMAR-meta.jsonl` in
@@ -99,18 +99,6 @@ LANGUAGE_TO_MTEB = {
     "ru": "rus-Cyrl",
 }
 
-DROP_MULTI_ANSWER = (
-    "The source answer lists several options, so no single option is correct."
-)
-DROP_ANSWER_NOT_AN_OPTION = (
-    "The source answer string is not identical to any option after whitespace "
-    "normalization."
-)
-DROP_DUPLICATE_OPTIONS = "Two options are identical after case and whitespace folding."
-DROP_EMPTY_FIELD = "The question or answer is empty."
-DROP_TOO_FEW_OPTIONS = "Fewer than two non-empty options remain."
-DROP_AUDIO = "The audio file is missing, empty, or cannot be decoded."
-
 
 @dataclass
 class BuildResult:
@@ -121,7 +109,6 @@ class BuildResult:
     qrels: list[dict[str, Any]] = field(default_factory=list)
     top_ranked: list[dict[str, Any]] = field(default_factory=list)
     metadata: list[dict[str, Any]] = field(default_factory=list)
-    exclusions: list[dict[str, Any]] = field(default_factory=list)
     row_log: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -157,12 +144,8 @@ def parse_languages(value: str | None) -> list[str]:
     return codes
 
 
-def normalize_row(row: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str], str]:
-    """Validate one source row.
-
-    Returns the normalized row (or None when dropped), the list of repairs, and
-    the drop reason (empty when retained).
-    """
+def normalize_row(row: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Validate one source row and return its normalized form and the repairs."""
     missing = [name for name in REQUIRED_FIELDS if name not in row]
     if missing:
         raise ValueError(f"Row {row.get('id')!r} is missing fields: {missing}")
@@ -187,28 +170,21 @@ def normalize_row(row: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]
         repairs.append("removed_empty_option")
 
     if not question or not answer:
-        return None, repairs, DROP_EMPTY_FIELD
+        raise ValueError(f"Row {row['id']!r} has an empty question or answer")
     if len(choices) < 2:
-        return None, repairs, DROP_TOO_FEW_OPTIONS
+        raise ValueError(f"Row {row['id']!r} has fewer than two non-empty options")
     if len({_fold(choice) for choice in choices}) != len(choices):
-        return None, repairs, DROP_DUPLICATE_OPTIONS
+        raise ValueError(f"Row {row['id']!r} has options that are equal after folding")
     if choices.count(answer) != 1:
-        lines = [_clean(line) for line in answer_raw.splitlines() if line.strip()]
-        if len(lines) > 1 and all(line in choices for line in lines):
-            return None, repairs, DROP_MULTI_ANSWER
-        return None, repairs, DROP_ANSWER_NOT_AN_OPTION
+        raise ValueError(f"The answer of row {row['id']!r} is not exactly one option")
 
-    return (
-        {
-            "id": row["id"],
-            "question": question,
-            "choices": choices,
-            "answer": answer,
-            "languages": parse_languages(row["language"]),
-        },
-        repairs,
-        "",
-    )
+    return {
+        "id": row["id"],
+        "question": question,
+        "choices": choices,
+        "answer": answer,
+        "languages": parse_languages(row["language"]),
+    }, repairs
 
 
 def load_metadata(path: Path) -> list[dict[str, Any]]:
@@ -313,7 +289,7 @@ def encode_audio(path: Path) -> tuple[bytes, dict[str, Any]]:
 
 
 def build(rows: list[dict[str, Any]], audio_dir: Path | None) -> BuildResult:
-    """Validate every source row and convert the retained ones."""
+    """Validate and convert every source row."""
     if len(rows) != EXPECTED_SOURCE_ROWS:
         raise ValueError(
             f"Expected {EXPECTED_SOURCE_ROWS} source rows, got {len(rows)}"
@@ -327,16 +303,17 @@ def build(rows: list[dict[str, Any]], audio_dir: Path | None) -> BuildResult:
 
     result = BuildResult()
     for source_index, row in enumerate(rows):
-        normalized, repairs, reason = normalize_row(row)
+        normalized, repairs = normalize_row(row)
         audio_name = Path(row["audio_path"]).name
         audio_bytes = None
         audio_info: dict[str, Any] = {}
-        if normalized is not None and audio_dir is not None:
+        if audio_dir is not None:
             try:
                 audio_bytes, audio_info = encode_audio(audio_dir / audio_name)
-            except Exception as error:  # noqa: BLE001 - every failure is a drop reason
-                normalized = None
-                reason = f"{DROP_AUDIO} ({type(error).__name__}: {error})"
+            except Exception as error:
+                raise ValueError(
+                    f"Audio of row {row['id']!r} failed: {error}"
+                ) from error
 
         provenance = {
             "query_id": row["id"],
@@ -350,25 +327,6 @@ def build(rows: list[dict[str, Any]], audio_dir: Path | None) -> BuildResult:
             "url": row["url"],
             "timestamp": row["timestamp"],
         }
-        log_entry = provenance | {
-            "status": "retained" if normalized is not None else "dropped",
-            "reason": reason,
-            "repairs": repairs,
-            "num_source_options": len(row["choices"]),
-        }
-        if normalized is None:
-            result.exclusions.append(
-                provenance
-                | {
-                    "reason": reason,
-                    "question": row["question"],
-                    "choices": row["choices"],
-                    "answer": row["answer"],
-                }
-            )
-            result.row_log.append(log_entry)
-            continue
-
         query_id = normalized["id"]
         choices = normalized["choices"]
         doc_ids = [document_id(choice) for choice in choices]
@@ -397,7 +355,15 @@ def build(rows: list[dict[str, Any]], audio_dir: Path | None) -> BuildResult:
             }
             | {key: audio_info.get(key) for key in _AUDIO_KEYS}
         )
-        result.row_log.append(log_entry | {"num_options": len(choices)} | audio_info)
+        result.row_log.append(
+            provenance
+            | {
+                "repairs": repairs,
+                "num_source_options": len(row["choices"]),
+                "num_options": len(choices),
+            }
+            | audio_info
+        )
 
     _validate_build(result)
     return result
@@ -418,8 +384,6 @@ def _validate_build(result: BuildResult) -> None:
         raise ValueError("Duplicate query IDs")
     if not (len(query_ids) == len(result.qrels) == len(result.top_ranked)):
         raise ValueError("Inconsistent reranking row counts")
-    if len(result.queries) + len(result.exclusions) != EXPECTED_SOURCE_ROWS:
-        raise ValueError("Retained and excluded rows do not add up to the source")
     for qrel, top_ranked in zip(result.qrels, result.top_ranked, strict=True):
         candidates = top_ranked["corpus-ids"]
         if qrel["query-id"] != top_ranked["query-id"]:
@@ -443,11 +407,6 @@ def summarize(result: BuildResult) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "source_rows": EXPECTED_SOURCE_ROWS,
         "retained_queries": retained,
-        "dropped_rows": len(result.exclusions),
-        "dropped_by_reason": dict(
-            Counter(row["reason"].split(" (")[0] for row in result.exclusions)
-        ),
-        "dropped_ids": {row["query_id"]: row["reason"] for row in result.exclusions},
         "repairs": dict(
             Counter(repair for row in result.row_log for repair in row["repairs"])
         ),
@@ -512,21 +471,16 @@ def as_datasets(result: BuildResult) -> dict[str, DatasetDict]:
             for doc_id in sorted(result.documents)
         ]
     )
-    for row in result.metadata + result.exclusions:
+    for row in result.metadata:
         if any(key in row for key in ANSWER_REVEALING_FIELDS):
             raise ValueError("An answer revealing field reached the output")
-    datasets = {
+    return {
         "queries": DatasetDict({"test": queries}),
         "corpus": DatasetDict({"test": corpus}),
         "qrels": DatasetDict({"test": Dataset.from_list(result.qrels)}),
         "top_ranked": DatasetDict({"test": Dataset.from_list(result.top_ranked)}),
         "metadata": DatasetDict({"test": Dataset.from_list(result.metadata)}),
     }
-    if result.exclusions:
-        datasets["exclusions"] = DatasetDict(
-            {"test": Dataset.from_list(result.exclusions)}
-        )
-    return datasets
 
 
 def _safe_extract(archive: Path, destination: Path) -> None:
@@ -600,31 +554,13 @@ def _card_body(summary: dict[str, Any]) -> str:
         for number, count in summary["options_per_query"].items()
     )
     option_numbers = [int(number) for number in summary["options_per_query"]]
-    if summary["dropped_ids"]:
-        dropped = (
-            f"{summary['dropped_rows']} of {summary['source_rows']} source rows "
-            "were dropped and are listed in the `exclusions` configuration:\n\n"
-            + "\n".join(
-                f"- `{query_id}`: {reason}"
-                for query_id, reason in summary["dropped_ids"].items()
-            )
-        )
-        exclusions = (
-            "\n- `exclusions`: every source row that was dropped, with the reason."
-        )
-    else:
-        dropped = (
-            f"All {summary['source_rows']:,} source rows pass these checks, so "
-            "no row is dropped."
-        )
-        exclusions = ""
     corrected = ", ".join(f"`{row_id}`" for row_id in summary["corrected_answers"])
     return f"""
 # MMAR for MTEB
 
-This repository is a deterministic MTEB normalization of MMAR, a benchmark of
-1,000 human curated audio question answer items over real internet audio
-covering speech, sound, music, and their mixes
+MMAR converted to the MTEB reranking format. MMAR is a benchmark of 1,000 human
+curated audio question answer items over real internet audio covering speech,
+sound, music, and their mixes
 ([paper](https://arxiv.org/abs/2505.13032)).
 
 - Questions, options, and answers come from
@@ -655,7 +591,7 @@ the source benchmark.
 - `top_ranked`: the candidate documents of each query, ordered by a hash of the
   query and document IDs so that position is independent of the label.
 - `metadata`: source index, modality, category, sub category, spoken language,
-  source URL and timestamp, original options and answer, audio properties.{exclusions}
+  source URL and timestamp, original options and answer, audio properties.
 
 The `cue`, `rubric`, and `thinking` fields of the GitHub metadata describe the
 answer and are not included in any configuration.
@@ -674,13 +610,13 @@ Generated by `scripts/data/mmar/create_data.py` in MTEB.
    the pinned revisions. Check that both sources list the same item IDs and
    audio paths, and that the archive holds exactly one file per item.
 2. Collapse whitespace in questions, options, and answers. Remove empty options.
-3. Keep a row only if its answer is identical to exactly one option, no two
-   options are equal after case folding, and the audio decodes completely.
+3. Check that every answer is identical to exactly one option, no two options
+   are equal after case folding, and the audio decodes completely.
 4. Store each clip as FLAC at the source sample rate and channel count. The
    FLAC is decoded and compared with the source samples, so the audio is
    unchanged.
 
-{dropped}
+All {summary["source_rows"]:,} source rows pass these checks, so no row is dropped.
 
 The `language` field of the source gives the spoken language of a clip, if any.
 Questions and options are written in English, with one item in Chinese.
@@ -719,23 +655,7 @@ def _push(
         dataset.push_to_hub(repo_id, config_name=config_name, private=private)
         print(f"Pushed {repo_id}/{config_name}")
 
-    if "exclusions" not in datasets and api.file_exists(
-        repo_id, "exclusions/test-00000-of-00001.parquet", repo_type="dataset"
-    ):
-        api.delete_folder(
-            "exclusions",
-            repo_id,
-            repo_type="dataset",
-            commit_message="Remove the exclusions config, no source row is dropped",
-        )
-
     card = DatasetCard.load(repo_id, repo_type="dataset")
-    for key in ("configs", "dataset_info"):
-        entries = card.data.get(key)
-        if isinstance(entries, list):
-            card.data[key] = [
-                entry for entry in entries if entry["config_name"] in datasets
-            ]
     card.data.license = "cc-by-nc-4.0"
     card.data.language = sorted(summary["spoken_languages"])
     card.data.task_categories = ["audio-text-to-text", "question-answering"]
