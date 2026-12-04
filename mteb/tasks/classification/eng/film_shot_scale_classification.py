@@ -1,7 +1,10 @@
 from typing import Any
 
+from datasets import DatasetDict, load_dataset
+
 from mteb.abstasks import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.tasks.classification.eng._camerabench import in_train
 
 
 class FilmShotScaleProbe(AbsTaskClassification):
@@ -10,9 +13,10 @@ class FilmShotScaleProbe(AbsTaskClassification):
         description=(
             "Classifying the shot scale of a film still (detail, close up, medium close up, medium shot, "
             "full shot, long shot, extreme long shot) from the 'What a Shot!' dataset of film-grab.com "
-            "frames. The test split holds the 863 hand-labelled frames, minus the 4 left 'ambiguous'. "
-            "The train split is labelled by a classifier reviewed by a language model, and only "
-            "supplies the few training examples of the probe."
+            "frames. Only the 863 hand-labelled frames of the test split are used, minus the 4 left "
+            "'ambiguous'. The upstream train split is not usable (its images are paths on the author's "
+            "machine, not embedded), so the labelled frames are divided here into train and test by a "
+            "fixed hash (40% / 60%)."
         ),
         reference="https://huggingface.co/datasets/szymonrucinski/types-of-film-shots",
         dataset={
@@ -38,10 +42,22 @@ class FilmShotScaleProbe(AbsTaskClassification):
     input_column_name: str = "image"
     label_column_name: str = "label"
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        ambiguous = self.dataset["test"].features["label"].names.index("ambiguous")
-        for split in self.dataset:
-            ds = self.dataset[split].filter(
-                lambda label: label != ambiguous, input_columns="label"
-            )
-            self.dataset[split] = ds.select_columns(["image", "label"])
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        # Load the test split only: the train split holds no image data and is much larger.
+        ds = load_dataset(
+            self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            split="test",
+        )
+        ambiguous = ds.features["label"].names.index("ambiguous")
+        ds = ds.filter(lambda label: label != ambiguous, input_columns="label")
+        ds = ds.select_columns(["image", "label"])
+        self.dataset = DatasetDict(
+            {
+                "train": ds.filter(lambda _, i: in_train(str(i)), with_indices=True),
+                "test": ds.filter(lambda _, i: not in_train(str(i)), with_indices=True),
+            }
+        )
+        self.data_loaded = True
