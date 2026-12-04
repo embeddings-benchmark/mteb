@@ -5,10 +5,11 @@
 # Element index = MODEL_INDEX * 21 + TASK_INDEX (see MODELS and TASKS below):
 #   MODEL_INDEX 0 Qwen3-VL-Embedding-8B   1 Qwen3-VL-Embedding-2B   2 LCO-Embedding-Omni-7B
 #               3 LCO-Embedding-Omni-3B   4 e5-omni-7B              5 ebind-full
-#               6 BidirLM-Omni-2.5B-Embedding
+#               6 BidirLM-Omni-2.5B-Embedding   7 jina-embeddings-v5-omni-small
+#               8 jina-embeddings-v5-omni-nano  9 e5-omni-3B       10 omni-embed-nemotron-3b
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (147 jobs, 12 at a time)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (231 jobs, 12 at a time)
 #   sbatch --array=0-20 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=21,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
@@ -25,7 +26,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-146%12
+#SBATCH --array=0-230%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -41,6 +42,10 @@ MODELS=(
     "Haon-Chen/e5-omni-7B|e5-omni-7b|multimodal-sbert|4"
     "encord-team/ebind-full|ebind-full||16"
     "BidirLM/BidirLM-Omni-2.5B-Embedding|bidirlm-omni-2.5b|bidirlm-omni|8"
+    "jinaai/jina-embeddings-v5-omni-small|jina-v5-omni-small|peft|8"
+    "jinaai/jina-embeddings-v5-omni-nano|jina-v5-omni-nano|peft|8"
+    "Haon-Chen/e5-omni-3B|e5-omni-3b|multimodal-sbert|4"
+    "nvidia/omni-embed-nemotron-3b|omni-embed-nemotron-3b|omni-embed-nemotron|4"
 )
 
 TASKS=(
