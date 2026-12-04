@@ -137,8 +137,7 @@ R_BENCHMARK_ENTRIES = [
         description=None,
         open=False,
         benchmarks=[
-            mteb.get_benchmark("RTEB(beta)"),
-            mteb.get_benchmark("RTEB(eng, beta)"),
+            mteb.get_benchmark("ViDoRe(v3)"),
             MenuEntry(
                 "Image",
                 description=None,
@@ -169,6 +168,7 @@ R_BENCHMARK_ENTRIES = [
                 description=None,
                 open=False,
                 benchmarks=[
+                    mteb.get_benchmark("RTEB(eng, beta)"),
                     mteb.get_benchmark("RTEB(fra, beta)"),
                     mteb.get_benchmark("RTEB(deu, beta)"),
                     mteb.get_benchmark("RTEB(jpn, beta)"),
@@ -183,6 +183,7 @@ R_BENCHMARK_ENTRIES = [
                         "NanoBEIR",
                         "BRIGHT (long)",
                         "RAR-b",
+                        "RTEB(beta)",
                     ]
                 ),
             ),
@@ -241,15 +242,15 @@ HOME_BENCHMARK_ENTRIES = [
         open=True,
         benchmarks=mteb.get_benchmarks(
             [
-                "RTEB(eng, beta)",
                 "ViDoRe(v3)",
-                "RTEB(fra, beta)",
-                "RTEB(deu, beta)",
-                "RTEB(jpn, beta)",
                 "ViDoRe(v1&v2)",
                 "BEIR",
                 "BEIR-NL",
                 "JinaVDR",
+                "RTEB(eng, beta)",
+                "RTEB(fra, beta)",
+                "RTEB(deu, beta)",
+                "RTEB(jpn, beta)",
             ]
         ),
     ),
