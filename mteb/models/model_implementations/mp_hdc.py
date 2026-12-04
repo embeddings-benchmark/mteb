@@ -33,6 +33,7 @@ mp_hdc_p1p2 = ModelMeta(
     release_date="2026-12-02",
     languages=["eng-Latn"],
     n_parameters=15_023_616,
+    n_embedding_parameters=13_228_544,
     memory_usage_mb=60,
     embed_dim=2048,
     max_tokens=192,
