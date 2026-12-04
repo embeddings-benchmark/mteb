@@ -52,7 +52,7 @@ class MMAUProAT2TReranking(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking-Full",
-            "revision": "d727e3090fb13767a237531148c9240be28b945f",
+            "revision": "0384ad110608f8fa45335e3c0284f0238258ad22",
         },
         **_COMMON_METADATA,
     )
@@ -72,7 +72,7 @@ class MMAUProMiniAT2TReranking(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking",
-            "revision": "4ee795629fc82eca18aa52e7cc24a3399fb349b3",
+            "revision": "7e76b28e5827db76158abf236297ec64a677f46e",
         },
         **_COMMON_METADATA,
     )
