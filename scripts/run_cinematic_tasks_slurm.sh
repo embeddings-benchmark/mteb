@@ -36,8 +36,8 @@ set -euo pipefail
 MODELS=(
     "Qwen/Qwen3-VL-Embedding-8B|qwen3-vl-8b|multimodal-sbert|4"
     "Qwen/Qwen3-VL-Embedding-2B|qwen3-vl-2b|multimodal-sbert|8"
-    "LCO-Embedding/LCO-Embedding-Omni-7B|lco-omni-7b|qwen_omni_utils|4"
-    "LCO-Embedding/LCO-Embedding-Omni-3B|lco-omni-3b|qwen_omni_utils|8"
+    "LCO-Embedding/LCO-Embedding-Omni-7B|lco-omni-7b|qwen_omni_utils|1"
+    "LCO-Embedding/LCO-Embedding-Omni-3B|lco-omni-3b|qwen_omni_utils|1"
     "Haon-Chen/e5-omni-7B|e5-omni-7b|multimodal-sbert|4"
     "encord-team/ebind-full|ebind-full||16"
     "BidirLM/BidirLM-Omni-2.5B-Embedding|bidirlm-omni-2.5b|bidirlm-omni|8"
