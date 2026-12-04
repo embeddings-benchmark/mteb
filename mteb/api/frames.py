@@ -265,7 +265,7 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
         all_results = cache._load_from_cache(rebuild=True)
         combined = all_results._to_results_df()
 
-    loaded = BenchmarkResults.split_leaderboard_frame(combined)
+    loaded = BenchmarkResults.split_leaderboard_frame(combined, streaming=True)
     empty = pl.DataFrame(schema=dict(combined.schema))
     for bench in mteb.get_benchmarks():
         loaded.setdefault(bench.name, empty)
