@@ -90,13 +90,15 @@ EXTRAS="video,image,audio"
 # from the cu128 wheel index; the later install then finds it already satisfied.
 TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
 # torchcodec comes from the same index: the PyPI build targets CUDA 13 and fails to load (libnvrtc.so.13).
-READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-tc"
+# The index has torchcodec only up to 0.9.1, which is built for torch 2.9, so the four are pinned together.
+TORCH_PINS=("torch==2.9.1" "torchvision==0.24.1" "torchaudio==2.9.1" "torchcodec==0.9.1")
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
         [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
         uv pip install --python "${VENV_DIR}/bin/python" --reinstall \
-            --index-url "${TORCH_INDEX}" torch torchvision torchaudio torchcodec
+            --index-url "${TORCH_INDEX}" "${TORCH_PINS[@]}"
         REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
         [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
         uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
