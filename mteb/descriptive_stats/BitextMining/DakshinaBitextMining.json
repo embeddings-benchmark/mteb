@@ -1,0 +1,251 @@
+{
+    "test": {
+        "num_samples": 59551,
+        "number_of_characters": 11143511,
+        "unique_pairs": 59551,
+        "sentence1_statistics": {
+            "total_text_length": 5178054,
+            "min_text_length": 4,
+            "average_text_length": 86.95158771473191,
+            "max_text_length": 9064,
+            "unique_texts": 59550
+        },
+        "sentence2_statistics": {
+            "total_text_length": 5965457,
+            "min_text_length": 4,
+            "average_text_length": 100.17391815418716,
+            "max_text_length": 10959,
+            "unique_texts": 59535
+        },
+        "hf_subset_descriptive_stats": {
+            "ben_Beng-ben_Latn": {
+                "num_samples": 4989,
+                "number_of_characters": 851506,
+                "unique_pairs": 4989,
+                "sentence1_statistics": {
+                    "total_text_length": 408076,
+                    "min_text_length": 4,
+                    "average_text_length": 81.79514932852275,
+                    "max_text_length": 775,
+                    "unique_texts": 4989
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 443430,
+                    "min_text_length": 4,
+                    "average_text_length": 88.88153938665063,
+                    "max_text_length": 786,
+                    "unique_texts": 4989
+                }
+            },
+            "guj_Gujr-guj_Latn": {
+                "num_samples": 4987,
+                "number_of_characters": 1058903,
+                "unique_pairs": 4987,
+                "sentence1_statistics": {
+                    "total_text_length": 474276,
+                    "min_text_length": 4,
+                    "average_text_length": 95.10246641267295,
+                    "max_text_length": 1354,
+                    "unique_texts": 4987
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 584627,
+                    "min_text_length": 4,
+                    "average_text_length": 117.23019851614197,
+                    "max_text_length": 1589,
+                    "unique_texts": 4987
+                }
+            },
+            "hin_Deva-hin_Latn": {
+                "num_samples": 4968,
+                "number_of_characters": 972174,
+                "unique_pairs": 4968,
+                "sentence1_statistics": {
+                    "total_text_length": 461844,
+                    "min_text_length": 4,
+                    "average_text_length": 92.96376811594203,
+                    "max_text_length": 920,
+                    "unique_texts": 4968
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 510330,
+                    "min_text_length": 4,
+                    "average_text_length": 102.72342995169082,
+                    "max_text_length": 974,
+                    "unique_texts": 4968
+                }
+            },
+            "kan_Knda-kan_Latn": {
+                "num_samples": 4993,
+                "number_of_characters": 1030299,
+                "unique_pairs": 4993,
+                "sentence1_statistics": {
+                    "total_text_length": 475833,
+                    "min_text_length": 4,
+                    "average_text_length": 95.30002002803926,
+                    "max_text_length": 850,
+                    "unique_texts": 4993
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 554466,
+                    "min_text_length": 4,
+                    "average_text_length": 111.04866813538955,
+                    "max_text_length": 942,
+                    "unique_texts": 4993
+                }
+            },
+            "mal_Mlym-mal_Latn": {
+                "num_samples": 4972,
+                "number_of_characters": 908252,
+                "unique_pairs": 4972,
+                "sentence1_statistics": {
+                    "total_text_length": 434404,
+                    "min_text_length": 4,
+                    "average_text_length": 87.37007240547064,
+                    "max_text_length": 513,
+                    "unique_texts": 4972
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 473848,
+                    "min_text_length": 4,
+                    "average_text_length": 95.30329847144006,
+                    "max_text_length": 539,
+                    "unique_texts": 4972
+                }
+            },
+            "mar_Deva-mar_Latn": {
+                "num_samples": 4964,
+                "number_of_characters": 711888,
+                "unique_pairs": 4964,
+                "sentence1_statistics": {
+                    "total_text_length": 338539,
+                    "min_text_length": 4,
+                    "average_text_length": 68.1988315874295,
+                    "max_text_length": 543,
+                    "unique_texts": 4964
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 373349,
+                    "min_text_length": 4,
+                    "average_text_length": 75.21132151490734,
+                    "max_text_length": 601,
+                    "unique_texts": 4964
+                }
+            },
+            "pan_Guru-pan_Latn": {
+                "num_samples": 4974,
+                "number_of_characters": 984973,
+                "unique_pairs": 4974,
+                "sentence1_statistics": {
+                    "total_text_length": 459075,
+                    "min_text_length": 4,
+                    "average_text_length": 92.29493365500603,
+                    "max_text_length": 1256,
+                    "unique_texts": 4974
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 525898,
+                    "min_text_length": 4,
+                    "average_text_length": 105.72939284278247,
+                    "max_text_length": 1420,
+                    "unique_texts": 4974
+                }
+            },
+            "snd_Arab-snd_Latn": {
+                "num_samples": 4982,
+                "number_of_characters": 990015,
+                "unique_pairs": 4982,
+                "sentence1_statistics": {
+                    "total_text_length": 443457,
+                    "min_text_length": 4,
+                    "average_text_length": 89.01184263348053,
+                    "max_text_length": 1046,
+                    "unique_texts": 4982
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 546558,
+                    "min_text_length": 4,
+                    "average_text_length": 109.70654355680449,
+                    "max_text_length": 1292,
+                    "unique_texts": 4982
+                }
+            },
+            "sin_Sinh-sin_Latn": {
+                "num_samples": 4983,
+                "number_of_characters": 1008172,
+                "unique_pairs": 4983,
+                "sentence1_statistics": {
+                    "total_text_length": 459153,
+                    "min_text_length": 4,
+                    "average_text_length": 92.14388922335942,
+                    "max_text_length": 809,
+                    "unique_texts": 4983
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 549019,
+                    "min_text_length": 4,
+                    "average_text_length": 110.17840658238009,
+                    "max_text_length": 956,
+                    "unique_texts": 4983
+                }
+            },
+            "tam_Taml-tam_Latn": {
+                "num_samples": 4962,
+                "number_of_characters": 920982,
+                "unique_pairs": 4962,
+                "sentence1_statistics": {
+                    "total_text_length": 440896,
+                    "min_text_length": 4,
+                    "average_text_length": 88.85449415558243,
+                    "max_text_length": 560,
+                    "unique_texts": 4962
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 480086,
+                    "min_text_length": 4,
+                    "average_text_length": 96.75251914550584,
+                    "max_text_length": 588,
+                    "unique_texts": 4962
+                }
+            },
+            "tel_Telu-tel_Latn": {
+                "num_samples": 4968,
+                "number_of_characters": 823595,
+                "unique_pairs": 4968,
+                "sentence1_statistics": {
+                    "total_text_length": 380867,
+                    "min_text_length": 4,
+                    "average_text_length": 76.6640499194847,
+                    "max_text_length": 1544,
+                    "unique_texts": 4968
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 442728,
+                    "min_text_length": 4,
+                    "average_text_length": 89.1159420289855,
+                    "max_text_length": 1890,
+                    "unique_texts": 4968
+                }
+            },
+            "urd_Arab-urd_Latn": {
+                "num_samples": 4809,
+                "number_of_characters": 882752,
+                "unique_pairs": 4809,
+                "sentence1_statistics": {
+                    "total_text_length": 401634,
+                    "min_text_length": 4,
+                    "average_text_length": 83.51715533374922,
+                    "max_text_length": 9064,
+                    "unique_texts": 4809
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 481118,
+                    "min_text_length": 4,
+                    "average_text_length": 100.04533166978582,
+                    "max_text_length": 10959,
+                    "unique_texts": 4809
+                }
+            }
+        }
+    }
+}

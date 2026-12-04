@@ -169,7 +169,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "IWSLT2017BitextMining",
         "IconclassClassification",
         "ImageCoDe",
+        "ImageCoDe.v2",
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "IndicCrosslingualSTS",
         "IndicLangClassification",
         "IndicNLPNewsClassification",
@@ -571,6 +573,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MACSA2TRetrieval",
         "MACST2ARetrieval",
         "MAUDLegalBenchClassification",
+        "MIPRIT2ITRetrieval",  # the same question is asked about different photos; every (photo, question) pair is unique
         "MIRACLReranking",
         "MIRACLRetrieval",
         "MIRACLRetrievalHardNegatives",
@@ -602,7 +605,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MindSmallReranking",  # num_documents is a flattened per-query candidate pool; the same article legitimately appears across many queries
         "MintakaRetrieval",
         "Moroco",
-        "MrTidyRetrieval",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
         "MultilingualNanoNFCorpusRetrieval",
@@ -943,9 +945,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
+        "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VRetrieval",
@@ -1159,6 +1163,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "AROVisualAttribution",  # correct + distractor attribution captions per example
         "AROVisualRelation",  # correct + distractor relation captions per example
         "ImageCoDe",  # multiple candidate images per example
+        "ImageCoDe.v2",  # multiple candidate images per example
         "SugarCrepe",  # correct + hard-negative captions per example
         "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
@@ -1168,12 +1173,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         # text rows scanned when the stats were computed.
         "BUCC",  # sentence2_statistics unique count is ~32x num_samples
         "MSMARCOv2",  # documents_text_statistics unique count is ~9x num_documents
-        "MrTidyRetrieval",  # documents_text_statistics unique count exceeds num_documents by ~13%
-        "MuPLeR-retrieval",  # both documents_ and queries_text_statistics exceed their counts
-        "R2MEDBioinformaticsRetrieval",
-        "R2MEDMedQADiagRetrieval",
-        "R2MEDMedicalSciencesRetrieval",
-        "R2MEDPMCTreatmentRetrieval",  # queries_text_statistics: 150 unique vs 5 queries
     ],
 }
 

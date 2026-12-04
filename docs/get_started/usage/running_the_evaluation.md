@@ -16,7 +16,7 @@ Evaluating models in `mteb` typically takes the simple form:
     import mteb
 
     model = mteb.get_model("sentence-transformers/static-similarity-mrl-multilingual-v1")
-    tasks = mteb.get_task(["MultiHateClassification"], languages=["ita", "dan"])
+    tasks = mteb.get_tasks(tasks=["MultiHateClassification"], languages=["ita", "dan"])
 
     results = mteb.evaluate(model, tasks=tasks)
     ```
@@ -53,7 +53,7 @@ results = mteb.evaluate(model, tasks=tasks, cache=cache)
 
 === "Python"
     ```python
-    results = mteb.evaluate(tasks=tasks, co2_tracker=True)
+    results = mteb.evaluate(model, tasks=tasks, co2_tracker=True)
     ```
 === "CLI"
     ```bash

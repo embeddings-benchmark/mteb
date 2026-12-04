@@ -34,7 +34,7 @@ class SWEPolyBenchRetrieval(AbsTaskRetrieval):
             "query": "Given a GitHub issue, retrieve the repository files that need to be modified to resolve the issue."
         },
         bibtex_citation=r"""
-@misc{rashid2025swepolybenchmultilanguagebenchmarkrepository,
+@misc{rashid_swe-polybench_2025,
   archiveprefix = {arXiv},
   author = {Muhammad Shihab Rashid and Christian Bock and Yuan Zhuang and Alexander Buchholz and Tim Esler and Simon Valentin and Luca Franceschi and Martin Wistuba and Prabhu Teja Sivaprasad and Woo Jung Kim and Anoop Deoras and Giovanni Zappella and Laurent Callot},
   eprint = {2504.08703},
