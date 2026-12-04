@@ -11,7 +11,7 @@
 # (FFmpeg 4-9 on the library path), because the tasks decode video clips.
 #
 #SBATCH --job-name=mteb-cinematic
-#SBATCH --nodelist=slinky
+#SBATCH --partition=slinky
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:0
