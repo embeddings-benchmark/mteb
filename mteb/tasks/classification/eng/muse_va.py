@@ -24,7 +24,7 @@ class MUSEVAEmotionImageAudioClassification(AbsTaskClassification):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/MUSE-VA-classification",
-            "revision": "main",
+            "revision": "c79687140bd96d3af198a23b269de19b556b9ce9",
         },
         type="ImageClassification",
         category="ia2c",
