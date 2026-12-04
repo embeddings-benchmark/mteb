@@ -94,6 +94,10 @@ og = [
 video = ["datasets>=4.0.0", "torchcodec"]
 github = ["PyGithub>=1.60"]
 
+mp-hdc = [
+    "mp-hdc-inference @ git+https://github.com/DanielStrandt/MP-HDC.git@666738f9bc51c17c362f470348868c0cee291c22#subdirectory=wsp_native_source",
+]
+
 # model specific optional dependencies:
 peft = ["peft>=0.11.0"]
 flagembedding = ["FlagEmbedding==1.3.4"]
