@@ -131,7 +131,8 @@ llm2vec = ["llm2vec>=0.2.3,<0.3.0"]
 timm = ["timm>=1.0.15,<1.1.0"]
 presonance-metric-vision = ["timm==1.0.22"]
 radio = ["timm>=1.0.15,<1.1.0", "einops>=0.8.0", "transformers>=4.57.0,<5.0.0"]
-open_clip_torch = ["open_clip_torch==2.31.0"]
+clap2 = ["open_clip_torch>=4.2.1,<5", "torchaudio"]
+open_clip_torch = ["open_clip_torch>=2.31.0,<5"] # allow CLAP2's 4.x and retain 2.31 for older timm pins
 nomic = ["einops>=0.8.1"]
 ark = ["volcengine-python-sdk[ark]==3.0.2", "tiktoken>=0.8.0"]
 colpali_engine = ["colpali_engine>=0.3.12"]
@@ -559,6 +560,7 @@ override-dependencies = [
 ]
 conflicts = [
     [
+        { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30
         { extra = "timm" },
         { extra = "presonance-metric-vision" },
         { extra = "radio" }, # pins timm, same conflict as the timm extra
