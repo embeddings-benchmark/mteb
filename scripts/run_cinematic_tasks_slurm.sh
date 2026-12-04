@@ -1,29 +1,45 @@
 #!/bin/bash
-# Runs the cinematic / camera-movement video tasks on the random baseline encoder, on CPU only.
-# One array element per task, so a failing task does not stop the others.
+# Runs the cinematic / camera-movement video tasks on real embedding models, one GPU per job.
+# One array element per (model, task) pair, so a failing pair does not stop the others.
 #
-# usage (from the repository root, so that the venv and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                  # no partition: routing picks Owner/Guest
-#   sbatch --array=0,3 scripts/run_cinematic_tasks_slurm.sh      # only some tasks (indices into TASKS below)
+# Element index = MODEL_INDEX * 21 + TASK_INDEX (see MODELS and TASKS below):
+#   MODEL_INDEX 0 Qwen3-VL-Embedding-8B   1 Qwen3-VL-Embedding-2B   2 LCO-Embedding-Omni-7B
+#               3 LCO-Embedding-Omni-3B   4 e5-omni-7B              5 ebind-full
+#               6 BidirLM-Omni-2.5B-Embedding
+#
+# usage (from the repository root, so that the venvs and results folder resolve):
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (147 jobs, 12 at a time)
+#   sbatch --array=0-20 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
+#   sbatch --array=21,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #
-# The first array element builds a venv (.venv-cinematic) with uv and installs this repository with the
-# `video`, `image` and `audio` extras; the others wait for it. Needs on the node: uv, network access to
-# huggingface.co, and FFmpeg that torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
+# Each model gets its own venv (.venv-cinematic-<model>) built with uv, because the models need different
+# transformers versions and extras. The first element for a model builds it; the others wait on a lock.
+# Needs on the node: uv, network access to huggingface.co (and github.com for ebind), 1 GPU, and FFmpeg that
+# torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
 #
 #SBATCH --job-name=mteb-cinematic
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --gres=gpu:0
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=32G
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-20
+#SBATCH --array=0-146%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
 
-MODEL="mteb/baseline-random-encoder"
+# name | key used in the venv folder | extra pip requirements besides the mteb extras
+MODELS=(
+    "Qwen/Qwen3-VL-Embedding-8B|qwen3-vl-8b|multimodal-sbert"
+    "Qwen/Qwen3-VL-Embedding-2B|qwen3-vl-2b|multimodal-sbert"
+    "LCO-Embedding/LCO-Embedding-Omni-7B|lco-omni-7b|qwen_omni_utils"
+    "LCO-Embedding/LCO-Embedding-Omni-3B|lco-omni-3b|qwen_omni_utils"
+    "Haon-Chen/e5-omni-7B|e5-omni-7b|multimodal-sbert"
+    "encord-team/ebind-full|ebind-full|"
+    "BidirLM/BidirLM-Omni-2.5B-Embedding|bidirlm-omni-2.5b|bidirlm-omni"
+)
 
 TASKS=(
     CameraBenchSteadinessProbe
@@ -49,31 +65,47 @@ TASKS=(
     VriptCameraRetrieval
 )
 
-TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
+# ebind is not on PyPI, so it is installed from the commit its model card was written for.
+EBIND_REQUIREMENT="ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71"
+
+N_TASKS=${#TASKS[@]}
+MODEL_INDEX=$((SLURM_ARRAY_TASK_ID / N_TASKS))
+TASK_INDEX=$((SLURM_ARRAY_TASK_ID % N_TASKS))
+if (( MODEL_INDEX >= ${#MODELS[@]} )); then
+    echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#MODELS[@]} models x ${N_TASKS} tasks" >&2
+    exit 1
+fi
+
+IFS='|' read -r MODEL MODEL_KEY MODEL_EXTRAS <<< "${MODELS[${MODEL_INDEX}]}"
+TASK="${TASKS[${TASK_INDEX}]}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-VENV_DIR="${REPO_ROOT}/.venv-cinematic"
+VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 
-# ── create venv and install deps (once; array elements wait on the lock) ─────
-# The random baseline needs torchaudio even for video-only tasks, hence the audio extra.
+# ── create the model's venv and install deps (once; array elements wait on the lock) ─────
+# video and image: the tasks; audio: the collators of every model import torchaudio.
 EXTRAS="video,image,audio"
+[[ -n "${MODEL_EXTRAS}" ]] && EXTRAS="${EXTRAS},${MODEL_EXTRAS}"
 READY="${VENV_DIR}/.ready-${EXTRAS//,/-}"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
         [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
-        uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[${EXTRAS}]"
+        REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
+        [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
+        uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
         touch "${READY}"
     fi
-) 9>"${REPO_ROOT}/.venv-cinematic.lock"
+) 9>"${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}.lock"
 
 # ── run ───────────────────────────────────────────────────────────────────────
 mkdir -p "${RESULTS_DIR}"
 
-echo "Task ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cpu), node $(hostname), results in ${RESULTS_DIR}"
+echo "Element ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cuda), node $(hostname), results in ${RESULTS_DIR}"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
 "${VENV_DIR}/bin/mteb" run \
     -m "${MODEL}" \
     -t "${TASK}" \
-    --device cpu \
+    --device cuda \
     --output_folder "${RESULTS_DIR}"
