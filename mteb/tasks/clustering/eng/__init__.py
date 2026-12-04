@@ -22,6 +22,8 @@ from .epic_kitchens100_clustering import (
     EPICKitchens100Clustering,
     EPICKitchens100ClusteringMini,
 )
+from .finance_arxiv_clustering_p2p import FinanceArxivP2PClustering
+from .finance_arxiv_clustering_s2s import FinanceArxivS2SClustering
 from .hmdb51_clustering import HMDB51Clustering
 from .human_concepts_clustering import HumanConceptsClustering
 from .hume_arxiv_clustering_p2p import HUMEArxivClusteringP2P
@@ -94,6 +96,8 @@ __all__ = [
     "ClusTrecCovid",
     "EPICKitchens100Clustering",
     "EPICKitchens100ClusteringMini",
+    "FinanceArxivP2PClustering",
+    "FinanceArxivS2SClustering",
     "HMDB51Clustering",
     "HUMEArxivClusteringP2P",
     "HUMERedditClusteringP2P",
