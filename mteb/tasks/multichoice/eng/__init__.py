@@ -6,6 +6,8 @@ from .avmeme_exam import AVMemeExamVideoAudioCentricQA, AVMemeExamVideoCentricQA
 from .avqa import AVQAVideoAudioCentricQA, AVQAVideoCentricQA
 from .blink_it2i_multi_choice import BLINKIT2IMultiChoice
 from .blink_it2t_multi_choice import BLINKIT2TMultiChoice
+from .camerabench_caption_swap import CameraBenchCaptionSwapVideoCentricQA
+from .chai_caption_swap import CHAICaptionSwapVideoCentricQA
 from .cv_bench import CVBenchCount, CVBenchDepth, CVBenchDistance, CVBenchRelation
 from .daily_omni import DailyOmniVideoAudioCentricQA, DailyOmniVideoCentricQA
 from .egoschema import EgoSchemaVideoCentricQA
@@ -42,10 +44,12 @@ __all__ = [
     "AVSpeakerBenchVideoCentricQA",
     "BLINKIT2IMultiChoice",
     "BLINKIT2TMultiChoice",
+    "CHAICaptionSwapVideoCentricQA",
     "CVBenchCount",
     "CVBenchDepth",
     "CVBenchDistance",
     "CVBenchRelation",
+    "CameraBenchCaptionSwapVideoCentricQA",
     "DailyOmniVideoAudioCentricQA",
     "DailyOmniVideoCentricQA",
     "EgoSchemaVideoCentricQA",
