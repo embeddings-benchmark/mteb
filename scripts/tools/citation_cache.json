@@ -6701,6 +6701,16 @@
                 "note": ""
             }
         },
+        "tomasini_clipstral_2026||2611.40240|clipstral: image, video, and multilingual text embedder|2026": {
+            "stored_at": 1796367193.7128808,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Clipstral: Image, Video, and Multilingual Text Embedder",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tong_cambrian-1_2024||2406.16860|cambrian-1: a fully open, vision-centric exploration of multimodal llms|2024": {
             "stored_at": 1794304578.353835,
             "value": {

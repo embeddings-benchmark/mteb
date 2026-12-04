@@ -163,6 +163,7 @@ nemotron-3-5-vl = [
 llama-nemotron-embed-vl-1b-v2 = ["transformers[torch]>=4.56.0", "torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 nemotron-3-embed = ["sentence-transformers>=5.4.1", "transformers[torch]>=5.2.0"]
 multimodal-sbert = ["sentence-transformers>=5.4.0", "transformers>=5.3.0", "qwen-vl-utils>=0.0.14"]  # qwen-vl-utils: Qwen3-VL video frame sizes
+opencv = ["opencv-python-headless"]  # Mistral-Multimodal-Embed resizes with cv2; no lower bound, as salesforce-lavis (blip2) pins 4.5.5.64
 openembed = ["sentence-transformers>=5.7.0", "transformers>=5.15.0"]  # transformers<5.15 carries rotary offsets from an image batch into the next text-only batch
 omni-embed-nemotron = ["sentence-transformers>=5.4.0", "transformers>=5.3.0,<5.21.0"]  # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a text-only model
 faiss-cpu = ["faiss-cpu>=1.12.0"]
