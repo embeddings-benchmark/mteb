@@ -89,13 +89,14 @@ EXTRAS="video,image,audio"
 # The default PyPI torch is built for a newer CUDA than the cluster driver (CUDA 12.8), so torch comes first
 # from the cu128 wheel index; the later install then finds it already satisfied.
 TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
-READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}"
+# torchcodec comes from the same index: the PyPI build targets CUDA 13 and fails to load (libnvrtc.so.13).
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-tc"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
         [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
         uv pip install --python "${VENV_DIR}/bin/python" --reinstall \
-            --index-url "${TORCH_INDEX}" torch torchvision torchaudio
+            --index-url "${TORCH_INDEX}" torch torchvision torchaudio torchcodec
         REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
         [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
         uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
