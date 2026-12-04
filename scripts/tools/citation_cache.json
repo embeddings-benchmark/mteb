@@ -3881,6 +3881,16 @@
                 "note": ""
             }
         },
+        "lin_building_2026|||building a precise video language with human--ai oversight|2026": {
+            "stored_at": 1796369607.785867,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Building a Precise Video Language with Human-AI Oversight",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "lin_dual_2022|10.21437/interspeech.2022-612||dual: discrete spoken unit adaptive learning for textless spoken question answering|2022": {
             "stored_at": 1794304641.6455739,
             "value": {
@@ -3917,6 +3927,16 @@
                 "verdict": "OK",
                 "found_title": "ToxicChat: Unveiling Hidden Challenges of Toxicity Detection in Real-World User-AI Conversation",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "lin_understanding_2025||2504.15376|towards understanding camera motions in any video|2025": {
+            "stored_at": 1796369691.1280189,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Towards Understanding Camera Motions in Any Video",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -4359,6 +4379,16 @@
                 "source": "crossref:title",
                 "similarity": 0.33766233766233766,
                 "note": "no close title match found"
+            }
+        },
+        "mao_cinecap_2026||2606.24636|cinecap: structured reasoning with spatio-temporal anchors for cinematographic video captioning|2026": {
+            "stored_at": 1796369739.03751,
+            "value": {
+                "verdict": "OK",
+                "found_title": "CineCap: Structured Reasoning with Spatio-Temporal Anchors for Cinematographic Video Captioning",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "marelli_sick_2014|||a {sick} cure for the evaluation of compositional distributional semantic models|2014": {

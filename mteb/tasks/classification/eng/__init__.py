@@ -40,6 +40,7 @@ from mteb.tasks.classification.eng.vox_celeb_sa import VoxCelebSA
 from mteb.tasks.classification.eng.vox_lingua107_top10 import VoxLingua107Top10
 from mteb.tasks.classification.eng.vox_populi_accent_id import VoxPopuliAccentID
 
+from .acam_bench_classification import ACaMBenchMovementProbe
 from .amazon_polarity_classification import (
     AmazonPolarityClassification,
     AmazonPolarityClassificationV2,
@@ -57,6 +58,8 @@ from .banking77_classification import Banking77Classification, Banking77Classifi
 from .birdsnap_classification import BirdsnapClassification
 from .breakfast_classification import BreakfastClassification
 from .caltech101_classification import Caltech101Classification
+from .camerabench_speed_classification import CameraBenchSpeedProbe
+from .camerabench_steadiness_classification import CameraBenchSteadinessProbe
 from .cifar import CIFAR10Classification, CIFAR100Classification
 from .country211_classification import Country211Classification
 from .crisismmd import (
@@ -69,6 +72,7 @@ from .emotion_classification import EmotionClassification, EmotionClassification
 from .euro_sat_classification import EuroSATClassification
 from .fer2013_classification import FER2013Classification
 from .fgvc_aircraft_classification import FGVCAircraftClassification
+from .film_shot_scale_classification import FilmShotScaleProbe
 from .financial_phrasebank_classification import (
     FinancialPhrasebankClassification,
     FinancialPhrasebankClassificationV2,
@@ -248,6 +252,14 @@ from .sds_gloves_classification import (
     SDSGlovesClassification,
     SDSGlovesClassificationV2,
 )
+from .shotbench_classification import (
+    ShotBenchAngleProbe,
+    ShotBenchCompositionProbe,
+    ShotBenchFramingProbe,
+    ShotBenchLensProbe,
+    ShotBenchMovementProbe,
+    ShotBenchShotSizeProbe,
+)
 from .something_something_v2_classification import SomethingSomethingV2Classification
 from .stanford_cars_classification import StanfordCarsClassification
 from .stl10_classification import STL10Classification
@@ -338,6 +350,7 @@ from .yelp_review_full_classification import (
 __all__ = [
     "CREMAD",
     "FSDD",
+    "ACaMBenchMovementProbe",
     "AVEDatasetClassification",
     "AVEDatasetVideoClassification",
     "AVMemeAudioVideoClassification",
@@ -393,6 +406,8 @@ __all__ = [
     "CUADVolumeRestrictionLegalBenchClassification",
     "CUADWarrantyDurationLegalBenchClassification",
     "Caltech101Classification",
+    "CameraBenchSpeedProbe",
+    "CameraBenchSteadinessProbe",
     "CanadaTaxCourtOutcomesLegalBenchClassification",
     "CommonLanguageAgeDetection",
     "CommonLanguageGenderDetection",
@@ -432,6 +447,7 @@ __all__ = [
     "ExpressoReadEmotionClassification",
     "FER2013Classification",
     "FGVCAircraftClassification",
+    "FilmShotScaleProbe",
     "FinancialPhrasebankClassification",
     "FinancialPhrasebankClassificationV2",
     "Food101Classification",
@@ -540,6 +556,12 @@ __all__ = [
     "SciRepEvalBiomimicryClassification",
     "SciRepEvalDRSMClassification",
     "SciRepEvalMeSHDescriptorsClassification",
+    "ShotBenchAngleProbe",
+    "ShotBenchCompositionProbe",
+    "ShotBenchFramingProbe",
+    "ShotBenchLensProbe",
+    "ShotBenchMovementProbe",
+    "ShotBenchShotSizeProbe",
     "SomethingSomethingV2Classification",
     "SpeechCommandsClassification",
     "SpokeNEnglishClassification",

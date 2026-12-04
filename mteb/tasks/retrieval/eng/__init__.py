@@ -87,12 +87,16 @@ from .bright_v1_1_retrieval import (
 )
 from .browse_comp_plus_retrieval import BrowseCompPlusRetrieval
 from .built_bench_retrieval import BuiltBenchRetrieval
+from .camerabench_retrieval import CameraBenchT2VRetrieval
+from .camerabench_same_source_retrieval import CameraBenchSameSourceRetrieval
 from .carebench_retrieval import CaReBenchT2VRetrieval, CaReBenchV2TRetrieval
 from .castella_amr import CASTELLAAMRRetrieval, CASTELLAAMRRetrievalV2
+from .chai_aspect_retrieval import CHAIAspectRetrieval
 from .chat_doctor_retrieval import ChatDoctorRetrieval
 from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
+from .cinecap_bench_retrieval import CineCapBenchRetrieval
 from .cirr_it2i_retrieval import CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
@@ -463,6 +467,7 @@ from .shot2story_retrieval import (
     Shot2Story20KVA2TRetrieval,
     Shot2Story20KVT2ARetrieval,
 )
+from .shotfinder_retrieval import ShotFinderStyleColourRetrieval
 from .shs100k_retrieval import SHS100KA2ARetrieval
 from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
@@ -555,6 +560,7 @@ from .visual_news_i2t_retrieval import VisualNewsI2TRetrieval
 from .visual_news_t2i_retrieval import VisualNewsT2IRetrieval
 from .viz_wiz_it2t_retrieval import VizWizIT2TRetrieval
 from .vqa2_it2t_retrieval import VQA2IT2TRetrieval
+from .vript_camera_retrieval import VriptCameraRetrieval
 from .web_qa_t2it_retrieval import WebQAT2ITRetrieval
 from .web_qa_t2t_retrieval import WebQAT2TRetrieval
 from .webvid_covr_retrieval import WebVidCoVRIT2VRetrieval
@@ -675,6 +681,7 @@ __all__ = [
     "BuiltBenchRetrieval",
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
+    "CHAIAspectRetrieval",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
@@ -702,10 +709,13 @@ __all__ = [
     "CQADupstackWordpressRetrieval",
     "CaReBenchT2VRetrieval",
     "CaReBenchV2TRetrieval",
+    "CameraBenchSameSourceRetrieval",
+    "CameraBenchT2VRetrieval",
     "ChatDoctorRetrieval",
     "ChemHotpotQARetrieval",
     "ChemNQRetrieval",
     "ChemRxivRetrieval",
+    "CineCapBenchRetrieval",
     "ClimateFEVER",
     "ClimateFEVERHardNegatives",
     "ClimateFEVERHardNegativesV2",
@@ -984,6 +994,7 @@ __all__ = [
     "Shot2Story20KV2TRetrieval",
     "Shot2Story20KVA2TRetrieval",
     "Shot2Story20KVT2ARetrieval",
+    "ShotFinderStyleColourRetrieval",
     "SketchyI2IRetrieval",
     "SketchyI2IRetrievalV2",
     "SoundingEarthA2IRetrieval",
@@ -1069,6 +1080,7 @@ __all__ = [
     "VisualNewsI2TRetrieval",
     "VisualNewsT2IRetrieval",
     "VizWizIT2TRetrieval",
+    "VriptCameraRetrieval",
     "WebQAT2ITRetrieval",
     "WebQAT2TRetrieval",
     "WebVidCoVRIT2VRetrieval",
