@@ -826,7 +826,7 @@ Use `duration_seconds` and `category` from it to break scores down.
 ## Citation
 
 ```bibtex
-@article{{kumar2025mmau,
+@article{{kumar_mmau-pro_2025,
   title={{MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence}},
   author={{Kumar, Sonal and Sedl{{\\'a}}{{\\v{{c}}}}ek, {{\\v{{S}}}}imon and Lokegaonkar, Vaibhavi and L{{\\'o}}pez, Fernando and Yu, Wenyi and Anand, Nishit and Ryu, Hyeonggon and Chen, Lichang and Pli{{\\v{{c}}}}ka, Maxim and Hlav{{\\'a}}{{\\v{{c}}}}ek, Miroslav and others}},
   journal={{arXiv preprint arXiv:2508.13992}},

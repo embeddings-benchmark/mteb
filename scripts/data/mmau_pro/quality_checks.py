@@ -7,9 +7,9 @@ embedding model.
 
 Run from the repository root:
 
-    python -m scripts.data.mmau_pro.quality_checks --log-dir <dir>
     python -m scripts.data.mmau_pro.quality_checks --log-dir <dir> \
-        --task=MMAUProFullAT2TReranking --text-model=none
+        --task=MMAUProMiniAT2TReranking
+    python -m scripts.data.mmau_pro.quality_checks --log-dir <dir> --text-model=none
 
 `--text-model=none` skips the embedding model and runs only the static checks.
 """
@@ -59,7 +59,7 @@ def main() -> None:
     parser.add_argument("--log-dir", type=Path, required=True)
     parser.add_argument(
         "--task",
-        choices=("MMAUProAT2TReranking", "MMAUProFullAT2TReranking"),
+        choices=("MMAUProAT2TReranking", "MMAUProMiniAT2TReranking"),
         default="MMAUProAT2TReranking",
     )
     parser.add_argument("--text-model", default="intfloat/multilingual-e5-small")

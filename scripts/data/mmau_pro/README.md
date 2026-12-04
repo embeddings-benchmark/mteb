@@ -9,12 +9,13 @@ rank one, so chance is 0.25.
 
 | Task | Hub dataset | Clips | Queries | Audio |
 |---|---|---|---|---|
-| `MMAUProAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking` | at most 60 s | 1,488 | 12.5 hours, 1.4 GB |
-| `MMAUProFullAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking-Full` | 2 s to 10 min | 3,116 | 126.4 hours, 20.4 GB |
+| `MMAUProAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking-Full` | 2 s to 10 min | 3,116 | 126.4 hours, 20.4 GB |
+| `MMAUProMiniAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking` | at most 60 s | 1,488 | 12.5 hours, 1.4 GB |
 
-The two tasks share every selection rule except the duration cap. The 1,488
-queries of the first task are all part of the second one, with the same ids,
-questions, options and decoded audio samples.
+`MMAUProAT2TReranking` is the full version. `MMAUProMiniAT2TReranking` is the
+60 s version, a subset of it. The two tasks share every selection rule except
+the duration cap. The 1,488 queries of the mini task are all part of the full
+one, with the same ids, questions, options and decoded audio samples.
 
 ## Selection rule
 
@@ -28,7 +29,7 @@ The source has 5,305 items. An item is kept when all of the following hold.
 4. Its option set is not the fixed trend template (Increase, Decrease, Remain
    constant, Not enough information).
 5. The clip decodes completely and is not silent. No clip failed this rule.
-6. Only for `MMAUProAT2TReranking`: the clip is at most 60 seconds long.
+6. Only for `MMAUProMiniAT2TReranking`: the clip is at most 60 seconds long.
 
 Rules 1 to 5 keep 3,116 items, which is the full version. Rule 6 keeps 1,488 of
 them.
@@ -168,8 +169,8 @@ for manual reading, and measures a text-only shortcut by ranking the options
 against the question text alone with a small text embedding model.
 
 ```bash
-python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir>
-python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir> --task=MMAUProFullAT2TReranking --text-model=none
+python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir> --task=MMAUProMiniAT2TReranking
+python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir> --task=MMAUProAT2TReranking --text-model=none
 ```
 
 `--text-model=none` runs only the static checks.
@@ -198,13 +199,13 @@ question paired with the clip of another question that has different audio
 category, and records how much of a clip the model wrapper encodes.
 
 ```bash
-python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano --control=shuffled-audio --log-dir=<log dir>
-python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano --task=MMAUProFullAT2TReranking --control=shuffled-audio --log-dir=<log dir>
+python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano --task=MMAUProAT2TReranking --control=shuffled-audio --log-dir=<log dir>
+python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano --task=MMAUProMiniAT2TReranking --control=shuffled-audio --log-dir=<log dir>
 ```
 
 Chance is 0.25 for both tasks.
 
-### `MMAUProAT2TReranking` (1,488 queries, clips of at most 60 s)
+### `MMAUProMiniAT2TReranking` (1,488 queries, clips of at most 60 s)
 
 | Run | Accuracy |
 |---|---|
@@ -224,7 +225,7 @@ the audio. CLAP stays close to the longest option heuristic. The larger LCO
 omni model reaches 0.493, so the task separates models by capacity and is far
 from solved.
 
-### `MMAUProFullAT2TReranking` (3,116 queries, no duration cap)
+### `MMAUProAT2TReranking` (3,116 queries, no duration cap)
 
 The audio window is what the MTEB wrapper of each model passes on from one
 clip. `jina-embeddings-v5-omni-nano` gets the first 30 s, `LCO-Embedding-Omni-3B`

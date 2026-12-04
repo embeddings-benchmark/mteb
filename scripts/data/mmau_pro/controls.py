@@ -9,7 +9,7 @@ the summary records how much of each clip the model wrapper encodes.
 
 Example:
     python -m scripts.data.mmau_pro.controls --model=jinaai/jina-embeddings-v5-omni-nano \
-        --task=MMAUProFullAT2TReranking --control=shuffled-audio --log-dir=results/mmau_pro_full/controls
+        --task=MMAUProMiniAT2TReranking --control=shuffled-audio --log-dir=results/mmau_pro/controls
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from datasets import Dataset, concatenate_datasets, load_dataset
 
 import mteb
 
-TASK_NAMES = ("MMAUProAT2TReranking", "MMAUProFullAT2TReranking")
+TASK_NAMES = ("MMAUProAT2TReranking", "MMAUProMiniAT2TReranking")
 CONTROLS = ("matched", "question-only", "shuffled-audio")
 DURATION_BUCKETS = (("at most 60 s", 60.0), ("60 s to 3 min", 180.0))
 LONGEST_BUCKET = "over 3 min"
