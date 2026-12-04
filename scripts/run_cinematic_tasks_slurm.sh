@@ -3,7 +3,8 @@
 # One array element per task, so a failing task does not stop the others.
 #
 # usage (from the repository root, so that the venv and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                  # no partition: routing picks Owner/Guest
+#   sbatch --nodelist=slinky-2 scripts/run_cinematic_tasks_slurm.sh   # pin to one slinky node
 #   sbatch --array=0,3 scripts/run_cinematic_tasks_slurm.sh      # only some tasks (indices into TASKS below)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #
@@ -12,7 +13,6 @@
 # huggingface.co, and FFmpeg that torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
 #
 #SBATCH --job-name=mteb-cinematic
-#SBATCH --partition=slinky
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:0
