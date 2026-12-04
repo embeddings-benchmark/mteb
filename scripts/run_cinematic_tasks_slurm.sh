@@ -86,11 +86,16 @@ RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 # video and image: the tasks; audio: the collators of every model import torchaudio.
 EXTRAS="video,image,audio"
 [[ -n "${MODEL_EXTRAS}" ]] && EXTRAS="${EXTRAS},${MODEL_EXTRAS}"
-READY="${VENV_DIR}/.ready-${EXTRAS//,/-}"
+# The default PyPI torch is built for a newer CUDA than the cluster driver (CUDA 12.8), so torch comes first
+# from the cu128 wheel index; the later install then finds it already satisfied.
+TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
         [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
+        uv pip install --python "${VENV_DIR}/bin/python" --reinstall \
+            --index-url "${TORCH_INDEX}" torch torchvision torchaudio
         REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
         [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
         uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
