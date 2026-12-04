@@ -7301,6 +7301,16 @@
                 "note": ""
             }
         },
+        "wijngaard_laion-audio-xl_2026||2611.11592|laion-audio-xl: a web-scale corpus and scaling studies for contrastive language-audio pretraining|2026": {
+            "stored_at": 1796371790.315255,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LAION-Audio-XL: A Web-Scale Corpus and Scaling Studies for Contrastive Language-Audio Pretraining",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "wijnholds_sick-nl_2021|||sick-nl: a dataset for dutch natural language inference|2021": {
             "stored_at": 1794304676.11856,
             "value": {
