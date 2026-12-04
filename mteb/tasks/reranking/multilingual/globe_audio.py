@@ -43,7 +43,7 @@ class GlobeAudioAT2TReranking(AbsTaskRetrieval):
         dialect=["Singlish"],
         sample_creation="created",
         bibtex_citation=r"""
-@article{tan2026globeaudio,
+@article{tan_globeaudio_2026,
   author = {Tan, Ryner and Zhang, Wenxuan},
   journal = {arXiv preprint arXiv:2606.08194},
   title = {GlobeAudio: A Multilingual Multicultural Benchmark for Naturalistic Evaluation of Large Audio-Language Models},
