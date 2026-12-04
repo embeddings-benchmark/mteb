@@ -1,9 +1,8 @@
-"""Candidate MTEB registry metadata for the evaluated P1/P2-only profile."""
+"""MTEB registry wrapper for the pinned MP-HDC P1/P2 profile."""
 
 from mteb.models import ModelMeta
 from mteb.types import OutputDType
-
-from .mp_hdc_p1p2_runtime import MODEL_NAME, MODEL_REVISION, P1P2Encoder
+from mp_hdc_inference.mteb_runtime import MODEL_NAME, MODEL_REVISION, P1P2Encoder
 
 mp_hdc_p1p2 = ModelMeta(
     loader=P1P2Encoder,
