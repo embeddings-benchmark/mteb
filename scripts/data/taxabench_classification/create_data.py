@@ -74,9 +74,21 @@ def validate_and_encode_audio(
     try:
         result = subprocess.run(
             [
-                "ffmpeg", "-hide_banner", "-loglevel", "error",
-                "-nostdin", "-i", "pipe:0", "-map", "0:a:0",
-                "-vn", "-c:a", "flac", "-f", "flac", "pipe:1",
+                "ffmpeg",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-nostdin",
+                "-i",
+                "pipe:0",
+                "-map",
+                "0:a:0",
+                "-vn",
+                "-c:a",
+                "flac",
+                "-f",
+                "flac",
+                "pipe:1",
             ],
             input=audio_bytes,
             stdout=subprocess.PIPE,
@@ -236,11 +248,13 @@ def main() -> None:
         )
 
     ds = ds.select_columns(required)
-    ds = ds.rename_columns({
-        args.image_col: "image_url",
-        args.audio_col: "audio_url",
-        args.label_col: "label",
-    })
+    ds = ds.rename_columns(
+        {
+            args.image_col: "image_url",
+            args.audio_col: "audio_url",
+            args.label_col: "label",
+        }
+    )
     ds = ds.filter(
         lambda row: (
             isinstance(row["image_url"], str)
