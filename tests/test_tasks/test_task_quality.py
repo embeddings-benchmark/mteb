@@ -604,6 +604,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MedrxivClusteringS2S.v2",
         "MindSmallReranking",  # num_documents is a flattened per-query candidate pool; the same article legitimately appears across many queries
         "MintakaRetrieval",
+        "MoisesDBStemCategoryAT2ARetrieval",  # query text is the stem's category (11), paired with a different song mix
+        "MoisesDBStemInstrumentAT2ARetrieval",  # query text is the stem's instrument (38), paired with a different song mix
         "Moroco",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
