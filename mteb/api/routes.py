@@ -23,9 +23,16 @@ from fastapi import (
     Request,  # noqa: TC002
     Response,
 )
-from pydantic import TypeAdapter
+from pydantic import BeforeValidator, TypeAdapter
 
 import mteb
+
+# FastAPI reads the route annotations at runtime, so the query filter types are imported for real
+from mteb.abstasks.task_metadata import (
+    TaskCategory,  # noqa: TC001
+    TaskDomain,  # noqa: TC001
+    TaskType,  # noqa: TC001
+)
 from mteb.api._errors import FRAME_LOAD_ERRORS
 from mteb.api.adapters import (
     benchmark_to_schema,
@@ -72,7 +79,12 @@ from mteb.filter_tasks import filter_tasks
 from mteb.get_tasks import _TASKS_REGISTRY, TASK_LIST
 from mteb.models.get_model_meta import get_model_meta, get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    FRAMEWORKS,  # noqa: TC001
+    MODEL_TYPES,  # noqa: TC001
+)
 from mteb.results.benchmark_results import _build_valid_triples
+from mteb.types import Modalities  # noqa: TC001
 from mteb.types.statistics import DescriptiveStatsValue
 
 if TYPE_CHECKING:
@@ -91,6 +103,22 @@ router = APIRouter()
 # All cached payloads derive from data loaded at process start. Pre-formatted
 # so ``If-Modified-Since`` comparison is byte-equal, not parse-and-compare.
 _PROCESS_START_HTTP_DATE: str = email.utils.formatdate(time.time(), usegmt=True)
+
+
+def _split_commas(values: object) -> object:
+    """Split each value of a list query param on commas, so `?x=a,b` reads the same as `?x=a&x=b`."""
+    if not isinstance(values, list):
+        return values
+    return [
+        piece.strip()
+        for value in values
+        for piece in str(value).split(",")
+        if piece.strip()
+    ]
+
+
+_SPLIT_COMMAS = BeforeValidator(_split_commas)
+_Value = TypeVar("_Value")
 
 
 def _cached_json(request: Request, payload: Serialized) -> Response:
@@ -432,6 +460,7 @@ async def benchmark_scores(
     name: str,
     languages: Annotated[
         list[str] | None,
+        _SPLIT_COMMAS,
         Query(
             description=(
                 "Restrict the summary aggregation to subsets whose language list "
@@ -560,18 +589,18 @@ async def benchmark_detail(name: str) -> BenchmarkSchema:
 @functools.lru_cache(maxsize=128)
 def _filtered_task_schemas(
     languages: tuple[str, ...] | None,
-    types: tuple[str, ...] | None,
-    domains: tuple[str, ...] | None,
-    modalities: tuple[str, ...] | None,
-    categories: tuple[str, ...] | None,
+    types: tuple[TaskType, ...] | None,
+    domains: tuple[TaskDomain, ...] | None,
+    modalities: tuple[Modalities, ...] | None,
+    categories: tuple[TaskCategory, ...] | None,
 ) -> list[TaskMetaSchema]:
-    task_classes = filter_tasks(  # type: ignore[misc]
-        TASK_LIST,  # type: ignore[arg-type]
-        languages=list(languages) if languages else None,
-        task_types=list(types) if types else None,  # type: ignore[arg-type]
-        domains=list(domains) if domains else None,  # type: ignore[arg-type]
-        modalities=list(modalities) if modalities else None,  # type: ignore[arg-type]
-        categories=list(categories) if categories else None,  # type: ignore[arg-type]
+    task_classes = filter_tasks(
+        TASK_LIST,
+        languages=languages,
+        task_types=types,
+        domains=domains,
+        modalities=modalities,
+        categories=categories,
         exclude_aggregate=True,
     )
     return [_with_task_num_models(task_to_meta_schema(c)) for c in task_classes]
@@ -585,27 +614,19 @@ _filtered_task_schemas_bytes_named = _make_filtered_bytes_named(
 )
 
 
-def _as_tuple(values: list[str] | None) -> tuple[str, ...] | None:
-    """Flatten + comma-split + strip a list query param into a hashable tuple."""
-    if not values:
-        return None
-    flat: list[str] = []
-    for v in values:
-        for piece in v.split(","):
-            stripped = piece.strip()
-            if stripped:
-                flat.append(stripped)
-    return tuple(flat) if flat else None
+def _as_tuple(values: list[_Value] | None) -> tuple[_Value, ...] | None:
+    """A list query param as a hashable tuple, or None when it holds no values."""
+    return tuple(values) if values else None
 
 
 @router.get("/tasks", response_model=list[TaskMetaSchema])
 async def list_tasks(
     request: Request,
-    languages: Annotated[list[str] | None, Query()] = None,
-    types: Annotated[list[str] | None, Query()] = None,
-    domains: Annotated[list[str] | None, Query()] = None,
-    modalities: Annotated[list[str] | None, Query()] = None,
-    categories: Annotated[list[str] | None, Query()] = None,
+    languages: Annotated[list[str] | None, _SPLIT_COMMAS, Query()] = None,
+    types: Annotated[list[TaskType] | None, _SPLIT_COMMAS, Query()] = None,
+    domains: Annotated[list[TaskDomain] | None, _SPLIT_COMMAS, Query()] = None,
+    modalities: Annotated[list[Modalities] | None, _SPLIT_COMMAS, Query()] = None,
+    categories: Annotated[list[TaskCategory] | None, _SPLIT_COMMAS, Query()] = None,
     name: Annotated[str | None, Query()] = None,
 ) -> Response:
     """List task metadata, filtered by language / type / domain / modality / category / name."""
@@ -663,13 +684,13 @@ async def task_detail(name: str) -> TaskMetaSchema:
 
 @functools.lru_cache(maxsize=128)
 def _filtered_model_schemas(
-    model_types: tuple[str, ...] | None,
-    frameworks: tuple[str, ...] | None,
+    model_types: tuple[MODEL_TYPES, ...] | None,
+    frameworks: tuple[FRAMEWORKS, ...] | None,
     open_weights: bool | None,
     instruction_tuned: bool | None,
     min_params_b: float | None,
     max_params_b: float | None,
-    modalities: tuple[str, ...] | None,
+    modalities: tuple[Modalities, ...] | None,
     exclusive_modality: bool,
 ) -> list[ModelMetaSchema]:
     lower = int(min_params_b * 1e9) if min_params_b is not None else None
@@ -677,11 +698,11 @@ def _filtered_model_schemas(
 
     metas = get_model_metas(
         open_weights=open_weights,
-        frameworks=list(frameworks) if frameworks else None,
+        frameworks=frameworks,
         n_parameters_range=(lower, upper),
         use_instructions=instruction_tuned,
-        model_types=list(model_types) if model_types else None,
-        modalities=list(modalities) if modalities else None,  # type: ignore[arg-type]
+        model_types=model_types,
+        modalities=modalities,
         exclusive_modality_filter=exclusive_modality,
     )
     return [model_meta_to_schema(m) for m in metas]
@@ -698,13 +719,13 @@ _filtered_model_schemas_bytes_named = _make_filtered_bytes_named(
 @router.get("/models", response_model=list[ModelMetaSchema])
 async def list_models(  # noqa: PLR0913, PLR0917
     request: Request,
-    model_types: Annotated[list[str] | None, Query()] = None,
-    frameworks: Annotated[list[str] | None, Query()] = None,
+    model_types: Annotated[list[MODEL_TYPES] | None, _SPLIT_COMMAS, Query()] = None,
+    frameworks: Annotated[list[FRAMEWORKS] | None, _SPLIT_COMMAS, Query()] = None,
     open_weights: Annotated[bool | None, Query()] = None,
     instruction_tuned: Annotated[bool | None, Query()] = None,
     min_params_b: Annotated[float | None, Query()] = None,
     max_params_b: Annotated[float | None, Query()] = None,
-    modalities: Annotated[list[str] | None, Query()] = None,
+    modalities: Annotated[list[Modalities] | None, _SPLIT_COMMAS, Query()] = None,
     exclusive_modality: Annotated[bool, Query()] = False,
     name: Annotated[str | None, Query()] = None,
 ) -> Response:

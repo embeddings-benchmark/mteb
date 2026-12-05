@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from datasets import Dataset
@@ -13,7 +13,11 @@ from mteb.abstasks._statistics_calculation import (
     calculate_label_statistics,
     calculate_pair_modality_statistics,
 )
-from mteb.abstasks.abstask import AbsTask, _pair_content_columns
+from mteb.abstasks.abstask import (
+    AbsTask,
+    _input_column_modalities,
+    _pair_content_columns,
+)
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.models_protocols import EncoderProtocol
 from mteb.types.statistics import PairClassificationDescriptiveStatistics
@@ -22,6 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
+    from datasets import DatasetDict
     from numpy.typing import NDArray
 
     from mteb._evaluators.pair_classification_evaluator import (
@@ -121,25 +126,21 @@ class AbsTaskPairClassification(AbsTask):
         output_scores = {}
         max_scores = defaultdict(list)
         for short_name, scores, reverse in [
-            [
-                "similarity",
-                similarity_scores["similarity_scores"],
-                True,
-            ],
-            [ScoringFunction.COSINE.value, similarity_scores["cosine_scores"], True],
-            [
+            ("similarity", similarity_scores["similarity_scores"], True),
+            (ScoringFunction.COSINE.value, similarity_scores["cosine_scores"], True),
+            (
                 ScoringFunction.MANHATTAN.value,
                 similarity_scores["manhattan_distances"],
                 False,
-            ],
-            [
+            ),
+            (
                 ScoringFunction.EUCLIDEAN.value,
                 similarity_scores["euclidean_distances"],
                 False,
-            ],
-            [ScoringFunction.DOT_PRODUCT.value, similarity_scores["dot_scores"], True],
+            ),
+            (ScoringFunction.DOT_PRODUCT.value, similarity_scores["dot_scores"], True),
         ]:
-            metrics = self._compute_metrics_values(scores, np_labels, reverse)  # type: ignore[arg-type]
+            metrics = self._compute_metrics_values(scores, np_labels, reverse)
             for metric_name, metric_value in metrics.items():
                 output_scores[f"{short_name}_{metric_name}"] = metric_value
                 max_scores[metric_name].append(metric_value)
@@ -180,29 +181,15 @@ class AbsTaskPairClassification(AbsTask):
             dataset = dataset[0]
 
         def _get_col_data(col: str) -> list[Any]:
-            raw: list[Any] = dataset[col]
+            raw: list[Any] = dataset[col]  # ty: ignore[invalid-assignment]
             return raw[0] if len(raw) == 1 else raw
 
         labels = _get_col_data(self.label_column_name)
         n = len(labels)
 
-        if (
-            isinstance(self.input1_column_name, str)
-            and len(self.metadata.modalities) == 1
-        ):
-            modality1 = self.metadata.modalities[0]
-            col_modalities1: Mapping[str, str] = {self.input1_column_name: modality1}
-        else:
-            col_modalities1 = self.input1_column_name  # type: ignore[assignment]
-
-        if (
-            isinstance(self.input2_column_name, str)
-            and len(self.metadata.modalities) == 1
-        ):
-            modality2 = self.metadata.modalities[0]
-            col_modalities2: Mapping[str, str] = {self.input2_column_name: modality2}
-        else:
-            col_modalities2 = self.input2_column_name  # type: ignore[assignment]
+        modalities = self.metadata.modalities
+        col_modalities1 = _input_column_modalities(self.input1_column_name, modalities)
+        col_modalities2 = _input_column_modalities(self.input2_column_name, modalities)
 
         pair_stats = calculate_pair_modality_statistics(
             col_modalities1,
@@ -254,15 +241,16 @@ class AbsTaskPairClassification(AbsTask):
             raise RuntimeError(
                 "Dataset not loaded. To load dataset run `task.load_data()`."
             )
-        if self.metadata.is_multilingual:
-            for subset in self.dataset:
-                for split in self.dataset[subset]:
-                    if len(self.dataset[subset][split]) == 1:
-                        self.dataset[subset][split] = self.dataset[subset][split][0]
-        else:
-            for split in self.dataset:
-                if len(self.dataset[split]) == 1:
-                    self.dataset[split] = self.dataset[split][0]
+        subsets = (
+            list(self.dataset.values())
+            if self.metadata.is_multilingual
+            else [cast("DatasetDict", self.dataset)]
+        )
+        for splits in subsets:
+            for split, data in splits.items():
+                if len(data) == 1:
+                    # the single row holds each column as a list
+                    splits[split] = Dataset.from_dict(data[0])
         if isinstance(self.input1_column_name, str):
             cols1 = [self.input1_column_name]
         else:

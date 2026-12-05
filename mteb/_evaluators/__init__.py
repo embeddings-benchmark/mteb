@@ -9,7 +9,7 @@ from .retrieval_evaluator import RetrievalEvaluator
 from .sklearn_evaluator import SklearnEvaluator
 from .text.bitext_mining_evaluator import BitextMiningEvaluator
 from .text.summarization_evaluator import (
-    DeprecatedSummarizationEvaluator,
+    DeprecatedSummarizationEvaluator,  # ty: ignore[deprecated]
     SummarizationEvaluator,
 )
 from .zeroshot_classification_evaluator import ZeroShotClassificationEvaluator

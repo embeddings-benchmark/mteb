@@ -26,7 +26,7 @@ from .sentence_transformer_wrapper import (
     MultiVectorWrapper,
     SentenceTransformerEncoderWrapper,
     SparseEncoderWrapper,
-    sentence_transformers_loader,
+    sentence_transformers_loader,  # ty: ignore[deprecated]
 )
 from .video_wrappers import Video2ImagesWrapper
 

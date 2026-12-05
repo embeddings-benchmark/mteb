@@ -11,7 +11,7 @@ from datasets.exceptions import DatasetNotFoundError
 from tqdm.auto import tqdm
 
 from mteb._helpful_enum import HelpfulStrEnum
-from mteb._requires_package import _requires_full_installation
+from mteb._requires_package import _is_package_available, _requires_full_installation
 from mteb.abstasks import AbsTaskBitextMining, AbsTaskRetrieval
 from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
@@ -209,19 +209,16 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
     Returns:
         The results of the evaluation.
     """
-    if co2_tracker is None or co2_tracker is True:
-        try:
-            from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
-        except ImportError:
-            if co2_tracker is True:
-                raise ImportError(
-                    "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
-                ) from None
-            co2_tracker = False
-        else:
-            co2_tracker = True
+    if co2_tracker is None:
+        co2_tracker = _is_package_available("codecarbon")
+    elif co2_tracker and not _is_package_available("codecarbon"):
+        raise ImportError(
+            "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
+        )
 
     if co2_tracker:
+        from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
+
         with EmissionsTracker(
             save_to_file=False,
             save_to_api=False,

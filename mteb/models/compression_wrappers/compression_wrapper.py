@@ -64,7 +64,7 @@ class CompressionWrapper:
             self.clipping_margin = torch.tensor(clipping_margin)
             exp_kwargs["clipping_margin"] = list(clipping_margin)
 
-        model.mteb_model_meta = meta.model_copy(  # type: ignore[misc]
+        model.mteb_model_meta = meta.model_copy(  # type: ignore[misc]  # ty: ignore[invalid-assignment]
             update={
                 "output_dtypes": [output_dtype],
                 "experiment_kwargs": exp_kwargs,

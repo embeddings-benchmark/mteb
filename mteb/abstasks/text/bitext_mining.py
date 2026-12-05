@@ -88,7 +88,7 @@ class AbsTaskBitextMining(AbsTask):
         if self.parallel_subsets:
             scores = self._evaluate_subset(  # type: ignore[assignment]
                 model,
-                self.dataset[split],
+                self.dataset[split],  # ty: ignore[invalid-argument-type]
                 parallel=True,
                 # Use only requested pairs so cache resumes do not recompute cached subsets
                 parallel_hf_subsets=hf_subsets,
@@ -99,7 +99,7 @@ class AbsTaskBitextMining(AbsTask):
                 num_proc=num_proc,
                 timer=timer,
                 **kwargs,
-            )
+            )  # ty: ignore[invalid-assignment]
         else:
             for hf_subset in hf_subsets:
                 logger.info(
@@ -112,7 +112,7 @@ class AbsTaskBitextMining(AbsTask):
                     data_split = self.dataset[hf_subset][split]
                 scores[hf_subset] = self._evaluate_subset(  # type: ignore[assignment]
                     model,
-                    data_split,
+                    data_split,  # ty: ignore[invalid-argument-type]
                     hf_split=split,
                     hf_subset=hf_subset,
                     encode_kwargs=encode_kwargs,
@@ -120,7 +120,7 @@ class AbsTaskBitextMining(AbsTask):
                     num_proc=num_proc,
                     timer=timer,
                     **kwargs,
-                )
+                )  # ty: ignore[invalid-assignment]
 
         return cast("dict[HFSubset, ScoresDict]", scores)
 
@@ -139,7 +139,10 @@ class AbsTaskBitextMining(AbsTask):
         if parallel:
             # each subset of a parallel task is a language pair, e.g. "eng_Latn-fra_Latn"
             subsets = self.hf_subsets if hf_subsets is None else hf_subsets
-            pairs = [langpair.split("-") for langpair in subsets]  # type: ignore[misc]
+            pairs = []
+            for langpair in subsets:
+                lang1, lang2 = langpair.split("-")
+                pairs.append((lang1, lang2))
         return pairs
 
     def _evaluate_subset(  # type: ignore[override]  # noqa: PLR0913
@@ -156,7 +159,7 @@ class AbsTaskBitextMining(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> BitextMiningMetrics | dict[str, BitextMiningMetrics]:
+    ) -> BitextMiningMetrics | dict[str, BitextMiningMetrics]:  # ty: ignore[incompatible-method-override]
         pairs = self._get_pairs(parallel, parallel_hf_subsets)
 
         evaluator = BitextMiningEvaluator(
@@ -232,11 +235,15 @@ class AbsTaskBitextMining(AbsTask):
         num_proc: int | None = None,
     ) -> BitextDescriptiveStatistics:
         pairs_cols = self._get_pairs(self.parallel_subsets)
+        sentence1: list[str]
+        sentence2: list[str]
         if hf_subset:
             if self.parallel_subsets:
                 sent_1, sent_2 = hf_subset.split("-")
-                sentence1 = self.dataset[split][sent_1]
-                sentence2 = self.dataset[split][sent_2]
+                # parallel and monolingual tasks store a DatasetDict keyed by split directly
+                ds = cast("Dataset", self.dataset[split])
+                sentence1 = ds[sent_1]
+                sentence2 = ds[sent_2]
             else:
                 sent_1, sent_2 = pairs_cols[0]
                 sentence1 = self.dataset[hf_subset][split][sent_1]
@@ -255,8 +262,9 @@ class AbsTaskBitextMining(AbsTask):
                     sentence2.extend(self.dataset[hf_subset][split][sent_2])
         else:
             sent_1, sent_2 = pairs_cols[0]
-            sentence1 = self.dataset[split][sent_1]
-            sentence2 = self.dataset[split][sent_2]
+            ds = cast("Dataset", self.dataset[split])
+            sentence1 = ds[sent_1]
+            sentence2 = ds[sent_2]
 
         text1_statistics = calculate_text_statistics(sentence1)
         text2_statistics = calculate_text_statistics(sentence2)
@@ -293,20 +301,20 @@ class AbsTaskBitextMining(AbsTask):
                 if self.parallel_subsets:
                     for split in self.dataset:
                         sent_1, sent_2 = config.split("-")
-                        dataset[split][sent_1] = self.dataset[split][sent_1]
-                        dataset[split][sent_2] = self.dataset[split][sent_2]
+                        dataset[split][sent_1] = self.dataset[split][sent_1]  # ty: ignore[invalid-assignment]
+                        dataset[split][sent_2] = self.dataset[split][sent_2]  # ty: ignore[invalid-assignment]
                 else:
                     sent_1, sent_2 = self._get_pairs(self.parallel_subsets)[0]
                     lang_1, lang_2 = config.split("-")
                     for split in self.dataset[config]:
-                        dataset[split][lang_1] = self.dataset[config][split][sent_1]
-                        dataset[split][lang_2] = self.dataset[config][split][sent_2]
+                        dataset[split][lang_1] = self.dataset[config][split][sent_1]  # ty: ignore[invalid-argument-type]
+                        dataset[split][lang_2] = self.dataset[config][split][sent_2]  # ty: ignore[invalid-argument-type]
             dataset_dict = DatasetDict(
                 {split: Dataset.from_dict(dataset[split]) for split in dataset}
             )
             dataset_dict.push_to_hub(repo_name, num_proc=num_proc)
         else:
-            sentences = {}
+            sentences = DatasetDict()
             for split in self.dataset:
                 sent_1, sent_2 = self._get_pairs(self.parallel_subsets)[0]
                 sentences[split] = Dataset.from_dict(
@@ -315,5 +323,4 @@ class AbsTaskBitextMining(AbsTask):
                         "sentence2": self.dataset[split][sent_2],
                     }
                 )
-            sentences = DatasetDict(sentences)
             sentences.push_to_hub(repo_name, num_proc=num_proc, **kwargs)

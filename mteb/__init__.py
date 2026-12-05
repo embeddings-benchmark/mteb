@@ -7,7 +7,7 @@ from mteb.deprecated_evaluator import MTEB
 from mteb.evaluate import evaluate
 from mteb.filter_tasks import filter_tasks
 from mteb.get_tasks import get_task, get_tasks
-from mteb.load_results import load_results
+from mteb.load_results import load_results  # ty: ignore[deprecated]
 from mteb.mocks.mock_run import MockRunResults, mock_run
 from mteb.models import (
     CacheBackendProtocol,

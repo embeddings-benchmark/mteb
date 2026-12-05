@@ -15,6 +15,7 @@ import math
 import re
 from collections.abc import (
     Callable,
+    Collection,
     Iterable,
     Mapping,  # noqa: TC003
 )
@@ -56,16 +57,16 @@ def _strip_whitespace(text: str) -> str:
     return text.strip()
 
 
-KeepRowsFn = Callable[[Iterable[tuple[Any, ...]]], list[int]]
-"""Given the content of each row, return the (ascending) indices of the rows to keep.
+KeepRowsFn = Callable[[Iterable[tuple[Any, ...]], Collection[bytes]], list[int]]
+"""Given the content of each row and the reference row keys, return the (ascending) indices of the rows to keep.
 
 A row arrives as one tuple holding the content of each compared column: text as a normalized string, and images,
 audio and video as a hash of their content, or as they are for a filter that measures rows rather than comparing
 them. The rows are passed as a lazy iterable and may only be consumed once, so that filtering a large corpus does
 not require holding all of its content in memory at the same time.
 
-A filter with `_CleaningFilter.reference_splits` takes those splits' row keys as a second argument, which
-`_filters_by_subset` binds before any rows are read.
+The reference keys are those of `_CleaningFilter.reference_splits`, which `_filters_by_subset` binds before any
+rows are read; every other call passes none. A filter that does not compare against other splits ignores them.
 """
 
 
@@ -166,9 +167,17 @@ def _content_readers(
             readers.append(_read_text)
         elif hash_non_text:
             hashes = MODALITY_HASH_FNS[modality](dataset[column], max_workers=num_proc)
-            readers.append(lambda hashes=hashes: hashes)  # type: ignore[misc]
+
+            def _read_hashes(hashes: list[str] = hashes) -> Iterable[str]:
+                return hashes
+
+            readers.append(_read_hashes)
         else:
-            readers.append(lambda column=column: dataset[column])  # type: ignore[misc]
+
+            def _read_column(column: str = column) -> Iterator[Any]:
+                yield from dataset[column]
+
+            readers.append(_read_column)
 
     if label_column is not None:
 
@@ -253,13 +262,16 @@ def _filter_within_row(
         )
     n_values = lengths.pop()
     keep = keep_fn(
-        tuple(
-            _label_text(example[column][i])
-            if column == label_column
-            else _normalize(example[column][i], normalization)
-            for column in columns
-        )
-        for i in range(n_values)
+        (
+            tuple(
+                _label_text(example[column][i])
+                if column == label_column
+                else _normalize(example[column][i], normalization)
+                for column in columns
+            )
+            for i in range(n_values)
+        ),
+        (),
     )
     return {
         column: [value[i] for i in keep]
@@ -378,7 +390,7 @@ def _apply_row_filter(
         rows = _iter_row_content(
             readers, columns=content_columns, symmetric_sides=symmetric_sides
         )
-        filtered = dataset.select(cleaning_filter.keep_fn(rows))
+        filtered = dataset.select(cleaning_filter.keep_fn(rows, ()))
 
     return filtered, before - _count_values(filtered, content_columns[0], grouped)
 
@@ -544,7 +556,7 @@ def _filters_by_subset(
         keep_fn = cleaning_filter.keep_fn
         return replace(
             cleaning_filter,
-            keep_fn=lambda rows: keep_fn(rows, keys),  # type: ignore[call-arg]
+            keep_fn=lambda rows, _reference: keep_fn(rows, keys),
         )
 
     def containers_of(splits_data: Mapping[str, Any]) -> list[Dataset]:
@@ -713,6 +725,7 @@ def _quantile_cutoffs(
 
 def _keep_within_bounds(
     rows: Iterable[tuple[Any, ...]],
+    reference: Collection[bytes] = (),
     *,
     minimum: float | None,
     maximum: float | None,
@@ -728,6 +741,7 @@ def _keep_within_bounds(
 
     Args:
         rows: The content of each row, one tuple per row with one entry per compared column.
+        reference: Unused, as each row is measured on its own.
         minimum: The smallest size a value may have, or None for no absolute lower bound.
         maximum: The largest size a value may have, or None for no absolute upper bound.
         min_quantile: The quantile to take the lower bound from, or None.
