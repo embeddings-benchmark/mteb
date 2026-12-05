@@ -1,80 +1,23 @@
-
 #!/usr/bin/env python3
-"""
-Build an image + audio species classification dataset
-from MVRL/TaxaBench-8k.
-
-Output features:
-    image: Image
-    audio: Audio
-    label: string (scientific species name)
-
-Source columns:
-    image_url
-    sound_url
-    scientific_name
-
-The script downloads and embeds media bytes into the dataset.
-It does NOT retain media URLs as the final dataset features.
-
-Usage:
-    export HF_TOKEN=...
-
-    uv run python scripts/data/taxabench_classification/create_data.py \
-        --repo-id mteb/TaxaBench-8k-classification \
-        --push
-
-Local:
-    uv run python scripts/data/taxabench_classification/create_data.py
-
-Dependencies:
-    pip install datasets huggingface_hub requests pillow
-"""
-
 from __future__ import annotations
 
 import argparse
 import os
 import random
-import re
-from collections import defaultdict
+import shutil
+import subprocess
+from collections import Counter, defaultdict
+from io import BytesIO
 from pathlib import Path
-from urllib.parse import urlparse
 
 import requests
 from PIL import Image as PILImage
-from datasets import (
-    Audio,
-    Dataset,
-    DatasetDict,
-    Image as HFImage,
-    load_dataset,
-)
+from datasets import Audio, Dataset, DatasetDict, Image as HFImage, load_dataset
 from huggingface_hub import create_repo
+from tqdm import tqdm
 
-
-_SOURCE = "MVRL/TaxaBench-8k"
-
-USER_AGENT = "TaxaBench-Classification-Dataset/1.0"
-
-SUPPORTED_AUDIO_FORMATS = {
-    "wav", "mp3", "ogg", "flac", "m4a", "aac", "opus", "webm"
-}
-
-SUPPORTED_IMAGE_FORMATS = {
-    "jpg", "jpeg", "png", "webp", "bmp", "gif", "tiff"
-}
-
-
-def get_extension(url: str, fallback: str) -> str:
-    """Extract a usable file extension from a URL."""
-    path = urlparse(url).path
-    extension = Path(path).suffix.lower().lstrip(".")
-
-    if extension in SUPPORTED_IMAGE_FORMATS | SUPPORTED_AUDIO_FORMATS:
-        return extension
-
-    return fallback
+SOURCE_REPO = "MVRL/TaxaBench-8k"
+USER_AGENT = "TaxaBench-Classification-Dataset/2.0"
 
 
 def download_file(
@@ -84,280 +27,220 @@ def download_file(
     timeout: int,
     max_bytes: int,
 ) -> bytes | None:
-    """Download a media file and return its bytes."""
     if not isinstance(url, str) or not url.strip():
         return None
 
     try:
-        response = session.get(
+        with session.get(
             url.strip(),
             timeout=timeout,
             stream=True,
             headers={"User-Agent": USER_AGENT},
-        )
-        response.raise_for_status()
+        ) as response:
+            response.raise_for_status()
+            chunks = []
+            total_size = 0
 
-        chunks = []
-        total_size = 0
+            for chunk in response.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                total_size += len(chunk)
+                if total_size > max_bytes:
+                    return None
+                chunks.append(chunk)
 
-        for chunk in response.iter_content(chunk_size=64 * 1024):
-            if not chunk:
-                continue
-
-            total_size += len(chunk)
-
-            if total_size > max_bytes:
-                return None
-
-            chunks.append(chunk)
-
-        content = b"".join(chunks)
-
-        if not content:
-            return None
-
-        return content
-
-    except (requests.RequestException, OSError):
+            content = b"".join(chunks)
+            return content if content else None
+    except requests.RequestException:
         return None
 
 
-def download_and_prepare_media(
+def validate_and_encode_image(image_bytes: bytes) -> bytes | None:
+    try:
+        with PILImage.open(BytesIO(image_bytes)) as image:
+            image.load()
+            output = BytesIO()
+            image.convert("RGB").save(output, format="JPEG", quality=95)
+            return output.getvalue()
+    except Exception:
+        return None
+
+
+def validate_and_encode_audio(
+    audio_bytes: bytes,
+    *,
+    ffmpeg_timeout: int,
+) -> bytes | None:
+    try:
+        result = subprocess.run(
+            [
+                "ffmpeg", "-hide_banner", "-loglevel", "error",
+                "-nostdin", "-i", "pipe:0", "-map", "0:a:0",
+                "-vn", "-c:a", "flac", "-f", "flac", "pipe:1",
+            ],
+            input=audio_bytes,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=ffmpeg_timeout,
+            check=False,
+        )
+
+        encoded = result.stdout
+        if result.returncode != 0 or not encoded.startswith(b"fLaC"):
+            return None
+        if len(encoded) < 100:
+            return None
+        return encoded
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return None
+
+
+def process_row(
     row: dict,
     *,
     timeout: int,
+    ffmpeg_timeout: int,
     max_image_mb: int,
     max_audio_mb: int,
 ) -> dict:
-    """
-    Download image and audio and return embedded media bytes.
+    try:
+        with requests.Session() as session:
+            image_bytes = download_file(
+                session,
+                row["image_url"],
+                timeout=timeout,
+                max_bytes=max_image_mb * 1024 * 1024,
+            )
+            if image_bytes is None:
+                return {"image": None, "audio": None, "label": row["label"]}
 
-    Hugging Face Image and Audio features accept dictionaries
-    containing path and bytes.
-    """
-    with requests.Session() as session:
+            image_bytes = validate_and_encode_image(image_bytes)
+            if image_bytes is None:
+                return {"image": None, "audio": None, "label": row["label"]}
 
-        image_url = row["image_url"]
-        audio_url = row["audio_url"]
+            audio_bytes = download_file(
+                session,
+                row["audio_url"],
+                timeout=timeout,
+                max_bytes=max_audio_mb * 1024 * 1024,
+            )
+            if audio_bytes is None:
+                return {"image": None, "audio": None, "label": row["label"]}
 
-        image_ext = get_extension(image_url or "", "jpg")
+            audio_bytes = validate_and_encode_audio(
+                audio_bytes,
+                ffmpeg_timeout=ffmpeg_timeout,
+            )
+            if audio_bytes is None:
+                return {"image": None, "audio": None, "label": row["label"]}
 
-        audio_format = str(row.get("audio_format") or "").lower().strip()
-        audio_format = audio_format.lstrip(".")
-
-        if audio_format not in SUPPORTED_AUDIO_FORMATS:
-            audio_format = get_extension(audio_url or "", "wav")
-
-        if audio_format not in SUPPORTED_AUDIO_FORMATS:
-            audio_format = "wav"
-
-        image_bytes = download_file(
-            session,
-            image_url,
-            timeout=timeout,
-            max_bytes=max_image_mb * 1024 * 1024,
-        )
-
-        if image_bytes is None:
             return {
-                "image": None,
-                "audio": None,
+                "image": {"path": "image.jpg", "bytes": image_bytes},
+                "audio": {"path": "audio.flac", "bytes": audio_bytes},
                 "label": row["label"],
             }
+    except Exception as exc:
+        print(f"Failed to process example: {exc}")
+        return {"image": None, "audio": None, "label": row["label"]}
 
-        # Validate image content rather than trusting its URL.
+
+def validate_audio_decoding(ds: Dataset) -> Dataset:
+    valid_indices = []
+    invalid_count = 0
+
+    for index in tqdm(range(len(ds)), desc="Checking audio decoding"):
         try:
-            from io import BytesIO
-
-            with PILImage.open(BytesIO(image_bytes)) as img:
-                img.verify()
-
+            samples = ds[index]["audio"]["array"]
+            if samples is not None and len(samples) > 0:
+                valid_indices.append(index)
+            else:
+                invalid_count += 1
         except Exception:
-            return {
-                "image": None,
-                "audio": None,
-                "label": row["label"],
-            }
+            invalid_count += 1
 
-        audio_bytes = download_file(
-            session,
-            audio_url,
-            timeout=timeout,
-            max_bytes=max_audio_mb * 1024 * 1024,
-        )
-
-        if audio_bytes is None:
-            return {
-                "image": None,
-                "audio": None,
-                "label": row["label"],
-            }
-
-        return {
-            "image": {
-                "path": f"image.{image_ext}",
-                "bytes": image_bytes,
-            },
-            "audio": {
-                "path": f"audio.{audio_format}",
-                "bytes": audio_bytes,
-            },
-            "label": row["label"],
-        }
+    print(f"Audio decode failures removed: {invalid_count}")
+    return ds.select(valid_indices)
 
 
-def stratified_filter_and_sample(
+def filter_and_sample(
     ds: Dataset,
     *,
-    label_col: str,
     min_per_class: int,
     max_per_class: int,
     seed: int,
 ) -> Dataset:
-    """
-    Keep species with at least min_per_class examples
-    and cap each species at max_per_class.
-    """
     rng = random.Random(seed)
-
     by_label: dict[str, list[int]] = defaultdict(list)
 
-    for idx, label in enumerate(ds[label_col]):
-        if label is not None and str(label).strip():
-            by_label[str(label)].append(idx)
+    for index, label in enumerate(ds["label"]):
+        if isinstance(label, str) and label.strip():
+            by_label[label].append(index)
 
     selected = []
-
     for label in sorted(by_label):
         indices = by_label[label]
-
         if len(indices) < min_per_class:
             continue
-
         if max_per_class > 0 and len(indices) > max_per_class:
             indices = rng.sample(indices, max_per_class)
-
         selected.extend(indices)
 
     selected.sort()
-
     return ds.select(selected)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Build an image + audio species classification dataset."
-    )
-
+    parser = argparse.ArgumentParser()
     parser.add_argument(
         "--repo-id",
         default="mteb/TaxaBench-8k-classification",
     )
-
     parser.add_argument("--split", default="test")
-
     parser.add_argument("--image-col", default="image_url")
     parser.add_argument("--audio-col", default="sound_url")
     parser.add_argument("--label-col", default="scientific_name")
-
     parser.add_argument("--min-per-class", type=int, default=5)
     parser.add_argument("--max-per-class", type=int, default=50)
-
     parser.add_argument("--seed", type=int, default=42)
-
     parser.add_argument(
         "--out-dir",
         type=Path,
         default=Path("/tmp/taxabench_cls_mteb"),
     )
-
-    parser.add_argument(
-        "--num-proc",
-        type=int,
-        default=4,
-        help="Number of parallel download workers.",
-    )
-
-    parser.add_argument(
-        "--timeout",
-        type=int,
-        default=30,
-        help="HTTP timeout in seconds.",
-    )
-
-    parser.add_argument(
-        "--max-image-mb",
-        type=int,
-        default=20,
-    )
-
-    parser.add_argument(
-        "--max-audio-mb",
-        type=int,
-        default=50,
-    )
-
+    parser.add_argument("--num-proc", type=int, default=1)
+    parser.add_argument("--timeout", type=int, default=30)
+    parser.add_argument("--ffmpeg-timeout", type=int, default=120)
+    parser.add_argument("--max-image-mb", type=int, default=20)
+    parser.add_argument("--max-audio-mb", type=int, default=50)
     parser.add_argument("--push", action="store_true")
-
     args = parser.parse_args()
 
     if args.min_per_class < 1:
         parser.error("--min-per-class must be at least 1")
-
     if args.max_per_class < 0:
         parser.error("--max-per-class cannot be negative")
-
     if args.num_proc < 1:
         parser.error("--num-proc must be at least 1")
+    if shutil.which("ffmpeg") is None:
+        raise SystemExit("FFmpeg not found. Install it with: brew install ffmpeg")
 
-    print(f"Loading dataset: {_SOURCE}")
+    print(f"Loading {SOURCE_REPO} ({args.split})...")
+    ds = load_dataset(SOURCE_REPO, split=args.split)
+    print(f"Source examples: {len(ds)}")
 
-    ds = load_dataset(
-        _SOURCE,
-        split=args.split,
-    )
+    required = [args.image_col, args.audio_col, args.label_col]
+    missing = [column for column in required if column not in ds.column_names]
+    if missing:
+        raise SystemExit(
+            f"Missing columns: {missing}. Available columns: {ds.column_names}"
+        )
 
-    print(f"Loaded {len(ds)} source examples.")
-
-    # Validate source columns.
-    required_columns = [
-        args.image_col,
-        args.audio_col,
-        args.label_col,
-    ]
-
-    for col in required_columns:
-        if col not in ds.column_names:
-            raise SystemExit(
-                f"Column {col!r} not found in {_SOURCE}.\n"
-                f"Available columns: {ds.column_names}"
-            )
-
-    # Keep only the relevant source columns.
-    selected_columns = [
-        args.image_col,
-        args.audio_col,
-        args.label_col,
-    ]
-
-    # sound_format is useful for identifying audio file formats.
-    if "sound_format" in ds.column_names:
-        selected_columns.append("sound_format")
-
-    ds = ds.select_columns(selected_columns)
-
-    rename_mapping = {
+    ds = ds.select_columns(required)
+    ds = ds.rename_columns({
         args.image_col: "image_url",
         args.audio_col: "audio_url",
         args.label_col: "label",
-    }
-
-    if "sound_format" in ds.column_names:
-        rename_mapping["sound_format"] = "audio_format"
-
-    ds = ds.rename_columns(rename_mapping)
-
-    # Remove rows with missing URLs or labels before downloading.
+    })
     ds = ds.filter(
         lambda row: (
             isinstance(row["image_url"], str)
@@ -366,86 +249,70 @@ def main() -> None:
             and bool(row["audio_url"].strip())
             and isinstance(row["label"], str)
             and bool(row["label"].strip())
-        )
+        ),
+        desc="Filtering missing URLs and labels",
     )
 
-    print(f"Rows with valid URLs and labels: {len(ds)}")
-
-    # Download image and audio content.
-    print("Downloading images and audio...")
-
-    def process_row(row):
-        return download_and_prepare_media(
-            row,
-            timeout=args.timeout,
-            max_image_mb=args.max_image_mb,
-            max_audio_mb=args.max_audio_mb,
-        )
-
+    print(f"Rows with URLs and labels: {len(ds)}")
     ds = ds.map(
         process_row,
+        fn_kwargs={
+            "timeout": args.timeout,
+            "ffmpeg_timeout": args.ffmpeg_timeout,
+            "max_image_mb": args.max_image_mb,
+            "max_audio_mb": args.max_audio_mb,
+        },
         num_proc=args.num_proc,
         remove_columns=ds.column_names,
-        desc="Downloading media",
+        desc="Downloading and validating media",
     )
-
-    # Remove failed downloads.
     ds = ds.filter(
-        lambda row: (
-            row["image"] is not None
-            and row["audio"] is not None
-        ),
-        desc="Removing unavailable media",
+        lambda row: row["image"] is not None and row["audio"] is not None,
+        desc="Removing invalid media",
     )
 
-    print(f"Rows with successfully downloaded media: {len(ds)}")
+    print(f"Valid image/audio pairs: {len(ds)}")
+    if len(ds) == 0:
+        raise SystemExit("No valid image/audio pairs remain.")
 
-    # Convert embedded bytes into native Hugging Face features.
     ds = ds.cast_column("image", HFImage())
     ds = ds.cast_column("audio", Audio())
+    ds = validate_audio_decoding(ds)
 
-    # Stratified species filtering and sampling.
-    ds = stratified_filter_and_sample(
+    if len(ds) == 0:
+        raise SystemExit("No examples remain after audio decoding validation.")
+
+    counts_before = Counter(ds["label"])
+    classes_before = len(counts_before)
+    ds = filter_and_sample(
         ds,
-        label_col="label",
         min_per_class=args.min_per_class,
         max_per_class=args.max_per_class,
         seed=args.seed,
     )
-
     if len(ds) == 0:
-        raise SystemExit(
-            "No examples remain after filtering. "
-            "Check media URLs and class thresholds."
-        )
+        raise SystemExit("No examples remain after class filtering.")
 
-    num_classes = len(set(ds["label"]))
+    ds = ds.select_columns(["image", "audio", "label"])
+    final_counts = Counter(ds["label"])
 
-    print("\nDataset preparation complete.")
-    print(f"Total examples: {len(ds)}")
-    print(f"Number of species: {num_classes}")
+    print("\nFinal dataset statistics")
+    print(f"Examples: {len(ds)}")
+    print(f"Classes: {len(final_counts)}")
+    print(f"Smallest class: {min(final_counts.values())}")
+    print(f"Largest class: {max(final_counts.values())}")
+    print(f"Classes removed: {classes_before - len(final_counts)}")
     print(f"Features: {ds.features}")
 
-    # Final sanity check: ensure the dataset has media features,
-    # not URL string columns.
-    assert "image" in ds.column_names
-    assert "audio" in ds.column_names
-    assert "label" in ds.column_names
+    assert set(ds.column_names) == {"image", "audio", "label"}
+    assert min(final_counts.values()) >= args.min_per_class
 
-    assert "image_url" not in ds.column_names
-    assert "audio_url" not in ds.column_names
-
-    dataset_dict = DatasetDict({
-        args.split: ds,
-    })
+    dataset_dict = DatasetDict({args.split: ds})
 
     if args.push:
         token = os.environ.get("HF_TOKEN")
-
         if not token:
             raise SystemExit("Set HF_TOKEN before pushing.")
-
-        print(f"\nCreating/checking repository: {args.repo_id}")
 
         create_repo(
             args.repo_id,
@@ -453,25 +320,14 @@ def main() -> None:
             token=token,
             exist_ok=True,
         )
-
-        dataset_dict.push_to_hub(
-            args.repo_id,
-            token=token,
-        )
-
-        print(f"\nSuccessfully pushed: {args.repo_id}")
-
+        print(f"\nPushing to {args.repo_id}...")
+        dataset_dict.push_to_hub(args.repo_id, token=token)
+        print("Upload successful.")
     else:
-        args.out_dir.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
         output_path = args.out_dir / args.split
-
+        output_path.parent.mkdir(parents=True, exist_ok=True)
         dataset_dict.save_to_disk(output_path)
-
-        print(f"\nDataset saved to: {output_path}")
+        print(f"\nSaved to {output_path}")
 
 
 if __name__ == "__main__":
