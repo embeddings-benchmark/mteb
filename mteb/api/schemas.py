@@ -278,6 +278,7 @@ class ModelMetaSchema(_CamelModel):
     adapted_from: str | None = None
     superseded_by: str | None = None
     extra_requirements_groups: list[str] | None = None
+    required_dependencies: list[str] | None = None
     training_datasets: list[str] | None = None
 
     @classmethod
@@ -332,6 +333,9 @@ class ModelMetaSchema(_CamelModel):
                 list(meta.extra_requirements_groups)
                 if meta.extra_requirements_groups
                 else None
+            ),
+            required_dependencies=(
+                list(meta.required_dependencies) if meta.required_dependencies else None
             ),
             training_datasets=(
                 sorted(meta.training_datasets) if meta.training_datasets else None

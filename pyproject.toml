@@ -206,6 +206,21 @@ audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
+# These extras used to only set a minimum transformers or sentence-transformers version. The models now list those
+# versions in `ModelMeta.required_dependencies`; the extras stay, empty, so that `pip install mteb[...]` keeps working.
+colnanovdr = []
+colvec1_1 = []
+embedding-nandi = []
+embeddinggemma = []
+hyper3-embed = []
+modernbert = []
+nemotron-3-embed = []
+neomme = []
+openembed = []
+pplx-embed-v2 = []
+sentence-transformers-v6 = []
+transformers-v5 = []
+videoprism = []
 
 [dependency-groups]
 lint = [
@@ -562,8 +577,8 @@ override-dependencies = [
 ]
 # Add an extra here only if it really conflicts with another member: every member is spelled out in the markers of
 # every fork, so uv.lock grows roughly with the square of this list (GitHub rejects files over 100 MiB).
-# Don't add an extra that only raises the minimum transformers or sentence-transformers version: a plain
-# `pip install mteb` already gets the latest release of both.
+# A model that only needs a newer transformers or sentence-transformers sets it in `ModelMeta.required_dependencies`
+# instead of an extra.
 conflicts = [
     [
         { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30

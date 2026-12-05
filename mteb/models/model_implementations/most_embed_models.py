@@ -35,4 +35,5 @@ most_embed_de = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
+    required_dependencies=["sentence-transformers>=5.4.1", "transformers>=5.2.0"],
 )

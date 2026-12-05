@@ -486,6 +486,7 @@ def test_model_to_python():
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
+    required_dependencies=None,
 )"""
     )
 
@@ -577,18 +578,79 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
-def test_model_meta_dependencies_removed_group():
+def test_model_meta_required_dependencies_not_met():
     model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
-        update={
-            "extra_requirements_groups": ["transformers-v5", "colvec1_1"],
-        }
+        update={"required_dependencies": ["transformers>=999.0.0"]}
     )
-    with pytest.warns(DeprecationWarning, match="was removed") as record:
+    with pytest.raises(
+        ImportError,
+        match=(
+            r"(?s)missing required dependencies: transformers>=999\.0\.0 \(installed: .*"
+            + re.escape(
+                'You can install it with `pip install "transformers>=999.0.0"`.'
+            )
+        ),
+    ):
         model_meta._check_requirements()
 
-    messages = [str(warning.message) for warning in record]
-    assert any("mteb extra 'transformers-v5' was removed" in m for m in messages)
-    assert any("mteb extra 'colvec1_1' was removed" in m for m in messages)
+
+def test_model_meta_required_dependencies_marker_not_matching():
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={
+            "required_dependencies": [
+                "package-that-is-not-installed>=1.0; python_version < '3'"
+            ]
+        }
+    )
+    model_meta._check_requirements()
+
+
+def test_model_meta_required_dependencies_invalid():
+    with pytest.raises(
+        ValueError, match="Invalid requirement in required_dependencies"
+    ):
+        ModelMeta(
+            name="test/test_model",
+            revision="test",
+            release_date=None,
+            languages=None,
+            loader=None,
+            n_parameters=None,
+            memory_usage_mb=None,
+            max_tokens=None,
+            embed_dim=None,
+            license=None,
+            open_weights=None,
+            public_training_code=None,
+            public_training_data=None,
+            framework=[],
+            reference=None,
+            similarity_fn_name=None,
+            use_instructions=None,
+            training_datasets=None,
+            required_dependencies=["transformers>>5"],
+        )
+
+
+def test_model_meta_auto_install_required_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"required_dependencies": ["transformers>=999.0.0"]}
+    )
+    monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
+
+    install_calls: list[tuple[list[str], list[str]]] = []
+
+    def fake_install(name, groups, requirements=()):
+        install_calls.append((list(groups), list(requirements)))
+
+    monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
+
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
+
+    assert install_calls == [([], ["transformers>=999.0.0"])]
 
 
 def test_model_meta_dependencies_not_installed_group():
@@ -620,7 +682,7 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
 
     install_calls: list[tuple[str | None, list[str]]] = []
 
-    def fake_install(name, groups):
+    def fake_install(name, groups, requirements=()):
         install_calls.append((name, list(groups)))
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
@@ -645,7 +707,7 @@ def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)
 
-    def fail_install(name, groups):
+    def fail_install(name, groups, requirements=()):
         raise AssertionError("install should not be attempted")
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fail_install)

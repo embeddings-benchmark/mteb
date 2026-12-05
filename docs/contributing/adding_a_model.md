@@ -318,6 +318,15 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
     )
     ```
 
+If the model only needs a newer version of a package that mteb already installs, such as `transformers` or `sentence-transformers`, don't add an extra. Set the version in `required_dependencies` instead; it is checked when the model is loaded:
+
+```python
+ModelMeta(
+    ...,
+    required_dependencies=["transformers>=5.13.0"],
+)
+```
+
 ### Local Model Verification using mock tasks
 
 If you want to quickly check that your model supports the tasks compatible with its modalities and protocols and integrates correctly with the benchmarking pipeline, you can use the local verification helper `mock_run`. Mock tasks run locally, execute very quickly, and do not download large datasets.

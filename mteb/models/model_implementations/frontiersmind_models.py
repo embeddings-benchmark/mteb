@@ -46,6 +46,7 @@ embedding_nandi_150m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-150M",
+    required_dependencies=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
 )
 
 embedding_nandi_450m = ModelMeta(
@@ -72,4 +73,5 @@ embedding_nandi_450m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-450M",
+    required_dependencies=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
 )

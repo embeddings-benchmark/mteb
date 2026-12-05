@@ -49,14 +49,19 @@ def _extras_requirement(groups: Sequence[str]) -> str:
     return f"{_mteb_distribution().metadata['Name']}[{','.join(groups)}]"
 
 
-def _install_command(groups: Sequence[str] = ()) -> str:
-    """The command to install the given extras groups, or a full mteb installation if there are none.
+def _install_command(
+    groups: Sequence[str] = (), requirements: Sequence[str] = ()
+) -> str:
+    """The command to install the given extras groups and requirements, or a full mteb installation if there are none.
 
     A full installation means `mteb`, so on `mteb-core` it means switching. Both contain the same files, so
     `mteb-core` has to be uninstalled first, rather than leaving two distributions owning them.
     """
+    quoted_requirements = "".join(f' "{requirement}"' for requirement in requirements)
     if groups:
-        return f"pip install {_extras_requirement(groups)}"
+        return f"pip install {_extras_requirement(groups)}{quoted_requirements}"
+    if requirements:
+        return f"pip install{quoted_requirements}"
     if _mteb_distribution().metadata["Name"] == "mteb-core":
         return "pip uninstall -y mteb-core && pip install mteb"
     return "pip install mteb"

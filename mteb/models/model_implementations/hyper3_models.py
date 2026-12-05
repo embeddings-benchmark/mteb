@@ -181,5 +181,9 @@ hyper3_embed_deu = ModelMeta(
     adapted_from="google/gemma-4-E2B-it",
     modalities=["text"],
     model_type=["dense"],
+    required_dependencies=[
+        "sentence-transformers>=6.1.0",
+        "transformers>=5.17.0,<6.0.0",
+    ],
     contacts=["mnm-matin"],
 )

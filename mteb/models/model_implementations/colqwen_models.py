@@ -853,6 +853,7 @@ colqwen3_5_v4 = ModelMeta(
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
 )
 
 
@@ -981,6 +982,7 @@ vultron_prime_qwen35_8b_v2 = ModelMeta(
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
 )
 
 vultron_flash_qwen35_0_8b = ModelMeta(

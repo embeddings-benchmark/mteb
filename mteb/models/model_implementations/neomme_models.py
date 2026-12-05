@@ -382,6 +382,7 @@ neomme_260m_retriever = ModelMeta(
     modalities=["image", "text"],
     model_type=["late-interaction"],
     extra_requirements_groups=["image"],
+    required_dependencies=["transformers>=5.17.0,<6.0.0"],
     citation=NEOMME_CITATION,
 )
 
@@ -410,5 +411,6 @@ neomme_800m_retriever = ModelMeta(
     modalities=["image", "text"],
     model_type=["late-interaction"],
     extra_requirements_groups=["image"],
+    required_dependencies=["transformers>=5.17.0,<6.0.0"],
     citation=NEOMME_CITATION,
 )

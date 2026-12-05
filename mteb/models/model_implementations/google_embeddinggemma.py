@@ -77,6 +77,7 @@ embedding_gemma_300m = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=1155,
     citation=EMBEDDING_GEMMA_CITATION,
+    required_dependencies=["transformers>=4.56.0"],
 )
 
 
@@ -667,4 +668,5 @@ embedding_gemma_2 = ModelMeta(
       url={https://arxiv.org/abs/2610.37364},
 }
 """,
+    required_dependencies=["transformers>=4.56.0"],
 )

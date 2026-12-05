@@ -284,4 +284,5 @@ granite_embedding_vision_r2 = ModelMeta(
     contacts=["aashka-trivedi", "pawasthy", "hansolosan"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6", "transformers>=5"],
 )
