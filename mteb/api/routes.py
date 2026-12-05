@@ -96,15 +96,10 @@ router = APIRouter()
 _PROCESS_START_HTTP_DATE: str = email.utils.formatdate(time.time(), usegmt=True)
 
 
-def _split_commas(values: object) -> object:
+def _split_commas(values: list[str]) -> list[str]:
     """Split each value of a list query param on commas, so `?x=a,b` reads the same as `?x=a&x=b`."""
-    if not isinstance(values, list):
-        return values
     return [
-        piece.strip()
-        for value in values
-        for piece in str(value).split(",")
-        if piece.strip()
+        piece.strip() for value in values for piece in value.split(",") if piece.strip()
     ]
 
 
