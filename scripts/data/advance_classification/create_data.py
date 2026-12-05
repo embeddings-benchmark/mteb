@@ -27,7 +27,9 @@ from huggingface_hub import create_repo
 _SOURCE = "blanchon/ADVANCE"
 
 
-def stratified_sample(ds: Dataset, label_col: str, max_per_class: int, seed: int) -> Dataset:
+def stratified_sample(
+    ds: Dataset, label_col: str, max_per_class: int, seed: int
+) -> Dataset:
     """Select up to `max_per_class` rows per class deterministically."""
     if max_per_class <= 0:
         return ds
