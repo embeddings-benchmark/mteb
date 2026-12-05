@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from tqdm.auto import tqdm
 
@@ -306,32 +306,23 @@ def calculate_label_statistics(labels: list[int | list[int]]) -> LabelStatistics
 
     """
     total_labels: list[int | None] = []
-
-    if not isinstance(labels[0], list):
-        # single label classification
-        single_label = cast("list[int]", labels)
-        label_len = [1] * len(single_label)
-        total_label_len = len(single_label)
-        total_labels.extend(single_label)
-    elif isinstance(labels[0], list):
-        # multilabel classification
-        multilabel_labels = cast("list[list[int]]", labels)
-        label_len = [len(l) for l in multilabel_labels]
-        total_label_len = sum(label_len)
-        for l in multilabel_labels:
-            if l and len(l) > 0:
-                total_labels.extend(l)
+    label_len: list[int] = []
+    for label in labels:
+        if isinstance(label, list):
+            # multilabel classification, where a text without labels counts as a `None` label
+            label_len.append(len(label))
+            if label:
+                total_labels.extend(label)
             else:
                 total_labels.append(None)
-    else:
-        raise ValueError(
-            "Labels must be a list of integers or a list of lists of integers."
-        )
+        else:
+            label_len.append(1)
+            total_labels.append(label)
 
     label_count = Counter(total_labels)
     return LabelStatistics(
         min_labels_per_text=min(label_len),
-        average_label_per_text=total_label_len / len(labels),
+        average_label_per_text=sum(label_len) / len(labels),
         max_labels_per_text=max(label_len),
         unique_labels=len(label_count),
         labels={

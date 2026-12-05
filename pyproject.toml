@@ -705,6 +705,15 @@ missing-type-argument = "error"
 redundant-cast = "error"
 unused-ignore-comment = "error"
 unused-type-ignore-comment = "error"
+# off by default, but cheap guards
+blanket-ignore-comment = "error"
+dynamic-function-decorator-return = "error"
+unsupported-dynamic-base = "error"
+invalid-legacy-positional-parameter = "error"
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
+mismatched-sentinel-name = "error"
+disjoint-cast = "error"
 
 [[tool.ty.overrides]]
 # don't typecheck these modules (too many issues)

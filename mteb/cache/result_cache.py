@@ -908,12 +908,12 @@ class ResultCache:
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
         if tasks is not None and not isinstance(tasks, Benchmark):
-            tasks = cast("list[str] | list[AbsTask]", list(tasks))
+            tasks = cast("list[str] | list[AbsTask]", list(tasks))  # ty: ignore[disjoint-cast]
 
         cache_paths = _get_paths(results_path, load_experiments)
 
@@ -1422,7 +1422,7 @@ class ResultCache:
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
@@ -1440,7 +1440,7 @@ class ResultCache:
                 benchmarks = benchmark_list
                 tasks = [task for bench in benchmark_list for task in bench.tasks]
             else:
-                tasks = cast("list[str] | list[AbsTask]", task_items)
+                tasks = cast("list[str] | list[AbsTask]", task_items)  # ty: ignore[disjoint-cast]
 
         if isinstance(tasks, Benchmark):
             benchmarks = tasks

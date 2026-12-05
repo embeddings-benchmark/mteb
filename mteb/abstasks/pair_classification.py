@@ -244,7 +244,7 @@ class AbsTaskPairClassification(AbsTask):
         subsets = (
             list(self.dataset.values())
             if self.metadata.is_multilingual
-            else [cast("DatasetDict", self.dataset)]
+            else [cast("DatasetDict", self.dataset)]  # ty: ignore[disjoint-cast]
         )
         for splits in subsets:
             for split, data in splits.items():

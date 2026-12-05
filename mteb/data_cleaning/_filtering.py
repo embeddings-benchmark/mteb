@@ -455,7 +455,7 @@ def _datasets_by_subset(task: AbsTask) -> dict[HFSubset, DatasetDict]:
 
     first_value = next(iter(task.dataset.values()), None)
     if isinstance(first_value, Dataset):
-        return {"default": cast("DatasetDict", task.dataset)}
+        return {"default": cast("DatasetDict", task.dataset)}  # ty: ignore[disjoint-cast]
     return task.dataset
 
 

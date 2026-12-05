@@ -15,6 +15,7 @@ from mteb.timing import TimingStack
 from mteb.types.statistics import BitextDescriptiveStatistics
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from mteb.models import MTEBModels
@@ -65,7 +66,7 @@ class AbsTaskBitextMining(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack | None = None,
         **kwargs: Any,
-    ) -> dict[HFSubset, ScoresDict]:
+    ) -> Mapping[HFSubset, ScoresDict]:
         """Added load for "parallel" datasets"""
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
@@ -84,11 +85,12 @@ class AbsTaskBitextMining(AbsTask):
         if self.dataset is None:
             raise ValueError("Dataset is not loaded.")
 
-        scores: dict[str, BitextMiningMetrics] = {}
+        scores: dict[HFSubset, BitextMiningMetrics] = {}
         if self.parallel_subsets:
             scores = self._evaluate_subset(  # type: ignore[assignment]
                 model,
-                self.dataset[split],  # ty: ignore[invalid-argument-type]
+                # parallel tasks store a Dataset per split, with a column per language
+                cast("Dataset", self.dataset[split]),
                 parallel=True,
                 # Use only requested pairs so cache resumes do not recompute cached subsets
                 parallel_hf_subsets=hf_subsets,
@@ -107,12 +109,13 @@ class AbsTaskBitextMining(AbsTask):
                 )
 
                 if hf_subset not in self.dataset and hf_subset == "default":
-                    data_split = self.dataset[split]
+                    # monolingual tasks store a DatasetDict keyed by split directly
+                    data_split = cast("Dataset", self.dataset[split])
                 else:
                     data_split = self.dataset[hf_subset][split]
                 scores[hf_subset] = self._evaluate_subset(  # type: ignore[assignment]
                     model,
-                    data_split,  # ty: ignore[invalid-argument-type]
+                    data_split,
                     hf_split=split,
                     hf_subset=hf_subset,
                     encode_kwargs=encode_kwargs,
@@ -122,7 +125,7 @@ class AbsTaskBitextMining(AbsTask):
                     **kwargs,
                 )  # ty: ignore[invalid-assignment]
 
-        return cast("dict[HFSubset, ScoresDict]", scores)
+        return scores
 
     def _get_content_columns(self) -> dict[str, Modalities]:
         # for parallel subsets the columns are the languages of each pair, otherwise sentence1/sentence2

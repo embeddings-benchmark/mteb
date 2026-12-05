@@ -149,14 +149,11 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    row["query"] = conv_str
-
+    text = conv_str
     if "instruction" in row:
-        conv_str = f"{row['instruction']} {conv_str}"
+        text = f"{row['instruction']} {conv_str}"
 
-    row["text"] = conv_str
-    row["conversation"] = current_conversation
-    return cast("dict[str, str | list[ConversationTurn]]", row)
+    return {"query": conv_str, "text": text, "conversation": current_conversation}
 
 
 def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:

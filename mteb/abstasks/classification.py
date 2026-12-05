@@ -172,7 +172,7 @@ class AbsTaskClassification(AbsTask):
 
             if hf_subset not in self.dataset and hf_subset == "default":
                 # monolingual tasks store their splits directly, without a subset level
-                ds = cast("DatasetDict", self.dataset)
+                ds = cast("DatasetDict", self.dataset)  # ty: ignore[disjoint-cast]
             else:
                 ds = self.dataset[hf_subset]
 

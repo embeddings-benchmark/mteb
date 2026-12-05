@@ -154,8 +154,7 @@ def _resolve_model_prompts(
         msg = f"Model prompts specified, these will overwrite the default model prompts. Current prompts will be:\n {model_prompts}"
         logger.warning(msg)
         warnings.warn(msg, stacklevel=2)
-        # dict is invariant: SentenceTransformer declares dict[str, str | None]
-        model.prompts = cast("dict[str, str | None]", model_prompts)
+        model.prompts = dict(model_prompts)
 
     resolved_prompts, invalid_prompts = AbsEncoder.validate_task_to_prompt_name(
         model_prompts, raise_for_invalid_keys=False
