@@ -514,6 +514,7 @@ strict = true
 runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "mteb.abstasks.task_metadata.TaskMetadata",  # https://github.com/astral-sh/ruff/issues/7866
+    "pydantic_settings.BaseSettings",
 ]
 runtime-evaluated-decorators = ["fastapi.APIRouter.get"]
 
@@ -725,6 +726,11 @@ include = [
     "mteb/mocks/**",
 ]
 rules = { all = "ignore" }
+
+[[tool.ty.overrides]]
+# `__init__` files re-export deprecated objects to keep them importable
+include = ["mteb/**/__init__.py"]
+rules = { deprecated = "ignore" }
 
 [[tool.ty.overrides]]
 # ty can't resolve dataset dict (mypy `index` error code)
