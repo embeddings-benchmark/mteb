@@ -558,9 +558,15 @@ class JinaV4Wrapper(AbsEncoder):
             and embeddings
             and isinstance(embeddings[0], torch.Tensor)
         ):
-            # Multi-vector embeddings have one vector per token or image patch.
-            # Their sequence lengths vary by input, so they must remain ragged.
-            embeddings = [e.cpu().detach().float() for e in embeddings]
+            if self.vector_type == "multi_vector":
+                # Multi-vector embeddings have one vector per token or image patch.
+                # Their sequence lengths vary by input, so they must remain ragged.
+                embeddings = [e.cpu().detach().float() for e in embeddings]
+            else:
+                # Single-vector embeddings all have the same size.
+                embeddings = (
+                    torch.stack(list(embeddings)).cpu().detach().float().numpy()
+                )
         return embeddings
 
     def get_text_embeddings(
@@ -693,7 +699,7 @@ class JinaV4Wrapper(AbsEncoder):
         scores = (
             torch.einsum("bd,cd->bc", qs_stacked, ps_stacked).to(torch.float32).cpu()
         )
-        return scores.squeeze(0) if scores.shape[0] == 1 else scores
+        return scores
 
     def score_multi_vector(
         self,
@@ -1041,7 +1047,7 @@ jina_embeddings_v5_text_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="Qwen/Qwen3-0.6B",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1051,7 +1057,6 @@ jina_embeddings_v5_text_small = ModelMeta(
       url={https://arxiv.org/abs/2602.15547},
 }""",
     extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -1098,7 +1103,7 @@ jina_embeddings_v5_text_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="EuroBERT/EuroBERT-210m",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1152,7 +1157,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-small",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1162,7 +1167,6 @@ jina_embeddings_v5_omni_small = ModelMeta(
       url={https://arxiv.org/abs/2602.15547},
 }""",
     extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -1207,7 +1211,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-nano",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1217,7 +1221,6 @@ jina_embeddings_v5_omni_nano = ModelMeta(
       url={https://arxiv.org/abs/2602.15547},
 }""",
     extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
 )
 
 jina_reranker_v3 = ModelMeta(
@@ -1246,7 +1249,7 @@ jina_reranker_v3 = ModelMeta(
     public_training_data=None,
     training_datasets=JINARerankerV3_TRAINING_DATA,
     adapted_from="Qwen/Qwen3-0.6B",
-    citation="""@misc{wang2025jinarerankerv3lateinteractionlistwise,
+    citation="""@misc{wang_jina-reranker-v3_2025,
       title={jina-reranker-v3: Last but Not Late Interaction for Listwise Document Reranking},
       author={Feng Wang and Yuqing Li and Han Xiao},
       year={2025},
@@ -1256,7 +1259,6 @@ jina_reranker_v3 = ModelMeta(
       url={https://arxiv.org/abs/2509.25085},}
 """,
     superseded_by="jinaai/jina-reranker-v3.5",
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -1286,7 +1288,7 @@ jina_reranker_v3_5 = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-reranker-v3",
-    citation="""@misc{nasika2026jinarerankerv35,
+    citation="""@misc{nasika_jina-reranker-v35_2026,
       title={jina-reranker-v3.5: An Efficient Listwise Reranker with Hybrid Attention and Self-Distillation},
       author={Christina Nasika and Feng Wang and Antonis Krasakis and Han Xiao},
       year={2026},
@@ -1295,7 +1297,6 @@ jina_reranker_v3_5 = ModelMeta(
       primaryClass={cs.IR},
       url={https://arxiv.org/abs/2607.18152},
 }""",
-    output_dtypes=OutputDType.BF16,
 )
 
 jina_embeddings_v4 = Jinav4ModelMeta(
@@ -1331,7 +1332,7 @@ jina_embeddings_v4 = Jinav4ModelMeta(
     public_training_data=None,
     training_datasets=JinaV4_TRAINING_DATA,
     adapted_from="Qwen/Qwen2.5-VL-3B-Instruct",
-    citation="""@inproceedings{günther2025jinaembeddingsv4universalembeddingsmultimodal,
+    citation="""@inproceedings{gunther_jina-embeddings-v4_2025,
   address = {Suzhuo, China},
   author = {G{\\"u}nther, Michael and Sturua, Saba and Akram, Mohammad Kalim and Mohr, Isabelle and Ungureanu, Andrei and Wang, Bo and Eslami, Sedigheh and Martens, Scott and Werk, Maximilian and Wang, Nan and Xiao, Han},
   booktitle = {Proceedings of the 5th Workshop on Multilingual Representation Learning ({MRL} 2025)},
@@ -1346,7 +1347,6 @@ jina_embeddings_v4 = Jinav4ModelMeta(
   year = {2025},
 }""",
     extra_requirements_groups=["jina-v4"],
-    output_dtypes=OutputDType.BF16,
 )
 
 jina_embeddings_v3 = ModelMeta(
@@ -1410,7 +1410,7 @@ jina_embeddings_v3 = ModelMeta(
     },
     adapted_from="XLM-RoBERTa",
     citation="""
-    @misc{sturua2024jinaembeddingsv3multilingualembeddingstask,
+    @misc{sturua_jina-embeddings-v3_2024,
       title={jina-embeddings-v3: Multilingual Embeddings With Task LoRA},
       author={Saba Sturua and Isabelle Mohr and Mohammad Kalim Akram and Michael Günther and Bo Wang and Markus Krimmel and Feng Wang and Georgios Mastrapas and Andreas Koukounas and Andreas Koukounas and Nan Wang and Han Xiao},
       year={2024},
@@ -1478,7 +1478,7 @@ jina_embeddings_v2_base_en = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
+    citation="""@misc{gunther_jina_2023,
       title={Jina Embeddings 2: 8192-Token General-Purpose Text Embeddings for Long Documents},
       author={Michael Günther and Jackmin Ong and Isabelle Mohr and Alaeddine Abdessalem and Tanguy Abel and Mohammad Kalim Akram and Susana Guzman and Georgios Mastrapas and Saba Sturua and Bo Wang and Maximilian Werk and Nan Wang and Han Xiao},
       year={2023},
@@ -1543,7 +1543,7 @@ jina_embeddings_v2_small_en = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
+    citation="""@misc{gunther_jina_2023,
       title={Jina Embeddings 2: 8192-Token General-Purpose Text Embeddings for Long Documents},
       author={Michael Günther and Jackmin Ong and Isabelle Mohr and Alaeddine Abdessalem and Tanguy Abel and Mohammad Kalim Akram and Susana Guzman and Georgios Mastrapas and Saba Sturua and Bo Wang and Maximilian Werk and Nan Wang and Han Xiao},
       year={2023},
@@ -1601,13 +1601,18 @@ jina_embedding_b_en_v1 = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
-      title={Jina Embeddings: A Novel Set of High-Performance Sentence Embedding Models},
-      author={Michael Günther and Louis Milliken and Jonathan Geuter and Georgios Mastrapas and Bo Wang and Han Xiao},
-      year={2023},
-      eprint={2307.11224},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL}
+    citation="""@inproceedings{gunther_jina_2023a,
+  address = {Singapore},
+  author = {G{\\"u}nther, Michael and Milliken, Louis and Geuter, Jonathan and Mastrapas, Georgios and Wang, Bo and Xiao, Han},
+  booktitle = {Proceedings of the 3rd Workshop for Natural Language Processing Open Source Software ({NLP}-{OSS} 2023)},
+  doi = {10.18653/v1/2023.nlposs-1.2},
+  editor = {Tan, Liling and Milajevs, Dmitrijs and Chauhan, Geeticka and Gwinnup, Jeremy and Rippeth, Elijah},
+  month = {dec},
+  pages = {8--18},
+  publisher = {Association for Computational Linguistics},
+  title = {{J}ina Embeddings: A Novel Set of High-Performance Sentence Embedding Models},
+  url = {https://aclanthology.org/2023.nlposs-1.2/},
+  year = {2023},
 }""",
 )
 
@@ -1659,12 +1664,17 @@ jina_embedding_s_en_v1 = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
-      title={Jina Embeddings: A Novel Set of High-Performance Sentence Embedding Models},
-      author={Michael Günther and Louis Milliken and Jonathan Geuter and Georgios Mastrapas and Bo Wang and Han Xiao},
-      year={2023},
-      eprint={2307.11224},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL}
+    citation="""@inproceedings{gunther_jina_2023a,
+  address = {Singapore},
+  author = {G{\\"u}nther, Michael and Milliken, Louis and Geuter, Jonathan and Mastrapas, Georgios and Wang, Bo and Xiao, Han},
+  booktitle = {Proceedings of the 3rd Workshop for Natural Language Processing Open Source Software ({NLP}-{OSS} 2023)},
+  doi = {10.18653/v1/2023.nlposs-1.2},
+  editor = {Tan, Liling and Milajevs, Dmitrijs and Chauhan, Geeticka and Gwinnup, Jeremy and Rippeth, Elijah},
+  month = {dec},
+  pages = {8--18},
+  publisher = {Association for Computational Linguistics},
+  title = {{J}ina Embeddings: A Novel Set of High-Performance Sentence Embedding Models},
+  url = {https://aclanthology.org/2023.nlposs-1.2/},
+  year = {2023},
 }""",
 )

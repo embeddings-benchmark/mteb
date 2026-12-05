@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
-from mteb.types import OutputDType
 
 from .bge_models import bge_m3_training_data
 
@@ -204,7 +203,6 @@ jina_reranker_multilingual = ModelMeta(
         "ONNX",
         "safetensors",
     ],
-    output_dtypes=OutputDType.BF16,  # loaded with torch_dtype="auto"; fp_options is not applied
 )
 
 bge_reranker_v2_m3 = ModelMeta(
@@ -264,7 +262,7 @@ bge_reranker_v2_m3 = ModelMeta(
     training_datasets=bge_m3_training_data,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     citation="""
-@inproceedings{li2023making,
+@inproceedings{li_llama2vec_2024,
   address = {Bangkok, Thailand},
   author = {Li, Chaofan and Liu, Zheng and Xiao, Shitao and Shao, Yingxia and Lian, Defu},
   booktitle = {Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -277,7 +275,7 @@ bge_reranker_v2_m3 = ModelMeta(
   url = {https://aclanthology.org/2024.acl-long.191/},
   year = {2024},
 }
-    @inproceedings{bge-m3,
+    @inproceedings{chen_m3-embedding_2024,
   address = {Bangkok, Thailand},
   author = {Chen, Jianlyu and Xiao, Shitao and Zhang, Peitian and Luo, Kun and Lian, Defu and Liu, Zheng},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2024},
@@ -292,7 +290,6 @@ bge_reranker_v2_m3 = ModelMeta(
 }
     """,
     extra_requirements_groups=["flagembedding"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 # SBERT MS MARCO CrossEncoders (Version 2 models). Same training/data/citation for all.
@@ -316,14 +313,14 @@ _MS_MARCO_V2_COMMON = dict(
         "safetensors",
         "ONNX",
     ],
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }
 """,
 )

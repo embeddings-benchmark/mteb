@@ -24,7 +24,7 @@ class CQADupstackProgrammersRetrievalVN(AbsTaskRetrieval):
         domains=["Programming", "Written", "Non-fiction"],
         task_subtypes=[],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},
@@ -39,5 +39,5 @@ class CQADupstackProgrammersRetrievalVN(AbsTaskRetrieval):
   year = {2026},
 }
 """,
-        adapted_from=["CQADupstackProgrammers"],
+        adapted_from=["CQADupstackProgrammersRetrieval"],
     )

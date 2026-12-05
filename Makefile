@@ -83,7 +83,11 @@ dataset-load-test-pr:
 
 citation-check:
 	@echo "--- 🔍 Checking that the cited works exist ---"
-	uv run --no-sync --group test python tests/test_validate_metadata/check_citations.py $(CITATION_CHECK_ARGS)
+	uv run --no-sync --group citations python -m scripts.tools.check_citations $(CITATION_CHECK_ARGS)
+
+preprint-check:
+	@echo "--- 🔍 Checking whether cited preprints have been published ---"
+	uv run --no-sync --group citations python -m scripts.tools.check_preprints $(PREPRINT_CHECK_ARGS)
 
 reference-model-test:
 	@echo "--- Running reference model coverage test ---"
@@ -97,6 +101,10 @@ serve-api:
 	@echo "--- 🚀 Serving leaderboard API on http://localhost:$(or $(PORT),8000) ---"
 	@echo "Set PRELOAD=1 to warm every benchmark summary on startup."
 	uv run --no-sync --extra api uvicorn mteb.api.app:app --host $(or $(HOST),127.0.0.1) --port $(or $(PORT),8000)
+
+.PHONY: format-citation-keys
+format-citation-keys:
+	uv run --no-sync python scripts/tools/update_citation_keys.py --write
 
 format-citations:
 	@echo "--- 🧹 Formatting citations ---"

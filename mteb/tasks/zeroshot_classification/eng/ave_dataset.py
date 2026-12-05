@@ -4,7 +4,7 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 CITATION = r"""
-@inproceedings{Tian_2018_ECCV,
+@inproceedings{tian_audio-visual_2018,
   author = {Tian, Yapeng and Shi, Jing and Li, Bochen and Duan, Zhiyao and Xu, Chenliang},
   booktitle = {The European Conference on Computer Vision (ECCV)},
   month = {September},

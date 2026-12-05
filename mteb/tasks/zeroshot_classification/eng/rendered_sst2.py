@@ -24,5 +24,5 @@ class RenderedSST2(AbsTaskRetrieval):
         dialect=[],
         modalities=["text", "image"],
         sample_creation="created",
-        bibtex_citation="""""",
+        bibtex_citation=None,
     )

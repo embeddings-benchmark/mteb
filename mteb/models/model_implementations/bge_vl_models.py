@@ -6,7 +6,7 @@ from mteb.models.sentence_transformer_wrapper import (
 )
 from mteb.types import OutputDType
 
-MEGAPAIRS_CITATION = """@inproceedings{zhou2024megapairs,
+MEGAPAIRS_CITATION = """@inproceedings{zhou_megapairs_2025,
   address = {Vienna, Austria},
   author = {Zhou, Junjie and Xiong, Yongping and Liu, Zheng and Liu, Ze and Xiao, Shitao and Wang, Yueze and Zhao, Bo and Zhang, Chen Jason and Lian, Defu},
   booktitle = {Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -47,7 +47,6 @@ bge_vl_base = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bge_vl_large = ModelMeta(
@@ -74,7 +73,6 @@ bge_vl_large = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bge_vl_mllm_s1 = ModelMeta(

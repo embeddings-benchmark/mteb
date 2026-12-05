@@ -44,3 +44,34 @@ model_with_compression = CompressionWrapper(
     model, output_dtype=OutputDType.INT8, clipping_margin=(0.025, 0.975)
 )
 ```
+
+## Pooling multivector tokens
+`MultiVectorWrapper` supports hierarchical token pooling with `sentence-transformers >= 6.1.0`. Set `token_pooling` to `"HierarchicalTokenPooling"` and pass constructor arguments through `token_pooling_args`. Pooling merges similar document token vectors, reducing the number of vectors stored and scored during retrieval. Queries remain unpooled by default.
+
+```python
+import mteb
+
+model = mteb.get_model(
+    "perplexity-ai/pplx-embed-v2-late-0.6b",
+    token_pooling="HierarchicalTokenPooling",
+    token_pooling_args={"pool_factor": 2},
+)
+```
+
+For all available parameters, see the Sentence Transformers [`HierarchicalTokenPooling` API reference](https://www.sbert.net/docs/package_reference/multi_vector_encoder/modules.html#sentence_transformers.multi_vector_encoder.modules.HierarchicalTokenPooling). For configuration guidance, see [Choosing a Pooling Budget](https://www.sbert.net/examples/multi_vector_encoder/training/token_pooling/README.html#choosing-a-pooling-budget).
+
+??? example "Effect of token pooling on retrieval performance"
+    We evaluated [`ai-forever/FRIDA-Embeddings-V2-2B`](https://huggingface.co/ai-forever/FRIDA-Embeddings-V2-2B) on the 10 Vidore3 retrieval tasks, sweeping `max_tokens` in `token_pooling_args` and comparing against the unpooled multi-vector model and a single-vector variant. Scores are the mean nDCG@10 across tasks, averaged over subsets.
+
+    | Setting | Mean nDCG@10 | Relative to unpooled |
+    |---|---|---|
+    | Unpooled (MaxSim) | 0.616 | - |
+    | `max_tokens=512` | 0.616 | +0.0% |
+    | `max_tokens=256` | 0.615 | -0.1% |
+    | `max_tokens=128` | 0.613 | -0.6% |
+    | `max_tokens=64` | 0.606 | -1.7% |
+    | `max_tokens=32` | 0.588 | -4.6% |
+
+    ![Effect of token pooling on Vidore3 retrieval](../../images/visualizations/token_pooling_results.png)
+
+    Pooling down to 256 or 512 tokens leaves retrieval quality essentially unchanged, while more aggressive pooling trades a small amount of quality for fewer stored vectors. The best budget depends on your corpus and storage constraints.

@@ -196,7 +196,7 @@ class ColPaliWrapper(ColPaliEngineWrapper):
 
 
 COLPALI_CITATION = """
-@inproceedings{faysse2024colpali,
+@inproceedings{faysse_colpali_2025,
   archiveprefix = {arXiv},
   author = {Manuel Faysse and Hugues Sibille and Tony Wu and Bilel Omrani and Gautier Viaud and CELINE HUDELOT and Pierre Colombo},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -241,7 +241,6 @@ colpali_v1_1 = ModelMeta(
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
     extra_requirements_groups=_REQUIREMENT_GROUPS,
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 colpali_v1_2 = ModelMeta(
@@ -271,7 +270,6 @@ colpali_v1_2 = ModelMeta(
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
     extra_requirements_groups=_REQUIREMENT_GROUPS,
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 colpali_v1_3 = ModelMeta(
@@ -301,5 +299,4 @@ colpali_v1_3 = ModelMeta(
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
     extra_requirements_groups=_REQUIREMENT_GROUPS,
-    output_dtypes=OutputDType.FLOAT16,
 )

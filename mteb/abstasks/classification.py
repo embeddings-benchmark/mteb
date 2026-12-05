@@ -229,6 +229,7 @@ class AbsTaskClassification(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> FullClassificationMetrics:
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
@@ -339,6 +340,7 @@ class AbsTaskClassification(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> FullClassificationMetrics:
+        self._reset_rng()
         if self.train_split != hf_split:
             raise ValueError(
                 f"Performing {self.n_splits}-fold cross validation, but the dataset has a train (`{self.train_split}`) and test split (`{hf_split}`)! Set `is_cross_validation` to False, and retry."
@@ -470,10 +472,16 @@ class AbsTaskClassification(AbsTask):
         )
 
         # if binary classification
-        if len(np.unique(y_test)) == 2:
-            scores["ap"] = average_precision_score(y_test, y_pred, average="macro")
+        classes = np.unique(y_test)
+        if len(classes) == 2:
+            # the larger label is the positive class (1 for the usual labels 0 and 1)
+            positive_label = classes[1]
+            y_score = np.asarray(y_pred) == positive_label
+            scores["ap"] = average_precision_score(
+                y_test, y_score, average="macro", pos_label=positive_label
+            )
             scores["ap_weighted"] = average_precision_score(
-                y_test, y_pred, average="weighted"
+                y_test, y_score, average="weighted", pos_label=positive_label
             )
         return scores
 

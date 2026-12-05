@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 BIDIRLM_LANGUAGES = [
     "afr-Latn",
@@ -94,7 +94,7 @@ BIDIRLM_LANGUAGES = [
     "zul-Latn",
 ]
 
-BIDIRLM_CITATION = """@misc{boizard2026bidirlmtextomnimodalbidirectional,
+BIDIRLM_CITATION = """@misc{boizard_bidirlm_2026,
       title={BidirLM: From Text to Omnimodal Bidirectional Encoders by Adapting and Composing Causal LLMs},
       author={Nicolas Boizard and Théo Deschamps-Berger and Hippolyte Gisserot-Boukhlef and Céline Hudelot and Pierre Colombo},
       year={2026},
@@ -486,7 +486,6 @@ bidirlm_270m = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_0_6b = ModelMeta(
@@ -518,7 +517,6 @@ bidirlm_0_6b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_1b = ModelMeta(
@@ -550,7 +548,6 @@ bidirlm_1b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_1_7b = ModelMeta(
@@ -582,5 +579,4 @@ bidirlm_1_7b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import tempfile
 import time
 import warnings
@@ -21,6 +22,7 @@ from tqdm.auto import tqdm
 from mteb._hf_integration.eval_model import HFEvalMeta, HFEvalTaskConfig
 from mteb._hf_integration.hf_hub_utils import _get_file_on_hub
 from mteb._log_once import LogOnce
+from mteb._reject_str import _reject_str
 from mteb._set_seed import _set_seed
 from mteb.languages import LanguageScripts
 from mteb.models import (
@@ -38,7 +40,15 @@ if TYPE_CHECKING:
     from mteb.models import (
         MTEBModels,
     )
-    from mteb.types import EncodeKwargs, HFSubset, Modalities, ScoresDict
+    from mteb.types import (
+        EncodeKwargs,
+        HFSubset,
+        ISOLanguage,
+        ISOLanguageScript,
+        ISOScript,
+        Modalities,
+        ScoresDict,
+    )
     from mteb.types.statistics import DescriptiveStatistics, SplitDescriptiveStatistics
 
 
@@ -161,6 +171,15 @@ class AbsTask(ABC):  # noqa: PLR0904
             num_proc: Number of processes to use for the transformation.
             kwargs: Additional keyword arguments passed to the load_dataset function. Keep for forward compatibility.
         """
+
+    def _reset_rng(self) -> None:
+        """Reset task sampling before each subset and split.
+
+        Evaluation samples must not depend on earlier evaluations, subset order,
+        or subsets skipped when resuming. Leave global and model RNGs untouched.
+        """
+        self.rng_state = random.Random(self.seed)
+        self.np_rng = np.random.default_rng(self.seed)
 
     def evaluate(
         self,
@@ -550,37 +569,59 @@ class AbsTask(ABC):  # noqa: PLR0904
         raise NotImplementedError
 
     @property
-    def languages(self) -> list[str]:
+    def languages(self) -> list[ISOLanguage]:
         """The languages of the task."""
+        return sorted({code.split("-")[0] for code in self.bcp47_codes})
+
+    @property
+    def bcp47_codes(self) -> list[ISOLanguageScript]:
+        """The language scripts of the task."""
         if self.hf_subsets:
             eval_langs = self.metadata.hf_subsets_to_langscripts
             languages = []
 
             for lang in self.hf_subsets:
                 for langscript in eval_langs[lang]:
-                    iso_lang, script = langscript.split("-")
-                    languages.append(iso_lang)
+                    languages.append(langscript)
 
             return sorted(set(languages))
 
-        return self.metadata.languages
+        return self.metadata.bcp47_codes
 
     def filter_eval_splits(self, eval_splits: Sequence[str] | None) -> Self:
         """Filter the evaluation splits of the task.
 
         Args:
-            eval_splits: A list of evaluation splits to keep. If None, all splits are kept.
+            eval_splits: A list of evaluation splits to keep. Splits that are not evaluation splits of the task are
+                ignored. If None, all splits are kept.
 
         Returns:
             The filtered task
+
+        Raises:
+            TypeError: If `eval_splits` is a single string.
+            ValueError: If none of the splits are evaluation splits of the task.
         """
-        self._eval_splits = eval_splits
+        _reject_str(eval_splits=eval_splits)
+        if not eval_splits:
+            self._eval_splits = None
+            return self
+
+        splits_to_keep = [
+            split for split in eval_splits if split in self.metadata.eval_splits
+        ]
+        if not splits_to_keep:
+            raise ValueError(
+                f"None of the splits {list(eval_splits)} are evaluation splits of {self.metadata.name} "
+                f"({list(self.metadata.eval_splits)})."
+            )
+        self._eval_splits = splits_to_keep
         return self
 
     def filter_languages(
         self,
-        languages: Sequence[str] | None,
-        script: Sequence[str] | None = None,
+        languages: Sequence[ISOLanguage | ISOLanguageScript] | None,
+        script: Sequence[ISOScript] | None = None,
         hf_subsets: Sequence[HFSubset] | None = None,
         exclusive_language_filter: bool = False,
     ) -> Self:
@@ -589,8 +630,8 @@ class AbsTask(ABC):  # noqa: PLR0904
         Args:
             languages: list of languages to filter the task by can be either a 3-letter language code (e.g. "eng") or also include the script
                 (e.g. "eng-Latn")
-            script: A list of scripts to filter the task by. Will be ignored if language code specified the script. If None, all scripts are included.
-                If the language code does not specify the script the intersection of the language and script will be used.
+            script: A list of scripts to filter the task by. Cannot be combined with a language code that includes a script (e.g. "eng-Latn").
+                If None, all scripts are included, otherwise the intersection of the language and script will be used.
             hf_subsets: A list of huggingface subsets to filter on. This is useful if a dataset have multiple subsets containing the desired language,
                 but you only want to test on one. An example is STS22 which e.g. have both "en" and "de-en" which both contains English.
             exclusive_language_filter: Some datasets contains more than one language e.g. for STS22 the subset "de-en" contain eng and deu. If
@@ -600,6 +641,15 @@ class AbsTask(ABC):  # noqa: PLR0904
         Returns:
             The filtered task
         """
+        _reject_str(languages=languages, script=script, hf_subsets=hf_subsets)
+        if exclusive_language_filter and not languages:
+            warnings.warn(
+                "`exclusive_language_filter` has no effect without `languages` and will be ignored.",
+                UserWarning,
+                stacklevel=2,
+            )
+            exclusive_language_filter = False
+
         lang_scripts = LanguageScripts.from_languages_and_scripts(languages, script)
 
         subsets_to_keep = []
@@ -609,7 +659,7 @@ class AbsTask(ABC):  # noqa: PLR0904
                 continue
             if exclusive_language_filter is False:
                 for langscript in langs:
-                    if lang_scripts.contains_language(langscript) and (
+                    if lang_scripts.contains_langscript(langscript) and (
                         not script
                         or lang_scripts.contains_langscript_script(langscript)
                     ):
@@ -618,8 +668,7 @@ class AbsTask(ABC):  # noqa: PLR0904
 
             if (
                 exclusive_language_filter is True
-                and languages
-                and lang_scripts.contains_languages(langs)
+                and all(lang_scripts.contains_langscript(ls) for ls in langs)
                 and (
                     not script
                     or all(lang_scripts.contains_langscript_script(ls) for ls in langs)

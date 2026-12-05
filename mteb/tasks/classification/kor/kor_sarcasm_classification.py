@@ -21,11 +21,11 @@ class KorSarcasmClassification(AbsTaskClassification):
         domains=["Social", "Written"],
         task_subtypes=["Topic classification"],
         license="mit",
-        annotations_creators="expert-annotated",
+        annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         superseded_by="KorSarcasmClassification.v2",
+        bibtex_citation=None,
     )
 
 
@@ -48,11 +48,11 @@ class KorSarcasmClassificationV2(AbsTaskClassification):
         domains=["Social", "Written"],
         task_subtypes=["Topic classification"],
         license="mit",
-        annotations_creators="expert-annotated",
+        annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         adapted_from=["KorSarcasmClassification"],
+        bibtex_citation=None,
     )
 
     def dataset_transform(

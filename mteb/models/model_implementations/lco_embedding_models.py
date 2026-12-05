@@ -8,7 +8,6 @@ from tqdm.auto import tqdm
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import AudioCollator, VideoCollator
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -211,7 +210,7 @@ lco_3b = ModelMeta(
     ),
     modalities=["audio", "image", "text", "video"],
     citation="""
-@inproceedings{xiao2025scalinglanguagecentricomnimodalrepresentation,
+@inproceedings{xiao_scaling_2025,
   archiveprefix = {arXiv},
   author = {Chenghao Xiao and Hou Pong Chan and Hao Zhang and Weiwen Xu and Mahani Aljunied and Yu Rong},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
@@ -220,7 +219,6 @@ lco_3b = ModelMeta(
   url = {https://openreview.net/forum?id=eA3Aum0rpA},
   year = {2025},
 }""",
-    output_dtypes=OutputDType.BF16,
 )
 
 lco_3b_2605 = ModelMeta(
@@ -247,7 +245,7 @@ lco_3b_2605 = ModelMeta(
     ),
     modalities=["audio", "image", "text", "video"],
     citation="""
-@inproceedings{xiao2025scalinglanguagecentricomnimodalrepresentation,
+@inproceedings{xiao_scaling_2025,
   archiveprefix = {arXiv},
   author = {Chenghao Xiao and Hou Pong Chan and Hao Zhang and Weiwen Xu and Mahani Aljunied and Yu Rong},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
@@ -256,7 +254,6 @@ lco_3b_2605 = ModelMeta(
   url = {https://openreview.net/forum?id=eA3Aum0rpA},
   year = {2025},
 }""",
-    output_dtypes=OutputDType.BF16,
 )
 
 lco_7b = ModelMeta(
@@ -283,7 +280,7 @@ lco_7b = ModelMeta(
     ),
     modalities=["audio", "image", "text", "video"],
     citation="""
-@inproceedings{xiao2025scalinglanguagecentricomnimodalrepresentation,
+@inproceedings{xiao_scaling_2025,
   archiveprefix = {arXiv},
   author = {Chenghao Xiao and Hou Pong Chan and Hao Zhang and Weiwen Xu and Mahani Aljunied and Yu Rong},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
@@ -292,5 +289,4 @@ lco_7b = ModelMeta(
   url = {https://openreview.net/forum?id=eA3Aum0rpA},
   year = {2025},
 }""",
-    output_dtypes=OutputDType.BF16,
 )
