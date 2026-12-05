@@ -1,13 +1,16 @@
 """MTEB registry wrapper for the pinned MP-HDC P1/P2 profile."""
 
-from typing import Any
+from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING, Any
 
 from mteb.models import ModelMeta
 from mteb.types import OutputDType
 
-model_name = "nilmeruo/MP-HDC"
+if TYPE_CHECKING:
+    import numpy as np
+
+
 MODEL_REVISION = "5604c71bf79e6ba5eee951bb0b3f9f1c3e593356"
 
 
@@ -28,7 +31,7 @@ class P1P2Encoder:
 
 mp_hdc_p1p2 = ModelMeta(
     loader=P1P2Encoder,
-    name=model_name,
+    name="nilmeruo/MP-HDC",
     revision=MODEL_REVISION,
     release_date="2026-12-02",
     languages=["eng-Latn"],
