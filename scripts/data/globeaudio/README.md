@@ -11,12 +11,15 @@ rank one, which equals multiple choice accuracy. Chance is 25%.
 ## Source and license
 
 The source is `iNLP-Lab/GlobeAudio` at revision
-`31015d8f0bbf746fb8f5f62a252b7c9ef04d22d7`, released under CC BY NC 4.0. The
-paper states that the clips are cut from the audio tracks of YouTube videos
-found through keyword search (street interviews, news reports, lectures,
-livestreams, podcasts) and that native speakers wrote every question and
-distractor. The source does not list the videos. The converted dataset
-`omkar334/GlobeAudio-MTEB` keeps the same license.
+`31015d8f0bbf746fb8f5f62a252b7c9ef04d22d7`. The paper states that the clips are
+cut from the audio tracks of YouTube videos found through keyword search (street
+interviews, news reports, lectures, livestreams, podcasts) and that native
+speakers wrote every question and distractor. The source authors release the
+dataset under CC BY NC 4.0, but that license can only cover what they wrote (the
+questions and options), not the third party audio. The source does not list the
+videos, and the rights to the recordings remain with their owners. The task
+therefore declares the license as `not specified`, and the card of
+`omkar334/GlobeAudio-MTEB` says the same.
 
 ## Construction
 

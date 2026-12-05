@@ -27,7 +27,7 @@ class GlobeAudioAT2TReranking(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2606.08194",
         dataset={
             "path": "omkar334/GlobeAudio-MTEB",
-            "revision": "c6531f0439db50b216263b270c3847984d0f5b35",
+            "revision": "8b591a8b3574a08c02eaff49745058ec5557e58c",
         },
         type="Any2AnyReranking",
         category="at2t",
@@ -38,9 +38,9 @@ class GlobeAudioAT2TReranking(AbsTaskRetrieval):
         date=("2026-02-05", "2026-06-06"),
         domains=["Spoken", "Speech", "Web"],
         task_subtypes=["Question answering"],
-        license="cc-by-nc-4.0",
+        license="not specified",
         annotations_creators="human-annotated",
-        dialect=["Singlish"],
+        dialect=["en-SG"],
         sample_creation="created",
         bibtex_citation=r"""
 @article{tan_globeaudio_2026,

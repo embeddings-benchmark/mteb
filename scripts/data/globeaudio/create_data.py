@@ -483,10 +483,12 @@ labels and the heuristic was not validated by annotators.
 
 ## License and citation
 
-The source dataset is released under CC BY NC 4.0, and this derivative keeps
-that license. According to the paper the clips are excerpts of the audio tracks
-of YouTube videos found through keyword search. The source does not list the
-videos, and the rights to the underlying recordings remain with their owners.
+The license of the audio is not specified. According to the paper the clips are
+excerpts of the audio tracks of YouTube videos found through keyword search. The
+source does not list the videos, and the rights to the underlying recordings
+remain with their owners. The source authors release their dataset under CC BY
+NC 4.0, which covers what they wrote (the questions and answer options) but not
+the third party audio.
 Review the [source dataset card](https://huggingface.co/datasets/{SOURCE_DATASET})
 before reuse.
 
@@ -604,7 +606,7 @@ def main() -> None:
                 args.repo_id, config_name=name, private=private
             )
         card = DatasetCard.load(args.repo_id, repo_type="dataset")
-        card.data.license = "cc-by-nc-4.0"
+        card.data.license = "unknown"
         card.data.language = ["en", "zh", "ru", "th", "bn"]
         card.data.task_categories = ["audio-text-to-text", "question-answering"]
         card.data.source_datasets = [SOURCE_DATASET]
