@@ -546,6 +546,7 @@ __all__ = [
     "SpokeNEnglishClassification",
     "SpokenQAForIC",
     "StanfordCarsClassification",
+    "TaxaBenchImageAudioClassification",
     "TelemarketingSalesRuleLegalBenchClassification",
     "TextualismToolDictionariesLegalBenchClassification",
     "TextualismToolPlainLegalBenchClassification",
