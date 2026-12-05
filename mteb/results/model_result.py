@@ -23,7 +23,7 @@ from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_na
 from .task_result import TaskError, TaskResult
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from mteb.abstasks.abstask import AbsTask
     from mteb.abstasks.task_metadata import (
@@ -410,7 +410,7 @@ class ModelResult(BaseModel):
     def __hash__(self) -> int:
         return id(self)
 
-    def __iter__(self) -> Iterable[TaskResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
+    def __iter__(self) -> Iterator[TaskResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.task_results)
 
     def __getitem__(self, index: int) -> TaskResult:

@@ -966,16 +966,16 @@ def get_abstask_prompt(task_name: str) -> str:
 
 def _iter_task_subclasses() -> Iterator[type[AbsTask]]:
     """Iterate over the imported subclasses of `AbsTask` that define a metadata."""
-    stack: list[Any] = [AbsTask]
-    seen: set[Any] = set()
+    stack = AbsTask.__subclasses__()
+    seen: set[type[AbsTask]] = set()
     while stack:
-        for subclass in stack.pop().__subclasses__():
-            if subclass in seen:
-                continue
-            seen.add(subclass)
-            stack.append(subclass)
-            if getattr(subclass, "metadata", None) is not None:
-                yield subclass
+        subclass = stack.pop()
+        if subclass in seen:
+            continue
+        seen.add(subclass)
+        stack.extend(subclass.__subclasses__())
+        if getattr(subclass, "metadata", None) is not None:
+            yield subclass
 
 
 _task_name_to_prompt: dict[str, str] = {}

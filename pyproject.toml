@@ -392,6 +392,7 @@ select = [
     "RET",     # flake8-return
     "SIM",     # flake8-simplify
     "ANN",     # flake8-annotations
+    "PYI",     # flake8-pyi
 ]
 
 ignore = [
@@ -685,6 +686,7 @@ disable_error_code = ["index"]
 include = ["mteb"]
 
 [tool.ty.analysis]
+strict-equality-semantics = true
 # optional dependencies that may not be installed. Unlike mypy, ty reads untyped
 # packages (datasets, sklearn, github) from source, so they don't need to be listed
 allowed-unresolved-imports = [
@@ -716,6 +718,8 @@ mismatched-enum-name = "error"
 mismatched-namedtuple-name = "error"
 mismatched-sentinel-name = "error"
 disjoint-cast = "error"
+unsound-yield = "error"
+division-by-zero = "error"
 
 [[tool.ty.overrides]]
 # don't typecheck these modules (too many issues)

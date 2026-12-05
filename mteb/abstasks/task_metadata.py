@@ -162,7 +162,6 @@ TaskDomain = Literal[
     "E-commerce",
     "AudioScene",
     "Speech",
-    "Spoken",
     "Music",
     "Bioacoustics",
     "Sport",
