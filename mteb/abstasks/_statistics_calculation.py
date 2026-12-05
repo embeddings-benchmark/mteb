@@ -266,9 +266,9 @@ def calculate_video_statistics(  # noqa: PLR0914
         max_resolution = None
 
     return VideoStatistics(
-        total_duration_seconds=sum(all_durations)
-        if all_durations is not None
-        else None,
+        total_duration_seconds=(
+            sum(all_durations) if all_durations is not None else None
+        ),
         total_frames=sum(all_frames) if all_frames is not None else None,
         min_width=min(all_widths) if all_widths is not None else None,
         average_width=sum(all_widths) / n if all_widths is not None else None,
@@ -277,19 +277,23 @@ def calculate_video_statistics(  # noqa: PLR0914
         average_height=sum(all_heights) / n if all_heights is not None else None,
         max_height=max(all_heights) if all_heights is not None else None,
         min_duration_seconds=min(all_durations) if all_durations is not None else None,
-        average_duration_seconds=sum(all_durations) / n
-        if all_durations is not None
-        else None,
+        average_duration_seconds=(
+            sum(all_durations) / n if all_durations is not None else None
+        ),
         max_duration_seconds=max(all_durations) if all_durations is not None else None,
         unique_videos=len(set(hashes)),
-        average_fps=sum(rate * count for rate, count in fps_counts.items()) / n
-        if has_all_fps
-        else None,
+        average_fps=(
+            sum(rate * count for rate, count in fps_counts.items()) / n
+            if has_all_fps
+            else None
+        ),
         fps=dict(fps_counts),
         min_resolution=min_resolution,
-        average_resolution=(sum(all_widths) / n, sum(all_heights) / n)
-        if all_widths is not None and all_heights is not None
-        else None,
+        average_resolution=(
+            (sum(all_widths) / n, sum(all_heights) / n)
+            if all_widths is not None and all_heights is not None
+            else None
+        ),
         max_resolution=max_resolution,
         resolutions=dict(resolution_counts),
     )
@@ -421,29 +425,39 @@ def calculate_single_input_modality_statistics(
     """Compute per-modality statistics for a single-input dataset."""
     _hashes = hashes or {}
     return SingleInputModalityStatistics(
-        text_statistics=calculate_text_statistics(
-            col_inputs["text"], hashes=_hashes.get("text")
-        )
-        if "text" in col_inputs
-        else None,
-        image_statistics=calculate_image_statistics(
-            col_inputs["image"],
-            hashes=_hashes.get("image"),
-            black_or_white_flags=image_black_or_white_flags,
-            max_workers=max_workers,
-        )
-        if "image" in col_inputs
-        else None,
-        audio_statistics=calculate_audio_statistics(
-            col_inputs["audio"], hashes=_hashes.get("audio"), max_workers=max_workers
-        )
-        if "audio" in col_inputs
-        else None,
-        video_statistics=calculate_video_statistics(
-            col_inputs["video"], hashes=_hashes.get("video"), max_workers=max_workers
-        )
-        if "video" in col_inputs
-        else None,
+        text_statistics=(
+            calculate_text_statistics(col_inputs["text"], hashes=_hashes.get("text"))
+            if "text" in col_inputs
+            else None
+        ),
+        image_statistics=(
+            calculate_image_statistics(
+                col_inputs["image"],
+                hashes=_hashes.get("image"),
+                black_or_white_flags=image_black_or_white_flags,
+                max_workers=max_workers,
+            )
+            if "image" in col_inputs
+            else None
+        ),
+        audio_statistics=(
+            calculate_audio_statistics(
+                col_inputs["audio"],
+                hashes=_hashes.get("audio"),
+                max_workers=max_workers,
+            )
+            if "audio" in col_inputs
+            else None
+        ),
+        video_statistics=(
+            calculate_video_statistics(
+                col_inputs["video"],
+                hashes=_hashes.get("video"),
+                max_workers=max_workers,
+            )
+            if "video" in col_inputs
+            else None
+        ),
     )
 
 
