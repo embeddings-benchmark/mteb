@@ -11,8 +11,7 @@
 #   sbatch --array=4,6 scripts/run_cinematic_stats_slurm.sh      # only some tasks (indices into TASKS below)
 #   OVERWRITE=1 sbatch scripts/run_cinematic_stats_slurm.sh      # recompute tasks that already have a file
 #
-# Builds its own venv (.venv-cinematic-stats) with uv and the same torch / torchcodec pins as the model
-# job. Needs on the node: uv, network access to huggingface.co, and FFmpeg that torchcodec can load.
+# Builds its own venv (.venv-cinematic-stats-pypi) with uv, from PyPI without version pins. Needs on the node: uv, network access to huggingface.co, and FFmpeg that torchcodec can load.
 # The job downloads every clip of each task, so the large ones (CineCap at up to 4K, CHAI, Vript) take a while.
 #
 #SBATCH --job-name=mteb-cinematic-stats
@@ -53,26 +52,23 @@ TASKS=(
 
 TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-VENV_DIR="${REPO_ROOT}/.venv-cinematic-stats"
+VENV_DIR="${REPO_ROOT}/.venv-cinematic-stats-pypi"
 OVERWRITE="${OVERWRITE:-0}"
 
 # ── create the venv and install deps (once; array elements wait on the lock) ─────
-# Same stack as the model job: torch, torchvision, torchaudio and torchcodec from the cu128 index
-# (the PyPI torchcodec targets CUDA 13 and fails to load next to it), then this repository.
+# A plain PyPI install of this repository (torch, torchcodec 1.0.0 as in uv.lock). The content hashes read
+# `VideoStreamMetadata.rotation`, which torchcodec 0.9.1 (the pin of the GPU model job, chosen for the
+# cluster's CUDA 12.8 driver) lacks. No GPU is used here, so the driver version does not matter.
 EXTRAS="video,image,audio"
-TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
-TORCH_PINS=("torch==2.9.1" "torchvision==0.24.1" "torchaudio==2.9.1" "torchcodec==0.9.1")
-READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291"
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-pypi"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
         [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
-        uv pip install --python "${VENV_DIR}/bin/python" --reinstall \
-            --index-url "${TORCH_INDEX}" "${TORCH_PINS[@]}"
         uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[${EXTRAS}]"
         touch "${READY}"
     fi
-) 9>"${REPO_ROOT}/.venv-cinematic-stats.lock"
+) 9>"${REPO_ROOT}/.venv-cinematic-stats-pypi.lock"
 
 # ── run ───────────────────────────────────────────────────────────────────────
 # The checkout goes first on the path so that `mteb` is imported from it (not from the venv copy) and the
