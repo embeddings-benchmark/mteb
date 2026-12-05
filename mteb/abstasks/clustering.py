@@ -294,6 +294,8 @@ class AbsTaskClustering(AbsTask):
         else:
             col_map = {col: col for col in self.input_column_name}
 
+        col_inputs: dict[Modalities, list[Any]]
+        labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
@@ -307,7 +309,8 @@ class AbsTaskClustering(AbsTask):
                     col_inputs[mod].extend(ds[col])
                 labels.extend(ds[self.label_column_name])
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = ds[self.label_column_name]
 
@@ -316,11 +319,15 @@ class AbsTaskClustering(AbsTask):
                 col_inputs[mod] = [
                     item for sublist in col_inputs[mod] for item in sublist
                 ]
-        if labels and isinstance(labels[0], list):
-            labels = [item for sublist in labels for item in sublist]
+        labels = [
+            label
+            for entry in labels
+            for label in (entry if isinstance(entry, list) else [entry])
+        ]
 
         modality_stats = calculate_single_input_modality_statistics(
-            col_inputs, max_workers=num_proc
+            col_inputs,
+            max_workers=num_proc,
         )
         return ClusteringFastDescriptiveStatistics(
             num_samples=len(labels),

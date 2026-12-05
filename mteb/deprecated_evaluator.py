@@ -157,7 +157,7 @@ class MTEB:
     def mteb_tasks(cls) -> None:
         """Get all tasks available in the MTEB."""
         tasks = get_tasks()
-        instance = cls(tasks)
+        instance = cls(tasks)  # ty: ignore[deprecated]
         instance._display_tasks(tasks, name="MTEB tasks")
 
     def print_selected_tasks(self) -> None:
@@ -351,7 +351,7 @@ class MTEB:
 
             if task.is_aggregate:
                 aggregated_task = cast("AbsTaskAggregate", task)
-                self_ = MTEB(tasks=aggregated_task.metadata.tasks)
+                self_ = MTEB(tasks=aggregated_task.metadata.tasks)  # ty: ignore[deprecated]
                 aggregated_task_results = self_.run(
                     mteb_model,
                     verbosity=verbosity - 1,

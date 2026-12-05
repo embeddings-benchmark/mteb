@@ -96,7 +96,7 @@ class AbsTaskRetrieval(AbsTask):
     ignore_identical_ids: bool = False
     abstask_prompt = "Retrieve text based on user query."
     k_values: Sequence[int] = (1, 3, 5, 10, 20, 100, 1000)
-    dataset: dict[str, dict[str, RetrievalSplitData]]
+    dataset: dict[str, dict[str, RetrievalSplitData]]  # ty: ignore[incompatible-attribute-override]
     _support_cross_encoder: bool = True
     _support_search: bool = True
     _previous_results_model_meta: dict[str, Any] | None = None
@@ -151,70 +151,45 @@ class AbsTaskRetrieval(AbsTask):
             return queries, corpus
 
         if self.metadata.is_multilingual:
-            for subset in self.queries:
+            for subset in self.queries:  # ty: ignore[not-iterable]
                 if subset not in self.dataset:
                     self.dataset[subset] = {}
                 for split in self.queries[subset]:
-                    if split not in self.dataset[subset]:
-                        self.dataset[subset][split] = {}  # type: ignore[typeddict-item]
-                    queries = self.queries[subset][split]
-                    corpus = self.corpus[subset][split]
-
-                    (
-                        self.dataset[subset][split]["queries"],
-                        self.dataset[subset][split]["corpus"],
-                    ) = _process_split(queries, corpus)
-
-                    self.dataset[subset][split]["relevant_docs"] = self.relevant_docs[
-                        subset
-                    ][split]
+                    queries, corpus = _process_split(
+                        self.queries[subset][split], self.corpus[subset][split]
+                    )
                     if hasattr(self, "instructions"):
-                        instructions = self.instructions[subset][split]
-                        self.dataset[subset][split]["queries"] = (
-                            _combine_queries_with_instructions_datasets(
-                                self.dataset[subset][split]["queries"],
-                                instructions,
-                                num_proc,
-                            )
+                        queries = _combine_queries_with_instructions_datasets(
+                            queries, self.instructions[subset][split], num_proc
                         )
-                    if hasattr(self, "top_ranked"):
-                        self.dataset[subset][split]["top_ranked"] = self.top_ranked[
-                            subset
-                        ][split]
-                    else:
-                        self.dataset[subset][split]["top_ranked"] = None
+                    self.dataset[subset][split] = {
+                        "queries": queries,
+                        "corpus": corpus,
+                        "relevant_docs": self.relevant_docs[subset][split],
+                        "top_ranked": self.top_ranked[subset][split]
+                        if hasattr(self, "top_ranked")
+                        else None,
+                    }
         else:
             subset = "default"
             if subset not in self.dataset:
                 self.dataset[subset] = {}
-            for split in self.queries:
-                if split not in self.dataset[subset]:
-                    self.dataset[subset][split] = {}  # type: ignore[typeddict-item]
-                queries = self.queries[split]
-                corpus = self.corpus[split]
-                (
-                    self.dataset[subset][split]["queries"],
-                    self.dataset[subset][split]["corpus"],
-                ) = _process_split(queries, corpus)
-
-                self.dataset[subset][split]["relevant_docs"] = self.relevant_docs[
-                    split
-                ].copy()
+            for split in self.queries:  # ty: ignore[not-iterable]
+                queries, corpus = _process_split(
+                    self.queries[split], self.corpus[split]
+                )
                 if hasattr(self, "instructions"):
-                    instructions = self.instructions[split]
-                    self.dataset[subset][split]["queries"] = (
-                        _combine_queries_with_instructions_datasets(
-                            self.dataset[subset][split]["queries"],
-                            instructions,
-                            num_proc,
-                        )
+                    queries = _combine_queries_with_instructions_datasets(
+                        queries, self.instructions[split], num_proc
                     )
-                if hasattr(self, "top_ranked") and self.top_ranked:
-                    self.dataset[subset][split]["top_ranked"] = self.top_ranked[
-                        split
-                    ].copy()
-                else:
-                    self.dataset[subset][split]["top_ranked"] = None
+                self.dataset[subset][split] = {
+                    "queries": queries,
+                    "corpus": corpus,
+                    "relevant_docs": self.relevant_docs[split].copy(),
+                    "top_ranked": self.top_ranked[split].copy()
+                    if hasattr(self, "top_ranked") and self.top_ranked
+                    else None,
+                }
 
         del self.queries
         del self.corpus
@@ -341,7 +316,7 @@ class AbsTaskRetrieval(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> ScoresDict:
+    ) -> ScoresDict:  # ty: ignore[incompatible-method-override]
         """Evaluate a model on a specific subset of the data.
 
         Args:
@@ -530,6 +505,10 @@ class AbsTaskRetrieval(AbsTask):
                             for k, v in split_data["top_ranked"].items()
                         }
                     )
+            if queries is None or corpus is None:
+                raise ValueError(
+                    f"Task '{self.metadata.name}' has no subsets to compute the overall statistics of split '{split}' from."
+                )
         else:
             if "default" in self.dataset and split != "default":
                 return self._calculate_descriptive_statistics_from_split(
@@ -665,18 +644,15 @@ class AbsTaskRetrieval(AbsTask):
                 hf_subset_name: Name of the current item on HF
                 converter: Function to convert dict to datasets format
             """
-            sections = {}
+            sections = DatasetDict()
             for split, split_data in data.items():
+                subset_data = split_data.get(subset_item)
                 # skip empty instructions and top ranked
-                if subset_item not in split_data or split_data[subset_item] is None:
+                if subset_data is None:
                     continue
-                if isinstance(split_data[subset_item], Dataset):
-                    sections[split] = split_data[subset_item]
+                if isinstance(subset_data, Dataset):
+                    sections[split] = subset_data
                 elif converter is not None:
-                    subset_data = split_data[subset_item]
-                    if subset_data is None:
-                        continue
-
                     sections[split] = Dataset.from_list(
                         [converter(idx, item) for idx, item in subset_data.items()]
                     )
@@ -685,7 +661,7 @@ class AbsTaskRetrieval(AbsTask):
                         f"Unexpected subset item type {subset_item} without converter"
                     )
             if len(sections) > 0:
-                DatasetDict(sections).push_to_hub(
+                sections.push_to_hub(
                     repo_name,
                     hf_subset_name,
                     commit_message=f"Add {hf_subset_name}-{subset_item}",
@@ -706,7 +682,7 @@ class AbsTaskRetrieval(AbsTask):
                 f"{subset}-corpus" if subset != "default" else "corpus",
             )
             # Handle relevant_docs separately since one entry expands to multiple records.
-            relevant_sections = {}
+            relevant_sections = DatasetDict()
             for split, values in self.dataset[subset].items():
                 relevant_docs = values["relevant_docs"]
                 entries = []
@@ -720,7 +696,7 @@ class AbsTaskRetrieval(AbsTask):
                             }
                         )
                 relevant_sections[split] = Dataset.from_list(entries)
-            DatasetDict(relevant_sections).push_to_hub(
+            relevant_sections.push_to_hub(
                 repo_name,
                 f"{subset}-qrels" if subset != "default" else "qrels",
                 commit_message=f"Add {subset}-qrels",

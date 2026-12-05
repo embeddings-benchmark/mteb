@@ -59,15 +59,16 @@ class RetrievalEvaluator(Evaluator):
         self.top_k = top_k
         self.timer = timer
 
-    def __call__(  # type: ignore[override]
+    def __call__(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self,
-        search_model: SearchProtocol,
+        model: SearchProtocol,
+        *,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
     ) -> RetrievalOutputType:
         logger.info("Running retrieval task - Indexing corpus...")
         start_time = time.monotonic()
-        search_model.index(
+        model.index(
             corpus=self.corpus,
             task_metadata=self.task_metadata,
             hf_split=self.hf_split,
@@ -77,11 +78,8 @@ class RetrievalEvaluator(Evaluator):
         )
         end_time = time.monotonic()
         encodes_corpus_during_search = isinstance(
-            search_model, (SearchCrossEncoderWrapper, MultiVectorSearchEncoderWrapper)
-        ) or (
-            isinstance(search_model, SearchEncoderWrapper)
-            and search_model.index_backend is None
-        )
+            model, (SearchCrossEncoderWrapper, MultiVectorSearchEncoderWrapper)
+        ) or (isinstance(model, SearchEncoderWrapper) and model.index_backend is None)
         if not encodes_corpus_during_search:
             self.timer.add_phase(
                 "Encoding corpus",
@@ -103,11 +101,9 @@ class RetrievalEvaluator(Evaluator):
         )
 
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
-        if isinstance(
-            search_model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)
-        ):
+        if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return search_model.search(**search_kwargs, timer=self.timer)
+            return model.search(**search_kwargs, timer=self.timer)
 
         search_phase_name = (
             "Encoding queries and documents"
@@ -121,7 +117,7 @@ class RetrievalEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running retrieval task - Searching queries...",
         ):
-            return search_model.search(**search_kwargs)
+            return model.search(**search_kwargs)
 
     def evaluate(  # noqa: PLR6301
         self,

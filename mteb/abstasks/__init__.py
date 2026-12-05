@@ -10,7 +10,7 @@ from .retrieval import AbsTaskRetrieval
 from .sts import AbsTaskSTS
 from .task_metadata import NoBibtexSpecified
 from .text.bitext_mining import AbsTaskBitextMining
-from .text.reranking import AbsTaskReranking
+from .text.reranking import AbsTaskReranking  # ty: ignore[deprecated]
 from .text.summarization import AbsTaskSummarization
 from .zeroshot_classification import AbsTaskZeroShotClassification
 
