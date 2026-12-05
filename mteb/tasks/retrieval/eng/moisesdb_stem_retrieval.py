@@ -11,7 +11,7 @@ _DATASET = {
 }
 _REFERENCE = "https://arxiv.org/abs/2411.19806"
 _BIBTEX = r"""
-@misc{pereira2023moisesdb,
+@misc{pereira_moisesdb_2023,
   archiveprefix = {arXiv},
   author = {Pereira, Igor and Ara{\'u}jo, Felipe and Korzeniowski, Filip and Vogl, Richard},
   eprint = {2307.15913},
@@ -20,7 +20,7 @@ _BIBTEX = r"""
   year = {2023},
 }
 
-@inproceedings{riou2025zeroshot,
+@inproceedings{riou_zero-shot_2025,
   author = {Riou, Alain and Gagner{\'e}, Antonin and Hadjeres, Ga{\"e}tan and Lattner, Stefan and Peeters, Geoffroy},
   booktitle = {ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   title = {Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures},
