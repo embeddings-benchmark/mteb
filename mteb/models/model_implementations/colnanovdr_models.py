@@ -158,7 +158,6 @@ colnanovdr_colvec_4b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
 )
 
 colnanovdr_colvec_8b = ModelMeta(
@@ -185,5 +184,4 @@ colnanovdr_colvec_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
 )

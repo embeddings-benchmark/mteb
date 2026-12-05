@@ -489,6 +489,5 @@ biovita = ModelMeta(
         "image",
         "audio",
         "open_clip_torch",
-        "transformers-v5",
     ],
 )

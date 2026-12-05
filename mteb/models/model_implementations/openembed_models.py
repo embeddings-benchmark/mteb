@@ -183,7 +183,6 @@ openembed_0p8b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
 )
 
 openembed_2b = ModelMeta(
@@ -215,7 +214,6 @@ openembed_2b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
 )
 
 openembed_4b = ModelMeta(
@@ -247,7 +245,6 @@ openembed_4b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
 )
 
 openembed_9b = ModelMeta(
@@ -279,5 +276,4 @@ openembed_9b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
 )

@@ -124,5 +124,4 @@ dinghy_law_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/Hanno-Labs/legal-retrieval-pairs-v2",
     training_datasets=training_data,
     adapted_from="nvidia/Nemotron-3-Embed-8B-BF16",
-    extra_requirements_groups=["nemotron-3-embed"],
 )

@@ -84,6 +84,27 @@ logger = logging.getLogger(__name__)
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
 
+# Extras that only set a minimum transformers or sentence-transformers version, which a plain `pip install mteb`
+# already meets. They were removed to keep uv.lock under GitHub's file size limit (#6086); `load_model` skips them
+# with a warning so that model metas defined outside mteb keep working.
+_REMOVED_EXTRAS = frozenset(
+    {
+        "colnanovdr",
+        "colvec1-1",
+        "embedding-nandi",
+        "embeddinggemma",
+        "hyper3-embed",
+        "modernbert",
+        "nemotron-3-embed",
+        "neomme",
+        "openembed",
+        "pplx-embed-v2",
+        "sentence-transformers-v6",
+        "transformers-v5",
+        "videoprism",
+    }
+)
+
 
 def _auto_install_extras_enabled() -> bool:
     """Whether mteb should try to install missing optional dependencies automatically.
@@ -599,7 +620,17 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
     def _resolve_extras_groups(self) -> list[str]:
         """Collect the extras groups this model requires, including modality defaults."""
-        groups: list[str] = list(self.extra_requirements_groups or [])
+        groups: list[str] = []
+        for group in self.extra_requirements_groups or []:
+            if group.replace("_", "-").lower() in _REMOVED_EXTRAS:
+                warnings.warn(
+                    f"The mteb extra '{group}' was removed, as a plain `pip install mteb` already meets its "
+                    f"requirements. Remove it from `extra_requirements_groups` of {self.name}.",
+                    DeprecationWarning,
+                    stacklevel=2,
+                )
+                continue
+            groups.append(group)
 
         # handle modality specific dependencies inside baseline functions
         if self.name and not self.name.startswith("mteb/baseline"):

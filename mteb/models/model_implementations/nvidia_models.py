@@ -716,7 +716,6 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    extra_requirements_groups=["nemotron-3-embed"],
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
@@ -746,7 +745,6 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    extra_requirements_groups=["nemotron-3-embed"],
 )
 
 
