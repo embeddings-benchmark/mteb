@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+from typing import Any
+
+import numpy as np
 import pytest
+from torch.utils.data import DataLoader
 
 import mteb
 from mteb.abstasks import AbsTaskZeroShotClassification
 from mteb.mocks.mock_tasks import (
     MockTextZeroShotClassificationTask,
 )
+from mteb.models.abs_encoder import AbsEncoder
 
 
 def test_normalize_labels_keeps_integer_labels():
@@ -72,3 +77,23 @@ def test_zeroshot_classification_reports_retrieval_scores():
     scores = results[0].scores["test"][0]
     assert scores["accuracy"] == scores["hit_rate_at_1"] == scores["main_score"]
     assert "ndcg_at_1" in scores
+
+
+def test_zeroshot_classification_encodes_without_prompt_type():
+    """Inputs and labels are encoded without a prompt type, as before zero-shot classification became retrieval."""
+    prompt_types = []
+
+    class MockEncoder(AbsEncoder):
+        def encode(self, inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+            prompt_types.append(kwargs.get("prompt_type"))
+            return np.ones((len(inputs.dataset), 10))
+
+    mteb.evaluate(
+        MockEncoder(),
+        MockTextZeroShotClassificationTask(),
+        cache=None,
+        co2_tracker=False,
+    )
+
+    assert prompt_types
+    assert all(prompt_type is None for prompt_type in prompt_types)

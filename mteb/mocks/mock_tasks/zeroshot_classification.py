@@ -237,6 +237,7 @@ class MockAudioZeroshotClassificationTask(AbsTaskZeroShotClassification):
         **general_args,
     )
     metadata.modalities = ["audio", "text"]
+    metadata.category = "a2t"
 
     def load_data(self, **kwargs: Any):
         mock_audio = create_mock_audio(self.np_rng)
@@ -324,7 +325,7 @@ class MockVideoZeroshotClassificationTask(AbsTaskZeroShotClassification):
         **general_args,
     )
     metadata.modalities = ["video", "text"]
-    metadata.category = "v2c"
+    metadata.category = "v2t"
 
     def load_data(self, **kwargs: Any):
         from datasets import Video
@@ -421,7 +422,7 @@ class MockVideoAudioZeroshotClassificationTask(AbsTaskZeroShotClassification):
         **general_args,
     )
     metadata.modalities = ["video", "audio", "text"]
-    metadata.category = "va2c"
+    metadata.category = "va2t"
 
     def load_data(self, **kwargs: Any):
         from datasets import Video

@@ -3,12 +3,8 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class IntPhys2VideoZeroShot(AbsTaskRetrieval):
-    _DATASET_PATH = "mteb/IntPhys2VideoZeroShot"
-    _DATASET_REVISION = "503c0a2f8e624472ff3e44cdc6065ec68c9df2ed"
-    _LABEL_NAMES = (
-        "object behavior is inconsistent with Earth's physical laws",
-        "object behavior is consistent with Earth's physical laws",
-    )
+    query_prompt_type = None
+    document_prompt_type = None
 
     metadata = TaskMetadata(
         name="IntPhys2VideoZeroShot",

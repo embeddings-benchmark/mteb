@@ -26,6 +26,9 @@ DESCRIPTION_BASE = (
 
 
 class RAVDESSAVZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="RAVDESSAVZeroShot",
         description=DESCRIPTION_BASE
@@ -54,6 +57,9 @@ class RAVDESSAVZeroShotClassification(AbsTaskRetrieval):
 
 
 class RAVDESSVZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="RAVDESSVZeroShot",
         description=DESCRIPTION_BASE

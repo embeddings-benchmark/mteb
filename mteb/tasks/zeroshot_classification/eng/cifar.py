@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class CIFAR10ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="CIFAR10ZeroShot",
         description="Classifying images from 10 classes.",
@@ -39,6 +42,9 @@ class CIFAR10ZeroShotClassification(AbsTaskRetrieval):
 
 
 class CIFAR100ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="CIFAR100ZeroShot",
         description="Classifying images from 100 classes.",

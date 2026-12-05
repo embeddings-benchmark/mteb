@@ -15,6 +15,9 @@ CITATION = r"""
 
 
 class MusicAVQACLSAudioVideoZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="MusicAVQACLSAudioVideoZeroShot",
         description="MUSIC-AVQA classification dataset containing 22 instrument categories. Given a video and audio of someone playing an instrument, the goal is to predict the instrument type. This zero-shot variant uses both video and audio modalities. Filtered the test split to rows with a 22-class instrument answer (~1,706 examples).",
@@ -42,6 +45,9 @@ class MusicAVQACLSAudioVideoZeroShotClassification(AbsTaskRetrieval):
 
 
 class MusicAVQACLSVideoZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="MusicAVQACLSVideoZeroShot",
         description="MUSIC-AVQA classification dataset containing 22 instrument categories. Given a video and audio of someone playing an instrument, the goal is to predict the instrument type. This zero-shot variant uses video only. Filtered the test split to rows with a 22-class instrument answer (~1,706 examples).",

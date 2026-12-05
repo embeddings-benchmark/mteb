@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class BreakfastZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="BreakfastZeroShot",
         description="The Breakfast Actions dataset contains 433 videos of 10 breakfast-related activities (e.g. making coffee, preparing cereal, frying eggs) recorded in 18 different kitchens. The task is to classify each video into the correct activity. Used only camera-01 clips, capped at 50 per class across 10 meal classes (~433 test).",

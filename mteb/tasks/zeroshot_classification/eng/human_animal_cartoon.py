@@ -14,6 +14,9 @@ CITATION = r"""
 
 
 class HumanAnimalCartoonZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="HumanAnimalCartoonZeroShot",
         description=(
@@ -47,6 +50,9 @@ class HumanAnimalCartoonZeroShotClassification(AbsTaskRetrieval):
 
 
 class HumanAnimalCartoonVAZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="HumanAnimalCartoonVAZeroShot",
         description=(

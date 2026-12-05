@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class FER2013ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="FER2013ZeroShot",
         description="Classifying facial emotions.",

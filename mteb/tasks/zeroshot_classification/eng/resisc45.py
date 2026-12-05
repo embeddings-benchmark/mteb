@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class RESISC45ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="RESISC45ZeroShot",
         description="Remote Sensing Image Scene Classification by Northwestern Polytechnical University (NWPU).",

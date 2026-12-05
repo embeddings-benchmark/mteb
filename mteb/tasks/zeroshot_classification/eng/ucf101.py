@@ -49,6 +49,9 @@ class UCF101ZeroShotClassification(AbsTaskZeroShotClassification):
 
 
 class UCF101VideoAudioZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="UCF101VideoAudioZeroShotClassification",
         description=(
@@ -91,6 +94,9 @@ class UCF101VideoAudioZeroShotClassification(AbsTaskRetrieval):
 
 
 class UCF101VideoZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="UCF101VideoZeroShotClassification",
         description=(

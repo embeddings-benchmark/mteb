@@ -54,6 +54,9 @@ class AbsTaskZeroShotClassification(AbsTaskRetrieval):
     abstask_prompt = "Classify the given input into one of the candidate labels."
     # the correct label is the only relevant document, so there is nothing to rank beyond the label set
     k_values: Sequence[int] = (1, 3, 5, 10)
+    # inputs and labels were encoded without a prompt type before zero-shot classification became a retrieval task
+    query_prompt_type = None
+    document_prompt_type = None
 
     def load_data(
         self,

@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class UrbanSound8kZeroshotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="UrbanSound8kZeroshot",
         description="Environmental Sound Classification Dataset.",

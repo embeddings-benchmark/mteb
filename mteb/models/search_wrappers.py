@@ -327,6 +327,8 @@ class SearchEncoderWrapper:
         model: EncoderProtocol,
         corpus_chunk_size: int = 50_000,
         index_backend: IndexEncoderSearchProtocol | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> None:
         """Wrap an encoder for search.
 
@@ -334,12 +336,18 @@ class SearchEncoderWrapper:
             model: Encoder used to embed queries and documents.
             corpus_chunk_size: Number of documents to encode and score at once in full corpus search.
             index_backend: Optional search index; when given, the corpus is encoded during `index`.
+            query_prompt_type: Prompt type passed to the model when encoding queries. E.g. `PromptType.document` for
+                symmetric tasks or `None` to encode queries without a prompt type.
+            document_prompt_type: Prompt type passed to the model when encoding documents. E.g. `PromptType.query`
+                for symmetric tasks or `None` to encode documents without a prompt type.
         """
         self.model = model
         self.task_corpus = None
         self.mteb_model_meta = model.mteb_model_meta
         self.corpus_chunk_size = corpus_chunk_size
         self.index_backend = index_backend
+        self.query_prompt_type = query_prompt_type
+        self.document_prompt_type = document_prompt_type
 
     def index(
         self,
@@ -366,7 +374,7 @@ class SearchEncoderWrapper:
         # Always retain corpus for potential reranking or fallback flows
         self.task_corpus = corpus
         if self.index_backend is not None:
-            all_doc_embeddings = self.model.encode(
+            all_doc_embeddings = self.encode(
                 create_dataloader(
                     corpus,
                     task_metadata=task_metadata,
@@ -433,7 +441,7 @@ class SearchEncoderWrapper:
         )
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
-            query_embeddings = self.model.encode(
+            query_embeddings = self.encode(
                 queries_dataloader,
                 task_metadata=task_metadata,
                 hf_split=hf_split,
@@ -560,7 +568,7 @@ class SearchEncoderWrapper:
             hf_split=hf_split,
             top_k=top_k,
             encode_kwargs=encode_kwargs,
-            encode_fn=self.model.encode,
+            encode_fn=self.encode,
             similarity_fn=self.model.similarity,
             search_k_offset=1,
             num_proc=num_proc,
@@ -630,7 +638,7 @@ class SearchEncoderWrapper:
             hf_subset=hf_subset,
             hf_split=hf_split,
             encode_kwargs=encode_kwargs,
-            encode_fn=self.model.encode,
+            encode_fn=self.encode,
             similarity_fn=self.model.similarity,
             timer=timer,
         )
@@ -667,7 +675,15 @@ class SearchEncoderWrapper:
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        """Encode inputs using the model' s encode."""
+        """Encode inputs using the model's encode.
+
+        Queries (`PromptType.query`) are encoded with `query_prompt_type` and documents (`PromptType.document`) with
+        `document_prompt_type`.
+        """
+        if prompt_type == PromptType.query:
+            prompt_type = self.query_prompt_type
+        elif prompt_type == PromptType.document:
+            prompt_type = self.document_prompt_type
         return self.model.encode(
             inputs,
             task_metadata=task_metadata,

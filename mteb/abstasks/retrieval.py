@@ -91,6 +91,10 @@ class AbsTaskRetrieval(AbsTask):
         k_values: A sequence of integers representing the k values for evaluation metrics.
         skip_first_result: If True, the first result is skipped during evaluation
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
+        query_prompt_type: Prompt type the model gets when encoding queries. Set it to `PromptType.document` (or
+            `document_prompt_type` to `PromptType.query`) for symmetric tasks, or to `None` to encode without a
+            prompt type. Only applies to encoders, not to cross-encoders or models implementing their own search.
+        document_prompt_type: Prompt type the model gets when encoding documents. See `query_prompt_type`.
     """
 
     ignore_identical_ids: bool = False
@@ -101,6 +105,8 @@ class AbsTaskRetrieval(AbsTask):
     _support_search: bool = True
     _previous_results_model_meta: dict[str, Any] | None = None
     skip_first_result: bool = False
+    query_prompt_type: PromptType | None = PromptType.query
+    document_prompt_type: PromptType | None = PromptType.document
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -381,7 +387,11 @@ class AbsTaskRetrieval(AbsTask):
         search_model: SearchProtocol
 
         if isinstance(model, EncoderProtocol) and not isinstance(model, SearchProtocol):
-            search_model = SearchEncoderWrapper(model)
+            search_model = SearchEncoderWrapper(
+                model,
+                query_prompt_type=self.query_prompt_type,
+                document_prompt_type=self.document_prompt_type,
+            )
         elif isinstance(model, CrossEncoderProtocol):
             search_model = SearchCrossEncoderWrapper(model)
         elif isinstance(model, SearchProtocol):

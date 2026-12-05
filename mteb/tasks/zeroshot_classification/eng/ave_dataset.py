@@ -15,6 +15,9 @@ CITATION = r"""
 
 
 class AVEDatasetZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="AVEDatasetZeroShot",
         description="Audio-Visual Event (AVE) classification dataset containing 28 event categories such as church bell, truck, dog barking, and other everyday sounds sourced from YouTube videos. The goal is to predict the sound event category from synchronized video and audio. This variant uses both video and audio modalities. Used the official train and test splits across 28 audio-visual event classes (~3,312 train / ~402 test).",
@@ -42,6 +45,9 @@ class AVEDatasetZeroShotClassification(AbsTaskRetrieval):
 
 
 class AVEDatasetVideoZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="AVEDatasetVideoZeroShot",
         description="Audio-Visual Event (AVE) classification dataset containing 28 event categories such as church bell, truck, dog barking, and other everyday sounds sourced from YouTube videos. The goal is to predict the sound event category from video only. Used the official train and test splits across 28 audio-visual event classes (~3,312 train / ~402 test).",
