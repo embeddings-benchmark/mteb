@@ -38,6 +38,7 @@ class PylateSearchEncoder:
     _index_name: str | None = None
     _index_autodelete: bool = True
     task_corpus: CorpusDatasetType | None = None
+    document_prompt_type: PromptType | None = PromptType.document
     index_kwargs: dict[str, Any] = {}  # noqa: RUF012
 
     def index(
@@ -49,6 +50,7 @@ class PylateSearchEncoder:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus for retrieval.
@@ -60,9 +62,11 @@ class PylateSearchEncoder:
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for indexing.
+            document_prompt_type: Prompt type passed to the model when encoding the documents during `search`.
             **kwargs: Additional arguments. Currently unused.
         """
         self.task_corpus = corpus
+        self.document_prompt_type = document_prompt_type
 
         safe_task = task_metadata.name.replace("/", "__")
 
@@ -87,6 +91,7 @@ class PylateSearchEncoder:
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         from mteb._create_dataloaders import create_dataloader
@@ -104,7 +109,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.query,
+            prompt_type=query_prompt_type,
             **encode_kwargs,
         )
         query_idx_to_id = {i: row["id"] for i, row in enumerate(queries)}
@@ -121,6 +126,7 @@ class PylateSearchEncoder:
                 hf_split=hf_split,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=self.document_prompt_type,
             )
         else:
             result_heaps = self._pylate_full_corpus_search(
@@ -132,6 +138,7 @@ class PylateSearchEncoder:
                 hf_split=hf_split,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=self.document_prompt_type,
             )
 
         results = {qid: {} for qid in query_idx_to_id.values()}
@@ -151,6 +158,7 @@ class PylateSearchEncoder:
         top_k: int,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         from pylate import indexes, retrieve
 
@@ -186,7 +194,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -208,7 +216,7 @@ class PylateSearchEncoder:
                 )
         return result_heaps
 
-    def _pylate_rerank_documents(
+    def _pylate_rerank_documents(  # noqa: PLR0913, PLR0917
         self,
         query_idx_to_id: dict[int, str],
         query_embeddings: Array,
@@ -219,6 +227,7 @@ class PylateSearchEncoder:
         hf_split: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank with PyLate's rank.rerank using per-query candidates.
 
@@ -248,7 +257,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 

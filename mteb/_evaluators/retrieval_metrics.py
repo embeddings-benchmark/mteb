@@ -704,7 +704,8 @@ def classification_scores(
         results: Scores of the retrieved documents of each query.
 
     Returns:
-        `f1`, `precision`, `recall` (macro and weighted) and, if there are exactly two classes, `ap`.
+        `f1`, `precision`, `recall` (macro and weighted) and, if there are exactly two classes, `ap`. Empty if no
+        query has a relevant document.
     """
     true_labels: list[str] = []
     predictions: list[str] = []
@@ -713,9 +714,18 @@ def classification_scores(
         if not relevant_ids:
             continue
         retrieved = results.get(query_id, {})
-        top = max(retrieved, key=retrieved.__getitem__) if retrieved else None
+        # break ties by descending document id, like trec_eval does for `accuracy` (Recall@1)
+        top = (
+            max(retrieved, key=lambda doc_id: (retrieved[doc_id], doc_id))
+            if retrieved
+            else None
+        )
         true_labels.append(top if top in relevant_ids else relevant_ids[0])
         predictions.append(top if top is not None else "")
+
+    if not true_labels:
+        # no query has a relevant document, so there are no classes to score
+        return {}
 
     scores: dict[str, float] = {
         "f1": sk_metrics.f1_score(

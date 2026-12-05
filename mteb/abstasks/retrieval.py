@@ -93,7 +93,7 @@ class AbsTaskRetrieval(AbsTask):
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
         query_prompt_type: Prompt type the model gets when encoding queries. Set it to `PromptType.document` (or
             `document_prompt_type` to `PromptType.query`) for symmetric tasks, or to `None` to encode without a
-            prompt type. Only applies to encoders, not to cross-encoders or models implementing their own search.
+            prompt type. Passed to the model's `index` and `search`; cross-encoders ignore it.
         document_prompt_type: Prompt type the model gets when encoding documents. See `query_prompt_type`.
     """
 
@@ -381,17 +381,15 @@ class AbsTaskRetrieval(AbsTask):
             # at evaluation, so each query still has `top_k` results after that.
             top_k=self._top_k + 1 if self.ignore_identical_ids else self._top_k,
             timer=timer,
+            query_prompt_type=self.query_prompt_type,
+            document_prompt_type=self.document_prompt_type,
             **kwargs,
         )
 
         search_model: SearchProtocol
 
         if isinstance(model, EncoderProtocol) and not isinstance(model, SearchProtocol):
-            search_model = SearchEncoderWrapper(
-                model,
-                query_prompt_type=self.query_prompt_type,
-                document_prompt_type=self.document_prompt_type,
-            )
+            search_model = SearchEncoderWrapper(model)
         elif isinstance(model, CrossEncoderProtocol):
             search_model = SearchCrossEncoderWrapper(model)
         elif isinstance(model, SearchProtocol):

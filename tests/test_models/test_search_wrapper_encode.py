@@ -15,6 +15,7 @@ from mteb.mocks.mock_tasks import (
 )
 from mteb.models import SearchEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
+from mteb.models.hybrid_wrappers import HybridSearch
 from mteb.models.models_protocols import EncoderProtocol
 from mteb.types import PromptType
 
@@ -60,3 +61,21 @@ def test_retrieval_task_prompt_types_passed_to_encoder(
     mteb.evaluate(MockEncoder(), task, cache=None, co2_tracker=False)
 
     assert prompt_types == {query_prompt_type, document_prompt_type}
+
+
+def test_retrieval_task_prompt_types_passed_to_hybrid_search():
+    """Hybrid search forwards the task's prompt types to its sub-models."""
+    prompt_types = set()
+
+    class MockEncoder(AbsEncoder):
+        def encode(self, inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+            prompt_types.add(kwargs.get("prompt_type"))
+            return np.ones((len(inputs.dataset), 10))
+
+    task = MockRetrievalTask()
+    task.query_prompt_type = None
+    task.document_prompt_type = None
+    model = HybridSearch([MockEncoder(), MockEncoder()])
+    mteb.evaluate(model, task, cache=None, co2_tracker=False)
+
+    assert prompt_types == {None}

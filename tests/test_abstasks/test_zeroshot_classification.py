@@ -97,3 +97,13 @@ def test_zeroshot_classification_encodes_without_prompt_type():
 
     assert prompt_types
     assert all(prompt_type is None for prompt_type in prompt_types)
+
+
+def test_zeroshot_classification_with_category_labels():
+    """`*2c` categories treat the candidate labels (categories) as text."""
+    task = MockTextZeroShotClassificationTask()
+    task.metadata = task.metadata.model_copy(update={"category": "t2c"})
+    model = mteb.get_model_meta("mteb/baseline-random-encoder")
+    results = mteb.evaluate(model, task, cache=None, co2_tracker=False)
+
+    assert results[0].scores["test"][0]["accuracy"] == 1.0

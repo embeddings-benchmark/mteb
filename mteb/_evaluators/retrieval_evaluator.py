@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.search_wrappers import SearchCrossEncoderWrapper, SearchEncoderWrapper
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
+from mteb.types import PromptType
 
 from .evaluator import Evaluator
 from .retrieval_metrics import (
@@ -33,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalEvaluator(Evaluator):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         corpus: CorpusDatasetType,
         queries: QueryDatasetType,
@@ -45,6 +46,8 @@ class RetrievalEvaluator(Evaluator):
         top_ranked: TopRankedDocumentsType | None = None,
         qid: str | None = None,
         timer: TimingStack,
+        query_prompt_type: PromptType | None = PromptType.query,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -58,6 +61,8 @@ class RetrievalEvaluator(Evaluator):
         self.qid = qid
         self.top_k = top_k
         self.timer = timer
+        self.query_prompt_type = query_prompt_type
+        self.document_prompt_type = document_prompt_type
 
     def __call__(  # type: ignore[override]
         self,
@@ -74,6 +79,7 @@ class RetrievalEvaluator(Evaluator):
             hf_subset=self.hf_subset,
             encode_kwargs=encode_kwargs,
             num_proc=num_proc,
+            document_prompt_type=self.document_prompt_type,
         )
         end_time = time.monotonic()
         encodes_corpus_during_search = isinstance(
@@ -100,6 +106,7 @@ class RetrievalEvaluator(Evaluator):
             encode_kwargs=encode_kwargs,
             top_ranked=self.top_ranked,
             num_proc=num_proc,
+            query_prompt_type=self.query_prompt_type,
         )
 
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
