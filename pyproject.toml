@@ -252,7 +252,7 @@ docs = [
 ]
 typing = [
     "mypy==2.4.1",
-    "ty==1.1.0",
+    "ty==1.2.0",
     "types-cachetools>=6.2.0.20250827",
     "types-pysocks>=1.7.1.20250828",
     "types-pyyaml>=6.0.12.20250822",
