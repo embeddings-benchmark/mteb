@@ -515,6 +515,7 @@ runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "mteb.abstasks.task_metadata.TaskMetadata",  # https://github.com/astral-sh/ruff/issues/7866
 ]
+runtime-evaluated-decorators = ["fastapi.APIRouter.get"]
 
 [tool.ruff.lint.pylint]
 max-args = 9

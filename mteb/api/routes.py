@@ -20,19 +20,13 @@ from fastapi import (
     APIRouter,
     HTTPException,
     Query,
-    Request,  # noqa: TC002
+    Request,
     Response,
 )
 from pydantic import BeforeValidator, TypeAdapter
 
 import mteb
-
-# FastAPI reads the route annotations at runtime, so the query filter types are imported for real
-from mteb.abstasks.task_metadata import (
-    TaskCategory,  # noqa: TC001
-    TaskDomain,  # noqa: TC001
-    TaskType,  # noqa: TC001
-)
+from mteb.abstasks.task_metadata import TaskCategory, TaskDomain, TaskType
 from mteb.api._errors import FRAME_LOAD_ERRORS
 from mteb.api.adapters import (
     benchmark_to_schema,
@@ -79,12 +73,9 @@ from mteb.filter_tasks import filter_tasks
 from mteb.get_tasks import _TASKS_REGISTRY, TASK_LIST
 from mteb.models.get_model_meta import get_model_meta, get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    FRAMEWORKS,  # noqa: TC001
-    MODEL_TYPES,  # noqa: TC001
-)
+from mteb.models.model_meta import FRAMEWORKS, MODEL_TYPES
 from mteb.results.benchmark_results import _build_valid_triples
-from mteb.types import Modalities  # noqa: TC001
+from mteb.types import Modalities
 from mteb.types.statistics import DescriptiveStatsValue
 
 if TYPE_CHECKING:
