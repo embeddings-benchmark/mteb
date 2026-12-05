@@ -237,5 +237,4 @@ frida_v2 = ModelMeta(
     model_type=["late-interaction"],
     contacts=["Samoed"],
     output_dtypes=OutputDType.FLOAT32,
-    extra_requirements_groups=["transformers-v5", "sentence-transformers-v6"],
 )

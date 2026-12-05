@@ -332,7 +332,6 @@ nomic_modern_bert_embed = ModelMeta(
         model_prompts=model_prompts,
     ),
     name="nomic-ai/modernbert-embed-base",
-    extra_requirements_groups=["modernbert"],
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,

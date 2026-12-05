@@ -46,7 +46,6 @@ embedding_nandi_150m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-150M",
-    extra_requirements_groups=["embedding-nandi"],
 )
 
 embedding_nandi_450m = ModelMeta(
@@ -73,5 +72,4 @@ embedding_nandi_450m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-450M",
-    extra_requirements_groups=["embedding-nandi"],
 )

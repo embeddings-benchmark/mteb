@@ -577,6 +577,20 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
+def test_model_meta_dependencies_removed_group():
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={
+            "extra_requirements_groups": ["transformers-v5", "colvec1_1"],
+        }
+    )
+    with pytest.warns(DeprecationWarning, match="was removed") as record:
+        model_meta._check_requirements()
+
+    messages = [str(warning.message) for warning in record]
+    assert any("mteb extra 'transformers-v5' was removed" in m for m in messages)
+    assert any("mteb extra 'colvec1_1' was removed" in m for m in messages)
+
+
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
