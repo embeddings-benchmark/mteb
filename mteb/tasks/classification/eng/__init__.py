@@ -489,6 +489,7 @@ __all__ = [
     "MELDAudioVideoClassification",
     "MELDVideoClassification",
     "MNISTClassification",
+    "MUSEVAEmotionImageAudioClassification",
     "MusicAVQACLSAudioVideoClassification",
     "MusicAVQACLSVideoClassification",
     "NYSJudicialEthicsLegalBenchClassification",
