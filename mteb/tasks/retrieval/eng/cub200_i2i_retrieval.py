@@ -9,7 +9,7 @@ class CUB200I2I(AbsTaskRetrieval):
         reference="https://www.florian-schroff.de/publications/CUB-200.pdf",
         dataset={
             "path": "mteb/cub200_retrieval",
-            "revision": "ad08c1307b15a226bf1b64e62656a17f1f85f7ec",
+            "revision": "cead807a6ab09d80bb0a4f391ed6afd9868404d4",
         },
         type="Any2AnyRetrieval",
         category="i2i",
@@ -25,12 +25,12 @@ class CUB200I2I(AbsTaskRetrieval):
         modalities=["image"],
         sample_creation="created",
         bibtex_citation=r"""
-@article{welinder2010caltech,
-  author = {Welinder, Peter and Branson, Steve and Mita, Takeshi and Wah, Catherine and Schroff, Florian and Belongie, Serge and Perona, Pietro},
-  month = {09},
-  pages = {},
+@article{welinder_caltech-ucsd_2010,
   title = {Caltech-UCSD Birds 200},
+  publisher = {California Institute of Technology},
+  author = {Welinder, Peter and Branson, Steve and Mita, Takeshi and Wah, Catherine and Schroff, Florian and Belongie, Serge and Perona, Pietro},
   year = {2010},
+  month = {09},
 }
 """,
     )

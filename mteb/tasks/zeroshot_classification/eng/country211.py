@@ -13,7 +13,7 @@ class Country211ZeroShotClassification(AbsTaskZeroShotClassification):
         reference="https://huggingface.co/datasets/clip-benchmark/wds_country211",
         dataset={
             "path": "mteb/wds_country211",
-            "revision": "c3875324cab4803fa6d3afcd5947a97c84fad4c6",
+            "revision": "c909965b14b8ce3d117da2b2fd40f6134e542b09",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -32,7 +32,7 @@ class Country211ZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{radford2021learning,
+@inproceedings{radford_learning_2021,
   archiveprefix = {arXiv},
   author = {Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and others},
   booktitle = {Proceedings of the 38th International Conference on Machine Learning},
