@@ -33,6 +33,7 @@ from ._statistics_calculation import (
 from .abstask import AbsTask
 from .retrieval_dataset_loaders import (
     RetrievalDatasetLoader,
+    RetrievalSplitData,
     _combine_queries_with_instructions_datasets,
 )
 
@@ -51,10 +52,6 @@ if TYPE_CHECKING:
         RelevantDocumentsType,
         RetrievalOutputType,
         ScoresDict,
-    )
-
-    from .retrieval_dataset_loaders import (
-        RetrievalSplitData,
     )
 
 logger = logging.getLogger(__name__)
@@ -162,14 +159,16 @@ class AbsTaskRetrieval(AbsTask):
                         queries = _combine_queries_with_instructions_datasets(
                             queries, self.instructions[subset][split], num_proc
                         )
-                    self.dataset[subset][split] = {
-                        "queries": queries,
-                        "corpus": corpus,
-                        "relevant_docs": self.relevant_docs[subset][split],
-                        "top_ranked": self.top_ranked[subset][split]
-                        if hasattr(self, "top_ranked")
-                        else None,
-                    }
+                    self.dataset[subset][split] = RetrievalSplitData(
+                        queries=queries,
+                        corpus=corpus,
+                        relevant_docs=self.relevant_docs[subset][split],
+                        top_ranked=(
+                            self.top_ranked[subset][split]
+                            if hasattr(self, "top_ranked")
+                            else None
+                        ),
+                    )
         else:
             subset = "default"
             if subset not in self.dataset:
@@ -182,14 +181,16 @@ class AbsTaskRetrieval(AbsTask):
                     queries = _combine_queries_with_instructions_datasets(
                         queries, self.instructions[split], num_proc
                     )
-                self.dataset[subset][split] = {
-                    "queries": queries,
-                    "corpus": corpus,
-                    "relevant_docs": self.relevant_docs[split].copy(),
-                    "top_ranked": self.top_ranked[split].copy()
-                    if hasattr(self, "top_ranked") and self.top_ranked
-                    else None,
-                }
+                self.dataset[subset][split] = RetrievalSplitData(
+                    queries=queries,
+                    corpus=corpus,
+                    relevant_docs=self.relevant_docs[split].copy(),
+                    top_ranked=(
+                        self.top_ranked[split].copy()
+                        if hasattr(self, "top_ranked") and self.top_ranked
+                        else None
+                    ),
+                )
 
         del self.queries
         del self.corpus
