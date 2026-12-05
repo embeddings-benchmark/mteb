@@ -5171,6 +5171,16 @@
                 "note": ""
             }
         },
+        "pereira2023moisesdb||2307.15913|moisesdb: a dataset for source separation beyond 4-stems|2023": {
+            "stored_at": 1796463962.4189887,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Moisesdb: A dataset for source separation beyond 4-stems",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pereira_domain-adaptive_2026||2605.04005|domain-adaptive dense retrieval for brazilian legal search|2026": {
             "stored_at": 1796326792.469884,
             "value": {
@@ -5577,6 +5587,16 @@
                 "verdict": "OK",
                 "found_title": "Event Retrieval in Large Video Collections with Circulant Temporal Encoding",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "riou2025zeroshot|||zero-shot musical stem retrieval with joint-embedding predictive architectures|2025": {
+            "stored_at": 1796463963.5178444,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }
