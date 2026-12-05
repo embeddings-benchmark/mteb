@@ -12,7 +12,7 @@ class Country211ZeroShotClassification(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/clip-benchmark/wds_country211",
         dataset={
             "path": "mteb/Country211ZeroShot",
-            "revision": "3f26e6143f15468ce4fd685d100dd8c31ec48ad6",
+            "revision": "508583f9b41450517b8bd384444cf95a1b76c751",
         },
         type="ZeroShotClassification",
         category="i2t",

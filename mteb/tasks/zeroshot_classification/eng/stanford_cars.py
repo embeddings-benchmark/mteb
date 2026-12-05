@@ -12,7 +12,7 @@ class StanfordCarsZeroShotClassification(AbsTaskRetrieval):
         reference="https://pure.mpg.de/rest/items/item_2029263/component/file_2029262/content",
         dataset={
             "path": "mteb/StanfordCarsZeroShot",
-            "revision": "afe3f16c884bdd27c050811c612cf171c0d8aa0e",
+            "revision": "dc8a48b02a18cf514eea40a143ffa6ebe8f1a650",
         },
         type="ZeroShotClassification",
         category="i2t",

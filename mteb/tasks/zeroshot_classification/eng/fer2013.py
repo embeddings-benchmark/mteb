@@ -12,7 +12,7 @@ class FER2013ZeroShotClassification(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/1412.6572",
         dataset={
             "path": "mteb/FER2013ZeroShot",
-            "revision": "a6c51377a3ea46b68a3e1e3635525052d73fb4c7",
+            "revision": "df7f6fcf19a6ef2b79e7fb278e8b4c8f084ac516",
         },
         type="ZeroShotClassification",
         category="i2t",

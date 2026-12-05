@@ -12,7 +12,7 @@ class OxfordPetsZeroShotClassification(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/1306.5151",
         dataset={
             "path": "mteb/OxfordPetsZeroShot",
-            "revision": "ad0f86f308c342b4284ffcd96f0e5255990f8b75",
+            "revision": "706cc8449a8dbe975b09a50010d0238c57781230",
         },
         type="ZeroShotClassification",
         category="i2t",

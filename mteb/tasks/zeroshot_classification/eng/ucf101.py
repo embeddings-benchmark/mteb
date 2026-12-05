@@ -1,16 +1,18 @@
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import AbsTaskZeroShotClassification
 
 
-class UCF101ZeroShotClassification(AbsTaskZeroShotClassification):
+class UCF101ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="UCF101ZeroShot",
         description="UCF101 is an action recognition data set of realistic action videos collected from YouTube, having 101 action categories. This version of the dataset does not contain images but images saved frame by frame. Train and test splits are generated based on the authors' first version train/test list.",
         reference="https://huggingface.co/datasets/flwrlabs/ucf101",
         dataset={
-            "path": "mteb/ucf101",
-            "revision": "e0618988874f6ffbf90af69fa6dccecb9be3deb3",
+            "path": "mteb/UCF101ZeroShot",
+            "revision": "0109944c1ecf7fa02c3803459edee37b8efeb693",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -40,12 +42,6 @@ class UCF101ZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    def get_candidate_labels(self) -> list[str]:
-        return [
-            f"a photo of {name}"
-            for name in self.dataset["test"].features[self.label_column_name].names
-        ]
 
 
 class UCF101VideoAudioZeroShotClassification(AbsTaskRetrieval):
