@@ -5191,6 +5191,16 @@
                 "note": ""
             }
         },
+        "pereira_moisesdb_2023||2307.15913|moisesdb: a dataset for source separation beyond 4-stems|2023": {
+            "stored_at": 1796477927.5364645,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Moisesdb: A dataset for source separation beyond 4-stems",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pettersson_multimodal_2024|10.1007/s00138-024-01549-9||multimodal fine-grained grocery product recognition using image and ocr text|2024": {
             "stored_at": 1794304512.709078,
             "value": {
@@ -5593,6 +5603,16 @@
         },
         "riou2025zeroshot|||zero-shot musical stem retrieval with joint-embedding predictive architectures|2025": {
             "stored_at": 1796463963.5178444,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "riou_zero-shot_2025|||zero-shot musical stem retrieval with joint-embedding predictive architectures|2025": {
+            "stored_at": 1796477928.8677247,
             "value": {
                 "verdict": "OK",
                 "found_title": "Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures",
