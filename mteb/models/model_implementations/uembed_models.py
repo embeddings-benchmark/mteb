@@ -713,6 +713,7 @@ _COMMON_METADATA = dict(
     training_datasets=UEMBED_TRAINING_DATASETS,
     citation=UEMBED_CITATION,
     extra_requirements_groups=["uembed"],
+    required_dependencies=["transformers>=5.4.0,<6.0.0"],
 )
 
 uembed_2b = ModelMeta(

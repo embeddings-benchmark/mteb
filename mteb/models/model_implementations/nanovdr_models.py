@@ -291,4 +291,5 @@ nanovdr_s_multi = ModelMeta(
     },
     citation=NANOVDR_CITATION,
     extra_requirements_groups=["qwen-vl"],
+    required_dependencies=["transformers>=4.57.0"],
 )

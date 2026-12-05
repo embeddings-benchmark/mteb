@@ -485,6 +485,10 @@ biovita = ModelMeta(
     training_datasets=None,
     model_type=["dense"],
     citation=BIOVITA_CITATION,
-    extra_requirements_groups=["image", "audio", "open_clip_torch"],
-    required_dependencies=["transformers>=5"],
+    extra_requirements_groups=[
+        "image",
+        "audio",
+        "open_clip_torch",
+        "transformers-v5",
+    ],
 )

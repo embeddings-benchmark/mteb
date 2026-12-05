@@ -601,6 +601,7 @@ colqwen3_8b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
+    required_dependencies=["transformers>=4.57.0"],
 )
 
 colqwen3_4b = ModelMeta(
@@ -626,6 +627,7 @@ colqwen3_4b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
+    required_dependencies=["transformers>=4.57.0"],
 )
 
 

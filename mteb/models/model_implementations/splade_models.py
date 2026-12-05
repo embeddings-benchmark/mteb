@@ -45,7 +45,7 @@ splade_v3 = ModelMeta(
     training_datasets={"MSMARCO", "MSMARCOHardNegatives"},
     citation=SPLADE_V3_CITATION,
     loader=SparseEncoderWrapper,
-    extra_requirements_groups=["sparse-encoder"],
+    required_dependencies=["sentence-transformers>=5.0.0"],
 )
 
 splade_v2_distil = ModelMeta(
@@ -71,5 +71,5 @@ splade_v2_distil = ModelMeta(
     training_datasets={"MSMARCO", "MSMARCOHardNegatives"},
     citation=SPLADE_V2_CITATION,
     loader=SparseEncoderWrapper,
-    extra_requirements_groups=["sparse-encoder"],
+    required_dependencies=["sentence-transformers>=5.0.0"],
 )

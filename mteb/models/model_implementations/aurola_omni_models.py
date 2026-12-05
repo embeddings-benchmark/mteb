@@ -103,6 +103,7 @@ aurola_omni_7b = ModelMeta(
     model_type=["dense"],
     citation=_AUROLA_CITATION,
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 aurola_omni_3b = ModelMeta(
@@ -137,4 +138,5 @@ aurola_omni_3b = ModelMeta(
     model_type=["dense"],
     citation=_AUROLA_CITATION,
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

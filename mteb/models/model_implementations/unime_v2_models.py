@@ -269,5 +269,5 @@ unime_v2_llava_onevision_8b = ModelMeta(
     modalities=["text", "image", "video"],
     model_type=["dense"],
     citation=_UNIME_V2_CITATION,
-    required_dependencies=["transformers>=5"],
+    extra_requirements_groups=["transformers-v5"],
 )

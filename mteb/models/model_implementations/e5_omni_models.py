@@ -142,6 +142,7 @@ e5_omni_3b = ModelMeta(
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 e5_omni_7b = ModelMeta(
@@ -181,4 +182,5 @@ e5_omni_7b = ModelMeta(
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

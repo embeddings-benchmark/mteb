@@ -427,4 +427,5 @@ rzen_embed = ModelMeta(
     training_datasets=RZEN_TRAINING_DATA,
     citation=CITATION,
     extra_requirements_groups=["qwen-vl"],
+    required_dependencies=["transformers>=4.57.0"],
 )

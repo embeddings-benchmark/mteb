@@ -326,6 +326,7 @@ _UME_R1_BASE_KWARGS = dict(
     framework=["PyTorch", "Transformers", "safetensors"],
     similarity_fn_name=ScoringFunction.COSINE,
     extra_requirements_groups=["qwen-vl"],
+    required_dependencies=["transformers>=4.57.0"],
     use_instructions=True,
     training_datasets=_UME_R1_TRAINING,
     citation=_UME_R1_CITATION,

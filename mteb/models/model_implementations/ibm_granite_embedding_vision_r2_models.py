@@ -283,6 +283,6 @@ granite_embedding_vision_r2 = ModelMeta(
     citation=GRANITE_VISION_R2_CITATION,
     contacts=["aashka-trivedi", "pawasthy", "hansolosan"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["image"],
-    required_dependencies=["sentence-transformers>=6", "transformers>=5"],
+    extra_requirements_groups=["image", "transformers-v5"],
+    required_dependencies=["sentence-transformers>=6"],
 )
