@@ -201,6 +201,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MKQARetrieval",
         "MLQuestions",
         "MMDocIRT2ITRetrieval",
+        "MMARAT2TReranking",  # original answer options include valid short answers such as counts and "Yes"/"No"
         "MMVUVideoCentricQA",
         "MMarcoRetrieval",
         "MMarcoRetrievalMultilingual",  # CJK languages (ja, zh) have short queries and some translations (id, vi) are truncated in the original source dataset
@@ -583,6 +584,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringP2P",
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
+        "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
