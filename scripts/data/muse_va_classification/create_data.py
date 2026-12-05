@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Build a compact, self-contained MUSE-VA classification dataset for MTEB.
 
@@ -46,8 +45,12 @@ def _audio_ext(path_hint: str | None) -> str:
     if path_hint:
         suffix = Path(path_hint).suffix.lower()
         if suffix in {
-            ".wav", ".flac", ".mp3", ".ogg",
-            ".opus", ".m4a",
+            ".wav",
+            ".flac",
+            ".mp3",
+            ".ogg",
+            ".opus",
+            ".m4a",
         }:
             return suffix
     return ".wav"
@@ -68,18 +71,14 @@ def _extract_struct_bytes(cell) -> tuple[bytes, str | None]:
             return Path(path_hint).read_bytes(), path_hint
 
         if raw is None:
-            raise ValueError(
-                f"Media struct missing bytes: keys={list(cell)}"
-            )
+            raise ValueError(f"Media struct missing bytes: keys={list(cell)}")
 
         return raw, path_hint
 
     if isinstance(cell, (bytes, bytearray)):
         return bytes(cell), None
 
-    raise TypeError(
-        f"Unsupported media cell type: {type(cell)!r}"
-    )
+    raise TypeError(f"Unsupported media cell type: {type(cell)!r}")
 
 
 def _convert_wav_to_flac(
@@ -105,10 +104,7 @@ def _convert_wav_to_flac(
     info = sf.info(io.BytesIO(raw))
 
     if info.format.upper() != "WAV" or info.subtype != "PCM_16":
-        print(
-            f"Keeping original audio: format={info.format}, "
-            f"subtype={info.subtype}"
-        )
+        print(f"Keeping original audio: format={info.format}, subtype={info.subtype}")
         return raw, extension
 
     audio, sample_rate = sf.read(
@@ -174,9 +170,7 @@ def _select_rows(
 
     by_label: dict[str, list[tuple[int, int]]] = defaultdict(list)
 
-    for file_idx, path in enumerate(
-        tqdm(parquet_files, desc="Scanning labels")
-    ):
+    for file_idx, path in enumerate(tqdm(parquet_files, desc="Scanning labels")):
         parquet = pq.ParquetFile(path)
 
         # Only read the small label column, not audio/image payloads.
@@ -195,10 +189,7 @@ def _select_rows(
         rows = by_label[label]
 
         if len(rows) < min_per_class:
-            print(
-                f"Skipping class {label!r}: "
-                f"{len(rows)} examples < {min_per_class}"
-            )
+            print(f"Skipping class {label!r}: {len(rows)} examples < {min_per_class}")
             continue
 
         if max_per_class > 0 and len(rows) > max_per_class:
@@ -268,9 +259,7 @@ def _extract_selected_media(
 
             # Avoid reading media from irrelevant row groups.
             local_indices = [
-                idx - row_start
-                for idx in wanted
-                if row_start <= idx < row_end
+                idx - row_start for idx in wanted if row_start <= idx < row_end
             ]
 
             if not local_indices:
@@ -294,12 +283,8 @@ def _extract_selected_media(
                 if label is None:
                     continue
 
-                audio_bytes, audio_hint = _extract_struct_bytes(
-                    audios[local_idx]
-                )
-                image_bytes, _ = _extract_struct_bytes(
-                    images[local_idx]
-                )
+                audio_bytes, audio_hint = _extract_struct_bytes(audios[local_idx])
+                image_bytes, _ = _extract_struct_bytes(images[local_idx])
 
                 # Convert PCM_16 WAV to lossless FLAC.
                 original_size = len(audio_bytes)
@@ -317,10 +302,7 @@ def _extract_selected_media(
 
                 filename = f"{sample_idx:06d}"
 
-                audio_path = (
-                    audio_dir
-                    / f"audio-{filename}{extension}"
-                )
+                audio_path = audio_dir / f"audio-{filename}{extension}"
                 image_path = image_dir / f"image-{filename}.jpg"
 
                 audio_path.write_bytes(audio_bytes)
@@ -343,19 +325,11 @@ def _extract_selected_media(
     print(f"Extracted {len(labels)} media pairs")
     print(f"Converted WAV PCM_16 files to FLAC: {converted_count}")
 
-    print(
-        f"Original audio size: "
-        f"{original_audio_bytes / 1024**3:.2f} GB"
-    )
-    print(
-        f"Stored audio size: "
-        f"{compressed_audio_bytes / 1024**3:.2f} GB"
-    )
+    print(f"Original audio size: {original_audio_bytes / 1024**3:.2f} GB")
+    print(f"Stored audio size: {compressed_audio_bytes / 1024**3:.2f} GB")
 
     if original_audio_bytes:
-        reduction = (
-            1 - compressed_audio_bytes / original_audio_bytes
-        ) * 100
+        reduction = (1 - compressed_audio_bytes / original_audio_bytes) * 100
         print(f"Audio size reduction: {reduction:.1f}%")
 
     if not labels:
@@ -439,9 +413,7 @@ def main() -> None:
     parquet_files = sorted(data_dir.glob("test-*.parquet"))
 
     if not parquet_files:
-        raise SystemExit(
-            f"No test Parquet files found under {data_dir}"
-        )
+        raise SystemExit(f"No test Parquet files found under {data_dir}")
 
     print(f"Found {len(parquet_files)} source shards")
 
@@ -471,10 +443,7 @@ def main() -> None:
         jpeg_quality=args.jpeg_quality,
     )
 
-    print(
-        f"Prepared {len(ds)} examples across "
-        f"{len(set(ds['label']))} classes"
-    )
+    print(f"Prepared {len(ds)} examples across {len(set(ds['label']))} classes")
 
     print("Class distribution:")
     counts: dict[str, int] = defaultdict(int)
