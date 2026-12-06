@@ -5,7 +5,7 @@ from mteb.benchmarks.benchmark import RtebBenchmark
 from mteb.get_tasks import MTEBTasks, get_task, get_tasks
 
 RTEB_CITATION = r"""
-@inproceedings{verma2026rteb,
+@inproceedings{verma_rteb_2026,
   author = {Sahil Verma and Minghan Li and Andrew Gaut and Yujie Qian and Kaidi Cao and Zhenmei Shi and Kenneth Enevoldsen and Roman Solomatin and Isaac Chung and Tom Aarsen and Apoorva Joshi and Emilia Garcia-Casademont and Michael G{\"u}nther and Niklas Muennighoff and Yevhen Kostiuk and F{\H{o}}di Zolt{\'a}n and Tengyu Ma and Frank Liu},
   booktitle = {The Fortieth Annual Conference on Neural Information Processing Systems Evaluations and Datasets Track},
   title = {{RTEB}: An Overfitting-Resistant Benchmark for Embedding Model Evaluation},
@@ -95,7 +95,7 @@ RTEB_ENGLISH = RtebBenchmark(
         + (
             get_task(
                 "CUREv1",
-                hf_subsets="en",
+                hf_subsets=["en"],
             ),
         )
     ),

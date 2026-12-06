@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import tempfile
 import time
 import warnings
@@ -21,6 +22,7 @@ from tqdm.auto import tqdm
 from mteb._hf_integration.eval_model import HFEvalMeta, HFEvalTaskConfig
 from mteb._hf_integration.hf_hub_utils import _get_file_on_hub
 from mteb._log_once import LogOnce
+from mteb._reject_str import _reject_str
 from mteb._set_seed import _set_seed
 from mteb.languages import LanguageScripts
 from mteb.models import (
@@ -169,6 +171,15 @@ class AbsTask(ABC):  # noqa: PLR0904
             num_proc: Number of processes to use for the transformation.
             kwargs: Additional keyword arguments passed to the load_dataset function. Keep for forward compatibility.
         """
+
+    def _reset_rng(self) -> None:
+        """Reset task sampling before each subset and split.
+
+        Evaluation samples must not depend on earlier evaluations, subset order,
+        or subsets skipped when resuming. Leave global and model RNGs untouched.
+        """
+        self.rng_state = random.Random(self.seed)
+        self.np_rng = np.random.default_rng(self.seed)
 
     def evaluate(
         self,
@@ -588,8 +599,10 @@ class AbsTask(ABC):  # noqa: PLR0904
             The filtered task
 
         Raises:
+            TypeError: If `eval_splits` is a single string.
             ValueError: If none of the splits are evaluation splits of the task.
         """
+        _reject_str(eval_splits=eval_splits)
         if not eval_splits:
             self._eval_splits = None
             return self
@@ -628,6 +641,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         Returns:
             The filtered task
         """
+        _reject_str(languages=languages, script=script, hf_subsets=hf_subsets)
         if exclusive_language_filter and not languages:
             warnings.warn(
                 "`exclusive_language_filter` has no effect without `languages` and will be ignored.",

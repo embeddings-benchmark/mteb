@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import TYPE_CHECKING, Any, cast
+from functools import partial
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 from packaging.version import Version
@@ -25,13 +26,16 @@ from .model_meta import ScoringFunction
 from .search_wrappers import chunked_full_corpus_search, rerank_top_ranked_documents
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
     import torch
     from sentence_transformers import (
         CrossEncoder,
         MultiVectorEncoder,
         SentenceTransformer,
+    )
+    from sentence_transformers.multi_vector_encoder.modules import (
+        HierarchicalTokenPooling,
     )
     from sentence_transformers.sparse_encoder import SparseEncoder
     from torch.utils.data import DataLoader
@@ -48,6 +52,7 @@ if TYPE_CHECKING:
         RetrievalOutputType,
         TopRankedDocumentsType,
     )
+    from mteb.types._encoder_io import TextInput
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +129,7 @@ def _setup_modality_collator(
 
 
 def _batch_to_modality_dicts(
-    batch: dict[str, Any],
+    batch: Mapping[str, Any],
     supported_modalities: list[Modalities],
 ) -> list[dict[str, Any]]:
     modality_batch = {k: v for k, v in batch.items() if k in supported_modalities}
@@ -259,6 +264,55 @@ def _as_vector_list(embeddings: Array) -> list[Any]:
     return list(embeddings)
 
 
+def _multi_vector_similarity(
+    embeddings1: Array,
+    embeddings2: Array,
+    *,
+    device: torch.device,
+    score_function: Callable[..., torch.Tensor],
+) -> torch.Tensor:
+    """Score length-grouped queries against document blocks on the encoder's device."""
+    # Token embeddings stay on the CPU after encoding, so documents are moved to the model's
+    # device in blocks, each block once, and scored against every query group. Queries are
+    # grouped by length as well, because sentence-transformers pads all of them to the longest
+    # and only chunks along the documents.
+    import torch
+
+    queries = [torch.as_tensor(q).to(device) for q in _as_vector_list(embeddings1)]
+    documents = _as_vector_list(embeddings2)
+    result_device = (
+        documents[0].device
+        if documents and isinstance(documents[0], torch.Tensor)
+        else torch.device("cpu")
+    )
+    scores = torch.empty(
+        len(queries), len(documents), dtype=torch.float32, device=result_device
+    )
+    if not queries or not documents:
+        return scores
+
+    query_widths = [len(q) for q in queries]
+    for doc_start, doc_end in _max_sim_document_blocks(documents):
+        block = [
+            torch.as_tensor(d).to(device, non_blocking=True)
+            for d in documents[doc_start:doc_end]
+        ]
+        # Padded query tokens per group, so that group * widest document fits the budget
+        query_token_budget = max(
+            1, _MAX_SIM_CHUNK_ELEMENTS // max(len(d) for d in block)
+        )
+        for query_indices in _token_budget_chunks(query_widths, query_token_budget):
+            block_scores = score_function(
+                [queries[i] for i in query_indices], block, device=device
+            )
+            scores[
+                torch.as_tensor(query_indices, device=result_device),
+                doc_start:doc_end,
+            ] = block_scores.to(result_device, torch.float32)
+        del block
+    return scores
+
+
 def _to_cpu_in_place(batch: list[Any]) -> list[Any]:
     """Move token embeddings to the CPU one at a time, replacing them in `batch`.
 
@@ -295,7 +349,7 @@ def _postprocess_sparse_embeddings(embeddings: Array) -> Array:
 
 
 def _encode_batches(
-    inputs: DataLoader[BatchedInput],
+    inputs: Iterable[BatchedInput],
     *,
     is_multimodal: bool,
     encode_function: Callable[..., Any],
@@ -339,7 +393,7 @@ def _encode_batches(
             all_embeddings.append(postprocess(_embeddings))
         return cast("Array", concatenate(all_embeddings))
 
-    sentences = [text for batch in inputs for text in batch["text"]]
+    sentences = [text for batch in inputs for text in cast("TextInput", batch)["text"]]
     # Explicit text inputs prevent multimodal models from treating media URLs as media.
     text_inputs: list[str] | list[dict[str, str]] = sentences
     if set(modalities) != {"text"}:
@@ -357,8 +411,10 @@ def _encode_batches(
             desc="Encoding",
             disable=not show_progress_bar,
         ):
-            batch = [text_inputs[i] for i in order[start : start + batch_size]]
-            batch_embeddings = encode_function(batch, prompt=prompt, **per_batch_kwargs)
+            text_batch = [text_inputs[i] for i in order[start : start + batch_size]]
+            batch_embeddings = encode_function(
+                text_batch, prompt=prompt, **per_batch_kwargs
+            )
             batched_embeddings.extend(postprocess(batch_embeddings))
         embeddings = [None] * len(sentences)
         for position, index in enumerate(order):
@@ -1126,6 +1182,20 @@ class MultiVectorSearchEncoderWrapper:
         )
 
 
+def _load_token_pooling(
+    algorithm: Literal["HierarchicalTokenPooling"],
+    args: dict[str, Any],
+) -> HierarchicalTokenPooling:
+    """Construct a token pooler from a serializable experiment configuration."""
+    from sentence_transformers.multi_vector_encoder.modules import (
+        HierarchicalTokenPooling,
+    )
+
+    if algorithm != "HierarchicalTokenPooling":
+        raise ValueError(f"Unknown token pooling algorithm: {algorithm!r}.")
+    return HierarchicalTokenPooling(**args)
+
+
 class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
     """Loads and encodes sentence-transformers' native `MultiVectorEncoder` models."""
 
@@ -1139,6 +1209,8 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
         model_prompts: dict[str, str] | None = None,
         corpus_chunk_size: int = 50_000,
         *,
+        token_pooling: Literal["HierarchicalTokenPooling"] | None = None,
+        token_pooling_args: dict[str, Any] | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
@@ -1155,6 +1227,8 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             model_prompts: A dictionary mapping task names to prompt names.
             corpus_chunk_size: Number of corpus documents to encode and score against the queries at
                 once, during a full-corpus search.
+            token_pooling: Enable HierarchicalTokenPooling, or pass None to disable pooling.
+            token_pooling_args: Serializable constructor arguments for HierarchicalTokenPooling.
             fps: Target frames per second for video sampling (multimodal inputs only).
             max_frames: Safety cap on frames per video for FPS mode (multimodal inputs only).
             num_frames: If set, use fixed-sample mode instead of FPS-based (multimodal inputs only).
@@ -1172,6 +1246,18 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
                 f"sentence-transformers version must be >= {SENTENCE_TRANSFORMERS_MULTI_VECTOR_VERSION} to load a MultiVectorEncoder model."
             )
         from sentence_transformers import MultiVectorEncoder
+
+        self.token_pooling = None
+        if token_pooling is None and token_pooling_args is not None:
+            raise ValueError("token_pooling_args requires a token_pooling algorithm.")
+        if token_pooling is not None:
+            if Version(sentence_transformers.__version__).release < (6, 1, 0):
+                raise ImportError(
+                    "Token pooling requires sentence-transformers >= 6.1.0."
+                )
+            self.token_pooling = _load_token_pooling(
+                token_pooling, token_pooling_args or {}
+            )
 
         if isinstance(model, str):
             self.model = MultiVectorEncoder(
@@ -1204,46 +1290,12 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
 
         Scoring runs on the model's device; the scores are returned on the documents' device.
         """
-        # Token embeddings stay on the CPU after encoding, so documents are moved to the model's
-        # device in blocks, each block once, and scored against every query group. Queries are
-        # grouped by length as well, because sentence-transformers pads all of them to the longest
-        # and only chunks along the documents.
-        import torch
-
-        device = self.model.device
-        queries = [torch.as_tensor(q).to(device) for q in _as_vector_list(embeddings1)]
-        documents = _as_vector_list(embeddings2)
-        result_device = (
-            documents[0].device
-            if documents and isinstance(documents[0], torch.Tensor)
-            else torch.device("cpu")
+        return _multi_vector_similarity(
+            embeddings1,
+            embeddings2,
+            device=self.model.device,
+            score_function=self.model.similarity,
         )
-        scores = torch.empty(
-            len(queries), len(documents), dtype=torch.float32, device=result_device
-        )
-        if not queries or not documents:
-            return scores
-
-        query_widths = [len(q) for q in queries]
-        for doc_start, doc_end in _max_sim_document_blocks(documents):
-            block = [
-                torch.as_tensor(d).to(device, non_blocking=True)
-                for d in documents[doc_start:doc_end]
-            ]
-            # Padded query tokens per group, so that group * widest document fits the budget
-            query_token_budget = max(
-                1, _MAX_SIM_CHUNK_ELEMENTS // max(len(d) for d in block)
-            )
-            for query_indices in _token_budget_chunks(query_widths, query_token_budget):
-                block_scores = self.model.similarity(
-                    [queries[i] for i in query_indices], block, device=device
-                )
-                scores[
-                    torch.as_tensor(query_indices, device=result_device),
-                    doc_start:doc_end,
-                ] = block_scores.to(result_device, torch.float32)
-            del block
-        return scores
 
     def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the pairwise MaxSim similarity between matched multi-vector embedding pairs.
@@ -1300,6 +1352,9 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             max_samples=self.max_samples,
         )
         encode_function = _select_encode_function(self.model, prompt_type)
+
+        if self.token_pooling is not None:
+            encode_function = partial(encode_function, token_pooling=self.token_pooling)
 
         return _encode_batches(
             inputs,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, overload
 
+from mteb._reject_str import _reject_str
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.languages import LanguageScripts
 
@@ -80,7 +81,7 @@ def filter_tasks(  # noqa: PLR0913
         script: A list of script codes (ISO 15924 codes, e.g. "Latn"). If None, all scripts are included. For multilingual tasks this will also remove scripts
             that are not in the specified list.
         domains: A list of task domains, e.g. "Legal", "Medical", "Fiction".
-        task_types: A string specifying the type of task e.g. "Classification" or "Retrieval". If None, all tasks are included.
+        task_types: A list of task types, e.g. "Classification" or "Retrieval". If None, all tasks are included.
         categories: A list of task categories these include "t2t" (text to text), "t2i" (text to image). See TaskMetadata for the full list.
         exclude_superseded: A boolean flag to exclude datasets which are superseded by another.
         modalities: A list of modalities to include. If None, all modalities are included.
@@ -102,6 +103,15 @@ def filter_tasks(  # noqa: PLR0913
         >>> text_image_tasks = filter_tasks(my_tasks, modalities=["text", "image"], exclusive_modality_filter=True)
 
     """
+    _reject_str(
+        languages=languages,
+        script=script,
+        domains=domains,
+        task_types=task_types,
+        categories=categories,
+        modalities=modalities,
+    )
+
     langs_to_keep = None
     if languages:
         langs_to_keep = LanguageScripts.from_languages_and_scripts(languages, script)

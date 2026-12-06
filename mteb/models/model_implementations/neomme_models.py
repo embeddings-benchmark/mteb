@@ -347,7 +347,7 @@ NEOMME_TRAINING_DATA = (
     }
 )
 
-NEOMME_CITATION = """@misc{lac2026neomme,
+NEOMME_CITATION = """@misc{lac_neomme_2026,
     title={NeoMME: A Single-Tower Multimodal-Native Multilingual Foundation Encoder for Efficient Fine-Tuning and Inference},
     author={Aurélien Lac and Tony Wu},
     year={2026},
