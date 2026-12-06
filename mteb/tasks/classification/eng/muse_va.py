@@ -5,11 +5,11 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _REFERENCE = "https://huggingface.co/datasets/jiahaomei/MUSE-VA"
 _BIBTEX = r"""
-@misc{museva2026,
-  author = {Mei, Jiahao and others},
-  title = {MUSE-VA: Multimodal MUSic Emotion Dataset with Balanced Valence-Arousal},
-  howpublished = {Hugging Face dataset jiahaomei/MUSE-VA},
-  year = {2026},
+@article{museva,
+  title   = {MUSE-VA: A Large-Scale Synthetic Multimodal Dataset for Music Emotion Understanding and Generation},
+  author  = {Mei, Jiahao and Yuan, Yixuan and Gu, Haoyu and Li, Shimeng and Jin, Leyuan and Wu, Mengyue and Ding, Yue},
+  journal = {},
+  year    = {2026}
 }
 """
 
