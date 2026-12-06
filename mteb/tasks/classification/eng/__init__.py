@@ -217,6 +217,7 @@ from .legal_bench_classification import (
 )
 from .meld_classification import MELDAudioVideoClassification, MELDVideoClassification
 from .mnist_classification import MNISTClassification
+from .muse_va import MUSEVAEmotionImageAudioClassification
 from .music_avqa_classification import (
     MusicAVQACLSAudioVideoClassification,
     MusicAVQACLSVideoClassification,
@@ -488,6 +489,7 @@ __all__ = [
     "MELDAudioVideoClassification",
     "MELDVideoClassification",
     "MNISTClassification",
+    "MUSEVAEmotionImageAudioClassification",
     "MusicAVQACLSAudioVideoClassification",
     "MusicAVQACLSVideoClassification",
     "NYSJudicialEthicsLegalBenchClassification",
