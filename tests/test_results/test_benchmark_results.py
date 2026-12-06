@@ -39,6 +39,14 @@ def test_indexing(benchmark_results: BenchmarkResults) -> None:
 
 
 @pytest.mark.core
+def test_select_models_rejects_single_string(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    with pytest.raises(TypeError, match="`names` must be a list of strings"):
+        benchmark_results.select_models("sentence-transformers/all-MiniLM-L6-v2")
+
+
+@pytest.mark.core
 def test_select_models(benchmark_results: BenchmarkResults) -> None:
     model_name = "sentence-transformers/all-MiniLM-L6-v2"
     bench_res = benchmark_results.select_models([model_name])
