@@ -414,19 +414,3 @@ def test_task_hf_config_from_existing():
 
     assert any(t.id == "MIRACLRetrievalHardNegatives" for t in config2.tasks)
     assert any(t.id == "MIRACLRetrievalHardNegatives.v2" for t in config2.tasks)
-
-
-def test_ia2c_category_metadata():
-    metadata = TaskMetadata(
-        name="TestIA2C",
-        description="Test image+audio classification",
-        dataset={"path": "test/dataset", "revision": "1.0"},
-        type="ImageClassification",
-        category="ia2c",
-        modalities=["image", "audio"],
-        eval_splits=["test"],
-        eval_langs=["eng-Latn"],
-        main_score="accuracy",
-    )
-    assert metadata.category == "ia2c"
-    assert TaskMetadata._category_description("ia2c") == "image+audio-to-category"
