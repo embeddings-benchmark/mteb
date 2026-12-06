@@ -573,6 +573,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MACSA2TRetrieval",
         "MACST2ARetrieval",
         "MAUDLegalBenchClassification",
+        "MIPRIT2ITRetrieval",  # the same question is asked about different photos; every (photo, question) pair is unique
         "MIRACLReranking",
         "MIRACLRetrieval",
         "MIRACLRetrievalHardNegatives",
@@ -603,6 +604,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MedrxivClusteringS2S.v2",
         "MindSmallReranking",  # num_documents is a flattened per-query candidate pool; the same article legitimately appears across many queries
         "MintakaRetrieval",
+        "MoisesDBStemCategoryAT2ARetrieval",  # query text is the stem's category (11), paired with a different song mix
+        "MoisesDBStemInstrumentAT2ARetrieval",  # query text is the stem's instrument (38), paired with a different song mix
         "Moroco",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
@@ -948,6 +951,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "InfoSeekIT2ITRetrieval",
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
+        "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VRetrieval",
