@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from mteb._create_dataloaders import create_dataloader
 from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
 from mteb.models.model_meta import (
     _merge_precision_into_experiment_kwargs,
     _serialize_experiment_kwargs_to_name,
 )
+from mteb.models.search_wrappers import _select_loader_rows
 
 _EXPERIMENTS_FOLDER_NAME = "experiments"
 
@@ -120,15 +120,8 @@ class CachedEmbeddingWrapper:
             newly_encoded: dict[int, Array] = {}
             if uncached_items:
                 logger.info(f"Encoding {len(uncached_items)} new items")
-                dataset = all_items.select(uncached_indices)
-                dl = create_dataloader(
-                    dataset,
-                    task_metadata=task_metadata,
-                    prompt_type=prompt_type,
-                    **kwargs,
-                )
                 new_vectors = self._model.encode(
-                    dl,
+                    _select_loader_rows(inputs, uncached_indices),
                     task_metadata=task_metadata,
                     hf_split=hf_split,
                     hf_subset=hf_subset,

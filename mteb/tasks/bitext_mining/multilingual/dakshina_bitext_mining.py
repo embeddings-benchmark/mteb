@@ -46,7 +46,7 @@ class DakshinaBitextMining(AbsTaskBitextMining):
         # Wikipedia sentences, romanized by native speakers for the dataset
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{roark-etal-2020-processing,
+@inproceedings{roark_processing_2020,
   archiveprefix = {arXiv},
   author = {Roark, Brian and Wolf-Sonkin, Lawrence and Kirov, Christo and Mielke, Sabrina J. and Johny, Cibu and Demirsahin, Isin and Hall, Keith},
   booktitle = {Proceedings of the Twelfth Language Resources and Evaluation Conference},
