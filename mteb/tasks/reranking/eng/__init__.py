@@ -16,6 +16,7 @@ from .hume_news21_instruction_reranking import HUMENews21InstructionReranking
 from .hume_robust04_instruction_reranking import HUMERobust04InstructionReranking
 from .loc_bench_reranking import LocBenchReranking
 from .mind_small_reranking import MindSmallReranking
+from .mmau_pro import MMAUProAT2TReranking, MMAUProMiniAT2TReranking
 from .multi_swe_bench_reranking import MultiSWEbenchReranking
 from .nev_ir import NevIR
 from .sci_docs_reranking import SciDocsReranking
@@ -55,6 +56,8 @@ __all__ = [
     "HUMENews21InstructionReranking",
     "HUMERobust04InstructionReranking",
     "LocBenchReranking",
+    "MMAUProAT2TReranking",
+    "MMAUProMiniAT2TReranking",
     "MindSmallReranking",
     "MultiSWEbenchReranking",
     "NevIR",
