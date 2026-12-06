@@ -131,5 +131,6 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
     -t "${TASK}" \
     --device cuda \
     --batch_size "${BATCH_SIZE}" \
+    --num_proc "${NUM_PROC:-4}" \
     --overwrite-strategy "${OVERWRITE_STRATEGY:-only-missing}" \
     --output_folder "${RESULTS_DIR}"
