@@ -339,6 +339,7 @@ from .yelp_review_full_classification import (
 __all__ = [
     "CREMAD",
     "FSDD",
+    "ADVANCEImageAudioClassification",
     "AVEDatasetClassification",
     "AVEDatasetVideoClassification",
     "AVMemeAudioVideoClassification",
