@@ -44,7 +44,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         task_subtypes=[
             "Environment Sound Classification",
         ],
-        license="other",
+        license="mit",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
