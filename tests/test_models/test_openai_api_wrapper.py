@@ -10,7 +10,11 @@ import numpy as np
 import pytest
 import requests
 
-from mteb.models.openai_wrappers import OpenAIAPIEncodeWrapper
+from mteb.models.openai_wrappers import (
+    OpenAIAPIEncodeWrapper,
+    OpenAIAPIRerankWrapper,
+    OpenAIAPITokenEmbedWrapper,
+)
 
 
 class TestOpenAIAPIEncodeWrapper:
@@ -156,11 +160,24 @@ class TestOpenAIAPIEncodeWrapper:
 
     @patch("requests.get")
     def test_api_key_header(self, mock_get: MagicMock):
-        """Test that API key is stored correctly."""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {"data": [{"id": "test-model"}]}
-        mock_get.return_value = mock_response
+        """Test that Bearer auth header is sent on /v1/models verification and max_length detection."""
+
+        def auth_get(url: str, **kwargs: Any) -> MagicMock:
+            headers = kwargs.get("headers") or {}
+            resp = MagicMock()
+            if headers.get("Authorization") != "Bearer test-key-123":
+                resp.status_code = 401
+                resp.raise_for_status.side_effect = requests.HTTPError(
+                    "401 Unauthorized"
+                )
+                return resp
+            resp.status_code = 200
+            resp.json.return_value = {
+                "data": [{"id": "test-model", "max_model_len": 8192}]
+            }
+            return resp
+
+        mock_get.side_effect = auth_get
 
         wrapper = OpenAIAPIEncodeWrapper(
             endpoint_url="http://localhost:8000",
@@ -168,6 +185,40 @@ class TestOpenAIAPIEncodeWrapper:
             api_key="test-key-123",
         )
         assert wrapper.api_key == "test-key-123"
+        assert wrapper.max_length == 8192
+        assert mock_get.call_count == 2
+        for call in mock_get.call_args_list:
+            assert call.kwargs["headers"] == {"Authorization": "Bearer test-key-123"}
+
+        rerank_wrapper = OpenAIAPIRerankWrapper(
+            endpoint_url="http://localhost:8000",
+            model_name="test-model",
+            api_key="test-key-123",
+        )
+        assert rerank_wrapper.api_key == "test-key-123"
+
+        token_wrapper = OpenAIAPITokenEmbedWrapper(
+            endpoint_url="http://localhost:8000",
+            model_name="test-model",
+            api_key="test-key-123",
+        )
+        assert token_wrapper.api_key == "test-key-123"
+
+    @patch("requests.get")
+    def test_no_auth_header_without_api_key(self, mock_get: MagicMock):
+        """Test that no Authorization header is sent when api_key is None."""
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"data": [{"id": "test-model"}]}
+        mock_get.return_value = mock_response
+
+        OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000",
+            model_name="test-model",
+        )
+        assert mock_get.call_count == 2
+        for call in mock_get.call_args_list:
+            assert call.kwargs["headers"] == {}
 
     @patch("requests.post")
     @patch("requests.get")

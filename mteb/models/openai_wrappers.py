@@ -370,6 +370,12 @@ class OpenAIBaseWrapper:
                 max_samples=self.max_samples,
             )
 
+    def _get_auth_headers(self) -> dict[str, str]:
+        """Return Authorization headers when an API key is configured."""
+        if self.api_key:
+            return {"Authorization": f"Bearer {self.api_key}"}
+        return {}
+
     def _make_request(self, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Make an HTTP POST request with retry logic.
 
@@ -383,9 +389,7 @@ class OpenAIBaseWrapper:
         Raises:
             RuntimeError: If all retries fail
         """
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        headers = {"Content-Type": "application/json", **self._get_auth_headers()}
 
         for attempt in range(self.max_retries):
             try:
@@ -437,6 +441,7 @@ class OpenAIBaseWrapper:
         try:
             response = requests.get(
                 f"{self.endpoint_url}/v1/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
@@ -601,6 +606,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         try:
             response = requests.get(
                 f"{self.endpoint_url}/v1/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
