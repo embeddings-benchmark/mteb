@@ -15,7 +15,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _REPO = "Mutonix/Vript"
 _REVISION = "acc278efb0ee249d646eef8a6b023595ca7efb93"
-_SHARDS = [f"vript_short_videos_clips/shorts_clips_{k}_of_42.zip" for k in (10, 11, 12)]
+_SHARDS = [f"vript_short_videos_clips/shorts_clips_{k}_of_42.zip" for k in range(1, 43)]
 _CAPTIONS = "vript_captions/vript_short_videos_captions.jsonl"
 _N_CLIPS = 1000
 _STATIC = ("static", "no movement", "no camera movement", "stationary", "fixed")
@@ -30,8 +30,9 @@ class VriptCameraRetrieval(AbsTaskRetrieval):
             "frames and the script in view, so the labels are model-written, not human gold. Here "
             "the query is the 'shot_type' and 'camera_movement' fields of one clip (for example "
             "'Medium close-up to long shot transition. Static camera with a quick zoom out.'), and "
-            "a fixed sample of 1,000 clips from three of the 42 short-video clip archives is the "
-            "corpus. Clips whose camera movement is described as static are dropped."
+            "a fixed sample of 1,000 clips from the 42 short-video clip archives is the corpus. Only "
+            "the 1,656 annotated clips whose camera movement is not described as static can be "
+            "sampled."
         ),
         reference="https://arxiv.org/abs/2406.06040",
         dataset={"path": _REPO, "revision": _REVISION},
@@ -100,7 +101,10 @@ class VriptCameraRetrieval(AbsTaskRetrieval):
         for archive in _SHARDS:
             wanted = [clips[c][1] for c in chosen if clips[c][0] == archive]
             if wanted:
-                paths |= extract_zip_members(_REPO, _REVISION, archive, wanted)
+                # the archives are far larger than the sampled clips: read just those members
+                paths |= extract_zip_members(
+                    _REPO, _REVISION, archive, wanted, remote=True
+                )
 
         ids = sorted(chosen)
         queries = Dataset.from_dict({"id": ids, "text": [captions[c] for c in ids]})

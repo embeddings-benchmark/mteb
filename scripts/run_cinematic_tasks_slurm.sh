@@ -119,6 +119,10 @@ READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291"
 # ── run ───────────────────────────────────────────────────────────────────────
 mkdir -p "${RESULTS_DIR}"
 
+# The venv holds a copy of mteb from the day it was built; put the checkout first on the path so that
+# every run uses the current task code (a `git pull` is then enough, no venv rebuild).
+export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+
 echo "Element ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cuda), node $(hostname), results in ${RESULTS_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
