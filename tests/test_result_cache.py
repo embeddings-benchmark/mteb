@@ -13,6 +13,7 @@ import mteb
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
+    _prepare_pr_body,
     _remote_model_dir,
 )
 from mteb.mocks.mock_tasks import MockRetrievalTask
@@ -1031,3 +1032,83 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert result["status"] == "ready_for_submission"
     assert result["result_count"] == 1
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
+
+
+def _save_base_and_experiment_results(cache: ResultCache) -> None:
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, base)
+    _save_sts_result(cache, experiment)
+
+
+@pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
+def test_submit_results_with_experiments(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    load_experiments: LoadExperimentEnum,
+):
+    includes_experiment = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            create_pr=False, load_experiments=load_experiments
+        )
+
+    committed = _committed_files(remote_path)
+    commit_message = subprocess.run(
+        ["git", "log", "-1", "--format=%B"],
+        cwd=remote_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "org__model/rev/STS12.json" in committed
+    if includes_experiment:
+        assert result["result_count"] == 2
+        assert "org__model/rev/experiments/a_test/STS12.json" in committed
+        assert "(experiment: a_test)" in commit_message
+        assert "not included in this submission" not in caplog.text
+    else:
+        assert result["result_count"] == 1
+        assert "experiments/a_test" not in committed
+        assert "1 experiment(s) with results that are not included" in caplog.text
+
+
+def test_submit_results_no_warning_when_experiments_are_in_remote(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    experiment_dir = Path("org__model", "rev", "experiments", "a_test")
+    shutil.copytree(
+        cache.cache_path / "results" / experiment_dir,
+        cache.remote_results_path / experiment_dir,
+    )
+    _commit_all(remote_path, "Add experiment results")
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        cache.submit_results(models=["org/model"], create_pr=False)
+
+    assert "not included in this submission" not in caplog.text
+
+
+def test_pr_title_and_body_include_experiment_name():
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    models = [base, experiment]
+
+    body = _prepare_pr_body(models, {m: [Path("STS12.json")] for m in models})
+
+    assert "- **org/model** (revision: `rev`): 1 results" in body
+    assert (
+        '- **org/model** (revision: `rev`, experiment: `a_test`, kwargs: `{"a": "test"}`): 1 results'
+        in body
+    )

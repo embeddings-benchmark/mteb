@@ -12,7 +12,7 @@ from rich.logging import RichHandler
 
 import mteb
 from mteb._requires_package import _requires_full_installation
-from mteb.cache import ResultCache
+from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cli._display_tasks import _display_benchmarks, _display_tasks
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.evaluate import OverwriteStrategy
@@ -319,6 +319,7 @@ def _submit_results(args: argparse.Namespace) -> None:
         tasks=args.tasks,
         create_pr=args.create_pr,
         message=args.message,
+        load_experiments=args.load_experiments,
     )
 
 
@@ -363,6 +364,14 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
         type=str,
         default=None,
         help="Title of the commit and PR, e.g. 'Add ArguAna results for my-org/my-model'. If not set, a title listing the submitted models is used.",
+    )
+    parser.add_argument(
+        "--load-experiments",
+        type=str,
+        choices=[e.value for e in LoadExperimentEnum],
+        default=LoadExperimentEnum.NO_EXPERIMENTS.value,
+        help="Whether to also submit the results of experiments (runs with non-default model keyword arguments). "
+        "By default, only the results with default keyword arguments are submitted.",
     )
 
     parser.set_defaults(func=_submit_results)
