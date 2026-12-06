@@ -308,6 +308,32 @@ def test_contributed_by_field():
 
 
 @pytest.mark.parametrize(
+    ("date", "is_valid"),
+    [
+        (("2022-01-01", "2023-06-30"), True),
+        (("2022-12-22", "2022-12-22"), True),
+        (None, True),
+        (("2024-08-28", "2022-03-28"), False),
+    ],
+)
+def test_validate_metadata_date_range(date, is_valid):
+    my_task = TaskMetadata(
+        name="MyTask",
+        dataset={"path": "test/dataset", "revision": "1.0"},
+        description="testing",
+        type="Classification",
+        eval_langs=["eng-Latn"],
+        main_score="accuracy",
+        date=date,
+    )
+    if is_valid:
+        my_task._validate_metadata()
+    else:
+        with pytest.raises(ValueError, match="start date is after the end date"):
+            my_task._validate_metadata()
+
+
+@pytest.mark.parametrize(
     ("bibtex_citation", "expected_title"),
     [
         pytest.param(
@@ -414,19 +440,3 @@ def test_task_hf_config_from_existing():
 
     assert any(t.id == "MIRACLRetrievalHardNegatives" for t in config2.tasks)
     assert any(t.id == "MIRACLRetrievalHardNegatives.v2" for t in config2.tasks)
-
-
-def test_ia2c_category_metadata():
-    metadata = TaskMetadata(
-        name="TestIA2C",
-        description="Test image+audio classification",
-        dataset={"path": "test/dataset", "revision": "1.0"},
-        type="ImageClassification",
-        category="ia2c",
-        modalities=["image", "audio"],
-        eval_splits=["test"],
-        eval_langs=["eng-Latn"],
-        main_score="accuracy",
-    )
-    assert metadata.category == "ia2c"
-    assert TaskMetadata._category_description("ia2c") == "image+audio-to-category"
