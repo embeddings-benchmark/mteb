@@ -117,5 +117,10 @@ omni_embed_nemotron_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_OMNI_EMBED_NEMOTRON_CITATION,
-    extra_requirements_groups=["omni-embed-nemotron"],
+    # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a
+    # text-only model
+    required_dependencies=[
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0,<5.21.0",
+    ],
 )

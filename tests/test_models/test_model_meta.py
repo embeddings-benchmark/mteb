@@ -587,7 +587,7 @@ def test_model_meta_required_dependencies_not_met():
         match=(
             r"(?s)missing required dependencies: transformers>=999\.0\.0 \(installed: .*"
             + re.escape(
-                'You can install it with `pip install "transformers>=999.0.0"`.'
+                'You can install it with `pip install mteb "transformers>=999.0.0"`.'
             )
         ),
     ):
@@ -651,6 +651,28 @@ def test_model_meta_auto_install_required_dependencies(
         model_meta._check_requirements()
 
     assert install_calls == [([], ["transformers>=999.0.0"])]
+
+
+def test_install_extras_installs_mteb_with_requirements(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """mteb is part of the install command, so that its dependencies are resolved again around the requirements."""
+    from mteb.models.model_meta import _install_extras
+
+    commands: list[list[str]] = []
+    monkeypatch.setattr("mteb.models.model_meta.shutil.which", lambda _: None)
+    monkeypatch.setattr(
+        "mteb.models.model_meta.subprocess.run",
+        lambda command, check: commands.append(command),
+    )
+
+    _install_extras("test/model", [], ["transformers==4.42.4"])
+    _install_extras("test/model", ["image"], ["transformers==4.42.4"])
+
+    assert [command[-2:] for command in commands] == [
+        ["mteb", "transformers==4.42.4"],
+        ["mteb[image]", "transformers==4.42.4"],
+    ]
 
 
 def test_model_meta_dependencies_not_installed_group():

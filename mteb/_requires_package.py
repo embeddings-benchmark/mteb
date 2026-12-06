@@ -46,7 +46,8 @@ def _is_installed(distribution_name: str) -> bool:
 
 def _extras_requirement(groups: Sequence[str]) -> str:
     """The requirement that installs the given extras groups for the installed distribution."""
-    return f"{_mteb_distribution().metadata['Name']}[{','.join(groups)}]"
+    name = _mteb_distribution().metadata["Name"]
+    return f"{name}[{','.join(groups)}]" if groups else name
 
 
 def _install_command(
@@ -57,11 +58,13 @@ def _install_command(
     A full installation means `mteb`, so on `mteb-core` it means switching. Both contain the same files, so
     `mteb-core` has to be uninstalled first, rather than leaving two distributions owning them.
     """
-    quoted_requirements = "".join(f' "{requirement}"' for requirement in requirements)
-    if groups:
+    if groups or requirements:
+        # mteb is installed together with the requirements so that pip resolves its dependencies again, e.g. an older
+        # transformers also needs an older sentence-transformers
+        quoted_requirements = "".join(
+            f' "{requirement}"' for requirement in requirements
+        )
         return f"pip install {_extras_requirement(groups)}{quoted_requirements}"
-    if requirements:
-        return f"pip install{quoted_requirements}"
     if _mteb_distribution().metadata["Name"] == "mteb-core":
         return "pip uninstall -y mteb-core && pip install mteb"
     return "pip install mteb"

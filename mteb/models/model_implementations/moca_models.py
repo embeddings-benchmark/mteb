@@ -302,5 +302,5 @@ moca_qwen25vl_3b = ModelMeta(
     training_datasets=moca_training_datasets,
     adapted_from="Qwen/Qwen2.5-VL-3B-Instruct",
     citation=MOCA_CITATION,
-    extra_requirements_groups=["moca"],
+    required_dependencies=["transformers>=4.49.0,<4.53"],
 )

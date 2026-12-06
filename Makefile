@@ -72,6 +72,11 @@ model-load-test:
 	uv run --no-sync python scripts/tools/extract_model_names.py $(BASE_BRANCH) --return_one_model_name_per_file
 	uv run --no-sync python tests/test_models/model_loading.py --model_name_file scripts/tools/model_names.txt
 
+.PHONY: check-required-dependencies
+check-required-dependencies:
+	@echo "--- 🔎 Checking that the models' required_dependencies can be installed with mteb ---"
+	uv run --no-sync python scripts/tools/check_required_dependencies.py
+
 
 dataset-load-test:
 	@echo "--- 🚀 Running dataset load test ---"

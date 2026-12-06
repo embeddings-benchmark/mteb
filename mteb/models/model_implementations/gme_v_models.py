@@ -385,7 +385,7 @@ gme_qwen2vl_2b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    extra_requirements_groups=["gme"],
+    required_dependencies=["transformers<4.52.0"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -412,6 +412,6 @@ gme_qwen2vl_7b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    extra_requirements_groups=["gme"],
+    required_dependencies=["transformers<4.52.0"],
     output_dtypes=OutputDType.FLOAT16,
 )

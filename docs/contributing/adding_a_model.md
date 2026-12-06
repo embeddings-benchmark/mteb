@@ -318,7 +318,7 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
     )
     ```
 
-If the model only needs a newer version of a package that mteb already installs, such as `transformers` or `sentence-transformers`, don't add an extra. Set the version in `required_dependencies` instead; it is checked when the model is loaded:
+If the model only needs another version of a package that mteb already installs, such as `transformers` or `sentence-transformers`, don't add an extra. Set the version in `required_dependencies` instead. It is checked when the model is loaded, and the error shows the command to install it (e.g. `pip install mteb "transformers==4.42.4"`), which also adjusts mteb's other dependencies to match:
 
 ```python
 ModelMeta(

@@ -144,7 +144,6 @@ visrag-ret = ["transformers>=4.49.0,<4.53", "timm>=1.0.15,<1.1.0", "torchvision>
 sauerkrautlm-colpali = ["sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"]
 xet = ["huggingface_hub>=0.32.0"]
 youtu = ["tencentcloud-sdk-python-common>=3.0.1454", "tencentcloud-sdk-python-lkeap>=3.0.1451"]
-llama-embed-nemotron = ["transformers==4.51.0"]
 llama-nemotron-colembed-vl = ["transformers[torch]==4.49.0", "torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 nemotron-colembed-vl-v2 = ["transformers[torch]==5.0.0", "torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 nemotron-3-5-vl = [
@@ -158,7 +157,6 @@ nemotron-3-5-vl = [
 llama-nemotron-embed-vl-1b-v2 = ["transformers[torch]>=4.56.0", "torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 multimodal-sbert = ["qwen-vl-utils>=0.0.14"]  # qwen-vl-utils: Qwen3-VL video frame sizes
 opencv = ["opencv-python-headless"]  # Mistral-Multimodal-Embed resizes with cv2; no lower bound, as salesforce-lavis (blip2) pins 4.5.5.64
-omni-embed-nemotron = ["sentence-transformers>=5.4.0", "transformers>=5.3.0,<5.21.0"]  # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a text-only model
 faiss-cpu = ["faiss-cpu>=1.12.0"]
 eager_embed = ["qwen_vl_utils>=0.0.14"]
 speechbrain = ["speechbrain>=0.5.12"]
@@ -167,14 +165,8 @@ wav2clip = ["wav2clip==0.1.0", "accelerate>=0.26.0"]
 fusion-embedding = ["librosa>=0.10.0", "soundfile>=0.13.1", "torchvision>=0.22.1", "pillow>=10.0.1", "accelerate>=0.26.0"]
 torch-vggish-yamnet = ["torch-vggish-yamnet==0.2.1"]
 vllm = ["vllm>=0.11.1; python_version < '3.15'"]
-moca = ["transformers>=4.49.0,<4.53"]
 transformers-v4 = ["transformers<5"]
 transformers-v5 = ["transformers>=5"]
-e5-v = ["transformers<=4.44.2; python_version < '3.15'"] # https://github.com/embeddings-benchmark/mteb/issues/1647; tokenizers 0.19 cannot build for 3.15
-# NV-Embed previously needs sentence-transformers==2.7.0, which cannot be expressed here:
-# mteb itself requires sentence-transformers>=3.0.0, so the extra would be unsatisfiable.
-nvembed = ["transformers==4.42.4; python_version < '3.15'"]  # numpy<2, no cp315 wheels
-nemotron-rerank = ["transformers==4.47.1"]
 cosmos-embed1 = ["transformers<5", "einops>=0.8.0", "torchvision>=0.16.0"]
 siglip = ["sentencepiece>=0.2.0","protobuf>=3.0.0"]
 tipsv2 = ["sentencepiece>=0.2.0", "protobuf>=3.0.0"]
@@ -193,7 +185,6 @@ languagebind = [
     "librosa>=0.10.0",
     "datasets>=3.3.0,<5.0.0",
 ]
-gme = ["transformers<4.52.0"]
 imagebind = ["imagebind-unofficial>=0.1.0", "soundfile>=0.13.1", "einops>=0.8.0", "setuptools<81"]  # imagebind imports pkg_resources
 speecht5 = ["sentencepiece>=0.2.0"]
 seamless-m4t = ["sentencepiece>=0.2.0", "protobuf>=3.0.0"]
@@ -201,16 +192,23 @@ audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
-# These extras used to only set a minimum transformers or sentence-transformers version. The models now list those
-# versions in `ModelMeta.required_dependencies`; the extras stay, empty, so that `pip install mteb[...]` keeps working.
+# These extras used to only set transformers or sentence-transformers versions. The models now list those versions
+# in `ModelMeta.required_dependencies`; the extras stay, empty, so that `pip install mteb[...]` keeps working.
 colnanovdr = []
 colvec1_1 = []
+e5-v = []
 embedding-nandi = []
 embeddinggemma = []
+gme = []
 hyper3-embed = []
+llama-embed-nemotron = []
+moca = []
 modernbert = []
 nemotron-3-embed = []
+nemotron-rerank = []
 neomme = []
+nvembed = []
+omni-embed-nemotron = []
 openembed = []
 pplx-embed-v2 = []
 sentence-transformers-v6 = []
@@ -572,8 +570,8 @@ override-dependencies = [
 ]
 # Add an extra here only if it really conflicts with another member: every member is spelled out in the markers of
 # every fork, so uv.lock grows roughly with the square of this list (GitHub rejects files over 100 MiB).
-# A model that only needs a newer transformers or sentence-transformers sets it in `ModelMeta.required_dependencies`
-# instead of an extra.
+# A model that only needs another transformers or sentence-transformers version sets it in
+# `ModelMeta.required_dependencies` instead of an extra.
 conflicts = [
     [
         { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30
@@ -584,12 +582,10 @@ conflicts = [
         { extra = "llm2vec" },
         { extra = "model2vec" },
         { extra = "pylate" }, # conflicting versions of transformers
-        { extra = "llama-embed-nemotron" }, # conflicting versions of transformers
         { extra = "llama-nemotron-colembed-vl" }, # conflicting versions of transformers
         { extra = "nemotron-colembed-vl-v2" }, # conflicting versions of transformers
         { extra = "llama-nemotron-embed-vl-1b-v2" }, # conflicting versions of transformers
         { extra = "nemotron-3-5-vl" }, # conflicting versions of transformers
-        { extra = "omni-embed-nemotron" }, # needs transformers<5.21.0
         { extra = "colpali_engine" },
         { extra = "evie" }, # transformers>=5.13.1 conflicts with visrag-ret etc.
         { extra = "netraembed" }, # transformers>=5.20.2 conflicts with visrag-ret etc.
@@ -599,7 +595,6 @@ conflicts = [
         { extra = "vllm" },
         { extra = "jina-clip" },
         { extra = "msclap" },
-        { extra = "moca" }, # needs transformers with _update_causal_mask
         { extra = "omniretriever" },
         { extra = "transformers-v4" },
         { extra = "internvideo2" }, # conflicting versions of transformers
@@ -611,11 +606,7 @@ conflicts = [
         # { extra = "ebind" },
         { extra = "visrag-ret" }, # conflicting version of timm with blip2
         { extra = "languagebind" }, # conflicting versions of transformers
-        { extra = "e5-v" }, # conflicting versions of transformers
-        { extra = "nvembed" }, # conflicting versions of transformers
         { extra = "flagembedding" }, # FlagEmbedding pins transformers>=4.44.2
-        { extra = "nemotron-rerank" }, # conflicting versions of transformers
-        { extra = "gme" }, # requires transformers<4.52.0
         { extra = "jina" }, # remote code needs transformers<5
         { extra = "arctic-embed-m-v2" }, # remote code (GTE) needs transformers<5
         { extra = "chopper" }, # chopper-rag needs transformers>=4.48
