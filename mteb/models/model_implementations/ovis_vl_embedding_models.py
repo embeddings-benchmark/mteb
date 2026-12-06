@@ -22,8 +22,6 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs
 
-# https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/config_sentence_transformers.json
-DEFAULT_INSTRUCTION = "Represent the user's input."
 # Pixels of one sampled clip, the video budget of Qwen3-VL-Embedding (total_pixels of 10 frames of 768 tokens):
 # https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B/blob/main/scripts/qwen3_vl_embedding.py
 # The checkpoint's own limit (234,881,024) runs out of memory on a 24 GB GPU.
@@ -82,16 +80,6 @@ class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
             **kwargs,
         )
 
-    def get_task_instruction(
-        self,
-        task_metadata: TaskMetadata,
-        prompt_type: PromptType | None,
-    ) -> str:
-        if prompt_type == PromptType.document:
-            return DEFAULT_INSTRUCTION
-        instruction = super().get_task_instruction(task_metadata, prompt_type)
-        return instruction.strip() or DEFAULT_INSTRUCTION
-
 
 OVIS_EMBEDDING_CITATION = """@article{ovis-embeddingteam_ovis-embedding_2026,
   author = {{Ovis-Embedding Team}},
@@ -114,9 +102,27 @@ _OVIS_VL_PROMPTS = {
     "VisRAGRetSlideVQA": MMEB_VISDOC_INSTRUCTION,
 }
 
+OVIS_VL_TRAINING_DATASETS = {
+    "Imagenet1k",
+    "Imagenet1kZeroShot",
+    "SUN397",
+    "SUN397ZeroShot",
+    "CUB200I2IRetrieval",
+    "MSCOCOI2TRetrieval",
+    "MSCOCOT2IRetrieval",
+    "VidoreDocVQARetrieval",
+    "VidoreInfoVQARetrieval",
+    "VisRAGRetInfoVQA",
+    "VisRAGRetMPDocVQA",
+    "JinaVDRDocVQARetrieval",
+    "JinaVDRInfovqaRetrieval",
+}
+
 _OVIS_VL_LOADER_KWARGS = dict(
     model_kwargs={"dtype": "bfloat16"},
     prompts_dict=_OVIS_VL_PROMPTS,
+    # documents fall back to the checkpoint's default `document` prompt
+    apply_instruction_to_passages=False,
     fps=2.0,
     max_frames=64,
     min_frames=4,
@@ -145,7 +151,7 @@ ovis_vl_embedding_2b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-2B",
     public_training_code=None,
     public_training_data=None,
-    training_datasets=None,
+    training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
     extra_requirements_groups=["openembed"],
 )
@@ -173,7 +179,7 @@ ovis_vl_embedding_9b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-9B",
     public_training_code=None,
     public_training_data=None,
-    training_datasets=None,
+    training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
     extra_requirements_groups=["openembed"],
 )
