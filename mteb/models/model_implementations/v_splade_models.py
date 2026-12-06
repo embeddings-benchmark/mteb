@@ -55,7 +55,7 @@ v_splade_quality = ModelMeta(
     loader_kwargs=dict(
         trust_remote_code=True,
     ),
-    extra_requirements_groups=["sparse-encoder"],
+    required_dependencies=["sentence-transformers>=5.0.0"],
 )
 
 v_splade_efficient = ModelMeta(
@@ -84,5 +84,5 @@ v_splade_efficient = ModelMeta(
     loader_kwargs=dict(
         trust_remote_code=True,
     ),
-    extra_requirements_groups=["sparse-encoder"],
+    required_dependencies=["sentence-transformers>=5.0.0"],
 )

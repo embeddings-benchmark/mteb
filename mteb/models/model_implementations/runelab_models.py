@@ -32,7 +32,8 @@ vor_lateembed_tr_0_6b_v1 = ModelMeta(
     training_datasets={"MSMARCO"},
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
     citation=None,
 )
 
@@ -62,6 +63,6 @@ kenning_turkish_legal_v1 = ModelMeta(
     training_datasets=set(),
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["embeddinggemma"],
+    required_dependencies=["transformers>=4.56.0"],
     citation=None,
 )

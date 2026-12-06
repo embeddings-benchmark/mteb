@@ -209,6 +209,7 @@ _COSMOS_COMMON = dict(
     # https://huggingface.co/nvidia/Cosmos-Embed1-224p/blob/main/config.json
     loader_kwargs=dict(num_frames=8),
     extra_requirements_groups=["cosmos-embed1"],
+    required_dependencies=["transformers<5"],
 )
 
 cosmos_embed1_224p = ModelMeta(

@@ -205,7 +205,8 @@ pplx_embed_v2_late_0_6b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
     citation=_PPLX_LATE_V2_CITATION,
 )
 
@@ -233,6 +234,7 @@ pplx_embed_v2_late_9b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
     citation=_PPLX_LATE_V2_CITATION,
 )

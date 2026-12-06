@@ -105,5 +105,5 @@ pixie_splade_v1_5 = ModelMeta(
     public_training_data=None,
     # Trained on TelePIX proprietary data (not public), so no training datasets are declared.
     training_datasets=None,
-    extra_requirements_groups=["sparse-encoder"],
+    required_dependencies=["sentence-transformers>=5.0.0"],
 )

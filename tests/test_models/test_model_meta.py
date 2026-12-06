@@ -486,6 +486,7 @@ def test_model_to_python():
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
+    required_dependencies=None,
 )"""
     )
 
@@ -577,6 +578,43 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
+def test_model_meta_required_dependencies_not_met():
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"required_dependencies": ["transformers>=999.0.0"]}
+    )
+    with pytest.raises(
+        ImportError,
+        match=(
+            r"(?s)missing required dependencies: transformers>=999\.0\.0 \(installed: .*"
+            + re.escape(
+                'You can install it with `pip install mteb "transformers>=999.0.0"`.'
+            )
+        ),
+    ):
+        model_meta._check_requirements()
+
+
+def test_model_meta_auto_install_required_dependencies(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """mteb is installed together with the requirements, so that its dependencies are resolved again."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"required_dependencies": ["transformers>=999.0.0"]}
+    )
+    monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
+    monkeypatch.setattr("mteb.models.model_meta.shutil.which", lambda _: None)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(
+        "mteb.models.model_meta.subprocess.run",
+        lambda command, check: commands.append(command),
+    )
+
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
+
+    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+
+
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
@@ -606,7 +644,7 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
 
     install_calls: list[tuple[str | None, list[str]]] = []
 
-    def fake_install(name, groups):
+    def fake_install(name, groups, requirements=()):
         install_calls.append((name, list(groups)))
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
@@ -631,7 +669,7 @@ def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)
 
-    def fail_install(name, groups):
+    def fail_install(name, groups, requirements=()):
         raise AssertionError("install should not be attempted")
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fail_install)

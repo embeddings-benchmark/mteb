@@ -171,6 +171,7 @@ voiceclap_large = ModelMeta(
     training_datasets=None,
     adapted_from="LCO-Embedding/LCO-Embedding-Omni-7B",
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 voiceclap_small = ModelMeta(

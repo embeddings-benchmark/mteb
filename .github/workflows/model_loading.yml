@@ -28,5 +28,8 @@ jobs:
       - name: Install dependencies
         run: make install-for-model-load-test
 
+      - name: Check required dependencies of models
+        run: make check-required-dependencies
+
       - name: Run model load test
         run: make model-load-test BASE_BRANCH=${{ github.event.pull_request.base.ref }}

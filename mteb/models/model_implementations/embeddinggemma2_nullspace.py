@@ -303,5 +303,5 @@ embeddinggemma_2_nullspace_audio = ModelMeta(
     modalities=["text", "audio"],
     adapted_from=BASE_MODEL_ID,
     citation=EMBEDDING_GEMMA_CITATION,
-    extra_requirements_groups=["embeddinggemma"],
+    required_dependencies=["transformers>=4.56.0"],
 )

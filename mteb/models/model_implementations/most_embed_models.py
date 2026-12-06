@@ -35,5 +35,5 @@ most_embed_de = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
-    extra_requirements_groups=["nemotron-3-embed"],
+    required_dependencies=["sentence-transformers>=5.4.1", "transformers>=5.2.0"],
 )

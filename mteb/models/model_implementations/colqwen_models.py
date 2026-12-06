@@ -601,6 +601,7 @@ colqwen3_8b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
+    required_dependencies=["transformers>=4.57.0"],
 )
 
 colqwen3_4b = ModelMeta(
@@ -626,6 +627,7 @@ colqwen3_4b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
+    required_dependencies=["transformers>=4.57.0"],
 )
 
 
@@ -852,7 +854,8 @@ colqwen3_5_v4 = ModelMeta(
     adapted_from="Qwen/Qwen3.5-4B",
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
 )
 
 
@@ -980,7 +983,8 @@ vultron_prime_qwen35_8b_v2 = ModelMeta(
     adapted_from="Qwen/Qwen3.5-9B",
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=["image"],
+    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
 )
 
 vultron_flash_qwen35_0_8b = ModelMeta(

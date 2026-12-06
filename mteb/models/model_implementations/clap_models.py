@@ -389,4 +389,5 @@ clap_large_v2 = ModelMeta(
     adapted_from="LCO-Embedding/LCO-Embedding-Omni-7B",
     # the checkpoint's Qwen2-VL processor needs torchvision and Pillow
     extra_requirements_groups=["multimodal-sbert", "image"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

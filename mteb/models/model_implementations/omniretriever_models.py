@@ -420,4 +420,5 @@ omniretriever_7b = ModelMeta(
     # is not, and "omniretriever" carries peft plus the transformers pin the
     # WAVE-7B remote code needs.
     extra_requirements_groups=["omniretriever", "video"],
+    required_dependencies=["transformers>=4.51.0,<4.52.0"],
 )

@@ -153,6 +153,7 @@ wemm_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
+    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
 )
 
 wemm_embedding_4b = ModelMeta(
@@ -180,6 +181,7 @@ wemm_embedding_4b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
+    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
 )
 
 wemm_embedding_9b = ModelMeta(
@@ -207,4 +209,5 @@ wemm_embedding_9b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
+    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
 )

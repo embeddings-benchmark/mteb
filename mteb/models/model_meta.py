@@ -31,7 +31,7 @@ from huggingface_hub.errors import (
     RepositoryNotFoundError,
     SafetensorsParsingError,
 )
-from packaging.requirements import Requirement
+from packaging.requirements import InvalidRequirement, Requirement
 from packaging.version import InvalidVersion, Version
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
@@ -98,17 +98,19 @@ def _auto_install_extras_enabled() -> bool:
     }
 
 
-def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
-    """Install the given mteb extras groups using ``uv`` if available, else ``pip``.
+def _install_extras(
+    model_name: str | None, groups: Sequence[str], requirements: Sequence[str] = ()
+) -> None:
+    """Install the given mteb extras groups and requirements using ``uv`` if available, else ``pip``.
 
     Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
     to ``python -m pip install``.
     """
-    target = _extras_requirement(groups)
+    targets = [_extras_requirement(groups), *requirements]
     if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", target]
+        command = ["uv", "pip", "install", *targets]
     else:
-        command = [sys.executable, "-m", "pip", "install", target]
+        command = [sys.executable, "-m", "pip", "install", *targets]
 
     logger.info(
         "Auto-installing missing dependencies for model %s: %s",
@@ -118,6 +120,22 @@ def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
     subprocess.run(command, check=True)
     # Ensure freshly installed distributions are visible to importlib.
     importlib.invalidate_caches()
+
+
+def _unmet_requirement(req_str: str) -> str | None:
+    """Return the requirement, with the installed version if there is one, if it is not satisfied."""
+    req = Requirement(req_str)
+    try:
+        installed = importlib.metadata.version(req.name)
+    except PackageNotFoundError:
+        return req_str
+
+    try:
+        if req.specifier and Version(installed) not in req.specifier:
+            return f"{req_str} (installed: {installed})"
+    except InvalidVersion:
+        return f"{req_str} (installed: {installed})"
+    return None
 
 
 FRAMEWORKS = Literal[
@@ -246,6 +264,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
+        required_dependencies: Versions of packages that mteb already depends on which the model needs, as requirement strings,
+            e.g. `["transformers==4.42.4"]`. Checked when the model is loaded, like `extra_requirements_groups`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -281,6 +301,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     experiment_kwargs: Mapping[str, Any] | None = None
     output_dtypes: OutputDType | list[OutputDType] | None = OutputDType.FLOAT32
     extra_requirements_groups: Sequence[str] | None = None
+    required_dependencies: Sequence[str] | None = None
 
     def __setattr__(self, name: str, value: Any) -> None:  # noqa: ANN401 -- dunder contract
         """Deprecation warning for direct attribute mutation. Use model_copy(update={...}) instead."""
@@ -423,6 +444,20 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         dict_repr["loader"] = _get_loader_name(loader)
         dict_repr["is_cross_encoder"] = self.is_cross_encoder
         return dict_repr
+
+    @field_validator("required_dependencies")
+    @classmethod
+    def _required_dependencies_are_valid(
+        cls, value: Sequence[str] | None
+    ) -> Sequence[str] | None:
+        for requirement in value or []:
+            try:
+                Requirement(requirement)
+            except InvalidRequirement as e:
+                raise ValueError(
+                    f"Invalid requirement in required_dependencies: {requirement!r}. {e}"
+                ) from e
+        return value
 
     @field_validator("languages")
     @classmethod
@@ -578,21 +613,22 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
     def _check_requirements(self) -> None:
         groups = self._resolve_extras_groups()
-        if not groups:
+        requirements = list(self.required_dependencies or [])
+        if not groups and not requirements:
             return
 
         self._validate_extras_groups(groups)
 
-        missing_dependencies = self._missing_dependencies(groups)
+        missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
-            _install_extras(self.name, groups)
-            missing_dependencies = self._missing_dependencies(groups)
+            _install_extras(self.name, groups, requirements)
+            missing_dependencies = self._missing_dependencies(groups, requirements)
 
         if missing_dependencies:
             raise ImportError(
                 f"Model {self.name} is missing required dependencies: "
                 + ", ".join(missing_dependencies)
-                + f".\nYou can install it with `{_install_command(groups)}`."
+                + f".\nYou can install it with `{_install_command(groups, requirements)}`."
                 + "\nAlternatively, set the environment variable "
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
@@ -631,8 +667,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
 
     @staticmethod
-    def _missing_dependencies(groups: Sequence[str]) -> list[str]:
-        """Return the requirement strings of the given groups that are not satisfied."""
+    def _missing_dependencies(
+        groups: Sequence[str], requirements: Sequence[str] = ()
+    ) -> list[str]:
+        """Return the requirement strings of the given groups and requirements that are not satisfied."""
         missing_dependencies = []
 
         mteb_requires = _mteb_distribution().requires
@@ -649,17 +687,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            try:
-                installed = importlib.metadata.version(req.name)
-            except PackageNotFoundError:
-                missing_dependencies.append(req_str)
-                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
-            try:
-                if req.specifier and Version(installed) not in req.specifier:
-                    missing_dependencies.append(f"{req_str} (installed: {installed})")
-            except InvalidVersion:
-                missing_dependencies.append(f"{req_str} (installed: {installed})")
+        for req_str in requirements:
+            req = Requirement(req_str)
+            if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
         return missing_dependencies
 

@@ -424,6 +424,7 @@ mxbai_rerank_base_v2 = ModelMeta(
     modalities=["text"],
     model_type=["cross-encoder"],
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -454,6 +455,7 @@ mxbai_rerank_large_v2 = ModelMeta(
     modalities=["text"],
     model_type=["cross-encoder"],
     extra_requirements_groups=["multimodal-sbert"],
+    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
