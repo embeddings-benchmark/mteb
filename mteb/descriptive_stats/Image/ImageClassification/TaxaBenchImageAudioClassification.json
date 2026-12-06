@@ -1,0 +1,820 @@
+{
+    "test": {
+        "num_samples": 2917,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 205,
+            "average_image_width": 462.3983544737744,
+            "max_image_width": 500,
+            "min_image_height": 41,
+            "average_image_height": 404.3685293109359,
+            "max_image_height": 500,
+            "unique_images": 2902,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": {
+            "total_duration_seconds": 61217.2457440068,
+            "min_duration_seconds": 0.2968253968253968,
+            "average_duration_seconds": 20.986371526913544,
+            "max_duration_seconds": 292.33739229024945,
+            "unique_audios": 2911,
+            "average_sampling_rate": 47369.51491258142,
+            "sampling_rates": {
+                "48000": 1002,
+                "44100": 1729,
+                "22050": 39,
+                "32000": 22,
+                "256000": 24,
+                "16000": 56,
+                "24000": 8,
+                "96000": 13,
+                "8000": 11,
+                "250000": 2,
+                "500000": 3,
+                "11025": 1,
+                "384000": 2,
+                "192000": 3,
+                "25000": 1,
+                "320000": 1
+            }
+        },
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 256,
+            "labels": {
+                "Luscinia megarhynchos": {
+                    "count": 7
+                },
+                "Turdus migratorius": {
+                    "count": 28
+                },
+                "Turdus rufiventris": {
+                    "count": 5
+                },
+                "Quiscalus quiscula": {
+                    "count": 18
+                },
+                "Phoenicurus phoenicurus": {
+                    "count": 14
+                },
+                "Parkesia motacilla": {
+                    "count": 5
+                },
+                "Troglodytes aedon": {
+                    "count": 22
+                },
+                "Pipilo maculatus": {
+                    "count": 21
+                },
+                "Megaceryle alcyon": {
+                    "count": 10
+                },
+                "Pipilo erythrophthalmus": {
+                    "count": 22
+                },
+                "Lithobates berlandieri": {
+                    "count": 9
+                },
+                "Turdus merula": {
+                    "count": 32
+                },
+                "Chloris chloris": {
+                    "count": 38
+                },
+                "Psittacula krameri": {
+                    "count": 5
+                },
+                "Parus major": {
+                    "count": 37
+                },
+                "Phoenicurus ochruros": {
+                    "count": 13
+                },
+                "Apus apus": {
+                    "count": 12
+                },
+                "Alauda arvensis": {
+                    "count": 14
+                },
+                "Hippolais icterina": {
+                    "count": 16
+                },
+                "Sylvia atricapilla": {
+                    "count": 19
+                },
+                "Turdus pilaris": {
+                    "count": 19
+                },
+                "Streptopelia decaocto": {
+                    "count": 11
+                },
+                "Sitta carolinensis": {
+                    "count": 11
+                },
+                "Curruca curruca": {
+                    "count": 10
+                },
+                "Toxostoma rufum": {
+                    "count": 16
+                },
+                "Setophaga coronata": {
+                    "count": 6
+                },
+                "Passerina cyanea": {
+                    "count": 14
+                },
+                "Hirundo rustica": {
+                    "count": 21
+                },
+                "Chorthippus biguttulus": {
+                    "count": 5
+                },
+                "Passer domesticus": {
+                    "count": 38
+                },
+                "Certhia familiaris": {
+                    "count": 6
+                },
+                "Dryocopus pileatus": {
+                    "count": 9
+                },
+                "Molothrus ater": {
+                    "count": 14
+                },
+                "Melanerpes erythrocephalus": {
+                    "count": 8
+                },
+                "Icterus galbula": {
+                    "count": 10
+                },
+                "Corvus corax": {
+                    "count": 29
+                },
+                "Copsychus saularis": {
+                    "count": 5
+                },
+                "Corvus ossifragus": {
+                    "count": 33
+                },
+                "Euphagus carolinus": {
+                    "count": 7
+                },
+                "Melospiza melodia": {
+                    "count": 22
+                },
+                "Sturnus vulgaris": {
+                    "count": 30
+                },
+                "Lasiurus cinereus": {
+                    "count": 8
+                },
+                "Anas platyrhynchos": {
+                    "count": 17
+                },
+                "Sturnella neglecta": {
+                    "count": 13
+                },
+                "Spizella pallida": {
+                    "count": 6
+                },
+                "Bombycilla garrulus": {
+                    "count": 10
+                },
+                "Setophaga pinus": {
+                    "count": 14
+                },
+                "Myiopsitta monachus": {
+                    "count": 5
+                },
+                "Buteo lineatus": {
+                    "count": 17
+                },
+                "Corvus frugilegus": {
+                    "count": 11
+                },
+                "Aegithalos caudatus": {
+                    "count": 14
+                },
+                "Icteria virens": {
+                    "count": 9
+                },
+                "Strix varia": {
+                    "count": 19
+                },
+                "Acrocephalus dumetorum": {
+                    "count": 23
+                },
+                "Corvus brachyrhynchos": {
+                    "count": 30
+                },
+                "Motacilla alba": {
+                    "count": 14
+                },
+                "Loxia curvirostra": {
+                    "count": 9
+                },
+                "Zanda funerea": {
+                    "count": 6
+                },
+                "Phylloscopus collybita": {
+                    "count": 41
+                },
+                "Cyanocitta cristata": {
+                    "count": 20
+                },
+                "Agelaius phoeniceus": {
+                    "count": 26
+                },
+                "Vireo olivaceus": {
+                    "count": 13
+                },
+                "Junco hyemalis": {
+                    "count": 10
+                },
+                "Lithobates sylvaticus": {
+                    "count": 13
+                },
+                "Asio otus": {
+                    "count": 5
+                },
+                "Thryothorus ludovicianus": {
+                    "count": 35
+                },
+                "Psaltriparus minimus": {
+                    "count": 5
+                },
+                "Erithacus rubecula": {
+                    "count": 30
+                },
+                "Contopus cooperi": {
+                    "count": 7
+                },
+                "Sturnella magna": {
+                    "count": 20
+                },
+                "Anthus trivialis": {
+                    "count": 11
+                },
+                "Melanerpes carolinus": {
+                    "count": 25
+                },
+                "Cistothorus palustris": {
+                    "count": 12
+                },
+                "Anaxyrus americanus": {
+                    "count": 13
+                },
+                "Cardellina pusilla": {
+                    "count": 5
+                },
+                "Pandion haliaetus": {
+                    "count": 15
+                },
+                "Hylocichla mustelina": {
+                    "count": 7
+                },
+                "Ardea cinerea": {
+                    "count": 6
+                },
+                "Poecile atricapillus": {
+                    "count": 21
+                },
+                "Pseudacris feriarum": {
+                    "count": 9
+                },
+                "Toxostoma curvirostre": {
+                    "count": 5
+                },
+                "Haematopus ostralegus": {
+                    "count": 5
+                },
+                "Dendrocopos major": {
+                    "count": 26
+                },
+                "Fringilla coelebs": {
+                    "count": 27
+                },
+                "Cardinalis cardinalis": {
+                    "count": 25
+                },
+                "Zhangixalus arvalis": {
+                    "count": 15
+                },
+                "Mniotilta varia": {
+                    "count": 9
+                },
+                "Acrocephalus palustris": {
+                    "count": 11
+                },
+                "Fulica atra": {
+                    "count": 11
+                },
+                "Serinus serinus": {
+                    "count": 17
+                },
+                "Zenaida asiatica": {
+                    "count": 6
+                },
+                "Cyanistes caeruleus": {
+                    "count": 29
+                },
+                "Toxostoma redivivum": {
+                    "count": 9
+                },
+                "Orchelimum nigripes": {
+                    "count": 11
+                },
+                "Tachycineta bicolor": {
+                    "count": 6
+                },
+                "Pseudacris crucifer": {
+                    "count": 18
+                },
+                "Mimus polyglottos": {
+                    "count": 22
+                },
+                "Empidonax minimus": {
+                    "count": 11
+                },
+                "Empidonax alnorum": {
+                    "count": 16
+                },
+                "Contopus sordidulus": {
+                    "count": 8
+                },
+                "Myiarchus crinitus": {
+                    "count": 7
+                },
+                "Setophaga ruticilla": {
+                    "count": 9
+                },
+                "Poecile palustris": {
+                    "count": 15
+                },
+                "Turdus iliacus": {
+                    "count": 6
+                },
+                "Tyrannus melancholicus": {
+                    "count": 11
+                },
+                "Tringa melanoleuca": {
+                    "count": 6
+                },
+                "Gymnorhina tibicen": {
+                    "count": 9
+                },
+                "Troglodytes hiemalis": {
+                    "count": 9
+                },
+                "Spinus psaltria": {
+                    "count": 8
+                },
+                "Curruca communis": {
+                    "count": 12
+                },
+                "Dryobates pubescens": {
+                    "count": 14
+                },
+                "Lithobates clamitans": {
+                    "count": 8
+                },
+                "Empidonax virescens": {
+                    "count": 9
+                },
+                "Contopus virens": {
+                    "count": 13
+                },
+                "Prunella modularis": {
+                    "count": 10
+                },
+                "Carduelis carduelis": {
+                    "count": 35
+                },
+                "Troglodytes troglodytes": {
+                    "count": 25
+                },
+                "Baeolophus bicolor": {
+                    "count": 15
+                },
+                "Eptesicus fuscus": {
+                    "count": 5
+                },
+                "Setophaga virens": {
+                    "count": 5
+                },
+                "Corvus monedula": {
+                    "count": 11
+                },
+                "Phylloscopus trochilus": {
+                    "count": 23
+                },
+                "Locustella fluviatilis": {
+                    "count": 6
+                },
+                "Passer montanus": {
+                    "count": 20
+                },
+                "Emberiza citrinella": {
+                    "count": 7
+                },
+                "Colaptes auratus": {
+                    "count": 13
+                },
+                "Acanthis flammea": {
+                    "count": 6
+                },
+                "Grus grus": {
+                    "count": 12
+                },
+                "Piranga olivacea": {
+                    "count": 8
+                },
+                "Zenaida macroura": {
+                    "count": 6
+                },
+                "Hyla chrysoscelis": {
+                    "count": 10
+                },
+                "Chroicocephalus ridibundus": {
+                    "count": 7
+                },
+                "Sylvia borin": {
+                    "count": 8
+                },
+                "Megascops asio": {
+                    "count": 6
+                },
+                "Cicada orni": {
+                    "count": 11
+                },
+                "Corvus corone": {
+                    "count": 8
+                },
+                "Acrocephalus schoenobaenus": {
+                    "count": 9
+                },
+                "Parastrellus hesperus": {
+                    "count": 5
+                },
+                "Icterus cucullatus": {
+                    "count": 5
+                },
+                "Coccothraustes coccothraustes": {
+                    "count": 5
+                },
+                "Luscinia luscinia": {
+                    "count": 17
+                },
+                "Acrocephalus arundinaceus": {
+                    "count": 10
+                },
+                "Bubo virginianus": {
+                    "count": 20
+                },
+                "Spizella passerina": {
+                    "count": 15
+                },
+                "Sciurus carolinensis": {
+                    "count": 10
+                },
+                "Anthornis melanura melanura": {
+                    "count": 5
+                },
+                "Carpodacus erythrinus": {
+                    "count": 8
+                },
+                "Tamias striatus": {
+                    "count": 5
+                },
+                "Garrulus glandarius": {
+                    "count": 9
+                },
+                "Antigone canadensis": {
+                    "count": 16
+                },
+                "Passerella iliaca": {
+                    "count": 5
+                },
+                "Dumetella carolinensis": {
+                    "count": 29
+                },
+                "Linaria cannabina": {
+                    "count": 9
+                },
+                "Spiza americana": {
+                    "count": 14
+                },
+                "Dryocopus martius": {
+                    "count": 12
+                },
+                "Thryomanes bewickii": {
+                    "count": 11
+                },
+                "Sayornis phoebe": {
+                    "count": 9
+                },
+                "Ficedula hypoleuca": {
+                    "count": 9
+                },
+                "Pica pica": {
+                    "count": 8
+                },
+                "Regulus regulus": {
+                    "count": 16
+                },
+                "Vireo griseus": {
+                    "count": 9
+                },
+                "Cygnus columbianus": {
+                    "count": 7
+                },
+                "Cyanocitta stelleri": {
+                    "count": 7
+                },
+                "Spinus tristis": {
+                    "count": 11
+                },
+                "Empidonax traillii": {
+                    "count": 15
+                },
+                "Spinus spinus": {
+                    "count": 9
+                },
+                "Charadrius vociferus": {
+                    "count": 10
+                },
+                "Salpinctes obsoletus": {
+                    "count": 7
+                },
+                "Helmitheros vermivorum": {
+                    "count": 5
+                },
+                "Tamiasciurus hudsonicus": {
+                    "count": 8
+                },
+                "Accipiter cooperii": {
+                    "count": 20
+                },
+                "Branta canadensis": {
+                    "count": 19
+                },
+                "Geothlypis trichas": {
+                    "count": 11
+                },
+                "Catharus ustulatus": {
+                    "count": 5
+                },
+                "Turdus philomelos": {
+                    "count": 27
+                },
+                "Pheucticus melanocephalus": {
+                    "count": 8
+                },
+                "Myiarchus cinerascens": {
+                    "count": 9
+                },
+                "Poecile carolinensis": {
+                    "count": 18
+                },
+                "Podiceps cristatus": {
+                    "count": 5
+                },
+                "Pachycephala rufiventris": {
+                    "count": 7
+                },
+                "Ammodramus savannarum": {
+                    "count": 5
+                },
+                "Ammospiza leconteii": {
+                    "count": 5
+                },
+                "Lanius collurio": {
+                    "count": 7
+                },
+                "Camptostoma imberbe": {
+                    "count": 6
+                },
+                "Piranga rubra": {
+                    "count": 15
+                },
+                "Passerina amoena": {
+                    "count": 5
+                },
+                "Cicada barbara": {
+                    "count": 6
+                },
+                "Empidonax difficilis": {
+                    "count": 5
+                },
+                "Saxicola rubicola": {
+                    "count": 5
+                },
+                "Buteo jamaicensis": {
+                    "count": 6
+                },
+                "Pseudacris regilla": {
+                    "count": 6
+                },
+                "Progne subis": {
+                    "count": 7
+                },
+                "Gallinula chloropus": {
+                    "count": 5
+                },
+                "Vireo bellii": {
+                    "count": 5
+                },
+                "Pseudacris maculata": {
+                    "count": 8
+                },
+                "Haemorhous mexicanus": {
+                    "count": 21
+                },
+                "Phylloscopus bonelli": {
+                    "count": 6
+                },
+                "Buteo buteo": {
+                    "count": 7
+                },
+                "Passer domesticus \u00d7 montanus": {
+                    "count": 5
+                },
+                "Vireo gilvus": {
+                    "count": 11
+                },
+                "Sialia sialis": {
+                    "count": 6
+                },
+                "Oriolus oriolus": {
+                    "count": 11
+                },
+                "Cistothorus stellaris": {
+                    "count": 5
+                },
+                "Acris blanchardi": {
+                    "count": 7
+                },
+                "Corvus cornix": {
+                    "count": 11
+                },
+                "Quiscalus mexicanus": {
+                    "count": 11
+                },
+                "Falco sparverius": {
+                    "count": 5
+                },
+                "Phylloscopus sibilatrix": {
+                    "count": 9
+                },
+                "Larus canus": {
+                    "count": 9
+                },
+                "Tadarida brasiliensis": {
+                    "count": 9
+                },
+                "Hippolais polyglotta": {
+                    "count": 7
+                },
+                "Meleagris gallopavo": {
+                    "count": 7
+                },
+                "Setophaga americana": {
+                    "count": 7
+                },
+                "Coccothraustes vespertinus": {
+                    "count": 8
+                },
+                "Cygnus buccinator": {
+                    "count": 5
+                },
+                "Tyrannus couchii": {
+                    "count": 8
+                },
+                "Sitta canadensis": {
+                    "count": 5
+                },
+                "Leiothlypis celata": {
+                    "count": 6
+                },
+                "Dryobates villosus": {
+                    "count": 8
+                },
+                "Chordeiles minor": {
+                    "count": 5
+                },
+                "Icterus spurius": {
+                    "count": 6
+                },
+                "Sitta europaea": {
+                    "count": 10
+                },
+                "Hyla versicolor": {
+                    "count": 8
+                },
+                "Phylloscopus collybita tristis": {
+                    "count": 5
+                },
+                "Pyrrhula pyrrhula": {
+                    "count": 6
+                },
+                "Columba palumbus": {
+                    "count": 6
+                },
+                "Myiarchus tyrannulus": {
+                    "count": 5
+                },
+                "Pipistrellus pipistrellus": {
+                    "count": 5
+                },
+                "Phylloscopus trochiloides": {
+                    "count": 5
+                },
+                "Falco peregrinus": {
+                    "count": 8
+                },
+                "Periparus ater": {
+                    "count": 7
+                },
+                "Myotis daubentonii": {
+                    "count": 5
+                },
+                "Acrocephalus scirpaceus": {
+                    "count": 6
+                },
+                "Regulus satrapa": {
+                    "count": 6
+                },
+                "Tettigonia cantans": {
+                    "count": 6
+                },
+                "Setophaga petechia": {
+                    "count": 7
+                },
+                "Sphyrapicus varius": {
+                    "count": 6
+                },
+                "Dolichonyx oryzivorus": {
+                    "count": 7
+                },
+                "Muscicapa striata": {
+                    "count": 9
+                },
+                "Columba livia domestica": {
+                    "count": 6
+                },
+                "Turdus viscivorus": {
+                    "count": 5
+                },
+                "Hyla cinerea": {
+                    "count": 5
+                },
+                "Icterus bullockii": {
+                    "count": 5
+                },
+                "Campylorhynchus brunneicapillus": {
+                    "count": 5
+                },
+                "Corthylio calendula": {
+                    "count": 6
+                },
+                "Emberiza calandra": {
+                    "count": 10
+                },
+                "Luscinia svecica": {
+                    "count": 5
+                },
+                "Calypte anna": {
+                    "count": 5
+                },
+                "Geothlypis formosa": {
+                    "count": 5
+                },
+                "Seiurus aurocapilla": {
+                    "count": 5
+                },
+                "Protonotaria citrea": {
+                    "count": 6
+                },
+                "Lullula arborea": {
+                    "count": 5
+                },
+                "Falco columbarius": {
+                    "count": 6
+                },
+                "Parkesia noveboracensis": {
+                    "count": 5
+                },
+                "Bombycilla cedrorum": {
+                    "count": 7
+                },
+                "Tettigettalna argentata": {
+                    "count": 5
+                }
+            }
+        }
+    }
+}
