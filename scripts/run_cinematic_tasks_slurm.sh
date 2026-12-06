@@ -13,6 +13,7 @@
 #   sbatch --array=0-20 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=21,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
+#   OVERWRITE_STRATEGY=always sbatch --array=16,37 scripts/run_cinematic_tasks_slurm.sh   # redo pairs whose task changed
 #
 # Each model gets its own venv (.venv-cinematic-<model>) built with uv, because the models need different
 # transformers versions and extras. The first element for a model builds it; the others wait on a lock.
@@ -126,4 +127,5 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
     -t "${TASK}" \
     --device cuda \
     --batch_size "${BATCH_SIZE}" \
+    --overwrite-strategy "${OVERWRITE_STRATEGY:-only-missing}" \
     --output_folder "${RESULTS_DIR}"
