@@ -1044,19 +1044,27 @@ def _save_base_and_experiment_results(cache: ResultCache) -> None:
 
 
 @pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
+@pytest.mark.parametrize("as_model_meta", [False, True])
 def test_submit_results_with_experiments(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     load_experiments: LoadExperimentEnum,
+    as_model_meta: bool,
 ):
-    includes_experiment = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+    if as_model_meta:
+        # a ModelMeta with default kwargs only matches the experiments by name
+        models = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+        includes_experiment = load_experiments is LoadExperimentEnum.MATCH_NAME
+    else:
+        models = None
+        includes_experiment = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
     cache_path, remote_path = _setup_fake_remote(tmp_path)
     cache = ResultCache(cache_path=cache_path)
     _save_base_and_experiment_results(cache)
 
     with patch.object(cache, "download_from_remote", return_value=None):
         result = cache.submit_results(
-            create_pr=False, load_experiments=load_experiments
+            models, create_pr=False, load_experiments=load_experiments
         )
 
     committed = _committed_files(remote_path)

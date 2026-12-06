@@ -53,6 +53,7 @@ mteb submit-results --create-pr -m sentence-transformers/all-MiniLM-L6-v2 -t Arg
 ```
 
 Without `--create-pr`, the results are committed to a new branch in a local clone of the repository, to push and open a PR manually.
+Results of experiments (runs with non-default model keyword arguments) are only submitted with `--load-experiments match_name`.
 `--create-pr` requires the `mteb[github]` extra and GitHub authentication, see [Submit Results](../../contributing/submitting_results.md) for the requirements.
 
 

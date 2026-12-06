@@ -371,7 +371,7 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
         choices=[e.value for e in LoadExperimentEnum],
         default=LoadExperimentEnum.NO_EXPERIMENTS.value,
         help="Whether to also submit the results of experiments (runs with non-default model keyword arguments). "
-        "By default, only the results with default keyword arguments are submitted.",
+        "By default, only the results with default keyword arguments are submitted. Use `match_name` to submit all experiments of the models.",
     )
 
     parser.set_defaults(func=_submit_results)

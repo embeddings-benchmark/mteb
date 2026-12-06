@@ -1180,7 +1180,9 @@ class ResultCache:
         Args:
             models: Model(s) to normalize. Can either a list of string or ModelMeta objects.
             If None it will get all models from local cache.
-            load_experiments: If not NO_EXPERIMENTS, the ModelMeta of each experiment of the models loaded from the cache is included.
+            load_experiments: Which experiments to include. For models loaded from the cache (`models` is None or a string), any value
+                other than NO_EXPERIMENTS includes all their experiments. A ModelMeta is used as given, and with MATCH_NAME all
+                experiments of its model and revision are included as well.
 
         Returns:
             List of ModelMeta objects.
@@ -1223,6 +1225,14 @@ class ResultCache:
                         "Cannot submit results without both."
                     )
                 normalized.append(model)
+                if load_experiments is LoadExperimentEnum.MATCH_NAME:
+                    normalized.extend(
+                        experiment
+                        for experiment in self._load_experiment_metas_from_cache(
+                            model.name, model.revision
+                        )
+                        if experiment.experiment_name != model.experiment_name
+                    )
             elif isinstance(model, str):
                 local_models = self.get_models(
                     require_model_meta=False, include_remote=False
@@ -1290,18 +1300,24 @@ class ResultCache:
         tasks: Sequence[str] | Iterable[AbsTask] | None = None,
     ) -> None:
         """Warn about experiments of the models with scores that the results repository does not have and that are not submitted."""
+        included = {(m.name, m.revision, m.experiment_name) for m in models}
         for model in models:
             if model.experiment_name is not None or model.name is None:
                 continue
-            experiments = self._load_experiment_metas_from_cache(
-                model.name, cast("str", model.revision)
-            )
+            experiments = [
+                experiment
+                for experiment in self._load_experiment_metas_from_cache(
+                    model.name, cast("str", model.revision)
+                )
+                if (experiment.name, experiment.revision, experiment.experiment_name)
+                not in included
+            ]
             skipped = self._get_unsubmitted_results(experiments, tasks)
             if skipped:
                 logger.warning(
                     f"{model.name} (revision: {model.revision}) has {len(skipped)} experiment(s) with results "
-                    "that are not included in this submission. Use load_experiments='match_kwargs' "
-                    "(`--load-experiments match_kwargs` in the CLI) to include them."
+                    "that are not included in this submission. Use load_experiments='match_name' "
+                    "(`--load-experiments match_name` in the CLI) to include them."
                 )
 
     def submit_results(
@@ -1329,9 +1345,11 @@ class ResultCache:
             create_pr: If True, create a PR directly to the remote. If False, prints
                   instructions for manual submission.
             message: Title of the commit and PR. If None, a title listing the submitted models is used.
-            load_experiments: Whether to include experiment results. If NO_EXPERIMENTS (default), only results with default
-                keyword arguments are submitted. Otherwise, the experiments of the models loaded from the cache (when `models`
-                is None or a string) are submitted as well. Experiments passed as ModelMeta objects are always matched by their kwargs.
+            load_experiments: Whether to include experiment results (results with non-default model keyword arguments).
+                If NO_EXPERIMENTS (default), only results with default keyword arguments are submitted. If `models` is None or a string, any other value also submits
+                all their experiments. A ModelMeta is submitted as given (its own kwargs are matched); with MATCH_NAME all
+                experiments of its model and revision are submitted as well. Skipped experiments with unsubmitted results are
+                reported in a warning.
 
         Returns:
             Dictionary containing submission metadata:
@@ -1379,8 +1397,7 @@ class ResultCache:
         try:
             self.download_from_remote()
             unsubmitted = self._get_unsubmitted_results(normalized_models, tasks)
-            if load_experiments is LoadExperimentEnum.NO_EXPERIMENTS:
-                self._warn_skipped_experiments(normalized_models, tasks)
+            self._warn_skipped_experiments(normalized_models, tasks)
 
             if not unsubmitted:
                 logger.warning("No unsubmitted results found.")
