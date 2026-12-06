@@ -178,7 +178,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
     def select_models(
         self,
-        names: list[str] | list[ModelMeta],
+        names: Sequence[str | ModelMeta],
         revisions: list[str | None] | None = None,
     ) -> BenchmarkResults:
         """Get models by name and revision.
@@ -206,8 +206,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                     raise ValueError("name in ModelMeta is None. It must be a string.")
                 name_rev[name.name] = name.revision
             else:
-                name_ = cast("str", name)
-                name_rev[name_] = revision
+                name_rev[name] = revision
 
         for model_res in self.model_results:
             model_name = model_res.model_name
@@ -644,7 +643,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         pl_df = pl.from_pandas(df)
         dataset = Dataset.from_polars(pl_df)
 
-        if push_to_hub:
+        if push_to_hub and repo_id is not None:
             dataset.push_to_hub(repo_id, **push_kwargs)
 
         return dataset
@@ -716,7 +715,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             self._to_results_df(self.benchmark.tasks)
         ).df.to_pandas()
 
-    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]
+    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.model_results)
 
     def __getitem__(self, index: int) -> ModelResult:
@@ -780,11 +779,15 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 If None, all results are exported as-is (no per-task validation).
         """
         results = self if tasks is None else self.select_tasks(tasks)
-        return (  # type: ignore[no-any-return]
+        df = (
             results.join_revisions()
             ._to_dataset(include_model_revision=True)
             .to_polars()
         )
+        # `to_polars` only returns an iterator of frames when `batched=True`
+        if not isinstance(df, pl.DataFrame):
+            raise TypeError(f"Expected a polars DataFrame, got {type(df)}")
+        return df
 
     @staticmethod
     def _combine_leaderboard_frames(

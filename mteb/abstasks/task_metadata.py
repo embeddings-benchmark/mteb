@@ -162,7 +162,6 @@ TaskDomain = Literal[
     "E-commerce",
     "AudioScene",
     "Speech",
-    "Spoken",
     "Music",
     "Bioacoustics",
     "Sport",
@@ -361,7 +360,7 @@ AnnotatorType = Literal[
 
 PromptDict = TypedDict(  # type: ignore[misc]
     "PromptDict",
-    {prompt_type.value: str for prompt_type in PromptType},
+    {prompt_type.value: str for prompt_type in PromptType},  # ty: ignore[invalid-argument-type]
     total=False,
 )
 """A dictionary containing the prompt used for the task.
@@ -672,7 +671,7 @@ class TaskMetadata(BaseModel):
         for subset, subset_value in stats.items():
             if subset == "hf_subset_descriptive_stats":
                 continue
-            n_samples[subset] = subset_value["num_samples"]  # type: ignore[typeddict-item]
+            n_samples[subset] = subset_value["num_samples"]
         return n_samples
 
     @property
@@ -758,7 +757,7 @@ class TaskMetadata(BaseModel):
             ]
             source_datasets.append(self.dataset["path"])
         else:
-            source_datasets = None if not self.dataset else [self.dataset["path"]]
+            source_datasets = [self.dataset["path"]]
 
         tags = ["mteb"] + self.modalities
 
