@@ -1,17 +1,18 @@
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class StanfordCarsZeroShotClassification(AbsTaskZeroShotClassification):
+class StanfordCarsZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="StanfordCarsZeroShot",
         description="Classifying car images from 96 makes.",
         reference="https://pure.mpg.de/rest/items/item_2029263/component/file_2029262/content",
         dataset={
-            "path": "mteb/StanfordCars",
-            "revision": "6482538d737d7f5393f985596806453abbb67301",
+            "path": "mteb/StanfordCarsZeroShot",
+            "revision": "dc8a48b02a18cf514eea40a143ffa6ebe8f1a650",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -38,9 +39,3 @@ class StanfordCarsZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    def get_candidate_labels(self) -> list[str]:
-        return [
-            f"a photo of a {name}."
-            for name in self.dataset["test"].features[self.label_column_name].names
-        ]

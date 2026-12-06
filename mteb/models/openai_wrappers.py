@@ -1317,6 +1317,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Encode the corpus into multi-vector embeddings and keep them in memory.
@@ -1328,6 +1329,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             hf_subset: Subset of current task.
             encode_kwargs: Additional arguments to pass to `_encode`.
             num_proc: Number of processes to use for dataloading.
+            document_prompt_type: Prompt type passed to the model when encoding the documents.
             **kwargs: Additional arguments. Currently unused.
         """
         documents_loader = create_dataloader(
@@ -1343,7 +1345,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -1358,6 +1360,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Score queries against the indexed corpus using brute-force MaxSim.
@@ -1373,6 +1376,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
                 these candidate document IDs per query instead of the full
                 indexed corpus.
             num_proc: Number of processes to use for dataloading.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -1393,7 +1397,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.query,
+            prompt_type=query_prompt_type,
             **encode_kwargs,
         )
         query_ids = [row["id"] for row in queries]
