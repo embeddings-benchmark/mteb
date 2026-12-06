@@ -40,6 +40,7 @@ from mteb.tasks.classification.eng.vox_celeb_sa import VoxCelebSA
 from mteb.tasks.classification.eng.vox_lingua107_top10 import VoxLingua107Top10
 from mteb.tasks.classification.eng.vox_populi_accent_id import VoxPopuliAccentID
 
+from .advance import ADVANCEImageAudioClassification
 from .amazon_polarity_classification import (
     AmazonPolarityClassification,
     AmazonPolarityClassificationV2,
@@ -338,6 +339,7 @@ from .yelp_review_full_classification import (
 __all__ = [
     "CREMAD",
     "FSDD",
+    "ADVANCEImageAudioClassification",
     "AVEDatasetClassification",
     "AVEDatasetVideoClassification",
     "AVMemeAudioVideoClassification",
