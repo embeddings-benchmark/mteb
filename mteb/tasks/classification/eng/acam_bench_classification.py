@@ -20,11 +20,24 @@ def _rows(annotations: str) -> list[dict]:
     path = hf_hub_download(_REPO, annotations, repo_type="dataset", revision=_REVISION)
     with pathlib.Path(path).open(encoding="utf-8") as f:
         records = [json.loads(line) for line in f if line.strip()]
-    return [
+    rows = [
         {"path": r["image"], "label": r["camera movement"][0], "source": r["source"]}
         for r in records
         if len(r["camera movement"]) == 1
     ]
+    # A clip can come with several questions. Keep it once, so that it is encoded once and cannot sit in
+    # both splits, and drop the clips whose questions name different movements (a single label is
+    # ambiguous for them).
+    labels: dict[str, set[str]] = {}
+    for row in rows:
+        labels.setdefault(row["path"], set()).add(row["label"])
+    seen: set[str] = set()
+    unique = []
+    for row in rows:
+        if len(labels[row["path"]]) == 1 and row["path"] not in seen:
+            seen.add(row["path"])
+            unique.append(row)
+    return unique
 
 
 class ACaMBenchMovementProbe(AbsTaskClassification):
@@ -34,8 +47,8 @@ class ACaMBenchMovementProbe(AbsTaskClassification):
             "Classifying the atomic camera movement of a video clip into 17 classes (static, push in, "
             "pull out, pan, tilt, trucking, pedestal, roll, zoom, arc, tracking) from ACaM-Bench. The "
             "label is the correct option of each multiple-choice question. The real clips available in the "
-            "upstream archive (572 of the 1,464 test questions: the MotionBench, FavorBench and "
-            "self-collected clips) are split into train and test by source video with a fixed hash (40% / 60%); the "
+            "upstream archive (517 clips: the MotionBench, FavorBench and self-collected clips of the "
+            "1,464 test questions, each clip once and without the 14 clips whose questions name different movements) are split into train and test by source video with a fixed hash (40% / 60%); the "
             "`synthetic` split (clips generated with Veo 3.1) is a distribution-shift test for the same "
             "classes and is trained on the real train split. The clips that upstream took from CameraBench, "
             "ShotBench and CineTechBench are not in its archive and are left out, so this task does not "
