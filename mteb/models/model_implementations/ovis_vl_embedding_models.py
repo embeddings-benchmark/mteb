@@ -1,8 +1,9 @@
 """Ovis-VL-Embedding (https://github.com/ATH-MaaS/Ovis-VL-Embedding): Qwen3.5 based text, image and video embedders.
 
-The checkpoints are Sentence Transformers models (Transformer, last-token Pooling, Normalize) and are loaded
-with their stock modules, processor and chat template. The instruction is rendered as the system turn and the
-input as the user turn, which is what `SentenceTransformer.encode(..., prompt=...)` does for these checkpoints.
+Loaded through Sentence Transformers with the checkpoints' stock modules, processor and chat template, as in the
+model card. Queries get the task instruction as `prompt=`, documents the saved `document` prompt (README.md,
+"Retrieval interface"). Videos are sampled by mteb at fps 2 with at least 4 frames (video_processor.fps and
+min_frames in model/processor_config.json), capped at 64 frames.
 """
 
 from __future__ import annotations
@@ -11,51 +12,30 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
 
-# The saved `query` and `document` prompts, and the default of `encode()`
 # https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/config_sentence_transformers.json
 DEFAULT_INSTRUCTION = "Represent the user's input."
-# An mteb cap on the pixels of one sampled clip (frames x height x width), about 7,680 visual tokens. It is the
-# budget Qwen3-VL-Embedding is evaluated with (total_pixels of 10 frames of 768 tokens, per pair of frames):
+# Pixels of one sampled clip, the video budget of Qwen3-VL-Embedding (total_pixels of 10 frames of 768 tokens):
 # https://huggingface.co/Qwen/Qwen3-VL-Embedding-2B/blob/main/scripts/qwen3_vl_embedding.py
-# The checkpoint's own limit is 234,881,024, which is about 28,000 tokens for 64 frames of 720p video.
+# The checkpoint's own limit (234,881,024) runs out of memory on a 24 GB GPU.
 VIDEO_MAX_PIXELS = 2 * 10 * 768 * 32 * 32
 
 
 class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
-    """Sentence Transformers with the checkpoint's stock modules; sets the instructions and the video sampling."""
-
     def __init__(
         self,
         model_name: str,
         revision: str | None = None,
         device: str | None = None,
-        # fps=2 and min_frames=4: video_processor.fps and video_processor.min_frames
-        # https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/model/processor_config.json
-        fps: float | None = 2.0,
-        # 64 is an mteb cap; the checkpoint's video config allows max_frames=768
-        max_frames: int | None = 64,
-        num_frames: int | None = None,
-        # None keeps the checkpoint's image limit of 16,777,216 pixels (16,384 visual tokens)
         max_pixels: int | None = None,
         video_max_pixels: int | None = VIDEO_MAX_PIXELS,
         **kwargs: Any,
     ) -> None:
-        super().__init__(
-            model_name,
-            revision=revision,
-            device=device,
-            fps=fps,
-            max_frames=max_frames,
-            num_frames=num_frames,
-            min_frames=4,
-            **kwargs,
-        )
-        # VideoCollator has sampled the frames already, so the processor must not sample them again.
+        super().__init__(model_name, revision=revision, device=device, **kwargs)
         processing_kwargs = self.model[0].processing_kwargs
         processing_kwargs.setdefault("video", {})["do_sample_frames"] = False
         if max_pixels is not None:
@@ -76,15 +56,13 @@ class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
         task_metadata: TaskMetadata,
         prompt_type: PromptType | None,
     ) -> str:
-        # "Pair the query with the task instruction"; candidates keep the saved `document` prompt
-        # https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/README.md#retrieval-interface
         if prompt_type == PromptType.document:
             return DEFAULT_INSTRUCTION
         instruction = super().get_task_instruction(task_metadata, prompt_type)
         return instruction.strip() or DEFAULT_INSTRUCTION
 
 
-OVIS_EMBEDDING_CITATION = """@article{ovisembedding2026,
+OVIS_EMBEDDING_CITATION = """@article{ovis-embeddingteam_ovis-embedding_2026,
   author = {{Ovis-Embedding Team}},
   journal = {arXiv preprint arXiv:2609.25165},
   title = {Ovis-Embedding: Pushing the Frontiers of Universal Omni-Modal Embeddings},
@@ -92,12 +70,8 @@ OVIS_EMBEDDING_CITATION = """@article{ovisembedding2026,
   year = {2026},
 }"""
 
-# The authors evaluate on MMEB-v2 with "the task instruction defined by the corresponding benchmark"
-# (section 5.1 of the paper). For the visual document tasks that is one instruction:
-# https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/vidore_dataset.py#L12
-# https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/eval_dataset/visrag_dataset.py#L13
-# The model is sensitive to it: with mteb's own prompt for these tasks the 2B model scores 4 to 8 points of
-# nDCG@5 below the authors on five ViDoRe v1 tasks, with this instruction it is within about 2 on each.
+# The MMEB-v2 instruction for visual document retrieval, which the paper evaluates with (section 5.1):
+# https://github.com/TIGER-AI-Lab/VLM2Vec/blob/f658ebeb49704784330ffe9e68a10796698d75e3/src/data/eval_dataset/vidore_dataset.py#L12
 MMEB_VISDOC_INSTRUCTION = "Find a document image that matches the given query:"
 _OVIS_VL_PROMPTS = {
     "DocumentUnderstanding": MMEB_VISDOC_INSTRUCTION,
@@ -110,9 +84,11 @@ _OVIS_VL_PROMPTS = {
 }
 
 _OVIS_VL_LOADER_KWARGS = dict(
-    # The weights are stored in bfloat16 (`dtype` in model/config.json)
-    model_kwargs={"torch_dtype": OutputDType.BF16},
+    model_kwargs={"dtype": "bfloat16"},
     prompts_dict=_OVIS_VL_PROMPTS,
+    fps=2.0,
+    max_frames=64,
+    min_frames=4,
 )
 
 ovis_vl_embedding_2b = ModelMeta(
