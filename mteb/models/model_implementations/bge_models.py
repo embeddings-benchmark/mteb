@@ -986,7 +986,9 @@ bge_reasoner_embed_qwen3_8b_0923 = ModelMeta(
         apply_instruction_to_passages=False,
         # https://huggingface.co/BAAI/bge-reasoner-embed-qwen3-8b-0923/blob/02192a23ae188a684c39a860739a8fa3e0032f86/evaluation_scripts/eval_bright_short.sh#L14-L15
         max_seq_length=8192,
-        model_kwargs={"torch_dtype": OutputDType.FLOAT16},
+        # The authors run fp16, but fp16 overflows to NaN on some BRIGHT documents
+        # (e.g. biology "the-cell-membrane_202_0.txt"), bf16 does not
+        model_kwargs={"torch_dtype": OutputDType.BF16},
     ),
     name="BAAI/bge-reasoner-embed-qwen3-8b-0923",
     model_type=["dense"],
