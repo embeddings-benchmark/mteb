@@ -1,0 +1,429 @@
+{
+    "test": {
+        "num_samples": 480,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 5347.322853096027,
+            "total_frames": 148906,
+            "min_width": 540,
+            "average_width": 1412.0208333333333,
+            "max_width": 3840,
+            "min_height": 540,
+            "average_height": 1167.8458333333333,
+            "max_height": 4290,
+            "min_duration_seconds": 4.921583333333333,
+            "average_duration_seconds": 11.140255943950056,
+            "max_duration_seconds": 59.96,
+            "unique_videos": 480,
+            "average_fps": 27.80625,
+            "fps": {
+                "24": 110,
+                "30": 194,
+                "25": 147,
+                "60": 10,
+                "29": 4,
+                "52": 1,
+                "40": 1,
+                "26": 4,
+                "27": 4,
+                "50": 2,
+                "20": 1,
+                "49": 1,
+                "23": 1
+            },
+            "min_resolution": [
+                720,
+                540
+            ],
+            "average_resolution": [
+                1412.0208333333333,
+                1167.8458333333333
+            ],
+            "max_resolution": [
+                3840,
+                2160
+            ],
+            "resolutions": {
+                "3840x2160": 14,
+                "1920x1080": 99,
+                "1280x720": 129,
+                "1920x1042": 3,
+                "1424x1080": 1,
+                "1920x1038": 1,
+                "1918x1026": 1,
+                "1354x720": 1,
+                "1920x1024": 4,
+                "1904x1024": 1,
+                "1472x1072": 1,
+                "1440x1072": 1,
+                "1916x1076": 1,
+                "1920x1040": 5,
+                "1920x1072": 3,
+                "1366x720": 1,
+                "1098x720": 1,
+                "1920x1036": 2,
+                "1080x1920": 65,
+                "720x1280": 62,
+                "768x576": 3,
+                "720x540": 3,
+                "1440x1080": 8,
+                "960x720": 4,
+                "720x960": 3,
+                "606x1080": 1,
+                "1024x576": 4,
+                "760x1280": 1,
+                "996x1876": 1,
+                "1998x1080": 1,
+                "1080x1948": 1,
+                "1920x888": 1,
+                "1080x720": 1,
+                "810x720": 6,
+                "1440x2560": 3,
+                "1002x720": 1,
+                "2304x1072": 1,
+                "1100x700": 1,
+                "720x1276": 1,
+                "576x1024": 2,
+                "540x960": 2,
+                "876x720": 1,
+                "960x544": 1,
+                "2160x3840": 2,
+                "960x1280": 1,
+                "1440x1920": 1,
+                "1290x720": 1,
+                "708x886": 1,
+                "1216x720": 1,
+                "1284x2098": 1,
+                "2160x1080": 1,
+                "1262x720": 1,
+                "1080x2118": 1,
+                "1080x1924": 1,
+                "1080x4290": 1,
+                "720x1456": 1,
+                "1906x1080": 1,
+                "1916x1080": 1,
+                "720x1314": 1,
+                "1080x1906": 1,
+                "956x720": 1,
+                "1904x1080": 1,
+                "720x1286": 1,
+                "960x540": 1,
+                "2338x1080": 1,
+                "934x720": 1,
+                "1152x720": 1,
+                "1480x1080": 1,
+                "3840x2076": 1,
+                "1280x688": 1,
+                "1328x720": 1,
+                "1920x1016": 1,
+                "3840x2080": 1,
+                "3840x2066": 1,
+                "1910x1040": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 2,
+            "average_label_per_text": 6.920833333333333,
+            "max_labels_per_text": 17,
+            "unique_labels": 31,
+            "labels": {
+                "Front-Side Light": {
+                    "count": 118
+                },
+                "Hard Light": {
+                    "count": 224
+                },
+                "Single Light Source": {
+                    "count": 307
+                },
+                "Slow Motion": {
+                    "count": 128
+                },
+                "White (Neutral) Light": {
+                    "count": 360
+                },
+                "Medium Speed Motion": {
+                    "count": 192
+                },
+                "Moving Shot": {
+                    "count": 76
+                },
+                "Soft Light": {
+                    "count": 225
+                },
+                "Top Light": {
+                    "count": 304
+                },
+                "Centered Composition": {
+                    "count": 187
+                },
+                "Back Light": {
+                    "count": 119
+                },
+                "Multiple Light Sources": {
+                    "count": 155
+                },
+                "Pull-back Shot": {
+                    "count": 51
+                },
+                "Pan Shot": {
+                    "count": 81
+                },
+                "Side Light": {
+                    "count": 172
+                },
+                "Warm Light": {
+                    "count": 136
+                },
+                "Follow Shot": {
+                    "count": 52
+                },
+                "Diffused Light": {
+                    "count": 59
+                },
+                "Jib Up Shot": {
+                    "count": 21
+                },
+                "Leading Lines Composition Composition": {
+                    "count": 40
+                },
+                "Symmetrical Composition": {
+                    "count": 7
+                },
+                "Asymmetrical Composition": {
+                    "count": 59
+                },
+                "Colored Light": {
+                    "count": 35
+                },
+                "Bottom Light": {
+                    "count": 26
+                },
+                "Jib Down Shot": {
+                    "count": 7
+                },
+                "Push-in Shot": {
+                    "count": 99
+                },
+                "Cool Light": {
+                    "count": 18
+                },
+                "Rule of Thirds Composition": {
+                    "count": 30
+                },
+                "Dual Light Sources": {
+                    "count": 10
+                },
+                "Fast Motion": {
+                    "count": 5
+                },
+                "Front Light": {
+                    "count": 19
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 320,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 3504.905363683824,
+            "total_frames": 97654,
+            "min_width": 486,
+            "average_width": 1389.4375,
+            "max_width": 3840,
+            "min_height": 376,
+            "average_height": 1142.0625,
+            "max_height": 2560,
+            "min_duration_seconds": 4.56,
+            "average_duration_seconds": 10.95282926151195,
+            "max_duration_seconds": 20.52052052052052,
+            "unique_videos": 320,
+            "average_fps": 27.875,
+            "fps": {
+                "24": 78,
+                "25": 85,
+                "30": 135,
+                "60": 7,
+                "50": 1,
+                "29": 2,
+                "26": 3,
+                "44": 1,
+                "28": 2,
+                "27": 5,
+                "32": 1
+            },
+            "min_resolution": [
+                720,
+                376
+            ],
+            "average_resolution": [
+                1389.4375,
+                1142.0625
+            ],
+            "max_resolution": [
+                3840,
+                2160
+            ],
+            "resolutions": {
+                "1920x1080": 85,
+                "2826x2160": 1,
+                "1920x1024": 2,
+                "1280x720": 83,
+                "1920x1038": 1,
+                "3840x2160": 6,
+                "1920x1072": 1,
+                "1916x1080": 1,
+                "1920x1042": 1,
+                "720x1280": 41,
+                "720x540": 5,
+                "1080x1920": 46,
+                "606x1080": 2,
+                "810x720": 1,
+                "576x1024": 4,
+                "1280x592": 1,
+                "954x720": 1,
+                "720x720": 1,
+                "1080x1912": 1,
+                "826x460": 1,
+                "486x864": 1,
+                "1280x2280": 1,
+                "1210x720": 1,
+                "720x1414": 1,
+                "1440x1080": 2,
+                "1728x1080": 1,
+                "1216x720": 2,
+                "720x960": 1,
+                "540x960": 1,
+                "1440x2560": 1,
+                "1080x1888": 1,
+                "1152x720": 1,
+                "720x376": 1,
+                "852x720": 1,
+                "960x720": 3,
+                "1554x1080": 1,
+                "864x486": 1,
+                "768x576": 1,
+                "1024x576": 1,
+                "1920x1078": 1,
+                "1080x1080": 1,
+                "1080x2338": 1,
+                "1620x1080": 1,
+                "1920x1416": 1,
+                "1920x1040": 2,
+                "1920x1008": 1,
+                "1366x720": 1,
+                "976x720": 1,
+                "1920x1004": 1,
+                "3840x2076": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 3,
+            "average_label_per_text": 6.95625,
+            "max_labels_per_text": 15,
+            "unique_labels": 31,
+            "labels": {
+                "Pan Shot": {
+                    "count": 48
+                },
+                "Single Light Source": {
+                    "count": 195
+                },
+                "Slow Motion": {
+                    "count": 81
+                },
+                "Soft Light": {
+                    "count": 165
+                },
+                "Top Light": {
+                    "count": 201
+                },
+                "Front-Side Light": {
+                    "count": 74
+                },
+                "White (Neutral) Light": {
+                    "count": 240
+                },
+                "Hard Light": {
+                    "count": 148
+                },
+                "Side Light": {
+                    "count": 128
+                },
+                "Warm Light": {
+                    "count": 90
+                },
+                "Back Light": {
+                    "count": 76
+                },
+                "Multiple Light Sources": {
+                    "count": 100
+                },
+                "Jib Up Shot": {
+                    "count": 6
+                },
+                "Leading Lines Composition Composition": {
+                    "count": 21
+                },
+                "Diffused Light": {
+                    "count": 44
+                },
+                "Rule of Thirds Composition": {
+                    "count": 15
+                },
+                "Asymmetrical Composition": {
+                    "count": 39
+                },
+                "Medium Speed Motion": {
+                    "count": 139
+                },
+                "Centered Composition": {
+                    "count": 131
+                },
+                "Moving Shot": {
+                    "count": 51
+                },
+                "Push-in Shot": {
+                    "count": 86
+                },
+                "Cool Light": {
+                    "count": 15
+                },
+                "Follow Shot": {
+                    "count": 35
+                },
+                "Bottom Light": {
+                    "count": 8
+                },
+                "Colored Light": {
+                    "count": 14
+                },
+                "Pull-back Shot": {
+                    "count": 32
+                },
+                "Symmetrical Composition": {
+                    "count": 4
+                },
+                "Jib Down Shot": {
+                    "count": 6
+                },
+                "Dual Light Sources": {
+                    "count": 12
+                },
+                "Front Light": {
+                    "count": 17
+                },
+                "Fast Motion": {
+                    "count": 5
+                }
+            }
+        }
+    }
+}

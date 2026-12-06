@@ -1,0 +1,76 @@
+{
+    "test": {
+        "num_samples": 265,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 1381,
+            "average_image_width": 1931.079245283019,
+            "max_image_width": 2880,
+            "min_image_height": 754,
+            "average_image_height": 943.8452830188679,
+            "max_image_height": 1620,
+            "unique_images": 265,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 4,
+            "labels": {
+                "1": {
+                    "count": 67
+                },
+                "3": {
+                    "count": 59
+                },
+                "0": {
+                    "count": 75
+                },
+                "2": {
+                    "count": 64
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 213,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 1381,
+            "average_image_width": 1932.9577464788733,
+            "max_image_width": 3840,
+            "min_image_height": 694,
+            "average_image_height": 935.056338028169,
+            "max_image_height": 1746,
+            "unique_images": 213,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 4,
+            "labels": {
+                "1": {
+                    "count": 51
+                },
+                "3": {
+                    "count": 57
+                },
+                "0": {
+                    "count": 47
+                },
+                "2": {
+                    "count": 58
+                }
+            }
+        }
+    }
+}
