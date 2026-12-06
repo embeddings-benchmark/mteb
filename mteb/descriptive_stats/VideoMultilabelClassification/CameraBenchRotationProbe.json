@@ -1,0 +1,153 @@
+{
+    "test": {
+        "num_samples": 229,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 1172.0,
+            "total_frames": 16413,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 200,
+            "average_height": 259.90829694323145,
+            "max_height": 352,
+            "min_duration_seconds": 0.5,
+            "average_duration_seconds": 5.117903930131004,
+            "max_duration_seconds": 17.14,
+            "unique_videos": 229,
+            "average_fps": 14.0,
+            "fps": {
+                "14": 229
+            },
+            "min_resolution": [
+                480,
+                200
+            ],
+            "average_resolution": [
+                480.0,
+                259.90829694323145
+            ],
+            "max_resolution": [
+                480,
+                352
+            ],
+            "resolutions": {
+                "480x270": 162,
+                "480x205": 14,
+                "480x203": 2,
+                "480x240": 45,
+                "480x334": 1,
+                "480x200": 2,
+                "480x352": 2,
+                "480x265": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.1004366812227073,
+            "max_labels_per_text": 2,
+            "unique_labels": 6,
+            "labels": {
+                "tilt-down": {
+                    "count": 26
+                },
+                "pan-left": {
+                    "count": 66
+                },
+                "pan-right": {
+                    "count": 53
+                },
+                "roll-CCW": {
+                    "count": 31
+                },
+                "tilt-up": {
+                    "count": 47
+                },
+                "roll-CW": {
+                    "count": 29
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 144,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 769.67,
+            "total_frames": 10778,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 197,
+            "average_height": 258.6875,
+            "max_height": 854,
+            "min_duration_seconds": 0.64,
+            "average_duration_seconds": 5.344930555555555,
+            "max_duration_seconds": 34.86,
+            "unique_videos": 144,
+            "average_fps": 14.0,
+            "fps": {
+                "14": 144
+            },
+            "min_resolution": [
+                480,
+                197
+            ],
+            "average_resolution": [
+                480.0,
+                258.6875
+            ],
+            "max_resolution": [
+                480,
+                854
+            ],
+            "resolutions": {
+                "480x270": 99,
+                "480x240": 12,
+                "480x200": 1,
+                "480x351": 1,
+                "480x336": 1,
+                "480x204": 1,
+                "480x201": 8,
+                "480x210": 1,
+                "480x854": 1,
+                "480x205": 15,
+                "480x197": 2,
+                "480x203": 1,
+                "480x206": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.1111111111111112,
+            "max_labels_per_text": 2,
+            "unique_labels": 6,
+            "labels": {
+                "tilt-up": {
+                    "count": 22
+                },
+                "roll-CCW": {
+                    "count": 20
+                },
+                "roll-CW": {
+                    "count": 13
+                },
+                "pan-right": {
+                    "count": 40
+                },
+                "pan-left": {
+                    "count": 39
+                },
+                "tilt-down": {
+                    "count": 26
+                }
+            }
+        }
+    }
+}

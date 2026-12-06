@@ -1,0 +1,94 @@
+{
+    "test": {
+        "num_samples": 235,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 1372,
+            "average_image_width": 1936.995744680851,
+            "max_image_width": 3840,
+            "min_image_height": 694,
+            "average_image_height": 933.8893617021276,
+            "max_image_height": 1746,
+            "unique_images": 235,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 7,
+            "labels": {
+                "3": {
+                    "count": 31
+                },
+                "0": {
+                    "count": 33
+                },
+                "6": {
+                    "count": 36
+                },
+                "5": {
+                    "count": 27
+                },
+                "4": {
+                    "count": 43
+                },
+                "2": {
+                    "count": 26
+                },
+                "1": {
+                    "count": 39
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 156,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 1426,
+            "average_image_width": 1936.7051282051282,
+            "max_image_width": 3840,
+            "min_image_height": 694,
+            "average_image_height": 938.5320512820513,
+            "max_image_height": 1746,
+            "unique_images": 156,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 7,
+            "labels": {
+                "4": {
+                    "count": 27
+                },
+                "2": {
+                    "count": 25
+                },
+                "0": {
+                    "count": 25
+                },
+                "6": {
+                    "count": 31
+                },
+                "1": {
+                    "count": 24
+                },
+                "5": {
+                    "count": 11
+                },
+                "3": {
+                    "count": 13
+                }
+            }
+        }
+    }
+}
