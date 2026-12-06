@@ -21,12 +21,13 @@ class TaxaBenchImageAudioClassification(AbsTaskClassification):
         name="TaxaBenchImageAudioClassification",
         description=(
             "Fine-grained species classification using paired ground-level species "
-            "photographs and wildlife audio recordings from TaxaBench-8k."
+            "photographs and wildlife audio recordings from TaxaBench-8k. Filtered "
+            "to keep valid data and classes with more than 20 samples."
         ),
         reference=_REFERENCE,
         dataset={
-            "path": "mteb/TaxaBench-8k-classification",
-            "revision": "dd018f704abc94dbb5bd94d365e7bab72f2777a9",
+            "path": "mteb/TaxaBench-37",
+            "revision": "4004145b234d446f43b2587494a63b86ce54cc9a",
         },
         type="ImageClassification",
         category="ia2c",
