@@ -102,7 +102,12 @@ TORCH_INDEX="${TORCH_INDEX:-https://download.pytorch.org/whl/cu128}"
 # torchcodec comes from the same index: the PyPI build targets CUDA 13 and fails to load (libnvrtc.so.13).
 # The index has torchcodec only up to 0.9.1, which is built for torch 2.9, so the four are pinned together.
 TORCH_PINS=("torch==2.9.1" "torchvision==0.24.1" "torchaudio==2.9.1" "torchcodec==0.9.1")
-READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291"
+# jina-embeddings-v5-omni-nano: its processor rewrites the video placeholder to <image>, which recent
+# transformers reject ("tokens in the text but no images were passed", seen on 5.26.0). Its config was saved
+# with transformers 5.4.0, so that version is pinned. Part of the ready marker, so the venv is rebuilt.
+MODEL_PIN=""
+[[ "${MODEL_KEY}" == "jina-v5-omni-nano" ]] && MODEL_PIN="transformers==5.4.0"
+READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291${MODEL_PIN:+-${MODEL_PIN//[^A-Za-z0-9.]/}}"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
@@ -111,6 +116,7 @@ READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291"
             --index-url "${TORCH_INDEX}" "${TORCH_PINS[@]}"
         REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
         [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
+        [[ -n "${MODEL_PIN}" ]] && REQUIREMENTS+=("${MODEL_PIN}")
         uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
         touch "${READY}"
     fi
