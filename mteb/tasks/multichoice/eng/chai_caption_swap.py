@@ -15,25 +15,20 @@ _ERROR_FIELDS = [
     "deletion_error_revised_caption",
     "insertion_error_revised_caption",
 ]
-_ASPECT_NAMES = {
-    "subject": "subjects",
-    "scene": "scene",
-    "motion": "motion",
-    "spatial": "spatial layout",
-    "camera": "camera",
-}
+_QUERY = "Which captions correctly describe this video?"
 
 
 class CHAICaptionSwapVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CHAICaptionSwap",
         description=(
-            "Pick the caption that is correct for one aspect of a video. The query is a CHAI test clip "
-            "and a question naming the aspect (subjects, scene, motion, spatial layout or camera). The "
-            "candidates are the human-revised caption and three corrupted copies of it written by a "
-            "language model: one with a changed fact (for example a reversed direction), one with a "
-            "detail left out and one with an invented detail. Only records that carry all three "
-            "corruptions are used."
+            "Pick the captions that are correct for a video. The query is a CHAI test clip, one per clip, "
+            "so every clip is encoded once. The candidates are, for each of the five aspects (subjects, "
+            "scene, motion, spatial layout, camera), the human-revised caption and three corrupted copies "
+            "of it written by a language model: one with a changed fact (for example a reversed "
+            "direction), one with a detail left out and one with an invented detail. The correct answers "
+            "are the clip's human-revised captions (up to five); the corrupted copies of them are "
+            "negatives. Only records that carry all three corruptions are used."
         ),
         reference="https://arxiv.org/abs/2604.21718",
         dataset={"path": "chancharikm/CHAI_testset", "revision": _REVISION},
@@ -41,7 +36,7 @@ class CHAICaptionSwapVideoCentricQA(AbsTaskRetrieval):
         category="vt2t",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
-        main_score="accuracy",
+        main_score="ndcg_at_10",
         date=("2026-04-22", "2026-04-22"),
         domains=["Web", "Entertainment"],
         task_subtypes=["Question answering"],
@@ -80,37 +75,52 @@ class CHAICaptionSwapVideoCentricQA(AbsTaskRetrieval):
                     *_ERROR_FIELDS,
                 ]
             )
-            query_rows: list[dict] = []
-            corpus_rows: list[dict] = []
-            relevant_docs: dict[str, dict[str, int]] = {}
-            top_ranked: dict[str, list[str]] = {}
+            # One query per clip: the clip is encoded once, whatever its number of aspects.
+            by_video: dict[str, list[dict]] = {}
             for row in ds:
                 gold = (row["final_caption"] or "").strip()
                 wrong = [(row[f] or "").strip() for f in _ERROR_FIELDS]
                 if not gold or not all(wrong) or gold in wrong or len(set(wrong)) < 3:
                     continue
-                qid = f"q{len(query_rows)}"
-                rng = random.Random(f"{row['video_id']}-{row['caption_type']}")
-                candidates = [gold, *wrong]
-                rng.shuffle(candidates)
-                aspect = _ASPECT_NAMES[row["caption_type"]]
-                query_rows.append(
+                by_video.setdefault(row["video_id"].removesuffix(".mp4"), []).append(
                     {
-                        "id": qid,
-                        "text": f"Which caption correctly describes the {aspect} of this video?",
+                        "aspect": row["caption_type"],
+                        "gold": gold,
+                        "wrong": wrong,
                         # pin the clip to the dataset revision instead of the moving `main`
-                        "video": row["video_url"].replace(
+                        "url": row["video_url"].replace(
                             "/resolve/main/", f"/resolve/{_REVISION}/"
                         ),
                     }
                 )
-                top_ranked[qid] = []
-                for j, candidate in enumerate(candidates):
-                    doc_id = f"{qid}_c{j}"
-                    corpus_rows.append({"id": doc_id, "text": candidate})
-                    top_ranked[qid].append(doc_id)
-                    if candidate == gold:
-                        relevant_docs[qid] = {doc_id: 1}
+
+            query_rows: list[dict] = []
+            corpus_rows: list[dict] = []
+            relevant_docs: dict[str, dict[str, int]] = {}
+            top_ranked: dict[str, list[str]] = {}
+            for video_id, records in by_video.items():
+                query_rows.append(
+                    {
+                        "id": video_id,
+                        "text": _QUERY,
+                        "video": records[0]["url"],
+                    }
+                )
+                candidates: list[str] = []
+                relevant_docs[video_id] = {}
+                for record in records:
+                    gold_id = f"{video_id}__{record['aspect']}__gold"
+                    corpus_rows.append({"id": gold_id, "text": record["gold"]})
+                    candidates.append(gold_id)
+                    relevant_docs[video_id][gold_id] = 1
+                    for field, text in zip(_ERROR_FIELDS, record["wrong"], strict=True):
+                        wrong_id = (
+                            f"{video_id}__{record['aspect']}__{field.split('_')[0]}"
+                        )
+                        corpus_rows.append({"id": wrong_id, "text": text})
+                        candidates.append(wrong_id)
+                random.Random(video_id).shuffle(candidates)
+                top_ranked[video_id] = candidates
             self.dataset["default"][split] = RetrievalSplitData(
                 queries=Dataset.from_list(query_rows).cast_column("video", Video()),
                 corpus=Dataset.from_list(corpus_rows),
