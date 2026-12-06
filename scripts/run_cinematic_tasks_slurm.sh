@@ -118,6 +118,9 @@ READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291${MODEL_PIN:
         [[ "${MODEL_KEY}" == "ebind-full" ]] && REQUIREMENTS+=("${EBIND_REQUIREMENT}")
         [[ -n "${MODEL_PIN}" ]] && REQUIREMENTS+=("${MODEL_PIN}")
         uv pip install --python "${VENV_DIR}/bin/python" "${REQUIREMENTS[@]}"
+        # With a pinned (older) transformers, nothing needs the `kernels` package, and its newest release breaks
+        # transformers' import ("Either a revision or a version must be specified"): remove it.
+        [[ -n "${MODEL_PIN}" ]] && { uv pip uninstall --python "${VENV_DIR}/bin/python" kernels || true; }
         touch "${READY}"
     fi
 ) 9>"${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}.lock"
