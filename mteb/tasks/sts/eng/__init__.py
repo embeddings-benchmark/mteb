@@ -1,4 +1,5 @@
 from .biosses_sts import BiossesSTS
+from .findsum_sts import FINDsumSTS
 from .humesickr import HUMESICKR
 from .humests12 import HUMESTS12
 from .humests_benchmark import HUMESTSBenchmark
@@ -24,6 +25,7 @@ __all__ = [
     "STS15STS",
     "STS16STS",
     "BiossesSTS",
+    "FINDsumSTS",
     "HUMESTSBenchmark",
     "STS12VisualSTS",
     "STS13VisualSTS",
