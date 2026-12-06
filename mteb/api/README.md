@@ -35,6 +35,37 @@ Data routes are mounted under `/v1/`; infra routes (`/health`, `/metrics`,
 JSON keys are emitted in `camelCase` to match the frontend types in
 `leaderboardv2/src/lib/types.ts`.
 
+## Modality experiments
+
+Summary and per-language responses retain explicit `corpus_modalities` and
+`query_modalities` in each row's `experiments` object. These describe inputs supplied
+to the evaluation, not a guarantee that the model consumes every supplied modality.
+Historical runs without these fields remain unclassified; model capabilities do not
+establish the inputs used by a run.
+
+Both responses expose `experimentId`, an opaque identifier, and `modelRevision`
+when a modality run's revision is available. Join rows by model name and
+`experimentId`, not by experiment kwargs alone: two revisions can share the same
+kwargs. These API fields do not modify the saved experiment configuration.
+
+The summary retains separate candidate runs for the frontend to filter and select
+one complete experiment per model. Modality task scores require all declared
+split/subset pairs for the selected query languages. Missing tasks keep aggregate
+scores null and remain in the response's task list, so the client can distinguish a
+partial run from a complete benchmark result.
+
+When the frontend narrows tasks, request the same task scope for per-language data:
+
+```text
+GET /v1/benchmarks/ViDoRe(v3.1)/per-language?tasks=Vidore3HrRetrieval.v2
+```
+
+`tasks` accepts comma-separated or repeated names belonging to the benchmark.
+Omitting it preserves benchmark-wide aggregation. Cache entries are scoped to the
+selected tasks. Existing benchmark definitions, historical task versions, and
+ranking rules are unchanged; corpus controls and winner selection belong in the
+frontend.
+
 ## CORS
 
 Defaults allow all origins (`*`) — this is a public read-only service.
