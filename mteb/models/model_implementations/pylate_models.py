@@ -465,6 +465,7 @@ jina_colbert_v2 = ModelMeta(
     pages = "159--166",
 }""",
     extra_requirements_groups=["pylate", "jina"],
+    required_dependencies=["sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"],
 )
 
 

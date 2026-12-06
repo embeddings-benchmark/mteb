@@ -318,7 +318,7 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
     )
     ```
 
-If the model only needs another version of a package that mteb already installs, such as `transformers` or `sentence-transformers`, don't add an extra. Set the version in `required_dependencies` instead. It is checked when the model is loaded, and the error shows the command to install it (e.g. `pip install mteb "transformers==4.42.4"`), which also adjusts mteb's other dependencies to match:
+Versions of packages that mteb already installs, such as `transformers`, `sentence-transformers` or `torch`, don't go in `pyproject.toml`, also not in the model's extra. Set them in `required_dependencies` instead. They are checked when the model is loaded, and the error shows the command to install them (e.g. `pip install mteb "transformers==4.42.4"`), which also adjusts mteb's other dependencies to match:
 
 ```python
 ModelMeta(
