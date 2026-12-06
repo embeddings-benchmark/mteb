@@ -2,7 +2,8 @@
 
 Loaded through Sentence Transformers with the checkpoints' stock modules, processor and chat template, as in the
 model card. Queries get the task instruction as `prompt=`, documents the saved `document` prompt (README.md,
-"Retrieval interface"). Videos are sampled by mteb at fps 2 with at least 4 frames (video_processor.fps and
+"Retrieval interface"). Zero-shot classification labels are candidates too (same section), so they get the
+`document` prompt. Videos are sampled by mteb at fps 2 with at least 4 frames (video_processor.fps and
 min_frames in model/processor_config.json), capped at 64 frames.
 """
 
@@ -15,7 +16,11 @@ from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
+    from torch.utils.data import DataLoader
+    from typing_extensions import Unpack
+
     from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput, EncodeKwargs
 
 # https://huggingface.co/ATH-MaaS/Ovis-VL-Embedding-2B/blob/203db62b2550f66edd194928fc43eabe8cca3add/config_sentence_transformers.json
 DEFAULT_INSTRUCTION = "Represent the user's input."
@@ -50,6 +55,32 @@ class OvisVLEmbeddingWrapper(InstructSentenceTransformerModel):
                 "shortest_edge": size["shortest_edge"],
                 "longest_edge": video_max_pixels,
             }
+
+    def encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Unpack[EncodeKwargs],
+    ) -> Array:
+        features = inputs.dataset.features  # type: ignore[attr-defined]
+        if (
+            prompt_type is None
+            and "zeroshot" in task_metadata.type.lower()
+            and not {"image", "video", "audio"} & set(features)
+        ):
+            prompt_type = PromptType.document
+        return super().encode(
+            inputs,
+            task_metadata=task_metadata,
+            hf_split=hf_split,
+            hf_subset=hf_subset,
+            prompt_type=prompt_type,
+            **kwargs,
+        )
 
     def get_task_instruction(
         self,
