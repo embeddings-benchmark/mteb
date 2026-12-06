@@ -31,7 +31,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/MIAO-IA2C",
-            "revision": "78f8b2dc3eed8c66b0f931441aceb12d515fe4fe",
+            "revision": "fadb297c0b4a65f5c87a945abcfef12e6fcd598b",
         },
         type="ImageClassification",
         category="ia2c",
@@ -44,6 +44,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         task_subtypes=[
             "Environment Sound Classification",
         ],
+        license="other",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",

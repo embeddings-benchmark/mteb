@@ -78,7 +78,12 @@ def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
 
 
 def _index_pairs(root: Path) -> dict[str, list[dict]]:
-    """Build label -> paired image/audio examples."""
+    """Build label -> unique image/audio examples.
+
+    Each audio recording is used at most once.
+    If multiple illustrations correspond to the same audio,
+    select one deterministically.
+    """
 
     audio_by_key: dict[tuple[str, str], Path] = {}
 
@@ -96,7 +101,8 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
 
         audio_by_key[key] = path
 
-    examples_by_label: dict[str, list[dict]] = defaultdict(list)
+    # Collect all images associated with each audio recording.
+    images_by_audio: dict[tuple[str, str], list[tuple[str, Path]]] = defaultdict(list)
 
     for path in sorted((root / "image").rglob("*.png")):
         rel = path.relative_to(root).as_posix()
@@ -108,17 +114,34 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
         label = match.group("label")
         key = (match.group("set"), match.group("fsd"))
 
-        audio_path = audio_by_key.get(key)
+        if key not in audio_by_key:
+            raise SystemExit(f"No matching audio for image {rel}")
 
-        if audio_path is None:
-            raise SystemExit(
-                f"No matching audio for image {rel} (set={key[0]}, fsd={key[1]})"
-            )
+        images_by_audio[key].append((label, path))
+
+    examples_by_label: dict[str, list[dict]] = defaultdict(list)
+
+    # One illustration per audio recording.
+    for key, audio_path in sorted(audio_by_key.items()):
+        candidates = images_by_audio.get(key, [])
+
+        if not candidates:
+            raise SystemExit(f"No illustration for audio {key}")
+
+        labels = {label for label, _ in candidates}
+
+        if len(labels) != 1:
+            raise SystemExit(f"Conflicting labels for audio {key}: {labels}")
+
+        label = next(iter(labels))
+
+        # Deterministic selection: first sorted illustration.
+        _, image_path = candidates[0]
 
         examples_by_label[label].append(
             {
-                "id": f"miao-{key[0]}-{key[1]}-{path.stem}",
-                "image_path": path,
+                "id": f"miao-{key[0]}-{key[1]}-{image_path.stem}",
+                "image_path": image_path,
                 "audio_path": audio_path,
                 "label": label,
             }
@@ -127,10 +150,21 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
     if not examples_by_label:
         raise SystemExit("No image/audio pairs found.")
 
-    # Verify that every class has at least two examples.
+    # Verify class coverage.
     for label, examples in examples_by_label.items():
         if len(examples) < 2:
             raise SystemExit(f"Class {label!r} has only {len(examples)} examples.")
+
+    # Verify audio uniqueness before creating the dataset.
+    audio_paths = [
+        example["audio_path"].resolve()
+        for examples in examples_by_label.values()
+        for example in examples
+    ]
+
+    assert len(audio_paths) == len(set(audio_paths)), "Duplicate audio paths found!"
+
+    print(f"Unique pairs={len(audio_paths)}, classes={len(examples_by_label)}")
 
     return dict(examples_by_label)
 
