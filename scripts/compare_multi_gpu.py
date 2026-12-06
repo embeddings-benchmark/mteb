@@ -81,6 +81,7 @@ def run(
     tasks: list[mteb.AbsTask],
     cache: ResultCache,
     batch_size: int,
+    num_proc: int | None,
 ) -> dict[str, dict]:
     runs = {}
     for task in tasks:
@@ -88,12 +89,13 @@ def run(
         print(f"--- {name}", flush=True)
         try:
             # loaded beforehand, so that it is not included in the evaluation time
-            task.load_data()
+            task.load_data(num_proc=num_proc)
             result = mteb.evaluate(
                 model,
                 task,
                 cache=cache,
                 encode_kwargs={"batch_size": batch_size},
+                num_proc=num_proc,
                 co2_tracker=False,
             ).task_results[0]
             runs[name] = {
@@ -115,6 +117,11 @@ def main() -> None:
     parser.add_argument("--devices", nargs="+", default=["cuda:0", "cuda:1"])
     parser.add_argument("--tasks", nargs="+", default=TASKS)
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument(
+        "--num-proc",
+        type=int,
+        help="Dataloader processes of each worker, which decode e.g. videos in parallel.",
+    )
     parser.add_argument("--output", type=Path, default=Path("compare_multi_gpu"))
     args = parser.parse_args()
 
@@ -123,9 +130,21 @@ def main() -> None:
 
     # results are cached, so an interrupted run continues where it stopped
     with MultiProcessEncoder(meta, args.devices) as model:
-        multi = run(model, tasks, ResultCache(args.output / "multi"), args.batch_size)
+        multi = run(
+            model,
+            tasks,
+            ResultCache(args.output / "multi"),
+            args.batch_size,
+            args.num_proc,
+        )
     model = meta.load_model(device=args.devices[0])
-    single = run(model, tasks, ResultCache(args.output / "single"), args.batch_size)
+    single = run(
+        model,
+        tasks,
+        ResultCache(args.output / "single"),
+        args.batch_size,
+        args.num_proc,
+    )
 
     n = len(args.devices)
     print(
