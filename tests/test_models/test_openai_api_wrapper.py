@@ -212,6 +212,7 @@ class TestOpenAIAPIEncodeWrapper:
             model_name="test-model",
             # This test asserts on the plain `input`-based payload.
             use_chat_template=False,
+            prompt_dict={"query": "query: "},
         )
 
         # Create a simple mock task metadata
@@ -247,6 +248,11 @@ class TestOpenAIAPIEncodeWrapper:
             prompt_type=PromptType.document,
             show_progress_bar=False,
         )
+
+        # Only queries get the prompt from `prompt_dict`
+        query_call, corpus_call = mock_post.call_args_list
+        assert query_call.kwargs["json"]["input"] == [f"query: {q}" for q in queries]
+        assert corpus_call.kwargs["json"]["input"] == corpus
 
         # Verify shapes
         assert query_embeddings.shape == (2, 768)
