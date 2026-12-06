@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import os
+import pickle  # noqa: S403 -- reads a file written by the test
 import subprocess
 import sys
 import textwrap
@@ -47,14 +48,16 @@ from mteb.models import (
 )
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.cde_models import CDEWrapper
+from mteb.models.model_implementations.jina_models import JinaRerankerV3Wrapper
+from mteb.models.model_implementations.lighton_rerank_models import (
+    LightOnListwiseRerankerWrapper,
+)
+from mteb.models.model_implementations.listconranker import ListConRanker
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.multi_process_wrappers import (
-    _load_model,
-    _move_model,
     _Result,
     _select_gpu,
     _send_result,
-    _split_rows,
 )
 from mteb.models.search_wrappers import _select_loader_rows
 
@@ -76,13 +79,13 @@ class Unpicklable:
 
 
 class Encoder(AbsEncoder):
-    def __init__(self, model_name, revision=None, device="cpu", **kwargs: Any):
+    def __init__(self, model_name, revision=None, device="cpu", scale=1, **kwargs: Any):
         self.device = device
         self.load_pid = os.getpid()
-        # several models choose the dtype based on the device
-        self.load_dtype = "float32" if str(device) == "cpu" else "bfloat16"
         self.model = torch.nn.Linear(3, 3, bias=False, device=device)
         torch.nn.init.eye_(self.model.weight)
+        with torch.no_grad():
+            self.model.weight.mul_(scale)
 
     def encode(self, inputs, output="numpy", log=None, **kwargs: Any):
         assert inputs.dataset.features
@@ -131,8 +134,20 @@ class OptedOutEncoder(Encoder):
     supports_multi_process = False
 
 
-class ListwiseReranker:
-    """Groups all pairs with the same query and consecutive pairs with the same query, and returns a list."""
+class DenseModeEncoder(Encoder):
+    """Changes its metadata when it is loaded, like NeoMME in its dense mode."""
+
+    @property
+    def mteb_model_meta(self) -> ModelMeta | None:
+        return self._meta
+
+    @mteb_model_meta.setter
+    def mteb_model_meta(self, meta: ModelMeta | None) -> None:
+        self._meta = meta and meta.model_copy(update={"model_type": ["dense"]})
+
+
+class Reranker:
+    """Scores each pair on its own, and returns a list."""
 
     mteb_model_meta = None
 
@@ -141,17 +156,10 @@ class ListwiseReranker:
     def predict(self, inputs1, inputs2, **kwargs: Any):
         queries = [text for batch in inputs1 for text in batch["text"]]
         documents = [text for batch in inputs2 for text in batch["text"]]
-        values = [_features(document)[1] for document in documents]
-        scores = []
-        for i, query in enumerate(queries):
-            start = end = i
-            while start > 0 and queries[start - 1] == query:
-                start -= 1
-            while end < len(queries) and queries[end] == query:
-                end += 1
-            total = sum(v for q, v in zip(queries, values, strict=True) if q == query)
-            scores.append(values[i] + 1e3 * sum(values[start:end]) + 1e7 * total)
-        return scores
+        return [
+            _features(query)[1] + 1e3 * _features(document)[1]
+            for query, document in zip(queries, documents, strict=True)
+        ]
 
 
 def local_class_loader(model_name, revision=None, **kwargs: Any):
@@ -162,7 +170,19 @@ def local_class_loader(model_name, revision=None, **kwargs: Any):
 
 def worker_only_reranker_loader(model_name, revision=None, **kwargs: Any):
     assert mp.parent_process() is not None
-    return ListwiseReranker(model_name, revision, **kwargs)
+    return Reranker(model_name, revision, **kwargs)
+
+
+def nested_opted_out_loader(
+    model_name, revision=None, container="video", **kwargs: Any
+):
+    inner = OptedOutEncoder(model_name, revision, **kwargs)
+    if container == "video":
+        inner.mteb_model_meta = _meta(OptedOutEncoder, modalities=["text", "image"])
+        return Video2ImagesWrapper(inner)
+    ensemble = Encoder(model_name, revision, **kwargs)
+    ensemble.encoders = {"models": [inner]} if container == "dict" else {inner}
+    return ensemble
 
 
 def failing_loader(model_name, revision=None, **kwargs: Any):
@@ -267,14 +287,9 @@ def test_remaining_chunks_are_skipped_after_an_error(encoder, tmp_path: Path):
     assert len(encoder.encode(_loader(_texts(4)), **CALL_KWARGS)) == 4
 
 
-def test_metadata_is_loaded_on_the_device_of_the_worker(encoder, tmp_path: Path):
+def test_workers_load_the_model_themselves(encoder):
     pids = encoder.encode(_loader(_texts(40)), output="load_pid", **CALL_KWARGS)
     assert os.getpid() not in pids
-
-    # the meta device stands in for a GPU
-    torch.save((_meta(Encoder), {}), tmp_path / "model.pt")
-    model = _load_model("meta", tmp_path / "model.pt")
-    assert model.load_dtype == "bfloat16"
 
 
 @pytest.mark.parametrize("task", [MockClassificationTask, MockRetrievalTask])
@@ -298,22 +313,18 @@ def test_evaluate(encoder, task, tmp_path: Path):
     assert paths[0] == paths[1]
 
 
-def test_loaded_model_and_custom_similarity():
-    """A loaded model keeps its changes, and is not changed itself."""
-    source = CustomSimilarityEncoder("")
-    source.mteb_model_meta = _meta(CustomSimilarityEncoder)
-    with torch.no_grad():
-        source.model.weight.mul_(2)
+def test_load_kwargs_and_custom_similarity():
+    meta = _meta(CustomSimilarityEncoder)
+    source = meta.load_model(device="cpu", scale=2)
     texts = _texts(20)
     expected = source.encode(_loader(texts), **CALL_KWARGS)
-    with MultiProcessEncoder(source, DEVICES) as model:
-        assert model.mteb_model_meta == source.mteb_model_meta
+    with MultiProcessEncoder(meta, DEVICES, scale=2) as model:
+        assert model.mteb_model_meta.experiment_kwargs == {"scale": 2}
         actual = model.encode(_loader(texts), **CALL_KWARGS)
         np.testing.assert_array_equal(actual, expected)
         np.testing.assert_allclose(
             model.similarity(actual, actual), source.similarity(expected, expected)
         )
-    assert source.device == "cpu"
 
 
 def test_custom_similarity_with_metadata():
@@ -321,43 +332,6 @@ def test_custom_similarity_with_metadata():
     embeddings = torch.rand(5, 3)
     expected = CustomSimilarityEncoder("").similarity(embeddings, embeddings)
     assert torch.equal(model.similarity(embeddings, embeddings), expected)
-
-
-class LibraryModel:
-    """Stores its devices like the CrossEncoder of sentence-transformers < 3.4 and FlagReranker."""
-
-    def __init__(self):
-        self.model = torch.nn.Linear(1, 1)
-        self._target_device = torch.device("cpu")
-        self.target_devices = ["cpu", "cuda:1"]
-
-
-def _video_wrapper(cls) -> Video2ImagesWrapper:
-    inner = cls("mock")
-    inner.mteb_model_meta = _meta(cls, modalities=["text", "image"])
-    return Video2ImagesWrapper(inner)
-
-
-def test_models_are_moved(tmp_path: Path):
-    # the meta device stands in for a GPU
-    source = _video_wrapper(Encoder)
-    source.model.device = torch.device("cpu")
-    source.model.parent = source  # cycles are allowed
-    source.model.mdl = [{"reranker": LibraryModel()}]
-    source.device = 0
-
-    torch.save((source, {}), tmp_path / "model.pt")
-    copy = _load_model("meta", tmp_path / "model.pt")
-    assert source.model.device == torch.device("cpu")
-    _move_model(source, "meta")
-    for model in (copy, source):
-        assert model.device == "meta"
-        assert model.model.device == torch.device("meta")
-        assert model.model.model.weight.device.type == "meta"
-        library_model = model.model.mdl[0]["reranker"]
-        assert library_model._target_device == torch.device("meta")
-        assert library_model.target_devices == ["meta"]
-        assert library_model.model.weight.device.type == "meta"
 
 
 def test_only_the_id_of_a_result_is_sent(tmp_path: Path):
@@ -369,15 +343,22 @@ def test_only_the_id_of_a_result_is_sent(tmp_path: Path):
     _send_result(tmp_path, Results, 3, _Result(np.zeros(100_000)))
     assert sent == [3]
     assert (tmp_path / "result-3.pkl").stat().st_size > 100_000
-    with pytest.raises(OSError, match="cannot send this"):
-        _send_result(tmp_path, Results, 4, _Result(Unpicklable()))
-    assert sent == [3]
+    _send_result(tmp_path, Results, 4, _Result(Unpicklable()))
+    assert sent == [3, 4]
+    result = pickle.loads((tmp_path / "result-4.pkl").read_bytes())  # noqa: S301
+    assert result.output is None
+    assert "cannot send this" in result.error
 
 
-def test_loaded_model_that_cannot_be_pickled():
-    model = MultiProcessEncoder(local_class_loader("mock"), ["cpu"])
-    with pytest.raises(TypeError, match="Use a ModelMeta"):
+def test_loader_that_cannot_be_pickled():
+    def local_loader(model_name, revision=None, **kwargs: Any):
+        return Encoder(model_name, revision, **kwargs)
+
+    model = MultiProcessEncoder(_meta(local_loader), ["cpu"])
+    with pytest.raises(Exception, match="local object"):
         model.start()
+    with pytest.raises(RuntimeError, match="not running"):
+        model.encode(_loader(_texts(3)), **CALL_KWARGS)
 
 
 @pytest.mark.parametrize(
@@ -387,12 +368,12 @@ def test_loaded_model_that_cannot_be_pickled():
         (None, "cuda:1", "1"),
         ("3,1", "cuda:0", "3"),
         ("GPU-a,MIG-b", "cuda:1", "MIG-b"),
-        ("", "cuda:0", ""),
     ],
 )
 def test_select_gpu(
     monkeypatch: pytest.MonkeyPatch, visible: str | None, device: str, expected: str
 ):
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     if visible is not None:
         monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
@@ -411,15 +392,32 @@ def test_select_gpu(
         assert os.environ.get("CUDA_VISIBLE_DEVICES") == visible
 
 
+@pytest.mark.parametrize("visible", [None, "1"])
+def test_unavailable_gpu(monkeypatch: pytest.MonkeyPatch, visible: str | None):
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    if visible is not None:
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+    with (
+        pytest.raises(
+            ValueError,
+            match="cuda:1 is not available, as the number of visible GPUs is 1",
+        ),
+        _select_gpu("cuda:1"),
+    ):
+        pass
+    assert os.environ.get("CUDA_VISIBLE_DEVICES") == visible
+
+
 def test_sentence_transformer():
-    source = mteb.get_model(
-        "sentence-transformers/static-similarity-mrl-multilingual-v1", device="cpu"
+    meta = mteb.get_model_meta(
+        "sentence-transformers/static-similarity-mrl-multilingual-v1"
     )
-    source.model.truncate_dim = 16
+    source = meta.load_model(device="cpu")
     texts = _texts(20)
     expected = source.encode(_loader(texts), **CALL_KWARGS)
     # a single worker, as each process needs its own copy of the model (400 MB)
-    with MultiProcessEncoder(source, ["cpu"]) as model:
+    with MultiProcessEncoder(meta, ["cpu"]) as model:
         actual = model.encode(_loader(texts), **CALL_KWARGS)
         np.testing.assert_allclose(actual, expected, atol=1e-5)
         for method in ("similarity", "similarity_pairwise"):
@@ -430,8 +428,8 @@ def test_sentence_transformer():
             )
 
 
-def test_cross_encoder(caplog: pytest.LogCaptureFixture):
-    # rows are repeated and out of order, and the first query occurs again after the second one
+def test_cross_encoder():
+    # rows are repeated and out of order, as for reranking
     query_rows = [0] * 5 + [1] * 3 + [0] * 2 + [2] * 9 + [3] + [4] * 7
     document_rows = [(7 * i) % 13 for i in range(len(query_rows))]
 
@@ -446,41 +444,10 @@ def test_cross_encoder(caplog: pytest.LogCaptureFixture):
     with MultiProcessCrossEncoder(meta, DEVICES, option=1) as model:
         assert model.mteb_model_meta.experiment_kwargs == {"option": 1}
         actual = model.predict(*inputs(), **CALL_KWARGS)
-        np.testing.assert_array_equal(actual, ListwiseReranker().predict(*inputs()))
+        np.testing.assert_array_equal(actual, Reranker().predict(*inputs()))
         with pytest.raises(ValueError, match="same length"):
             model.predict(_loader(_texts(3)), _loader(_texts(4)), **CALL_KWARGS)
         mteb.evaluate(model, MockRerankingTask(), cache=None, co2_tracker=False)
-        model.predict(_loader(["a"]), _loader(["b"]), **CALL_KWARGS)
-        assert "workers are used" not in caplog.text
-        model.predict(_loader(["a"] * 40), _loader(_texts(40)), **CALL_KWARGS)
-        assert "Only 1 of 2 workers are used" in caplog.text
-
-
-def test_cross_encoder_groups_queries_without_text_by_id(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    model = MultiProcessCrossEncoder(ListwiseReranker(), DEVICES)
-    calls = []
-    monkeypatch.setattr(model, "_run", lambda *args, **kwargs: calls.append(kwargs))
-    ids = ["a", "a", "b"]
-    queries = DataLoader(Dataset.from_dict({"id": ids, "image": ids}))
-    model.predict(queries, _loader(_texts(3)), **CALL_KWARGS)
-    assert calls[0]["queries"] == ids
-
-
-@pytest.mark.parametrize(
-    ("queries", "size", "expected"),
-    [
-        (None, 4, [(0, 4), (4, 6)]),
-        ("aabbbc", 1, [(0, 2), (2, 5), (5, 6)]),
-        ("aabbbc", 3, [(0, 5), (5, 6)]),
-        ("abaccc", 1, [(0, 3), (3, 6)]),
-        ("abccba", 1, [(0, 6)]),
-    ],
-)
-def test_split_rows(queries: str | None, size: int, expected: list[tuple[int, int]]):
-    assert _split_rows(6, size, queries) == expected
-    assert _split_rows(0, size) == [(0, 0)]
 
 
 @pytest.mark.parametrize(
@@ -503,34 +470,27 @@ def test_errors_while_loading(wrapper, loader, match: str):
     [
         (SearchEncoder, "SearchProtocol"),
         (OptedOutEncoder, "does not support"),
-        (ListwiseReranker, "EncoderProtocol"),
+        (Reranker, "must implement EncoderProtocol"),
     ],
 )
 def test_unsupported_models(loader, match: str):
-    for model in (loader("mock"), _meta(loader)):
-        with pytest.raises(TypeError, match=match):
-            MultiProcessEncoder(model, ["cpu"])
+    with pytest.raises(TypeError, match=match):
+        MultiProcessEncoder(_meta(loader), ["cpu"])
 
 
-def test_wrapped_models_are_checked():
+@pytest.mark.parametrize("container", ["video", "dict", "set"])
+def test_wrapped_models_are_checked(container: str):
     with pytest.raises(TypeError, match="OptedOutEncoder does not support"):
-        MultiProcessEncoder(_video_wrapper(OptedOutEncoder), ["cpu"])
-    ensemble = Encoder("")
-    ensemble.encoders = {"models": [OptedOutEncoder("")]}
-    with pytest.raises(TypeError, match="OptedOutEncoder does not support"):
-        MultiProcessEncoder(ensemble, ["cpu"])
+        MultiProcessEncoder(
+            _meta(nested_opted_out_loader), ["cpu"], container=container
+        )
 
 
 def test_late_interaction_models_are_rejected():
-    meta = _meta(Encoder, model_type=["late-interaction"])
-    for model in (meta, meta.load_model(device="cpu")):
-        with pytest.raises(TypeError, match="Late-interaction"):
-            MultiProcessEncoder(model, ["cpu"])
-
-    # e.g. NeoMME changes its metadata when it is loaded in its dense mode
-    dense = meta.load_model(device="cpu")
-    dense.mteb_model_meta = _meta(Encoder)
-    MultiProcessEncoder(dense, ["cpu"])
+    with pytest.raises(TypeError, match="Late-interaction"):
+        MultiProcessEncoder(_meta(Encoder, model_type=["late-interaction"]), ["cpu"])
+    # checked for the loaded model, whose metadata can differ
+    MultiProcessEncoder(_meta(DenseModeEncoder, model_type=["late-interaction"]))
 
 
 def test_interrupted_and_dead_workers(monkeypatch: pytest.MonkeyPatch):
@@ -600,11 +560,17 @@ def test_workers_stop_with_the_parent(tmp_path: Path, ending: str):
 
 
 def test_unsupported_wrappers_and_arguments():
-    assert not CDEWrapper.supports_multi_process
+    for cls in (
+        CDEWrapper,
+        JinaRerankerV3Wrapper,
+        LightOnListwiseRerankerWrapper,
+        ListConRanker,
+    ):
+        assert not cls.supports_multi_process
     assert not CachedEmbeddingWrapper.supports_multi_process
     assert not CompressionWrapper.supports_multi_process
-    with pytest.raises(ValueError, match="already loaded"):
-        MultiProcessEncoder(Encoder(""), embed_dim=2)
+    with pytest.raises(TypeError, match="Pass the metadata"):
+        MultiProcessEncoder(Encoder(""))
     with pytest.raises(ValueError, match="Use `devices`"):
         MultiProcessEncoder(_meta(Encoder), device="cpu")
     with pytest.raises(ValueError, match="specify `devices`"):
@@ -615,16 +581,18 @@ def test_protocols():
     encoder = MultiProcessEncoder(_meta(Encoder), DEVICES)
     assert isinstance(encoder, EncoderProtocol)
     assert not isinstance(encoder, (CrossEncoderProtocol, SearchProtocol))
-    cross_encoder = MultiProcessCrossEncoder(ListwiseReranker(), DEVICES)
+    cross_encoder = MultiProcessCrossEncoder(_meta(Reranker), DEVICES)
     assert isinstance(cross_encoder, CrossEncoderProtocol)
     assert not isinstance(cross_encoder, (EncoderProtocol, SearchProtocol))
 
 
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="Requires two GPUs")
 def test_two_gpus():
-    source = Encoder("", device="cpu")
+    meta = _meta(Encoder)
     texts = _texts(200)
-    with MultiProcessEncoder(source, ["cuda:0", "cuda:1"]) as model:
+    with MultiProcessEncoder(meta, ["cuda:0", "cuda:1"]) as model:
         actual = model.encode(_loader(texts), output="bf16", **CALL_KWARGS)
-    expected = source.encode(_loader(texts), output="bf16", **CALL_KWARGS)
+    expected = meta.load_model(device="cpu").encode(
+        _loader(texts), output="bf16", **CALL_KWARGS
+    )
     assert torch.equal(actual, expected)

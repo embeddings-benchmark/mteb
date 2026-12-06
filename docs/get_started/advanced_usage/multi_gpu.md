@@ -24,38 +24,35 @@ Use [`MultiProcessCrossEncoder`][mteb.models.MultiProcessCrossEncoder] in the sa
 !!! warning "Guard the main module"
     The workers are started using `spawn`, which imports the main script again. Scripts therefore **must** start the workers within an `if __name__ == "__main__":` block.
 
-### Metadata or a loaded model
+### Loading the model
 
-You can pass either the metadata, along with any arguments for the model loader (e.g. `MultiProcessEncoder(meta, embed_dim=256)`), or a loaded model. Changes to a loaded model are kept:
+Pass the metadata of the model, rather than a loaded model. Each worker loads the model directly on its own device. `MultiProcessEncoder` also loads a copy on the CPU in the main process, which computes the similarity. `MultiProcessCrossEncoder` does not load the model in the main process.
+
+Arguments for the loader of the model are passed as keyword arguments, as for `ModelMeta.load_model`. For example, to load a Sentence Transformers model in half precision:
 
 ```python
 import mteb
 from mteb.models import MultiProcessEncoder
 
 if __name__ == "__main__":
-    model = mteb.get_model("intfloat/multilingual-e5-small")
-    model.model.half()
+    meta = mteb.get_model_meta("intfloat/multilingual-e5-small")
     tasks = mteb.get_tasks(tasks=["NanoArguAnaRetrieval"])
 
-    with MultiProcessEncoder(model, devices=["cuda:0", "cuda:1"]) as multi_process_model:
-        results = mteb.evaluate(multi_process_model, tasks)
+    with MultiProcessEncoder(
+        meta, devices=["cuda:0", "cuda:1"], model_kwargs={"torch_dtype": "float16"}
+    ) as model:
+        results = mteb.evaluate(model, tasks)
 ```
 
-If you pass the metadata, each worker loads the model directly on its own device. `MultiProcessEncoder` also loads a copy on the CPU in the main process, which computes the similarity. `MultiProcessCrossEncoder` does not load the model in the main process.
-
-A loaded model is copied to each worker and keeps its dtype, which can depend on the device it was loaded on. As in Sentence Transformers, the model itself is moved to the CPU, and remains there afterwards. Pass the metadata instead for models that:
-
-- can't be pickled, e.g. as their class is defined within a function. This raises an error.
-- choose their dtype based on the device, unless you loaded the model on a GPU.
-- use `DataParallel`. Each worker can then only use its own GPU, so the model has to fit on a single GPU.
+Which arguments are accepted depends on the loader of the model. As with `mteb.get_model`, they are recorded in the `experiment_kwargs` of the metadata, so the results are saved as a separate experiment. They therefore have to be JSON-serializable, e.g. `"float16"` rather than `torch.float16`.
 
 ### Custom models
 
-This also works for [custom models](../usage/defining_the_model.md#using-a-custom-model). Their class, or the `loader` of their `ModelMeta`, has to be defined at the top level of an importable module, i.e. not within a function or a notebook.
+This also works for [custom models](../usage/defining_the_model.md#using-a-custom-model), if they have a `ModelMeta` with a `loader`. The loader has to be defined at the top level of an importable module, i.e. not within a function or a notebook, as it is sent to the workers.
 
 If the output for an input depends on other inputs or on previous calls, e.g. for contextual embeddings, then splitting the inputs changes the results. Set `supports_multi_process = False` on the class of such a model to raise an error instead. This can't be detected automatically.
 
-All pairs with the same query text are sent to the same worker, so listwise rerankers that group candidates by query are supported. Queries without text, such as images, are grouped by their id instead. To keep the results of these rerankers the same, all pairs between the first and last occurrence of a query are sent to the same worker. If the same query text occurs several times, e.g. for image queries with the same instruction, some GPUs might therefore not be used, which logs a warning.
+The same applies to listwise rerankers, which score the documents of a query jointly, as the pairs are split over the workers without regard to their query. The listwise rerankers in mteb raise an error.
 
 ### Caching and compression
 
@@ -79,7 +76,7 @@ The `int8` and `uint8` values of `precision` are rejected, as they are calibrate
 ### Resource usage
 
 - **Batch size:** `batch_size` applies to each worker, so it does not need to be changed based on the number of GPUs.
-- **Memory and disk space:** each worker has a copy of the model, as does the main process for encoders and loaded models. Each worker also has its own copy of datasets that are held in memory. The model, and the inputs and outputs of each call, are also written to temporary files, so make sure that the temporary directory has enough space (it can be changed using `TMPDIR`).
+- **Memory and disk space:** each worker has a copy of the model, as does the main process for encoders. Each worker also has its own copy of datasets that are held in memory. The inputs and outputs of each call are also written to temporary files, so make sure that the temporary directory has enough space (it can be changed using `TMPDIR`).
 - **Shared memory:** the workers do not use shared memory, but dataloader processes do if `num_proc` is larger than one. In Docker, you might then have to increase its size, e.g. using `--shm-size` or `--ipc=host`.
 - **Data loading:** `num_proc` applies to each worker, so you might have to reduce it based on the number of GPUs.
 - **Starting the workers:** it takes time to start the workers and load the models, so small tasks might not become faster.

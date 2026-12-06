@@ -46,6 +46,9 @@ class LightOnListwiseRerankerWrapper:
     the LightOn reference implementation.
     """
 
+    # scores the documents of a query jointly, so its pairs can't be split over processes
+    supports_multi_process = False
+
     prompt_template = "<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n"
     # The 4B backbone enables thinking by default; an empty think block keeps the
     # generation budget for the ranking permutation. The 0.8B/2B prompts omit it.

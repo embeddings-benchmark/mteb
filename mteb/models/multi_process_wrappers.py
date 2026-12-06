@@ -25,6 +25,7 @@ from .search_wrappers import _select_loader_rows
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
     from multiprocessing.context import SpawnProcess
+    from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
     from types import TracebackType
     from typing import Self, TypeAlias
@@ -39,8 +40,6 @@ if TYPE_CHECKING:
 
     _Model: TypeAlias = EncoderProtocol | CrossEncoderProtocol
     _Rows: TypeAlias = tuple[int, int]
-
-logger = logging.getLogger(__name__)
 
 _POLL_INTERVAL = 1.0
 
@@ -77,58 +76,45 @@ class _Pool(NamedTuple):
     folder: tempfile.TemporaryDirectory[str]
 
 
-def _get_parts(model: object) -> list[object]:
-    """Get a model and all objects that it contains, e.g. wrapped models, including those in lists and dictionaries."""
+def _reachable_objects(model: object) -> list[object]:
+    """Get the model and every object reachable through its attributes, as wrapped models can be stored under any name.
+
+    Tensors, classes, modules, metadata and loggers are skipped, as they contain no models.
+    """
     import torch
 
     skipped = (type, ModuleType, ModelMeta, logging.Logger, torch.Tensor)
-    parts: list[object] = []
+    objects: list[object] = []
     remaining, seen = [model], set()
     while remaining:
-        part = remaining.pop()
-        if id(part) in seen or isinstance(part, skipped):
+        obj = remaining.pop()
+        if id(obj) in seen or isinstance(obj, skipped):
             continue
-        seen.add(id(part))
-        if isinstance(part, dict):
-            remaining.extend(part.values())
-        elif isinstance(part, (list, tuple)):
-            remaining.extend(part)
-        elif hasattr(part, "__dict__"):
-            parts.append(part)
-            remaining.append(vars(part))
-    return parts
-
-
-def _move_model(model: object, device: str) -> None:
-    """Move a model in-place, including the devices that are stored to move the inputs or the model itself."""
-    import torch
-
-    for part in _get_parts(model):
-        if isinstance(part, torch.nn.Module):
-            part.to(device)
-        attributes = vars(part)
-        # `_target_device` is used by sentence-transformers < 3.4, and `target_devices` by FlagEmbedding
-        for name in ("device", "_target_device"):
-            if isinstance(attributes.get(name), torch.device):
-                attributes[name] = torch.device(device)
-            elif isinstance(attributes.get(name), (str, int)):
-                attributes[name] = device
-        if isinstance(attributes.get("target_devices"), list):
-            attributes["target_devices"] = [device]
+        seen.add(id(obj))
+        if isinstance(obj, dict):
+            remaining.extend(obj.values())
+        elif isinstance(obj, (list, tuple, set, frozenset)):
+            remaining.extend(obj)
+        elif hasattr(obj, "__dict__"):
+            objects.append(obj)
+            remaining.append(vars(obj))
+    return objects
 
 
 def _validate_model(model: MTEBModels, protocol: type[_Model]) -> None:
-    for part in _get_parts(model):
-        # does not call `__getattr__`, which can have side effects
+    for part in _reachable_objects(model):
+        # avoids `__getattr__`, which can have side effects
         if inspect.getattr_static(part, "supports_multi_process", True) is False:
             raise TypeError(
                 f"{type(part).__name__} does not support multi-process inference."
             )
-    if isinstance(model, SearchProtocol) or not isinstance(model, protocol):
+    if isinstance(model, SearchProtocol):
         raise TypeError(
-            f"{type(model).__name__} must implement {protocol.__name__}, and not SearchProtocol."
+            f"{type(model).__name__} implements SearchProtocol, and its own search is not supported."
         )
-    # checked for the loaded model, as some models also have a dense mode
+    if not isinstance(model, protocol):
+        raise TypeError(f"{type(model).__name__} must implement {protocol.__name__}.")
+    # the loaded model, as its metadata can differ (e.g. NeoMME in its dense mode)
     meta = cast("ModelMeta | None", model.mteb_model_meta)
     if meta is not None and "late-interaction" in meta.model_type:
         raise TypeError(
@@ -138,10 +124,9 @@ def _validate_model(model: MTEBModels, protocol: type[_Model]) -> None:
 
 @contextmanager
 def _select_gpu(device: str) -> Iterator[str]:
-    """Hide the other GPUs from processes started in this context, and yield the name of the device in them.
+    """Only show the given GPU to processes started in this context, and yield its name in them.
 
-    Some models use all GPUs (e.g. `DataParallel`). This can't be done by the worker itself, as
-    importing the main module can already initialize CUDA (e.g. `torch.cuda.is_available()`).
+    Done before starting a worker, as importing the main module in it can already initialize CUDA.
     """
     import torch
 
@@ -149,6 +134,11 @@ def _select_gpu(device: str) -> Iterator[str]:
         yield device
         return
     index = torch.device(device).index or 0
+    # the worker would otherwise see no GPU, and might silently use the CPU
+    if index >= (n_gpus := torch.cuda.device_count()):
+        raise ValueError(
+            f"{device} is not available, as the number of visible GPUs is {n_gpus}."
+        )
     visible = os.environ.get("CUDA_VISIBLE_DEVICES")
     os.environ["CUDA_VISIBLE_DEVICES"] = (
         str(index) if visible is None else visible.split(",")[index]
@@ -162,45 +152,6 @@ def _select_gpu(device: str) -> Iterator[str]:
             os.environ["CUDA_VISIBLE_DEVICES"] = visible
 
 
-def _split_rows(
-    n_rows: int, chunk_size: int, queries: Sequence[str] | None = None
-) -> list[_Rows]:
-    """Split rows into consecutive chunks of at least `chunk_size` rows, except for the last one.
-
-    Listwise rerankers score the documents of a query jointly, and group either all or only consecutive rows with the
-    same query. If `queries` is given, rows are only split where no query occurs on both sides, which preserves both.
-
-    Returns:
-        The start and end of each chunk. This is a single empty chunk if there are no rows.
-    """
-    last_row = {query: row for row, query in enumerate(queries or [])}
-    chunks: list[_Rows] = []
-    start = group_end = 0
-    for row in range(n_rows):
-        group_end = max(group_end, last_row[queries[row]] if queries else row)
-        if row == group_end and row + 1 - start >= chunk_size:
-            chunks.append((start, row + 1))
-            start = row + 1
-    if start < n_rows or not chunks:
-        chunks.append((start, n_rows))
-    return chunks
-
-
-def _load_model(device: str, model_path: Path) -> _Model:
-    """Load the model in a worker."""
-    import torch
-    from transformers.dynamic_module_utils import init_hf_modules
-
-    init_hf_modules()  # type: ignore[no-untyped-call]  # makes `trust_remote_code` classes importable
-    # `map_location` also moves tensors that are not part of a module
-    model, load_kwargs = torch.load(model_path, map_location=device, weights_only=False)  # noqa: S614 -- written by the parent process
-    if isinstance(model, ModelMeta):
-        # not copied from the parent, as e.g. the dtype can depend on the device
-        return cast("_Model", model.load_model(device=device, **load_kwargs))
-    _move_model(model, device)
-    return cast("_Model", model)
-
-
 def _run_call(model: _Model, call: _Call, rows: _Rows) -> Array:
     import torch
 
@@ -209,20 +160,23 @@ def _run_call(model: _Model, call: _Call, rows: _Rows) -> Array:
     ]
     output = getattr(model, call.method)(*loaders, **call.kwargs)
     if isinstance(output, torch.Tensor):
-        # pickling a slice would include the whole tensor
+        # a slice would be pickled with the whole tensor
         return output.detach().cpu().clone()
-    return np.asarray(output)  # some cross-encoders return a list
+    return np.asarray(output)
 
 
 def _send_result(
     folder: Path, results: Queue[int], result_id: int, result: _Result
 ) -> None:
-    """Write a result to a file, and only send its id.
+    """Write a result to a file and send its id. A result that can't be pickled is replaced by the error.
 
-    If a worker is killed while it sends a large result, then the parent process would wait for the rest of it forever.
-    The queue also uses shared memory for tensors, and drops results that can't be pickled.
+    Sending the result itself could hang the parent if the worker dies while sending it.
     """
-    (folder / f"result-{result_id}.pkl").write_bytes(pickle.dumps(result))
+    try:
+        data = pickle.dumps(result)
+    except Exception:
+        data = pickle.dumps(_Result(error=traceback.format_exc()))
+    (folder / f"result-{result_id}.pkl").write_bytes(data)
     results.put(result_id)
 
 
@@ -230,62 +184,56 @@ def _worker(
     worker_id: int,
     device: str,
     protocol: type[_Model],
-    model_path: Path,
+    meta: ModelMeta,
+    load_kwargs: dict[str, Any],
+    folder: Path,
     tasks: Queue[_Task],
     results: Queue[int],
 ) -> None:
     """Load the model and run tasks until the process is terminated, or the parent process is gone."""
-    import torch
-
-    parent = mp.parent_process()
-    if parent is None:
-        raise RuntimeError("Workers must be started by another process.")
-    # Processes inherit the start method, but starting dataloader processes for each chunk using spawn is slow and uses a
-    # lot of memory, so this restores the default.
+    parent = cast("BaseProcess", mp.parent_process())
+    # restores the inherited `spawn`, which is slow for the dataloader processes of each chunk
     mp.set_start_method(None, force=True)
-    folder = model_path.parent
     try:
-        model = _load_model(device, model_path)
+        # loaded on the worker's device, as e.g. the dtype can depend on it
+        model = cast("_Model", meta.load_model(device=device, **load_kwargs))
         _validate_model(model, protocol)
-        _send_result(folder, results, worker_id, _Result(model.mteb_model_meta))
+        result = _Result(model.mteb_model_meta)
     except Exception:
-        error = _Result(error=traceback.format_exc())
-        _send_result(folder, results, worker_id, error)
-        parent.join()  # wait to be terminated, as the parent would otherwise report that this process died
+        result = _Result(error=traceback.format_exc())
+    _send_result(folder, results, worker_id, result)
+    if result.error is not None:
+        parent.join()  # wait to be killed, as the parent would otherwise report that this process died
         return
 
-    call: _Call | None = None
-    call_path: Path | None = None
-    while True:
+    call_path, call = None, None
+    while parent.is_alive():
         try:
             task = tasks.get(timeout=_POLL_INTERVAL)
         except queue.Empty:
-            call = None  # free the inputs of the last call
-            if not parent.is_alive():
-                os._exit(1)
+            call_path, call = None, None  # frees the inputs while idle
             continue
         try:
             if task.call_path.with_suffix(".error").exists():
                 raise RuntimeError("Skipped, as there was an error in another chunk.")
-            if call is None or call_path != task.call_path:
-                call = None
-                call = cast(
-                    "_Call",
-                    torch.load(task.call_path, map_location="cpu", weights_only=False),  # noqa: S614 -- written by the parent process
-                )
+            if task.call_path != call_path:
+                call = None  # frees the previous call first
+                with task.call_path.open("rb") as file:
+                    call = cast("_Call", pickle.load(file))  # noqa: S301 -- written by the parent process
                 call_path = task.call_path
-            output = _run_call(model, call, task.rows)
-            _send_result(folder, results, task.result_id, _Result(output))
+            result = _Result(_run_call(model, cast("_Call", call), task.rows))
         except Exception:
-            # the process exits if this fails as well (e.g. no disk space), which is detected by the parent
-            error = _Result(error=traceback.format_exc())
-            _send_result(folder, results, task.result_id, error)
+            result = _Result(error=traceback.format_exc())
+        # if this fails (e.g. no disk space), the process dies, which the parent detects
+        _send_result(folder, results, task.result_id, result)
+    # skips sending queued results, as no one receives them
+    os._exit(1)
 
 
 def _get_result(pool: _Pool) -> tuple[int, _Result]:
     """Wait for a result of any of the workers."""
     while True:
-        # checked first, as a worker can exit after returning its last result
+        # checked before waiting, as a worker can exit right after its last result
         dead = [p for p in pool.processes if not p.is_alive()]
         try:
             result_id = pool.results.get(timeout=_POLL_INTERVAL)
@@ -311,40 +259,37 @@ class _MultiProcessModel:
 
     def __init__(
         self,
-        model: ModelMeta | MTEBModels,
+        model: ModelMeta,
         devices: Sequence[str] | None = None,
         **load_kwargs: Any,
     ) -> None:
         """Configure the model. The workers are started by `start`, or by using the model as a context manager.
 
         Args:
-            model: A model, or the metadata to load it from. Metadata is used by each worker to load the model on its
-                device, and by encoders to load a model on the CPU to compute the similarity. A loaded model is copied
-                to each worker and keeps its dtype. It is moved to the CPU, and remains there. It has to be picklable,
-                so use the metadata if e.g. its class is defined in a function.
+            model: The metadata of the model, which each worker uses to load the model on its device. Encoders also
+                load the model on the CPU, to compute the similarity.
             devices: Device of each worker, e.g. `["cuda:0", "cuda:1"]`. Defaults to all CUDA devices.
-            **load_kwargs: Arguments for `ModelMeta.load_model`, other than `device`. Can't be used with a loaded model.
+            **load_kwargs: Arguments for `ModelMeta.load_model`, other than `device`.
         """
-        if load_kwargs and not isinstance(model, ModelMeta):
-            raise ValueError(
-                f"{list(load_kwargs)} can't be used as the model is already loaded."
+        if not isinstance(model, ModelMeta):
+            raise TypeError(
+                f"Pass the metadata of the model, e.g. `mteb.get_model_meta(...)`, rather than a {type(model).__name__}. "
+                "Arguments for its loader can be passed as keyword arguments."
             )
         if "device" in load_kwargs:
             raise ValueError("Use `devices` instead of `device`.")
 
-        self._source = model
+        self._meta = model
         self._load_kwargs = load_kwargs
-        if isinstance(model, ModelMeta) and self._protocol is CrossEncoderProtocol:
-            # Only loaded and validated by the workers. It is not needed in this process, and the loaders of several
-            # cross-encoders always use the GPU.
-            self.mteb_model_meta = model
-        else:
-            if isinstance(model, ModelMeta):
-                model = model.load_model(device="cpu", **load_kwargs)
-            _validate_model(model, self._protocol)
-            self.mteb_model_meta = model.mteb_model_meta or ModelMeta.create_empty()
-            if isinstance(model, EncoderProtocol):
-                self._model = model  # only used to compute the similarity
+        # replaced by the loaded model's metadata, as load_kwargs can change it
+        self.mteb_model_meta = model
+        # Encoders are also loaded here to compute the similarity. Cross-encoders are only loaded by the workers, as
+        # some of their loaders ignore the device and would put a copy on the first GPU.
+        if self._protocol is EncoderProtocol:
+            encoder = model.load_model(device="cpu", **load_kwargs)
+            _validate_model(encoder, self._protocol)
+            self._model = cast("EncoderProtocol", encoder)
+            self.mteb_model_meta = encoder.mteb_model_meta or model
         self._devices = devices
         self._pool: _Pool | None = None
         self._n_calls = 0
@@ -369,21 +314,9 @@ class _MultiProcessModel:
             folder=tempfile.TemporaryDirectory(prefix="mteb-"),
         )
         self._pool = pool
-        model_path = Path(pool.folder.name) / "model.pt"
-        # Workers are not daemons, as these can't start dataloader processes. They therefore have to be stopped before
-        # multiprocessing waits for them when the interpreter exits.
+        # Workers aren't daemons, as these can't start dataloader processes, so they are stopped at exit.
         atexit.register(self.close)
         try:
-            if not isinstance(self._source, ModelMeta):
-                _move_model(self._source, "cpu")
-            try:
-                # A file rather than shared memory, which is often small (e.g. in Docker)
-                torch.save((self._source, self._load_kwargs), model_path)
-            except (pickle.PicklingError, AttributeError, TypeError) as e:
-                raise TypeError(
-                    f"{type(self._source).__name__} can't be pickled ({e}). Use a ModelMeta with a loader that is "
-                    "defined at the top level of a module."
-                ) from e
             for worker_id, device in enumerate(devices):
                 with _select_gpu(device) as worker_device:
                     process = context.Process(
@@ -392,7 +325,9 @@ class _MultiProcessModel:
                             worker_id,
                             worker_device,
                             self._protocol,
-                            model_path,
+                            self._meta,
+                            self._load_kwargs,
+                            Path(pool.folder.name),
                             pool.tasks,
                             pool.results,
                         ),
@@ -403,9 +338,7 @@ class _MultiProcessModel:
         except BaseException:
             self.close()
             raise
-        model_path.unlink()
-        if self.mteb_model_meta is self._source and isinstance(meta, ModelMeta):
-            # load_kwargs can change the metadata, which determines where the results are cached
+        if isinstance(meta, ModelMeta):
             self.mteb_model_meta = meta
         return self
 
@@ -437,7 +370,6 @@ class _MultiProcessModel:
         self,
         method: str,
         loaders: list[DataLoader[BatchedInput]],
-        queries: Sequence[str] | None = None,
         **kwargs: Any,
     ) -> Array:
         """Call a method of the model for chunks of the dataloaders, and concatenate the outputs."""
@@ -451,22 +383,22 @@ class _MultiProcessModel:
         n_workers = len(pool.processes)
         n_rows = len(loaders[0].dataset)  # type: ignore[arg-type]
         batch_size = loaders[0].batch_size or 1
-        # Small chunks balance the load, while large chunks allow for sorting the inputs by length
+        # small chunks balance the load, large ones allow sorting the inputs by length
         chunk_size = min(math.ceil(n_rows / n_workers / 10), 5000)
         chunk_size = max(1, math.ceil(chunk_size / batch_size)) * batch_size
-        chunks = _split_rows(n_rows, chunk_size, queries)
-        if len(chunks) < min(n_workers, math.ceil(n_rows / chunk_size)):
-            logger.warning(
-                f"Only {len(chunks)} of {n_workers} workers are used, as all rows between the first and last "
-                "occurrence of a query have to be processed by the same worker."
-            )
+        # one empty chunk if there are no rows, so that the model returns an empty output of the right shape
+        chunks = [
+            (start, min(start + chunk_size, n_rows))
+            for start in range(0, n_rows, chunk_size)
+        ] or [(0, 0)]
 
-        # Saved once, as sending the inputs with each chunk would copy in-memory datasets every time
+        # saved once, rather than sent with each chunk
         self._n_calls += 1
-        path = Path(pool.folder.name) / f"{self._n_calls}.pt"
+        path = Path(pool.folder.name) / f"{self._n_calls}.pkl"
         call = _Call(method, loaders, {**kwargs, "show_progress_bar": False})
         try:
-            torch.save(call, path, pickle_protocol=pickle.HIGHEST_PROTOCOL)
+            with path.open("wb") as file:
+                pickle.dump(call, file)
             outputs = self._collect(
                 pool,
                 len(chunks),
@@ -488,10 +420,9 @@ class _MultiProcessModel:
         *,
         show_progress_bar: bool = False,
     ) -> list[Array | ModelMeta | None]:
-        """Submit the tasks and wait for all results, such that none are left for the next call.
+        """Submit the tasks and wait for all their results. Remaining tasks are skipped after an error.
 
-        After the first error a file is created, such that workers skip the remaining tasks. The workers are stopped
-        if this is interrupted.
+        The workers are stopped if this is interrupted.
 
         Returns:
             The outputs, ordered by the id of their result.
@@ -578,8 +509,8 @@ class MultiProcessEncoder(_MultiProcessModel):
 class MultiProcessCrossEncoder(_MultiProcessModel):
     """Scores pairs on several devices, using a copy of the model on each of them.
 
-    Pairs with the same query text, or the same id for queries without text, are scored by the same worker, as required
-    by listwise rerankers. See `MultiProcessEncoder` for an example and the requirements.
+    The pairs are split over the workers, so listwise rerankers, which score the documents of a query jointly, are not
+    supported. See `MultiProcessEncoder` for an example and the requirements.
     """
 
     _protocol = CrossEncoderProtocol
@@ -596,17 +527,11 @@ class MultiProcessCrossEncoder(_MultiProcessModel):
         **kwargs: Unpack[EncodeKwargs],
     ) -> Array:
         """Score the pairs using all workers. See `CrossEncoderProtocol.predict` for the arguments."""
-        dataset: Any = inputs1.dataset
-        if len(dataset) != len(inputs2.dataset):  # type: ignore[arg-type]
+        if len(inputs1.dataset) != len(inputs2.dataset):  # type: ignore[arg-type]
             raise ValueError("Both inputs must have the same length.")
-        # `text` can also contain the instruction, and queries without text (e.g. images) are identified by their id
-        column = next(
-            (c for c in ("query", "text", "id") if c in dataset.features), None
-        )
         return self._run(
             "predict",
             [inputs1, inputs2],
-            queries=list(dataset[column]) if column else None,
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
