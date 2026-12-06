@@ -108,6 +108,11 @@ TORCH_PINS=("torch==2.9.1" "torchvision==0.24.1" "torchaudio==2.9.1" "torchcodec
 MODEL_PIN=""
 [[ "${MODEL_KEY}" == "jina-v5-omni-nano" ]] && MODEL_PIN="transformers==5.4.0"
 READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291${MODEL_PIN:+-${MODEL_PIN//[^A-Za-z0-9.]/}}"
+# cuDNN 9.10.2, the one bundled with torch 2.9.1+cu128, has a Conv3d regression for bf16/fp16: a call over 16k
+# video patches (the patch embedding of Qwen-style vision towers) took 94 s instead of 2.6 ms on an H100, so
+# encoding a video clip took about a minute. The PyTorch 2.9 release notes advise cuDNN >= 9.15; 9.29.0.40 was
+# measured here. `--no-deps` because torch pins the old version. Do not run this in a venv that has running jobs.
+CUDNN_READY="${VENV_DIR}/.cudnn-ge-9.15"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
@@ -121,7 +126,12 @@ READY="${VENV_DIR}/.ready-${EXTRAS//,/-}-${TORCH_INDEX##*/}-torch291${MODEL_PIN:
         # With a pinned (older) transformers, nothing needs the `kernels` package, and its newest release breaks
         # transformers' import ("Either a revision or a version must be specified"): remove it.
         [[ -n "${MODEL_PIN}" ]] && { uv pip uninstall --python "${VENV_DIR}/bin/python" kernels || true; }
+        rm -f "${CUDNN_READY}"   # the torch install above brought back its own, slow cuDNN
         touch "${READY}"
+    fi
+    if [[ ! -f "${CUDNN_READY}" ]]; then
+        uv pip install --python "${VENV_DIR}/bin/python" --no-deps "nvidia-cudnn-cu12>=9.15"
+        touch "${CUDNN_READY}"
     fi
 ) 9>"${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}.lock"
 
