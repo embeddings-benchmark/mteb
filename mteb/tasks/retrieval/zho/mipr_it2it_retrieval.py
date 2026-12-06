@@ -34,7 +34,7 @@ class MIPRIT2ITRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{li2026mipr,
+@misc{li_mipr_2026,
   archiveprefix = {arXiv},
   author = {Li, Qiang and Lu, Xuan and Ruan, Jian and Lin, Manxi and Chen, Jiacheng and Shen, Wen and Wei, Zhihua and Shen, Xiaoyu and Ou, Dan and Kong, Xiangheng and Zheng, Junjun},
   eprint = {2611.22509},
