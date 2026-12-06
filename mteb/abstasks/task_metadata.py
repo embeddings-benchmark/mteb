@@ -523,6 +523,17 @@ class TaskMetadata(BaseModel):
 
     def _validate_metadata(self) -> None:
         self._eval_langs_are_valid(self.eval_langs)
+        self._date_is_valid(self.date)
+
+    def _date_is_valid(self, date: tuple[StrDate, StrDate] | None) -> None:  # noqa: PLR6301
+        """This method checks that the start date is not after the end date."""
+        if date is None:
+            return
+        start, end = date
+        if start > end:
+            raise ValueError(
+                f"The date range {date} is invalid: the start date is after the end date."
+            )
 
     @field_validator("prompt")
     @classmethod

@@ -19,7 +19,7 @@ class VieMedEVBitextMining(AbsTaskBitextMining):
         eval_splits=["test"],
         eval_langs=["eng-Latn", "vie-Latn"],
         main_score="f1",
-        date=("2024-08-28", "2022-03-28"),
+        date=("2022-03-28", "2024-08-28"),
         domains=["Medical", "Written"],
         task_subtypes=[],
         license="cc-by-nc-4.0",  # version is assumed, but was previously unspecified
