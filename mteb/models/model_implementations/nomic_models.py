@@ -155,9 +155,9 @@ nomic_training_data = {
     # medi_flickr
     # medi_supernli
     # hotpot
-    "HotPotQA",
-    "HotPotQAHardNegatives",
-    "HotPotQA-PL",  # translated from hotpotQA (not trained on)
+    "HotpotQA",
+    "HotpotQAHardNegatives",
+    "HotpotQA-PL",  # translated from hotpotQA (not trained on)
     "HotpotQA-NL",  # translated from hotpotQA (not trained on)
     # fever
     "FEVER",
