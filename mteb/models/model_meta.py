@@ -106,7 +106,6 @@ def _install_extras(
     Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
     to ``python -m pip install``.
     """
-    # mteb is installed together with the requirements so that its dependencies are resolved again
     targets = [_extras_requirement(groups), *requirements]
     if shutil.which("uv") is not None:
         command = ["uv", "pip", "install", *targets]
@@ -265,10 +264,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
-        required_dependencies: Requirement strings for versions of packages that mteb already depends on, which the model needs,
-            e.g. `["transformers>=5.13.0"]` or `["transformers==4.42.4"]`. Use it instead of an extra when the model only needs
-            another version of transformers or sentence-transformers. Checked when the model is loaded, like
-            `extra_requirements_groups`.
+        required_dependencies: Versions of packages that mteb already depends on which the model needs, as requirement strings,
+            e.g. `["transformers==4.42.4"]`. Checked when the model is loaded, like `extra_requirements_groups`.
     """
 
     model_config = ConfigDict(extra="forbid")

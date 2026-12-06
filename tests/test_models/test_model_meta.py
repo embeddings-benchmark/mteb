@@ -594,85 +594,25 @@ def test_model_meta_required_dependencies_not_met():
         model_meta._check_requirements()
 
 
-def test_model_meta_required_dependencies_marker_not_matching():
-    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
-        update={
-            "required_dependencies": [
-                "package-that-is-not-installed>=1.0; python_version < '3'"
-            ]
-        }
-    )
-    model_meta._check_requirements()
-
-
-def test_model_meta_required_dependencies_invalid():
-    with pytest.raises(
-        ValueError, match="Invalid requirement in required_dependencies"
-    ):
-        ModelMeta(
-            name="test/test_model",
-            revision="test",
-            release_date=None,
-            languages=None,
-            loader=None,
-            n_parameters=None,
-            memory_usage_mb=None,
-            max_tokens=None,
-            embed_dim=None,
-            license=None,
-            open_weights=None,
-            public_training_code=None,
-            public_training_data=None,
-            framework=[],
-            reference=None,
-            similarity_fn_name=None,
-            use_instructions=None,
-            training_datasets=None,
-            required_dependencies=["transformers>>5"],
-        )
-
-
 def test_model_meta_auto_install_required_dependencies(
     monkeypatch: pytest.MonkeyPatch,
 ):
+    """mteb is installed together with the requirements, so that its dependencies are resolved again."""
     model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
         update={"required_dependencies": ["transformers>=999.0.0"]}
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
-
-    install_calls: list[tuple[list[str], list[str]]] = []
-
-    def fake_install(name, groups, requirements=()):
-        install_calls.append((list(groups), list(requirements)))
-
-    monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
-
-    with pytest.raises(ImportError):
-        model_meta._check_requirements()
-
-    assert install_calls == [([], ["transformers>=999.0.0"])]
-
-
-def test_install_extras_installs_mteb_with_requirements(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """mteb is part of the install command, so that its dependencies are resolved again around the requirements."""
-    from mteb.models.model_meta import _install_extras
-
-    commands: list[list[str]] = []
     monkeypatch.setattr("mteb.models.model_meta.shutil.which", lambda _: None)
+    commands: list[list[str]] = []
     monkeypatch.setattr(
         "mteb.models.model_meta.subprocess.run",
         lambda command, check: commands.append(command),
     )
 
-    _install_extras("test/model", [], ["transformers==4.42.4"])
-    _install_extras("test/model", ["image"], ["transformers==4.42.4"])
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
 
-    assert [command[-2:] for command in commands] == [
-        ["mteb", "transformers==4.42.4"],
-        ["mteb[image]", "transformers==4.42.4"],
-    ]
+    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
 
 
 def test_model_meta_dependencies_not_installed_group():

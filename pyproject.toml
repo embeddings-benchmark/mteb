@@ -167,6 +167,7 @@ torch-vggish-yamnet = ["torch-vggish-yamnet==0.2.1"]
 vllm = ["vllm>=0.11.1; python_version < '3.15'"]
 transformers-v4 = ["transformers<5"]
 transformers-v5 = ["transformers>=5"]
+sentence-transformers-v6 = ["sentence-transformers>=6"]
 cosmos-embed1 = ["transformers<5", "einops>=0.8.0", "torchvision>=0.16.0"]
 siglip = ["sentencepiece>=0.2.0","protobuf>=3.0.0"]
 tipsv2 = ["sentencepiece>=0.2.0", "protobuf>=3.0.0"]
@@ -192,8 +193,7 @@ audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
-# These extras used to only set transformers or sentence-transformers versions. The models now list those versions
-# in `ModelMeta.required_dependencies`; the extras stay, empty, so that `pip install mteb[...]` keeps working.
+# Kept empty so that `pip install mteb[...]` keeps working: the models set these versions in `required_dependencies`.
 colnanovdr = []
 colvec1_1 = []
 e5-v = []
@@ -211,7 +211,6 @@ nvembed = []
 omni-embed-nemotron = []
 openembed = []
 pplx-embed-v2 = []
-sentence-transformers-v6 = []
 sparse-encoder = []
 videoprism = []
 
@@ -570,8 +569,6 @@ override-dependencies = [
 ]
 # Add an extra here only if it really conflicts with another member: every member is spelled out in the markers of
 # every fork, so uv.lock grows roughly with the square of this list (GitHub rejects files over 100 MiB).
-# A model that only needs another transformers or sentence-transformers version sets it in
-# `ModelMeta.required_dependencies` instead of an extra.
 conflicts = [
     [
         { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30
@@ -610,6 +607,7 @@ conflicts = [
         { extra = "jina" }, # remote code needs transformers<5
         { extra = "arctic-embed-m-v2" }, # remote code (GTE) needs transformers<5
         { extra = "chopper" }, # chopper-rag needs transformers>=4.48
+        { extra = "sentence-transformers-v6" },
     ],
 ]
 
