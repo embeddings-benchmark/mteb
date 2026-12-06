@@ -371,9 +371,14 @@ class AbsTaskRetrieval(AbsTask):
             hf_split=hf_split,
             hf_subset=hf_subset,
             top_ranked=data_split["top_ranked"],
-            # Search one extra document when the query's own document is dropped
-            # at evaluation, so each query still has `top_k` results after that.
-            top_k=self._top_k + 1 if self.ignore_identical_ids else self._top_k,
+            # Search one extra document for each result dropped at evaluation
+            # (the query's own document, the first result), so each query
+            # still has `top_k` results after that.
+            top_k=(
+                self._top_k
+                + int(self.ignore_identical_ids)
+                + int(self.skip_first_result)
+            ),
             timer=timer,
             **kwargs,
         )
