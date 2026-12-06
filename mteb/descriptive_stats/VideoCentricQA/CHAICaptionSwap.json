@@ -1,0 +1,129 @@
+{
+    "test": {
+        "num_samples": 15052,
+        "num_queries": 988,
+        "num_documents": 14064,
+        "number_of_characters": 7580187,
+        "documents_text_statistics": {
+            "total_text_length": 7535727,
+            "min_text_length": 45,
+            "average_text_length": 535.8167662116041,
+            "max_text_length": 1615,
+            "unique_texts": 14064
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 44460,
+            "min_text_length": 45,
+            "average_text_length": 45.0,
+            "max_text_length": 45,
+            "unique_texts": 1
+        },
+        "queries_image_statistics": null,
+        "queries_audio_statistics": null,
+        "queries_video_statistics": {
+            "total_duration_seconds": 5110.091567192653,
+            "total_frames": 156369,
+            "min_width": 480,
+            "average_width": 1866.078947368421,
+            "max_width": 3840,
+            "min_height": 270,
+            "average_height": 1026.9149797570851,
+            "max_height": 2160,
+            "min_duration_seconds": 0.35035,
+            "average_duration_seconds": 5.172157456672726,
+            "max_duration_seconds": 59.89322655989323,
+            "unique_videos": 988,
+            "average_fps": 29.805668016194332,
+            "fps": {
+                "30": 273,
+                "24": 328,
+                "25": 278,
+                "60": 104,
+                "50": 3,
+                "23": 2
+            },
+            "min_resolution": [
+                480,
+                270
+            ],
+            "average_resolution": [
+                1866.078947368421,
+                1026.9149797570851
+            ],
+            "max_resolution": [
+                3840,
+                2160
+            ],
+            "resolutions": {
+                "1920x1080": 678,
+                "1280x720": 73,
+                "3840x2160": 7,
+                "2048x858": 6,
+                "1920x818": 49,
+                "1920x960": 76,
+                "2048x870": 4,
+                "1920x822": 5,
+                "854x480": 5,
+                "720x404": 1,
+                "1564x1080": 7,
+                "3840x1920": 1,
+                "2560x1070": 5,
+                "854x450": 1,
+                "1552x1080": 5,
+                "2560x1066": 2,
+                "854x444": 1,
+                "2538x1080": 3,
+                "960x720": 3,
+                "852x480": 1,
+                "1770x1080": 1,
+                "1440x1080": 7,
+                "608x1080": 3,
+                "600x480": 1,
+                "1472x1080": 4,
+                "3084x2160": 3,
+                "2560x1080": 3,
+                "2560x1050": 3,
+                "1920x1036": 3,
+                "640x360": 1,
+                "1572x1080": 2,
+                "1920x1012": 1,
+                "1920x800": 4,
+                "480x854": 1,
+                "2560x1072": 2,
+                "1080x1920": 1,
+                "640x480": 3,
+                "1280x600": 1,
+                "2980x2074": 1,
+                "1920x986": 1,
+                "480x270": 1,
+                "1480x1080": 1,
+                "3840x1630": 1,
+                "1920x804": 1,
+                "690x480": 1,
+                "3564x2160": 1,
+                "852x332": 1,
+                "770x480": 1,
+                "720x308": 1
+            }
+        },
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 3516,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 3.5587044534412957,
+            "max_relevant_docs_per_query": 5,
+            "unique_relevant_docs": 3516,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 14064,
+            "min_top_ranked_per_query": 4,
+            "average_top_ranked_per_query": 14.234817813765183,
+            "max_top_ranked_per_query": 20
+        }
+    }
+}
