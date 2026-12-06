@@ -28,7 +28,7 @@ class SwingBenchRetrieval(AbsTaskRetrieval):
             "query": "Given a GitHub issue, retrieve the repository files that need to be modified to resolve the issue."
         },
         bibtex_citation=r"""
-@misc{xu2025swingarena,
+@misc{xu_swingarena_2025,
   archiveprefix = {arXiv},
   author = {Wendong Xu and Jing Xiong and Chenyang Zhao and Qiujiang Chen and Haoran Wang and Hui Shen and Zhongwei Wan and Jianbo Dai and Taiqiang Wu and He Xiao and Chaofan Tao and Z. Morley Mao and Ying Sheng and Zhijiang Guo and Hongxia Yang and Bei Yu and Lingpeng Kong and Quanquan Gu and Ngai Wong},
   eprint = {2505.23932},
