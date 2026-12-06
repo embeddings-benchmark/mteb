@@ -4,22 +4,24 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from mteb._log_once import LogOnce
+from mteb.models.modality_collators import FramesCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
     MultiVectorWrapper,
+    _concatenate_ragged_batches,
+    _encode_batches,
     _select_encode_function,
 )
-from mteb.types import OutputDType
+from mteb.types import OutputDType, PromptType
 
 from .colqwen_models import ColQwen3_5Wrapper
 
 if TYPE_CHECKING:
-    from PIL import Image
     from torch.utils.data import DataLoader
     from typing_extensions import Unpack
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
+    from mteb.types import Array, BatchedInput, EncodeKwargs
 
 logger = logging.getLogger(__name__)
 
@@ -53,24 +55,6 @@ def _enable_bidirectional_attention(model: Any) -> None:  # noqa: ANN401
             layer.self_attn.is_causal = False
 
 
-def _sdpa_without_flash_attn(attn_implementation: str) -> str:
-    """Fall back to sdpa when flash_attention_2, which the EVIE releases use, is not installed.
-
-    Under bf16 the two kernels differ enough to move a ViDoRe v3 domain by about 0.15 nDCG@10.
-    """
-    from transformers.utils.import_utils import is_flash_attn_2_available
-
-    if attn_implementation == "flash_attention_2" and not is_flash_attn_2_available():
-        logger.warning(
-            "flash_attention_2 is not available; falling back to "
-            "attn_implementation='sdpa'. The reported EVIE and OmniEVIE results use "
-            "flash_attention_2, and under bf16 sdpa gives slightly different "
-            "embeddings. Install `flash-attn` to reproduce them exactly."
-        )
-        return "sdpa"
-    return attn_implementation
-
-
 class EvieWrapper(ColQwen3_5Wrapper):
     """EVIE: ColQwen3.5 with the full-attention layers encoder-ized.
 
@@ -89,7 +73,24 @@ class EvieWrapper(ColQwen3_5Wrapper):
         attn_implementation: str = "flash_attention_2",
         **kwargs: Any,
     ):
-        attn_implementation = _sdpa_without_flash_attn(attn_implementation)
+        from transformers.utils.import_utils import is_flash_attn_2_available
+
+        # EVIE's reported numbers come from flash_attention_2, and the choice is
+        # not free: under bf16 the reduction order differs enough from sdpa to
+        # move a ViDoRe v3 domain by ~0.15 nDCG@10. Prefer FA2 when it is
+        # available, but fall back to sdpa so the model still runs without it.
+        if (
+            attn_implementation == "flash_attention_2"
+            and not is_flash_attn_2_available()
+        ):
+            logger.warning(
+                "flash_attention_2 is not available; falling back to "
+                "attn_implementation='sdpa'. EVIE's reported nDCG@10 uses "
+                "flash_attention_2, and sdpa can shift it by roughly 0.15 per "
+                "domain. Install it with `pip install flash-attn` to reproduce "
+                "the reported numbers exactly."
+            )
+            attn_implementation = "sdpa"
         kwargs["attn_implementation"] = attn_implementation
 
         super().__init__(
@@ -108,65 +109,86 @@ class EvieWrapper(ColQwen3_5Wrapper):
         )
 
 
-# Video constants of the OmniEVIE release, all from
-# https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/media.py#L24-L28
-_OMNIEVIE_PATCH = 32  # one visual token covers 32 x 32 pixels
-_OMNIEVIE_FRAME_MIN_SIDE = 336  # short clips are upscaled to this short side
-_OMNIEVIE_SHORT_CLIP_MAX_FRAMES = 16
-_OMNIEVIE_MIN_SIDE_FLOOR = 224  # a clip is never downscaled below this short side
+def _omnievie_query_prompt(
+    task_metadata: TaskMetadata, media: str | None, query_video_prompt: str
+) -> str | None:
+    """The instruction of a task's queries, chosen as the release's `encode_query` does.
 
-
-def _omnievie_prepare_frames(
-    frames: list[Image.Image], token_cap: int
-) -> list[Image.Image]:
-    """Size one clip's frames for the native video encoder, as the OmniEVIE release does.
-
-    Mirrors `prepare_frames`: short low-resolution clips are upscaled, the frame
-    count is made even (the vision encoder merges frame pairs) and a clip over the
-    token cap is downscaled, never frame-dropped.
-    https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/media.py#L127-L145
+    An instruction given by the caller replaces the default one, and the authors' MMEB
+    evaluation passes each benchmark's own query instruction, so the task's query prompt
+    comes first. Without one, a text query for videos takes the saved `query_video` prompt,
+    and an image or video query keeps the default that the chat template picks.
+    https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/encoder.py#L191-L206
+    https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/scripts/reproduce_mmeb.py#L38-L44
     """
-    from PIL import Image
+    instruction = task_metadata.prompt
+    if isinstance(instruction, dict):
+        instruction = instruction.get(PromptType.query.value)
+    if instruction and instruction.strip():
+        return instruction.strip()
+    if media is None and "video" in task_metadata.get_modalities(PromptType.document):
+        return query_video_prompt
+    return None
 
-    def resize(image: Image.Image, factor: float) -> Image.Image:
-        w, h = image.size
-        return image.resize(
-            (
-                max(_OMNIEVIE_PATCH, round(w * factor)),
-                max(_OMNIEVIE_PATCH, round(h * factor)),
-            ),
-            Image.Resampling.BICUBIC,
-        )
 
-    frames = [image.convert("RGB") for image in frames]
-    w, h = frames[0].size
-    if len(frames) <= _OMNIEVIE_SHORT_CLIP_MAX_FRAMES and min(w, h) < (
-        _OMNIEVIE_FRAME_MIN_SIDE
-    ):
-        factor = _OMNIEVIE_FRAME_MIN_SIDE / min(w, h)
-        frames = [resize(image, factor) for image in frames]
-    if len(frames) % 2:
-        frames.append(frames[-1])
-    w, h = frames[0].size
-    tokens = (
-        (len(frames) / 2) * max(1, w // _OMNIEVIE_PATCH) * max(1, h // _OMNIEVIE_PATCH)
-    )
-    if tokens > token_cap:
-        factor = max((token_cap / tokens) ** 0.5, _OMNIEVIE_MIN_SIDE_FLOOR / min(w, h))
-        if factor < 1.0:
-            frames = [resize(image, factor) for image in frames]
-    return frames
+class _OneFpsFramesCollator(FramesCollator):
+    """`FramesCollator` whose clips are numbered at one frame per second, whatever the source timing.
+
+    Frames are sampled exactly as `FramesCollator` samples them; each clip is then given
+    metadata under which its n sampled frames read as frames 0..n-1 of an n-second video
+    at 1 fps.
+
+    This matters because Qwen3-VL turns the metadata into text: the processor puts a
+    timestamp (`index / fps`, averaged over each frame pair) in front of every temporal
+    group of video tokens. The release builds the metadata this way for every clip, in
+    training and at inference, so the model has only seen these timestamps:
+    https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/processing.py#L80-L97
+    With the source timing that `FramesCollator` records, the prompt would differ. For
+    32 frames of a 10-second, 30 fps clip, the source timing gives timestamps 0.2, 0.8,
+    1.5, ... 9.8 seconds, while the release gives 0.5, 2.5, 4.5, ... 30.5.
+
+    `FramesCollator(fps=1)` does not do the same: its `fps` sets how many frames are
+    sampled, not how they are numbered, so the metadata still holds the source frame
+    rate and indices. It also can't be combined with `num_frames`, which this wrapper
+    needs for the paper's 32-frame setting.
+    """
+
+    def __call__(self, inputs: list[dict[str, Any]]) -> BatchedInput:
+        batch = super().__call__(inputs)
+        # The pre-sampled video input of sentence-transformers, which keeps this metadata
+        # with its clip; the collator's own `video_metadata` column is left unused.
+        batch["video"] = [
+            {
+                "array": frames,
+                "video_metadata": {
+                    "fps": 1.0,
+                    "total_num_frames": len(frames),
+                    "frames_indices": list(range(len(frames))),
+                    "duration": float(len(frames)),
+                },
+            }
+            for frames in batch["video"]
+        ]
+        return batch
 
 
 class OmniEvieWrapper(MultiVectorWrapper):
     """OmniEVIE in its uncompressed ("Full") mode, loaded as a sentence-transformers `MultiVectorEncoder`.
 
-    The generic `MultiVectorWrapper` is extended with what the release does and the model
-    card's example relies on: one input per forward pass (padding perturbs the
-    linear-attention layers), the `query_video` prompt for text-to-video queries, the
-    authors' video sampling and sizing, and image-only encoding of documents that also
-    carry text, which the chat template refuses. The compressed index of the `omnievie`
-    package (ST-HAC pooling and the query gate) is not part of this wrapper.
+    The generic `MultiVectorWrapper` is extended with what the release does: the task's
+    query instruction (or the `query_video` prompt) and 32 frames per clip numbered at one
+    per second. The compressed index of the `omnievie` package (ST-HAC pooling and the
+    query gate) is not part of this wrapper.
+
+    Documents are encoded with all their modalities. The chat template refuses an image or
+    video document that also has text, so tasks whose documents carry both (the OCR pages
+    of ViDoRe v3, or OVEN and WebQA) need `drop_document_text=True`, which encodes such
+    documents from their image or video alone, as the authors' MMEB evaluation does:
+    https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/scripts/reproduce_mmeb.py#L57
+
+    Unlike the release and the model card, inputs are batched: since transformers zeroes
+    padded positions before the linear-attention layers, left padding no longer changes
+    the embeddings beyond floating-point noise.
     """
 
     def __init__(
@@ -175,33 +197,19 @@ class OmniEvieWrapper(MultiVectorWrapper):
         revision: str | None = None,
         device: str | None = None,
         embed_dim: int | None = None,
-        torch_dtype: str = OutputDType.BF16,
-        attn_implementation: str = "flash_attention_2",
         num_frames: int = 32,
-        video_token_cap: int = 14400,
-        corpus_chunk_size: int = 256,
+        drop_document_text: bool = False,
         **kwargs: Any,
     ):
-        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/encoder.py#L69-L71
-        model_kwargs = {
-            "dtype": OutputDType(torch_dtype).get_dtype(),
-            "attn_implementation": _sdpa_without_flash_attn(attn_implementation),
-            **kwargs.pop("model_kwargs", {}),
-        }
         super().__init__(
             model_name,
             revision=revision,
             device=device,
-            corpus_chunk_size=corpus_chunk_size,
             num_frames=num_frames,
-            model_kwargs=model_kwargs,
             truncate_dim=embed_dim,
             **kwargs,
         )
-        self.video_token_cap = video_token_cap
-        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/backbone.py#L54-L57
-        self.model.to(dtype=model_kwargs["dtype"])
-
+        self.drop_document_text = drop_document_text
         backbone = self.model[0].auto_model
         # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/backbone.py#L33-L41
         _enable_bidirectional_attention(backbone)
@@ -213,29 +221,6 @@ class OmniEvieWrapper(MultiVectorWrapper):
         if hasattr(backbone, "rope_deltas"):
             backbone.register_forward_pre_hook(reset_rope_deltas, with_kwargs=True)
 
-    def _video_input(self, frames: Any, indices: list[int]) -> dict[str, Any]:  # noqa: ANN401
-        """One sampled clip as the pre-sampled video input of sentence-transformers."""
-        from PIL import Image
-
-        # FramesCollator repeats frames of a short clip; the release keeps it as it is:
-        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/media.py#L154-L160
-        keep = [
-            i for i, index in enumerate(indices) if i == 0 or index != indices[i - 1]
-        ]
-        clip = _omnievie_prepare_frames(
-            [Image.fromarray(frames[i].permute(1, 2, 0).cpu().numpy()) for i in keep],
-            self.video_token_cap,
-        )
-        # Frames are numbered at one per second, whatever the source timing:
-        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/processing.py#L80-L97
-        metadata = {
-            "fps": 1.0,
-            "total_num_frames": len(clip),
-            "frames_indices": list(range(len(clip))),
-            "duration": float(len(clip)),
-        }
-        return {"array": clip, "video_metadata": metadata}
-
     def _encode(
         self,
         inputs: DataLoader[BatchedInput],
@@ -246,69 +231,47 @@ class OmniEvieWrapper(MultiVectorWrapper):
         prompt_type: PromptType | None = None,
         **kwargs: Unpack[EncodeKwargs],
     ) -> Array:
-        from tqdm.auto import tqdm
-
-        from mteb.models.modality_collators import FramesCollator
-        from mteb.types import PromptType
-
-        log_once = LogOnce(logger)
         features = inputs.dataset.features  # type: ignore[attr-defined]
-        is_query = prompt_type == PromptType.query
-        has_text = "text" in features
-        media = (
-            "video" if "video" in features else "image" if "image" in features else None
-        )
-        if media == "video":
-            inputs.collate_fn = FramesCollator(num_frames=self.num_frames)
-        if media is None and not has_text:
+        media = next((m for m in ("video", "image") if m in features), None)
+        if media is None and "text" not in features:
             raise ValueError(
                 f"OmniEVIE encodes text, images and video, but task '{task_metadata.name}' "
                 f"provides {list(features)}."
             )
-        use_text = has_text and (is_query or media is None)
+        if media == "video":
+            # The release's video processor caps 32 frames below its own 14,400-token
+            # budget, so the frames need no resizing here.
+            inputs.collate_fn = _OneFpsFramesCollator(num_frames=self.num_frames)
 
-        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/encoder.py#L195-L200
+        is_query = prompt_type == PromptType.query
         prompt = None
-        if (
-            is_query
-            and media is None
-            and "video" in task_metadata.get_modalities(PromptType.document)
-        ):
-            prompt = self.model.prompts["query_video"]
-        log_once.info(
+        if is_query:
+            prompt = _omnievie_query_prompt(
+                task_metadata, media, self.model.prompts["query_video"]
+            )
+        LogOnce(logger).info(
             f"OmniEVIE: task={task_metadata.name} {prompt_type=} uses {prompt=}"
         )
-
-        if kwargs.get("batch_size", 1) != 1:
-            log_once.info(
-                "OmniEVIE encodes one input per forward pass (batch_size is only used "
-                "to load data): padding changes the output of the linear-attention layers."
-            )
-        encode_function = _select_encode_function(self.model, prompt_type)
-
-        embeddings: list[Any] = []
-        for batch in tqdm(
+        # Token embeddings are always returned in float16
+        kwargs.pop("precision", None)
+        return _encode_batches(
             inputs,
-            desc="Encoding",
-            disable=not kwargs.get("show_progress_bar", True),
-        ):
-            size = len(next(iter(batch.values())))
-            samples: list[dict[str, Any]] = [{} for _ in range(size)]
-            for index, sample in enumerate(samples):
-                if media == "image":
-                    sample["image"] = batch["image"][index]
-                elif media == "video":
-                    sample["video"] = self._video_input(
-                        batch["video"][index],
-                        batch["video_metadata"][index]["frames_indices"],
-                    )
-                if use_text and (media is None or batch["text"][index]):
-                    sample["text"] = batch["text"][index]
-            vectors = encode_function(
-                samples, prompt=prompt, batch_size=1, show_progress_bar=False
-            )
-            embeddings.extend(vector.half().cpu() for vector in vectors)
-        return embeddings
+            is_multimodal=media is not None,
+            encode_function=_select_encode_function(self.model, prompt_type),
+            prompt=prompt,
+            # An empty text renders as no text
+            modalities=(
+                [media]
+                if media and self.drop_document_text and not is_query
+                else ["image", "text", "video"]
+            ),
+            postprocess_batch=lambda vectors: [
+                vector.half().cpu() for vector in vectors
+            ],
+            concatenate_batches=_concatenate_ragged_batches,
+            encode_text_per_batch=True,
+            **kwargs,
+        )
 
 
 EVIE_TRAINING_DATA = {
@@ -421,10 +384,12 @@ _OMNIEVIE_CITATION = """
 omnievie_4b = ModelMeta(
     loader=OmniEvieWrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.BF16,
-        # evaluation setting of table 20 in the paper
+        # The release runs flash_attention_2; under bf16, sdpa gives slightly different
+        # embeddings. Without flash-attn, pass model_kwargs={"attn_implementation": "sdpa"}.
+        # https://github.com/Tencent/OmniEVIE/blob/af998169e5c5edd50ab1f2b6aa21d2c47e21654a/omnievie/encoder.py#L69-L71
+        model_kwargs={"attn_implementation": "flash_attention_2"},
+        # 32 frames per clip, the evaluation setting of table 20 in the paper
         num_frames=32,
-        video_token_cap=14400,
     ),
     name="tencent/OmniEVIE-4B",
     model_type=["late-interaction"],
@@ -449,8 +414,11 @@ omnievie_4b = ModelMeta(
     reference="https://huggingface.co/tencent/OmniEVIE-4B",
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=True,
-    # The paper says "57 public datasets" without listing them
-    training_datasets=None,
+    # Stage 1 trains on EVIE's visual-document pool (report table 3 repeats the counts of
+    # the EVIE paper: 775,635 queries, 175,137 gaining a positive). The "57 public
+    # datasets" of the later stages (image, video, text and tool retrieval,
+    # classification, QA) are not named in the report.
+    training_datasets=EVIE_TRAINING_DATA,
     adapted_from="Qwen/Qwen3.5-4B",
     output_dtypes=OutputDType.FLOAT16,
     extra_requirements_groups=["image", "video", "evie"],
