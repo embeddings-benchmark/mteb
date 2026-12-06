@@ -7,7 +7,7 @@ from typing import Any
 from datasets import ClassLabel, Dataset, DatasetDict, Video
 from huggingface_hub import hf_hub_download
 
-from mteb._hf_archives import extract_zip_members
+from mteb._hf_archives import extract_zip_members, list_zip_members
 from mteb.abstasks import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.tasks.classification.eng._camerabench import in_train
@@ -33,11 +33,13 @@ class ACaMBenchMovementProbe(AbsTaskClassification):
         description=(
             "Classifying the atomic camera movement of a video clip into 17 classes (static, push in, "
             "pull out, pan, tilt, trucking, pedestal, roll, zoom, arc, tracking) from ACaM-Bench. The "
-            "label is the correct option of each multiple-choice question. The real clips (1,464 test "
-            "questions) are split into train and test by source video with a fixed hash (40% / 60%); the "
+            "label is the correct option of each multiple-choice question. The real clips available in the "
+            "upstream archive (572 of the 1,464 test questions: the MotionBench, FavorBench and "
+            "self-collected clips) are split into train and test by source video with a fixed hash (40% / 60%); the "
             "`synthetic` split (clips generated with Veo 3.1) is a distribution-shift test for the same "
-            "classes and is trained on the real train split. The real clips partly come from CameraBench, "
-            "ShotBench and CineTechBench, so this task overlaps with the CameraBench and ShotBench probes."
+            "classes and is trained on the real train split. The clips that upstream took from CameraBench, "
+            "ShotBench and CineTechBench are not in its archive and are left out, so this task does not "
+            "overlap with the CameraBench and ShotBench probes."
         ),
         reference="https://arxiv.org/abs/2607.03043",
         dataset={"path": _REPO, "revision": _REVISION},
@@ -74,7 +76,10 @@ class ACaMBenchMovementProbe(AbsTaskClassification):
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         if self.data_loaded:
             return
-        real = _rows("real_video_test.jsonl")
+        # The real-video archive holds only the MotionBench, FavorBench and self-collected clips; the
+        # clips taken from CameraBench, ShotBench and CineTechBench are not redistributed in it.
+        in_archive = set(list_zip_members(_REPO, _REVISION, "real_videos.zip"))
+        real = [r for r in _rows("real_video_test.jsonl") if r["path"] in in_archive]
         names = sorted({r["label"] for r in real})
         synthetic = [r for r in _rows("syn_video_test.jsonl") if r["label"] in names]
 
