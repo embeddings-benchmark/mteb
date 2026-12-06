@@ -35,8 +35,12 @@ DEFAULT_INSTRUCTION = "Represent the user's input."
 # https://github.com/modelscope/ms-swift/blob/main/swift/template/templates/qwen.py
 VIDEO_MIN_PIXELS = 128 * 28 * 28
 VIDEO_MAX_PIXELS = 768 * 28 * 28
-# qwen-omni-utils FPS_MIN_FRAMES
+# qwen-omni-utils FPS, FPS_MIN_FRAMES; 64 frames is an mteb cap (FPS_MAX_FRAMES=768 upstream)
+VIDEO_FPS = 2.0
 VIDEO_MIN_FRAMES = 4
+VIDEO_MAX_FRAMES = 64
+# chunk_length of https://huggingface.co/ATH-MaaS/Ovis-Omni-Embedding-3B/blob/main/model/preprocessor_config.json
+MAX_AUDIO_SECONDS = 300
 
 # Leaves room for the instruction and template in the 32768 positions
 # (model_max_length, text_config.max_position_embeddings)
@@ -48,7 +52,8 @@ class OvisOmniEmbedding(AbsEncoder):
 
     The prompt is the Qwen2.5-Omni chat template with the instruction as the system
     message, an empty assistant turn and `<|endoftext|>`, whose final-layer hidden
-    state is the embedding.
+    state is the embedding. The checkpoint (the full Qwen2.5-Omni model) and its
+    processor are in the `model/` folder of the repository; only the Thinker is loaded.
     """
 
     def __init__(
@@ -56,16 +61,11 @@ class OvisOmniEmbedding(AbsEncoder):
         model_name: str,
         revision: str | None = None,
         device: str | None = None,
-        # the checkpoint and its processor are in the `model/` folder of the repository
         subfolder: str = "model",
-        # fps=2: qwen-omni-utils FPS=2.0
-        fps: float | None = 2.0,
-        # 64 is an mteb cap; upstream ships FPS_MAX_FRAMES=768
-        max_frames: int | None = 64,
+        fps: float | None = VIDEO_FPS,
+        max_frames: int | None = VIDEO_MAX_FRAMES,
         num_frames: int | None = None,
-        # 300 s: chunk_length=300
-        # https://huggingface.co/ATH-MaaS/Ovis-Omni-Embedding-3B/blob/main/model/preprocessor_config.json
-        max_audio_length_seconds: float | None = 300,
+        max_audio_length_seconds: float | None = MAX_AUDIO_SECONDS,
         **kwargs: Any,
     ) -> None:
         import torch
@@ -89,23 +89,20 @@ class OvisOmniEmbedding(AbsEncoder):
         self.processor = Qwen2_5OmniProcessor.from_pretrained(
             model_name, revision=revision, subfolder=subfolder
         )
-        # `<|endoftext|>` is also the padding token, so with left padding the last
-        # position is the last non-padding token of every row
+        # `<|endoftext|>` is also the padding token: left padding keeps it last in every row
         self.processor.tokenizer.padding_side = "left"
         self.sampling_rate = self.processor.feature_extractor.sampling_rate
         self.max_samples = seconds_to_samples(
             max_audio_length_seconds, self.sampling_rate
         )
 
-        # The checkpoint is the whole Qwen2.5-Omni model (Thinker, Talker and
-        # Token2Wav); only the Thinker is used for embeddings, as in the model card.
         self.model, loading_info = (
             Qwen2_5OmniThinkerForConditionalGeneration.from_pretrained(
                 model_name,
                 revision=revision,
                 subfolder=subfolder,
                 output_loading_info=True,
-                **{"torch_dtype": torch.bfloat16, **kwargs},
+                **{"dtype": torch.bfloat16, **kwargs},
             )
         )
         if loading_info["missing_keys"]:
@@ -116,10 +113,8 @@ class OvisOmniEmbedding(AbsEncoder):
             )
         self.model.to(self.device)
         self.model.eval()
-        # The embedding is the input of the LM head at the last position, the
-        # final-layer hidden state. Taking it there avoids `output_hidden_states`,
-        # which keeps every layer of a long video in memory, and the LM head then
-        # only scores that position.
+        # The embedding is the LM head input at the last position; this avoids
+        # `output_hidden_states`, which keeps every layer of a long video in memory.
         self._last_hidden: torch.Tensor | None = None
         self.model.get_output_embeddings().register_forward_pre_hook(self._keep_last)
 
@@ -318,8 +313,9 @@ ovis_omni_embedding_3b = ModelMeta(
     adapted_from="Qwen/Qwen2.5-Omni-3B",
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
+    extra_requirements_groups=["image", "audio", "video", "transformers-v5"],
     citation="""
-@article{ovisembedding2026,
+@article{ovis-embeddingteam_ovis-embedding_2026,
   author = {{Ovis-Embedding Team}},
   journal = {arXiv preprint arXiv:2609.25165},
   title = {Ovis-Embedding: Pushing the Frontiers of Universal Omni-Modal Embeddings},
