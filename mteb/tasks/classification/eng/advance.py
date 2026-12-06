@@ -5,13 +5,13 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _REFERENCE = "https://arxiv.org/abs/2005.08449"
 _BIBTEX = r"""
-@article{hu2020crosstask,
-  title     = {Cross-Task Transfer for Geotagged Audiovisual Aerial Scene Recognition},
-  author    = {Di Hu and Xuhong Li and Lichao Mou and P. Jin and Dong Chen and L. Jing and Xiaoxiang Zhu and D. Dou},
-  journal   = {European Conference on Computer Vision},
-  year      = {2020},
-  doi       = {10.1007/978-3-030-58586-0_5},
-  bibSource = {Semantic Scholar https://www.semanticscholar.org/paper/7fabb1ef96d2840834cfaf384408309bafc588d5}
+@inproceedings{hu2020cross,
+  author = {Hu, Di and Li, Xuhong and Mou, Lichao and Jin, Pu and Chen, Dong and Jing, Liping and Zhu, Xiaoxiang and Dou, Dejing},
+  booktitle = {European Conference on Computer Vision},
+  organization = {Springer},
+  pages = {68--84},
+  title = {Cross-task transfer for geotagged audiovisual aerial scene recognition},
+  year = {2020},
 }
 """
 
