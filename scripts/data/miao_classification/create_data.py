@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Build an image+audio classification dataset from KeisukeImoto/MIAO.
 
@@ -50,9 +49,7 @@ _IMAGE_RE = re.compile(
     r"(?P<fsd>\d+)_illustrator\d+\.png$"
 )
 
-_AUDIO_RE = re.compile(
-    r"^audio/set(?P<set>\d+)/(?P<fsd>\d+)\.wav$"
-)
+_AUDIO_RE = re.compile(r"^audio/set(?P<set>\d+)/(?P<fsd>\d+)\.wav$")
 
 
 def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
@@ -115,8 +112,7 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
 
         if audio_path is None:
             raise SystemExit(
-                f"No matching audio for image {rel} "
-                f"(set={key[0]}, fsd={key[1]})"
+                f"No matching audio for image {rel} (set={key[0]}, fsd={key[1]})"
             )
 
         examples_by_label[label].append(
@@ -134,9 +130,7 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
     # Verify that every class has at least two examples.
     for label, examples in examples_by_label.items():
         if len(examples) < 2:
-            raise SystemExit(
-                f"Class {label!r} has only {len(examples)} examples."
-            )
+            raise SystemExit(f"Class {label!r} has only {len(examples)} examples.")
 
     return dict(examples_by_label)
 
@@ -173,10 +167,7 @@ def _build_dataset(
 ) -> Dataset:
     """Create the multimodal Hugging Face dataset."""
 
-    label_to_id = {
-        label: index
-        for index, label in enumerate(labels)
-    }
+    label_to_id = {label: index for index, label in enumerate(labels)}
 
     image_paths = []
     audio_paths = []
@@ -198,10 +189,7 @@ def _build_dataset(
         "id": [example["id"] for example in examples],
         "image": image_paths,
         "audio": audio_paths,
-        "label": [
-            label_to_id[example["label"]]
-            for example in examples
-        ],
+        "label": [label_to_id[example["label"]] for example in examples],
     }
 
     features = Features(
@@ -293,10 +281,7 @@ def main() -> None:
         seed=args.seed,
     )
 
-    print(
-        f"\nSelected {len(examples)} examples "
-        f"across {len(labels)} classes."
-    )
+    print(f"\nSelected {len(examples)} examples across {len(labels)} classes.")
 
     dataset = _build_dataset(
         examples=examples,

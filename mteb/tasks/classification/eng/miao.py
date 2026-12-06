@@ -1,9 +1,7 @@
-
 from __future__ import annotations
 
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
-
 
 _REFERENCE = "https://arxiv.org/abs/2605.17509"
 
