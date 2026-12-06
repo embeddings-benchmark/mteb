@@ -2,20 +2,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import numpy as np
 from tqdm.auto import tqdm
 
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.modality_collators import AudioCollator
+from mteb.models.modality_collators import AudioCollator, seconds_to_samples
 from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
     import torch
-    from open_clip.audio.naflex_audio import AudioNaFlexPatchify
     from torch.utils.data import DataLoader
 
     from mteb.types import BatchedInput
+    from mteb.types._encoder_io import AudioInputItem
 
 
 def _fold_all_caps(text: str) -> str:
@@ -33,66 +32,12 @@ def _fold_all_caps(text: str) -> str:
     return text.lower() if cased * 2 >= len(letters) else text
 
 
-class _Clap2AudioCollator(AudioCollator):
-    """Decodes only the audio the token cap keeps, resamples it like `AudioCollator`, then runs OpenCLIP's log-mel
-    patchify and pads the batch to its longest clip (`patch_valid` masks the padding, so each clip embeds as if
-    alone). This CPU work runs in the DataLoader workers.
-    """
-
-    def __init__(self, transform: AudioNaFlexPatchify) -> None:
-        super().__init__(target_sampling_rate=transform.target_sr)
-        self.transform = transform
-        cfg = transform.cfg
-        kept_frames = (
-            transform.max_audio_tokens
-            // (cfg.n_mels // cfg.patch_freq)
-            * cfg.patch_time
-        )
-        # plus 1 s, so the resampler and the STFT window see the same samples as with the whole clip
-        self.max_seconds = kept_frames * cfg.hop_size / cfg.sample_rate + 1.0
-
-    def __call__(self, inputs: list[dict[str, Any]]) -> BatchedInput:
-        import torch
-        from torch.nn.utils.rnn import pad_sequence
-
-        for row in inputs:
-            audio = row["audio"]
-            if isinstance(audio, dict):  # tasks that hand over decoded audio
-                keep = int(self.max_seconds * audio["sampling_rate"])
-                row["audio"] = {
-                    "array": np.asarray(audio["array"])[..., :keep],
-                    "sampling_rate": audio["sampling_rate"],
-                }
-                continue
-            samples = audio.get_samples_played_in_range(0, self.max_seconds)
-            # mono as `datasets` decodes it: the mean over channels
-            row["audio"] = {
-                "array": np.mean(samples.data.numpy(), axis=0),
-                "sampling_rate": samples.sample_rate,
-            }
-        batch = super().__call__(inputs)
-        patches = [
-            self.transform(
-                (
-                    torch.as_tensor(clip["array"], dtype=torch.float32),
-                    clip["sampling_rate"],
-                )
-            )
-            for clip in batch["audio"]
-        ]
-        batch["audio"] = {
-            key: pad_sequence([item[key] for item in patches], batch_first=True)
-            for key in patches[0]
-        }
-        return batch
-
-
 class Clap2Encoder(AbsEncoder):
     """LAION CLAP2 audio and text towers with OpenCLIP's native preprocessing.
 
     The read-out follows the paper's evaluation and the model card: audio is cut to the model's `audio_seq_len`
     (the first 30 s, the longest training clips), embeddings are returned as OpenCLIP gives them (not normalised),
-    and all-caps text is lowercased.
+    and all-caps text is lowercased. Rows with both text and audio get the mean of the two unit-normalised embeddings.
     """
 
     def __init__(
@@ -122,6 +67,41 @@ class Clap2Encoder(AbsEncoder):
         )
         self.tokenizer = open_clip.get_tokenizer(source)
 
+        # Samples the token cap keeps, so the collator can drop the rest before patchify.
+        # Plus 1 s, so the STFT window at the cut sees the same samples as with the whole clip.
+        cfg = self.transform.cfg
+        kept_frames = (
+            self.transform.max_audio_tokens
+            // (cfg.n_mels // cfg.patch_freq)
+            * cfg.patch_time
+        )
+        self.max_audio_samples = seconds_to_samples(
+            kept_frames * cfg.hop_size / cfg.sample_rate + 1.0,
+            self.transform.target_sr,
+        )
+
+    def _encode_audio(self, clips: list[AudioInputItem]) -> torch.Tensor:
+        import torch
+        from torch.nn.utils.rnn import pad_sequence
+
+        items = [
+            self.transform(
+                (
+                    torch.as_tensor(clip["array"], dtype=torch.float32),
+                    clip["sampling_rate"],
+                )
+            )
+            for clip in clips
+        ]
+        # Pad to the longest clip; `patch_valid` masks the padding, so each clip embeds as if alone.
+        batch = {
+            key: pad_sequence([item[key] for item in items], batch_first=True).to(
+                self.device
+            )
+            for key in items[0]
+        }
+        return self.model.encode_audio(batch)
+
     def encode(
         self,
         inputs: DataLoader[BatchedInput],
@@ -132,24 +112,29 @@ class Clap2Encoder(AbsEncoder):
         import torch
 
         if "audio" in getattr(inputs.dataset, "features", ()):
-            inputs.collate_fn = _Clap2AudioCollator(self.transform)
+            inputs.collate_fn = AudioCollator(
+                target_sampling_rate=self.transform.target_sr,
+                max_samples=self.max_audio_samples,
+            )
 
         outputs = []
         with torch.inference_mode():
             for batch in tqdm(inputs, disable=not show_progress_bar):
                 vectors = []
                 if "audio" in batch:
-                    features = {
-                        key: value.to(self.device)
-                        for key, value in batch["audio"].items()
-                    }
-                    vectors.append(self.model.encode_audio(features))
+                    vectors.append(self._encode_audio(batch["audio"]))
                 if "text" in batch:
                     texts = [_fold_all_caps(text) for text in batch["text"]]
                     tokens = self.tokenizer(texts).to(self.device)
                     vectors.append(self.model.encode_text(tokens))
                 if not vectors:
                     raise ValueError("CLAP2 requires text or audio.")
+                if len(vectors) > 1:
+                    # unit-normalise each modality so neither dominates the joint embedding by norm
+                    vectors = [
+                        torch.nn.functional.normalize(vector, dim=-1)
+                        for vector in vectors
+                    ]
                 outputs.append(torch.stack(vectors).mean(dim=0).cpu())
         return torch.cat(outputs)
 
