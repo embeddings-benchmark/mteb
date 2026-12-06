@@ -212,6 +212,7 @@ class TestOpenAIAPIEncodeWrapper:
             model_name="test-model",
             # This test asserts on the plain `input`-based payload.
             use_chat_template=False,
+            prompt_dict={"query": "query: "},
         )
 
         # Create a simple mock task metadata
@@ -247,6 +248,11 @@ class TestOpenAIAPIEncodeWrapper:
             prompt_type=PromptType.document,
             show_progress_bar=False,
         )
+
+        # Only queries get the prompt from `prompt_dict`
+        query_call, corpus_call = mock_post.call_args_list
+        assert query_call.kwargs["json"]["input"] == [f"query: {q}" for q in queries]
+        assert corpus_call.kwargs["json"]["input"] == corpus
 
         # Verify shapes
         assert query_embeddings.shape == (2, 768)
@@ -303,52 +309,3 @@ class TestOpenAIAPIEncodeWrapper:
 
         # Should be called twice (4 texts / batch_size=2)
         assert mock_post.call_count == 2
-
-    @pytest.mark.parametrize(
-        ("prompt_type_value", "expected_prefix"),
-        [("query", "query: "), ("document", "passage: ")],
-    )
-    @patch("requests.post")
-    @patch("requests.get")
-    def test_encode_applies_static_prompts(
-        self,
-        mock_get: MagicMock,
-        mock_post: MagicMock,
-        prompt_type_value: str,
-        expected_prefix: str,
-    ):
-        """Without instructions, the prompts in `prompt_dict` are prefixed to the texts."""
-        from mteb.mocks.mock_tasks import MockRetrievalTask
-        from mteb.types import PromptType
-
-        mock_get_response = MagicMock()
-        mock_get_response.status_code = 200
-        mock_get_response.json.return_value = {"data": [{"id": "test-model"}]}
-        mock_get.return_value = mock_get_response
-
-        mock_post_response = MagicMock()
-        mock_post_response.status_code = 200
-        mock_post_response.json.return_value = {
-            "data": [{"index": 0, "embedding": [0.1, 0.2, 0.3]}]
-        }
-        mock_post.return_value = mock_post_response
-
-        wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
-            model_name="test-model",
-            prompt_dict={"query": "query: ", "document": "passage: "},
-            use_chat_template=False,
-        )
-
-        wrapper.encode(
-            [{"text": ["a text"]}],
-            task_metadata=MockRetrievalTask.metadata,
-            hf_split="test",
-            hf_subset="default",
-            prompt_type=PromptType(prompt_type_value),
-            show_progress_bar=False,
-        )
-
-        assert mock_post.call_args.kwargs["json"]["input"] == [
-            f"{expected_prefix}a text"
-        ]

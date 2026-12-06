@@ -59,7 +59,7 @@ import requests
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
-from mteb.models.abs_encoder import AbsEncoder, get_prompt
+from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import PromptType
 
@@ -492,8 +492,14 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         endpoint_url: URL of the OpenAI-compatible server
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        prompt_dict: A dictionary mapping task names to prompt strings
-        use_instructions: Whether to use instructions from the prompt_dict
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is
+            a task name, a task type, a prompt type, or
+            `"{task_name_or_type}-{prompt_type}"` (see
+            `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
+            `KeyError`.
+        use_instructions: Whether to format the prompts with
+            `instruction_template`. Tasks without a matching key in
+            `prompt_dict` then use their own prompt.
         instruction_template: A template or callable to format instructions
         apply_instruction_to_documents: Whether to apply instructions to
             documents (passages). Default True.
@@ -562,7 +568,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         )
 
         # Embedding-specific attributes
-        self.prompts_dict = prompt_dict
+        self.prompts_dict = self.validate_task_to_prompt_name(prompt_dict)
         self.use_instructions = use_instructions
         self.instruction_template = instruction_template
         self.apply_instruction_to_passages = apply_instruction_to_documents
@@ -762,26 +768,17 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         Returns:
             The encoded sentences as embeddings
         """
-        # Determine prompt to use
-        prompt = ""
-        if self.use_instructions and self.prompts_dict is not None:
-            prompt = self.get_task_instruction(task_metadata, prompt_type)
-        elif self.prompts_dict is not None:
-            # prompts live in prompts_dict, not model_prompts
-            prompt = get_prompt(self.prompts_dict, task_metadata, prompt_type) or ""
-
-        # Skip instruction for documents if configured
-        if (
-            self.use_instructions
-            and self.apply_instruction_to_passages is False
-            and prompt_type == PromptType.document
-        ):
-            logger.info(f"No instruction used, because prompt type = {prompt_type}")
-            prompt = ""
-        elif prompt:
+        prompt = _get_prompt_prefix(
+            self,
+            task_metadata,
+            prompt_type,
+            use_instructions=self.use_instructions,
+            apply_instruction_to_documents=self.apply_instruction_to_passages,
+        )
+        if prompt:
             logger.info(
-                f"Using instruction: '{prompt}' for task: '{task_metadata.name}' "
-                f"prompt type: '{prompt_type}'"
+                f"Using prompt '{prompt}' for task '{task_metadata.name}', "
+                f"prompt type '{prompt_type}'"
             )
 
         # Resolve raw "video"/"audio" dataset columns, then collect

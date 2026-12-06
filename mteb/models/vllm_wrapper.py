@@ -11,8 +11,7 @@ from packaging import version
 
 from mteb._requires_package import _is_package_available
 from mteb.models import ModelMeta
-from mteb.models.abs_encoder import AbsEncoder, get_prompt
-from mteb.types import PromptType
+from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,7 +20,7 @@ if TYPE_CHECKING:
     from vllm.config import PoolerConfig  # type: ignore[import-not-found]
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput
+    from mteb.types import Array, BatchedInput, PromptType
 
 
 logger = logging.getLogger(__name__)
@@ -168,11 +167,13 @@ class VllmEncoderWrapper(AbsEncoder, VllmWrapperBase):
     Args:
         model: model name string or ModelMeta.
         revision: The revision of the model to use.
-        prompt_dict: A dictionary mapping task names to prompt strings.
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is a task name, a task type,
+            a prompt type, or `"{task_name_or_type}-{prompt_type}"` (see `AbsEncoder.validate_task_to_prompt_name`).
+            Invalid keys raise a `KeyError`.
         use_instructions: Whether to use instructions from the prompt_dict.
             When False, values from prompt_dict are used as static prompts (prefixes).
             When True, values from prompt_dict are used as instructions to be formatted
-            using the instruction_template.
+            using the instruction_template; tasks without a matching key use their own prompt.
         instruction_template: A template or callable to format instructions.
             Can be a string with '{instruction}' placeholder or a callable that takes
             the instruction and prompt type and returns a formatted string.
@@ -209,7 +210,7 @@ class VllmEncoderWrapper(AbsEncoder, VllmWrapperBase):
                 "Instruction template must contain the string '{instruction}'."
             )
 
-        self.prompts_dict = prompt_dict
+        self.prompts_dict = self.validate_task_to_prompt_name(prompt_dict)
         self.use_instructions = use_instructions
         self.instruction_template = instruction_template
         self.apply_instruction_to_passages = apply_instruction_to_documents
@@ -245,25 +246,16 @@ class VllmEncoderWrapper(AbsEncoder, VllmWrapperBase):
         """
         import torch
 
-        prompt = ""
-        if self.use_instructions and self.prompts_dict is not None:
-            prompt = self.get_task_instruction(task_metadata, prompt_type)
-        elif self.prompts_dict is not None:
-            # prompts live in prompts_dict, not model_prompts
-            prompt = get_prompt(self.prompts_dict, task_metadata, prompt_type) or ""
-
-        if (
-            self.use_instructions
-            and self.apply_instruction_to_passages is False
-            and prompt_type == PromptType.document
-        ):
+        prompt = _get_prompt_prefix(
+            self,
+            task_metadata,
+            prompt_type,
+            use_instructions=self.use_instructions,
+            apply_instruction_to_documents=self.apply_instruction_to_passages,
+        )
+        if prompt:
             logger.info(
-                f"No instruction used, because prompt type = {prompt_type.document}"
-            )
-            prompt = ""
-        else:
-            logger.info(
-                f"Using instruction: '{prompt}' for task: '{task_metadata.name}' prompt type: '{prompt_type}'"
+                f"Using prompt '{prompt}' for task '{task_metadata.name}', prompt type '{prompt_type}'"
             )
 
         prompts = [prompt + text for batch in inputs for text in batch["text"]]
