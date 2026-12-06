@@ -145,11 +145,15 @@ export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 echo "Element ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cuda), node $(hostname), results in ${RESULTS_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
+# NUM_PROC is the number of DataLoader workers. Workers hand their batches to the main process through /dev/shm,
+# which is 16 GB per node and shared by every job on it: with 4 workers, models that pass full-size frames
+# (LCO, e5-omni, ebind, BidirLM, jina, nano) killed workers with "Bus error". Raise it with NUM_PROC=4 sbatch ...
+# only for models that resize frames in their collator (the Qwen3-VL ones).
 "${VENV_DIR}/bin/mteb" run \
     -m "${MODEL}" \
     -t "${TASK}" \
     --device cuda \
     --batch_size "${BATCH_SIZE}" \
-    --num_proc "${NUM_PROC:-4}" \
+    --num_proc "${NUM_PROC:-1}" \
     --overwrite-strategy "${OVERWRITE_STRATEGY:-only-missing}" \
     --output_folder "${RESULTS_DIR}"
