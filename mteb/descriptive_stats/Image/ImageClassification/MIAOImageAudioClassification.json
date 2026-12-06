@@ -1,0 +1,187 @@
+{
+    "test": {
+        "num_samples": 900,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 1024,
+            "average_image_width": 1024.0,
+            "max_image_width": 1024,
+            "min_image_height": 721,
+            "average_image_height": 721.24,
+            "max_image_height": 737,
+            "unique_images": 896,
+            "black_or_white_images": 5
+        },
+        "audio_statistics": {
+            "total_duration_seconds": 8302.200022675737,
+            "min_duration_seconds": 0.32063492063492066,
+            "average_duration_seconds": 9.22466669186193,
+            "max_duration_seconds": 29.949478458049885,
+            "unique_audios": 599,
+            "average_sampling_rate": 44100.0,
+            "sampling_rates": {
+                "44100": 900
+            }
+        },
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 50,
+            "labels": {
+                "46": {
+                    "count": 18
+                },
+                "13": {
+                    "count": 18
+                },
+                "31": {
+                    "count": 18
+                },
+                "32": {
+                    "count": 18
+                },
+                "19": {
+                    "count": 18
+                },
+                "16": {
+                    "count": 18
+                },
+                "0": {
+                    "count": 18
+                },
+                "11": {
+                    "count": 18
+                },
+                "23": {
+                    "count": 18
+                },
+                "3": {
+                    "count": 18
+                },
+                "24": {
+                    "count": 18
+                },
+                "44": {
+                    "count": 18
+                },
+                "14": {
+                    "count": 18
+                },
+                "40": {
+                    "count": 18
+                },
+                "4": {
+                    "count": 18
+                },
+                "42": {
+                    "count": 18
+                },
+                "34": {
+                    "count": 18
+                },
+                "39": {
+                    "count": 18
+                },
+                "35": {
+                    "count": 18
+                },
+                "15": {
+                    "count": 18
+                },
+                "22": {
+                    "count": 18
+                },
+                "12": {
+                    "count": 18
+                },
+                "49": {
+                    "count": 18
+                },
+                "5": {
+                    "count": 18
+                },
+                "47": {
+                    "count": 18
+                },
+                "20": {
+                    "count": 18
+                },
+                "1": {
+                    "count": 18
+                },
+                "41": {
+                    "count": 18
+                },
+                "36": {
+                    "count": 18
+                },
+                "43": {
+                    "count": 18
+                },
+                "2": {
+                    "count": 18
+                },
+                "45": {
+                    "count": 18
+                },
+                "30": {
+                    "count": 18
+                },
+                "7": {
+                    "count": 18
+                },
+                "17": {
+                    "count": 18
+                },
+                "21": {
+                    "count": 18
+                },
+                "25": {
+                    "count": 18
+                },
+                "9": {
+                    "count": 18
+                },
+                "27": {
+                    "count": 18
+                },
+                "6": {
+                    "count": 18
+                },
+                "26": {
+                    "count": 18
+                },
+                "38": {
+                    "count": 18
+                },
+                "10": {
+                    "count": 18
+                },
+                "8": {
+                    "count": 18
+                },
+                "29": {
+                    "count": 18
+                },
+                "37": {
+                    "count": 18
+                },
+                "48": {
+                    "count": 18
+                },
+                "28": {
+                    "count": 18
+                },
+                "33": {
+                    "count": 18
+                },
+                "18": {
+                    "count": 18
+                }
+            }
+        }
+    }
+}
