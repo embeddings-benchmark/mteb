@@ -767,9 +767,8 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         if self.use_instructions and self.prompts_dict is not None:
             prompt = self.get_task_instruction(task_metadata, prompt_type)
         elif self.prompts_dict is not None:
-            prompt_name = self.get_prompt_name(task_metadata, prompt_type)
-            if prompt_name is not None:
-                prompt = self.prompts_dict.get(prompt_name, "")
+            # prompts live in prompts_dict, not model_prompts
+            prompt = get_prompt(self.prompts_dict, task_metadata, prompt_type) or ""
 
         # Skip instruction for documents if configured
         if (
