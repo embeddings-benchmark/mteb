@@ -97,6 +97,7 @@ og = [
 ]
 video = ["datasets>=4.0.0", "torchcodec"]
 github = ["PyGithub>=1.60"]
+mp-hdc = ["mp-hdc-inference[torch]==0.2.0"]
 
 # model specific optional dependencies:
 peft = ["peft>=0.11.0"]
