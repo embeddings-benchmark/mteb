@@ -139,7 +139,7 @@ visrag-ret = ["transformers>=4.49.0,<4.53", "timm>=1.0.15,<1.1.0", "torchvision>
 sauerkrautlm-colpali = ["sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"]
 xet = ["huggingface_hub>=0.32.0"]
 youtu = ["tencentcloud-sdk-python-common>=3.0.1454", "tencentcloud-sdk-python-lkeap>=3.0.1451"]
-llama-nemotron-colembed-vl = ["torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
+nemotron-vl = ["torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 nemotron-3-5-vl = ["torchvision>=0.22.0", "accelerate>=0.26.0"]
 opencv = ["opencv-python-headless"]  # Mistral-Multimodal-Embed resizes with cv2; no lower bound, as salesforce-lavis (blip2) pins 4.5.5.64
 faiss-cpu = ["faiss-cpu>=1.12.0"]
@@ -155,7 +155,7 @@ sentence-transformers-v6 = ["sentence-transformers>=6"]
 cosmos-embed1 = ["einops>=0.8.0", "torchvision>=0.16.0"]
 sentencepiece = ["sentencepiece>=0.2.0", "protobuf>=3.0.0"]
 ps3 = ["ps3-torch>=0.1.3", "timm==1.0.15", "torchvision>=0.22.1"] # timm 1.0.16+ changed the ViT Block signature that ps3 subclasses
-qwen-vl = ["qwen-vl-utils>=0.0.14"]
+qwen-vl-utils = ["qwen-vl-utils>=0.0.14"]
 wemm = ["qwen-vl-utils>=0.0.14", "accelerate>=1.1.0"]
 # omnivinci = ["transformers==4.46.0", "torch==2.8.*", "einops>=0.8.0", "openai-whisper>=20240930", "soundfile>=0.13.1", "opencv-python-headless>=4.0.0", "kaldiio>=2.18.0", "decord>=0.6.0", "librosa>=0.10.0", "beartype>=0.18.0", "accelerate>=1.0.0", "s2wrapper @ git+https://github.com/bfshi/scaling_on_scales", "deepspeed>=0.9.0", "torchvision>=0.15.0", "torchaudio>=2.0.0", "torchcodec==0.7.0", "av>=10.0.0", "numpy>=1.23.0,<2.0.0", "flash-attn>=2.6.3"]
 qwen_omni_utils = ["qwen_omni_utils"]
@@ -173,7 +173,8 @@ audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
-# Kept empty so that `pip install mteb[...]` keeps working: the models use the extras above and set versions of mteb's dependencies in `required_dependencies`.
+# Empty here to keep uv.lock small. scripts/build_package.py fills them from mteb/models/required_dependencies.py
+# when the package is built, so `pip install mteb[...]` installs the same packages as before.
 arctic-embed-m-v2 = []
 colnanovdr = []
 colvec1_1 = []
@@ -186,6 +187,7 @@ gme = []
 hyper3-embed = []
 jina = []
 llama-embed-nemotron = []
+llama-nemotron-colembed-vl = []
 llama-nemotron-embed-vl-1b-v2 = []
 moca = []
 modernbert = []
@@ -200,6 +202,7 @@ omni-embed-nemotron = []
 omniretriever = []
 openembed = []
 pplx-embed-v2 = []
+qwen-vl = []
 seamless-m4t = []
 siglip = []
 sparse-encoder = []
@@ -510,8 +513,9 @@ max-args = 9
 [tool.semantic_release]
 branch = "main"
 version_toml = ["pyproject.toml:project.version"]
-# builds `mteb` and `mteb-core` (the same code without torch) into dist/, which the release workflow publishes
-build_command = "python -m pip install build packaging tomli && python -m build && python scripts/build_core_package.py"
+# builds `mteb` and `mteb-core` (the same code without torch) into dist/, which the release workflow publishes; both
+# fill in the extras from mteb/models/required_dependencies.py
+build_command = "python -m pip install build packaging tomli && python scripts/build_package.py && python scripts/build_core_package.py"
 tag_format = "{version}"
 
 [tool.semantic_release.commit_parser_options]

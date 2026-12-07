@@ -9,6 +9,7 @@ from tqdm.auto import tqdm
 from mteb._requires_package import suggest_package
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -302,5 +303,5 @@ moca_qwen25vl_3b = ModelMeta(
     training_datasets=moca_training_datasets,
     adapted_from="Qwen/Qwen2.5-VL-3B-Instruct",
     citation=MOCA_CITATION,
-    required_dependencies=["transformers>=4.49.0,<4.53"],
+    required_dependencies=REQUIRED_DEPENDENCIES["moca"],
 )

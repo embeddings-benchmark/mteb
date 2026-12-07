@@ -9,6 +9,7 @@ from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import AudioCollator, seconds_to_samples
 from mteb.models.model_meta import ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 if TYPE_CHECKING:
@@ -170,7 +171,7 @@ voiceclap_large = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     adapted_from="LCO-Embedding/LCO-Embedding-Omni-7B",
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )
 
 voiceclap_small = ModelMeta(

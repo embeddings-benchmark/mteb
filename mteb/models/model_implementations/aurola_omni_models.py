@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
@@ -102,7 +103,7 @@ aurola_omni_7b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_AUROLA_CITATION,
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )
 
 aurola_omni_3b = ModelMeta(
@@ -136,5 +137,5 @@ aurola_omni_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_AUROLA_CITATION,
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )

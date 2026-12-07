@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 most_embed_de = ModelMeta(
@@ -35,5 +36,5 @@ most_embed_de = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
-    required_dependencies=["sentence-transformers>=5.4.1", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
 )

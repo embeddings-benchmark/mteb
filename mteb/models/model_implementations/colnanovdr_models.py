@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -159,8 +160,8 @@ colnanovdr_colvec_4b = ModelMeta(
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
     required_dependencies=[
-        "sentence-transformers>=6.0.0",
-        "transformers>=5.14.1,<6.0.0",
+        *REQUIRED_DEPENDENCIES["colnanovdr"],
+        *REQUIRED_DEPENDENCIES["colvec1_1"],
     ],
 )
 
@@ -189,7 +190,7 @@ colnanovdr_colvec_8b = ModelMeta(
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
     required_dependencies=[
-        "sentence-transformers>=6.0.0",
-        "transformers>=5.14.1,<6.0.0",
+        *REQUIRED_DEPENDENCIES["colnanovdr"],
+        *REQUIRED_DEPENDENCIES["colvec1_1"],
     ],
 )

@@ -4,8 +4,8 @@
 a minimal install for working with tasks, benchmarks, model metadata and results. Loading and running models
 needs `mteb`. Install either one, not both, as they contain the same files.
 
-It is generated from the root `pyproject.toml` at release time, so adding a dependency or an extra only ever
-means editing that file.
+It is generated from the root `pyproject.toml` at release time, with the extras filled in like for `mteb` (see
+`build_package.py`), so adding a dependency or an extra only ever means editing that file.
 
 Usage:
     python scripts/build_core_package.py [--outdir dist]
@@ -17,13 +17,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import shutil
-import subprocess
-import sys
-import tempfile
 from pathlib import Path
 
 from packaging.requirements import Requirement
+from build_package import build_copy, filled_pyproject
 from packaging.utils import canonicalize_name
 
 try:
@@ -77,37 +74,10 @@ def core_pyproject(pyproject: str) -> str:
     return core
 
 
-def build(source: Path, outdir: Path) -> None:
-    """Build the sdist and wheel of `source` into `outdir`, in an isolated build environment."""
-    subprocess.run(
-        [sys.executable, "-m", "build", "--outdir", str(outdir.resolve()), str(source)],
-        check=True,
-    )
-
-
 def build_core_package(outdir: Path) -> None:
     """Build `mteb-core` from the working tree into `outdir`."""
-    # the build only sees what is copied below, so a packaging file added later would be ignored silently
-    unsupported = [
-        f for f in ("MANIFEST.in", "setup.py", "setup.cfg") if (REPO_ROOT / f).exists()
-    ]
-    if unsupported:
-        raise ValueError(
-            f"{unsupported} are not copied into the `mteb-core` build; update this script"
-        )
-
-    with tempfile.TemporaryDirectory() as tmp:
-        src = Path(tmp)
-        pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        (src / "pyproject.toml").write_text(core_pyproject(pyproject), encoding="utf-8")
-        for name in ("README.md", "LICENSE"):
-            shutil.copy(REPO_ROOT / name, src / name)
-        shutil.copytree(
-            REPO_ROOT / "mteb",
-            src / "mteb",
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-        )
-        build(src, outdir)
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    build_copy(core_pyproject(filled_pyproject(pyproject)), outdir)
 
 
 def main() -> None:

@@ -10,6 +10,7 @@ from tqdm.autonotebook import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -385,7 +386,7 @@ gme_qwen2vl_2b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    required_dependencies=["transformers<4.52.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["gme"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -412,6 +413,6 @@ gme_qwen2vl_7b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    required_dependencies=["transformers<4.52.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["gme"],
     output_dtypes=OutputDType.FLOAT16,
 )

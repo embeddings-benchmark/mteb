@@ -1,6 +1,7 @@
 from mteb.models import SentenceTransformerEncoderWrapper
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 Tarka_Embedding_150M_V1_CITATION = """@misc{research_tarka-embedding-150m-v1_2025,
 	author       = { Tarka AI Research },
@@ -340,7 +341,7 @@ tarka_embedding_150m_v1 = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=576,
     citation=Tarka_Embedding_150M_V1_CITATION,
-    required_dependencies=["transformers>=4.56.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embeddinggemma"],
 )
 
 tark_embedding_350_v1_kwargs = dict(

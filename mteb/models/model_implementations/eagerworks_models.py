@@ -157,5 +157,5 @@ Eager_Embed_V1 = ModelMeta(
     adapted_from="https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct",
     public_training_code="https://github.com/eagerworks/eager-embed",
     public_training_data="https://github.com/eagerworks/eager-embed/blob/main/dataset_config.yaml",
-    extra_requirements_groups=["qwen-vl"],
+    extra_requirements_groups=["qwen-vl-utils"],
 )

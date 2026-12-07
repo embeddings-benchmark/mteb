@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -202,8 +203,8 @@ qwen3_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )
 
 qwen3_vl_embedding_8b = ModelMeta(
@@ -229,8 +230,8 @@ qwen3_vl_embedding_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )
 
 
@@ -297,6 +298,6 @@ dna_vl_steer_2b = ModelMeta(
     # It contains no MTEB task data, so there is no leaderboard contamination.
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )

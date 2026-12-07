@@ -9,6 +9,7 @@ from mteb.models.model_implementations.qwen3_vl_embedding_models import (
     load_video_processor,
 )
 from mteb.models.model_meta import ModelMeta
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
 
 if TYPE_CHECKING:
@@ -222,8 +223,8 @@ qwen3_vl_reranker_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )
 
 qwen3_vl_reranker_8b = ModelMeta(
@@ -251,6 +252,6 @@ qwen3_vl_reranker_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )

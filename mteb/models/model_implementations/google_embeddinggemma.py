@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 from mteb.languages import PROGRAMMING_LANGS
 from mteb.models.model_implementations.google_gemini import GECKO_TRAINING_DATA
 from mteb.models.model_meta import ModelMeta
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
     _setup_modality_collator,
@@ -77,7 +78,7 @@ embedding_gemma_300m = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=1155,
     citation=EMBEDDING_GEMMA_CITATION,
-    required_dependencies=["transformers>=4.56.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embeddinggemma"],
 )
 
 
@@ -668,5 +669,5 @@ embedding_gemma_2 = ModelMeta(
       url={https://arxiv.org/abs/2610.37364},
 }
 """,
-    required_dependencies=["transformers>=4.56.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embeddinggemma"],
 )

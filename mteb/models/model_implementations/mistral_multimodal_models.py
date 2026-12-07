@@ -5,6 +5,7 @@ Loaded through Sentence Transformers, as in the model card. The model takes no p
 """
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 _CLIPSTRAL_CITATION = """
@@ -88,5 +89,5 @@ mistral_multimodal_embed_1b = ModelMeta(
     training_datasets=None,
     citation=_CLIPSTRAL_CITATION,
     extra_requirements_groups=["image", "video", "opencv"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )

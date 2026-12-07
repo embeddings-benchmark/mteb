@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 HYPER3_EMBED_DEU_PROMPTS: dict[str, str] = {
@@ -181,9 +182,6 @@ hyper3_embed_deu = ModelMeta(
     adapted_from="google/gemma-4-E2B-it",
     modalities=["text"],
     model_type=["dense"],
-    required_dependencies=[
-        "sentence-transformers>=6.1.0",
-        "transformers>=5.17.0,<6.0.0",
-    ],
+    required_dependencies=REQUIRED_DEPENDENCIES["hyper3-embed"],
     contacts=["mnm-matin"],
 )

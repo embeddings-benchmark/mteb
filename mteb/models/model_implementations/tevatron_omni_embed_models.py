@@ -7,6 +7,7 @@ from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
@@ -185,5 +186,5 @@ omni_embed_v01 = ModelMeta(
     model_type=["dense"],
     citation=_OMNI_EMBED_CITATION,
     extra_requirements_groups=["peft"],
-    required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
 )

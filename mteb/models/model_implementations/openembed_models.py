@@ -16,6 +16,7 @@ import numpy as np
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
@@ -144,8 +145,6 @@ OPENEMBED_TRAINING_DATASETS = {
     "VDRMultilingualRetrieval",
 }
 
-# transformers<5.15 carries rotary offsets from an image batch into the next text-only batch
-_OPENEMBED_REQUIREMENTS = ["sentence-transformers>=5.7.0", "transformers>=5.15.0"]
 
 OPENEMBED_CITATION = """@article{liu_openembed_2026,
   title   = {{OpenEmbed}: A Family of Frontier Multimodal Embedding Models with Open Data, Code, and Weights},
@@ -186,7 +185,7 @@ openembed_0p8b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    required_dependencies=_OPENEMBED_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
 )
 
 openembed_2b = ModelMeta(
@@ -218,7 +217,7 @@ openembed_2b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    required_dependencies=_OPENEMBED_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
 )
 
 openembed_4b = ModelMeta(
@@ -250,7 +249,7 @@ openembed_4b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    required_dependencies=_OPENEMBED_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
 )
 
 openembed_9b = ModelMeta(
@@ -282,5 +281,5 @@ openembed_9b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    required_dependencies=_OPENEMBED_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
 )

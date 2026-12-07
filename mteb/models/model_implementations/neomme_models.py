@@ -11,6 +11,7 @@ from mteb.models.model_implementations.pylate_models import (
     mdenseon_mlateon_organic_data,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.similarity_functions import (
     _token_budget_chunks,
     cos_sim,
@@ -382,7 +383,7 @@ neomme_260m_retriever = ModelMeta(
     modalities=["image", "text"],
     model_type=["late-interaction"],
     extra_requirements_groups=["image"],
-    required_dependencies=["transformers>=5.17.0,<6.0.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["neomme"],
     citation=NEOMME_CITATION,
 )
 
@@ -411,6 +412,6 @@ neomme_800m_retriever = ModelMeta(
     modalities=["image", "text"],
     model_type=["late-interaction"],
     extra_requirements_groups=["image"],
-    required_dependencies=["transformers>=5.17.0,<6.0.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["neomme"],
     citation=NEOMME_CITATION,
 )

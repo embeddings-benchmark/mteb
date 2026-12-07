@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     MultiVectorWrapper,
     SentenceTransformerEncoderWrapper,
@@ -206,7 +207,7 @@ pplx_embed_v2_late_0_6b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     extra_requirements_groups=["image"],
-    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["pplx-embed-v2"],
     citation=_PPLX_LATE_V2_CITATION,
 )
 
@@ -235,6 +236,6 @@ pplx_embed_v2_late_9b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     extra_requirements_groups=["image"],
-    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["pplx-embed-v2"],
     citation=_PPLX_LATE_V2_CITATION,
 )

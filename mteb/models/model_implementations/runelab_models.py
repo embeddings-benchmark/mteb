@@ -6,6 +6,7 @@ from mteb.models.model_implementations.google_embeddinggemma import (
     EmbeddingGemma2Wrapper,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 
 vor_lateembed_tr_0_6b_v1 = ModelMeta(
@@ -33,7 +34,7 @@ vor_lateembed_tr_0_6b_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     extra_requirements_groups=["image"],
-    required_dependencies=["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["pplx-embed-v2"],
     citation=None,
 )
 
@@ -63,6 +64,6 @@ kenning_turkish_legal_v1 = ModelMeta(
     training_datasets=set(),
     public_training_code=None,
     public_training_data=None,
-    required_dependencies=["transformers>=4.56.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embeddinggemma"],
     citation=None,
 )

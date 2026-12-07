@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
@@ -153,7 +154,7 @@ wemm_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
-    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["wemm"],
 )
 
 wemm_embedding_4b = ModelMeta(
@@ -181,7 +182,7 @@ wemm_embedding_4b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
-    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["wemm"],
 )
 
 wemm_embedding_9b = ModelMeta(
@@ -209,5 +210,5 @@ wemm_embedding_9b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=["wemm"],
-    required_dependencies=["sentence-transformers>=5.7.0", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["wemm"],
 )

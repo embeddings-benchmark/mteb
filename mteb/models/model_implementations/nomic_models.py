@@ -4,6 +4,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 from mteb.types import PromptType
 
@@ -332,7 +333,7 @@ nomic_modern_bert_embed = ModelMeta(
         model_prompts=model_prompts,
     ),
     name="nomic-ai/modernbert-embed-base",
-    required_dependencies=["transformers>=4.48.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["modernbert"],
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,

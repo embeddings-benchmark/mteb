@@ -10,6 +10,7 @@ import numpy as np
 from mteb.languages import PROGRAMMING_LANGS
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     SentenceTransformerEncoderWrapper,
@@ -1421,8 +1422,7 @@ jina_embeddings_v3 = ModelMeta(
     }
     """,
     extra_requirements_groups=["einops", "flash_attention"],
-    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
-    required_dependencies=["sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["jina"],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(

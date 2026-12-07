@@ -10,6 +10,7 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import VideoCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -426,6 +427,6 @@ rzen_embed = ModelMeta(
     public_training_data="https://huggingface.co/datasets/TIGER-Lab/MMEB-train, https://huggingface.co/datasets/intfloat/mmE5-synthetic",
     training_datasets=RZEN_TRAINING_DATA,
     citation=CITATION,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["transformers>=4.57.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["qwen-vl"],
 )

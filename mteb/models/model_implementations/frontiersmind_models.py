@@ -1,4 +1,5 @@
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 EMBEDDING_NANDI_LANGUAGES = [
@@ -46,7 +47,7 @@ embedding_nandi_150m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-150M",
-    required_dependencies=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embedding-nandi"],
 )
 
 embedding_nandi_450m = ModelMeta(
@@ -73,5 +74,5 @@ embedding_nandi_450m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-450M",
-    required_dependencies=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
+    required_dependencies=REQUIRED_DEPENDENCIES["embedding-nandi"],
 )

@@ -6,6 +6,7 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -159,8 +160,7 @@ e5_v = ModelMeta(
     ),
     name="royokong/e5-v",
     model_type=["dense"],
-    # https://github.com/embeddings-benchmark/mteb/issues/1647; its tokenizers 0.19 cannot build for Python 3.15
-    required_dependencies=["transformers<=4.44.2"],
+    required_dependencies=REQUIRED_DEPENDENCIES["e5-v"],
     languages=["eng-Latn"],
     revision="0c1f22679417b3ae925d779442221c40cd1861ab",
     release_date="2024-07-17",

@@ -9,6 +9,7 @@ from mteb.models import CrossEncoderWrapper, SentenceTransformerEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -199,9 +200,7 @@ NV_embed_v2 = ModelMeta(
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
     extra_requirements_groups=["flash_attention"],
-    # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
-    # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
-    required_dependencies=["transformers==4.42.4"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nvembed"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -236,9 +235,7 @@ NV_embed_v1 = ModelMeta(
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
     extra_requirements_groups=["flash_attention"],
-    # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
-    # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
-    required_dependencies=["transformers==4.42.4"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nvembed"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -627,7 +624,7 @@ llama_embed_nemotron_8b = ModelMeta(
     contacts=["ybabakhin"],
     citation=LlamaEmbedNemotron_CITATION,
     extra_requirements_groups=["flash_attention"],
-    required_dependencies=["transformers==4.51.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["llama-embed-nemotron"],
 )
 
 
@@ -723,7 +720,7 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    required_dependencies=["sentence-transformers>=5.4.1", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
@@ -753,7 +750,7 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    required_dependencies=["sentence-transformers>=5.4.1", "transformers>=5.2.0"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
 )
 
 
@@ -776,7 +773,7 @@ nemotron_rerank_1b_v2 = ModelMeta(
         model_kwargs={"torch_dtype": OutputDType.FLOAT32},
     ),
     name="nvidia/llama-nemotron-rerank-1b-v2",
-    required_dependencies=["transformers==4.47.1"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-rerank"],
     revision="78efcfdc23b53a753f6c73f2d78b18132a34ac4d",
     release_date="2025-10-16",
     languages=["eng-Latn"],

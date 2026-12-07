@@ -7,6 +7,7 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -325,8 +326,8 @@ _UME_R1_BASE_KWARGS = dict(
     public_training_data="https://huggingface.co/datasets/zhibinlan/UME-sft-train",
     framework=["PyTorch", "Transformers", "safetensors"],
     similarity_fn_name=ScoringFunction.COSINE,
-    extra_requirements_groups=["qwen-vl"],
-    required_dependencies=["transformers>=4.57.0"],
+    extra_requirements_groups=["qwen-vl-utils"],
+    required_dependencies=REQUIRED_DEPENDENCIES["qwen-vl"],
     use_instructions=True,
     training_datasets=_UME_R1_TRAINING,
     citation=_UME_R1_CITATION,

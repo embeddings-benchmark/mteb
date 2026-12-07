@@ -11,6 +11,7 @@ from mteb.models.model_implementations.nvidia_models import (
     nemotron_3_embed_training_datasets,
 )
 from mteb.models.model_meta import ModelMeta
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -200,8 +201,8 @@ llama_nemoretriever_colembed_1b_v1 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==4.49.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["llama-nemotron-colembed-vl"],
 )
 
 llama_nemoretriever_colembed_3b_v1 = ModelMeta(
@@ -230,8 +231,8 @@ llama_nemoretriever_colembed_3b_v1 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==4.49.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["llama-nemotron-colembed-vl"],
 )
 
 llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
@@ -260,8 +261,8 @@ llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==4.49.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["llama-nemotron-colembed-vl"],
 )
 
 
@@ -291,8 +292,8 @@ nemotron_colembed_vl_4b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==5.0.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-colembed-vl-v2"],
 )
 
 
@@ -322,8 +323,8 @@ nemotron_colembed_vl_8b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==5.0.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-colembed-vl-v2"],
 )
 
 
@@ -333,7 +334,7 @@ class LlamaNemotronEmbedVL(AbsEncoder):
         model_name_or_path: str,
         revision: str,
         trust_remote_code: bool,
-        extra_name: str = "llama-nemotron-colembed-vl",
+        extra_name: str = "nemotron-vl",
         device_map: str = "cuda",
         torch_dtype: OutputDType | torch.dtype = OutputDType.BF16,
         attn_implementation: str = "flash_attention_2",
@@ -505,8 +506,8 @@ llama_nemotron_embed_vl_1b_v2 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA_EMBED_VL_1B_V2,
     citation=LLAMA_NEMOTRON_VL_1B_V2_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
-    required_dependencies=["transformers==4.49.0"],
+    extra_requirements_groups=["nemotron-vl"],
+    required_dependencies=REQUIRED_DEPENDENCIES["llama-nemotron-colembed-vl"],
     output_dtypes=OutputDType.BF16,
 )
 
@@ -550,13 +551,6 @@ llama_nemotron_rerank_vl_1b_v2 = ModelMeta(
 )
 
 
-# PyTorch #187684 fixes SDPA mask-offset overflow for large image batches
-_NEMOTRON_3_5_REQUIREMENTS = [
-    "torch>=2.13.0",
-    "sentence-transformers>=6.1.0",
-    "transformers>=5.12.1,<5.17.0",
-]
-
 nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     loader=st_wrapper.CrossEncoderWrapper,
     name="nvidia/Nemotron-3.5-Rerank-8B-BF16",
@@ -588,7 +582,7 @@ nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     modalities=["image", "text"],
     model_type=["cross-encoder"],
     extra_requirements_groups=["nemotron-3-5-vl"],
-    required_dependencies=_NEMOTRON_3_5_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-5-vl"],
 )
 
 
@@ -623,7 +617,7 @@ nemotron_3_5_rerank_1b_bf16 = ModelMeta(
     modalities=["image", "text"],
     model_type=["cross-encoder"],
     extra_requirements_groups=["nemotron-3-5-vl"],
-    required_dependencies=_NEMOTRON_3_5_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-5-vl"],
 )
 
 
@@ -657,7 +651,7 @@ nemotron_3_5_embed_1b_bf16 = ModelMeta(
     modalities=["image", "text"],
     model_type=["dense"],
     extra_requirements_groups=["nemotron-3-5-vl"],
-    required_dependencies=_NEMOTRON_3_5_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-5-vl"],
 )
 
 
@@ -691,5 +685,5 @@ nemotron_3_5_embed_8b_bf16 = ModelMeta(
     modalities=["image", "text"],
     model_type=["dense"],
     extra_requirements_groups=["nemotron-3-5-vl"],
-    required_dependencies=_NEMOTRON_3_5_REQUIREMENTS,
+    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-5-vl"],
 )
