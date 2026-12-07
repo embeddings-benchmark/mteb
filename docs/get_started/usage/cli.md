@@ -33,9 +33,6 @@ mteb evaluate -m sentence-transformers/average_word_embeddings_komninos \
               --output-folder mteb_output
 ```
 
-!!! note
-    `mteb run` still works as an alias of `mteb evaluate` and takes the same arguments.
-
 This will create a folder `mteb_output/{model_name}/{model_revision}` containing the results of the model on the specified tasks supplied as a json
 file; `{task_name}.json`.
 
