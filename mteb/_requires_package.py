@@ -4,8 +4,14 @@ import functools
 import importlib.metadata
 import importlib.util
 import logging
+import os
+import shutil
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
+from packaging.requirements import Requirement
+from packaging.version import InvalidVersion
 from typing_extensions import deprecated
 
 if TYPE_CHECKING:
@@ -68,6 +74,59 @@ def _install_command(
     if _mteb_distribution().metadata["Name"] == "mteb-core":
         return "pip uninstall -y mteb-core && pip install mteb"
     return "pip install mteb"
+
+
+def _auto_install_extras_enabled() -> bool:
+    """Whether mteb should try to install missing optional dependencies automatically.
+
+    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
+    """
+    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _install_extras(
+    model_name: str | None, groups: Sequence[str], requirements: Sequence[str] = ()
+) -> None:
+    """Install the given mteb extras groups and requirements using ``uv`` if available, else ``pip``.
+
+    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
+    to ``python -m pip install``.
+    """
+    targets = [_extras_requirement(groups), *requirements]
+    if shutil.which("uv") is not None:
+        command = ["uv", "pip", "install", *targets]
+    else:
+        command = [sys.executable, "-m", "pip", "install", *targets]
+
+    logger.info(
+        "Auto-installing missing dependencies for model %s: %s",
+        model_name,
+        " ".join(command),
+    )
+    subprocess.run(command, check=True)
+    # Ensure freshly installed distributions are visible to importlib.
+    importlib.invalidate_caches()
+
+
+def _unmet_requirement(req_str: str) -> str | None:
+    """Return the requirement, with the installed version if there is one, if it is not satisfied."""
+    req = Requirement(req_str)
+    try:
+        installed = importlib.metadata.version(req.name)
+    except importlib.metadata.PackageNotFoundError:
+        return req_str
+
+    try:
+        if req.specifier and not req.specifier.contains(installed, prereleases=True):
+            return f"{req_str} (installed: {installed})"
+    except InvalidVersion:
+        return f"{req_str} (installed: {installed})"
+    return None
 
 
 def _full_installation_message(what: str) -> str:

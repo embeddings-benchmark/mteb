@@ -8,10 +8,10 @@ It is generated from the root `pyproject.toml` at release time, with the extras 
 `build_package.py`), so adding a dependency or an extra only ever means editing that file.
 
 Usage:
-    python scripts/build_core_package.py [--outdir dist]
+    python scripts/tools/build_core_package.py [--outdir dist]
 
     # rewrite pyproject.toml in place, to install `mteb-core` from the working tree (used by CI)
-    python scripts/build_core_package.py --edit-pyproject
+    python scripts/tools/build_core_package.py --edit-pyproject
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from packaging.requirements import Requirement
 from build_package import build_copy, filled_pyproject
+from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 try:
@@ -28,7 +28,7 @@ try:
 except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # left out of `mteb-core`; only needed to load and run models, so only in a full `mteb` install
 FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence-transformers"}

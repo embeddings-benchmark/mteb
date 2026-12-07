@@ -1,19 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
 import json
 import logging
-import os
-import shutil
-import subprocess
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import field
 from enum import Enum
 from functools import partial
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -32,7 +26,7 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import InvalidRequirement, Requirement
-from packaging.version import InvalidVersion, Version
+from packaging.utils import canonicalize_name
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
@@ -42,11 +36,13 @@ from mteb._hf_integration.hf_hub_utils import (
     _repo_exists,
 )
 from mteb._requires_package import (
-    _extras_requirement,
+    _auto_install_extras_enabled,
     _full_installation_message,
     _install_command,
+    _install_extras,
     _mteb_distribution,
     _requires_full_installation,
+    _unmet_requirement,
 )
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
@@ -83,59 +79,6 @@ logger = logging.getLogger(__name__)
 
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
-
-
-def _auto_install_extras_enabled() -> bool:
-    """Whether mteb should try to install missing optional dependencies automatically.
-
-    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
-    """
-    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _install_extras(
-    model_name: str | None, groups: Sequence[str], requirements: Sequence[str] = ()
-) -> None:
-    """Install the given mteb extras groups and requirements using ``uv`` if available, else ``pip``.
-
-    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
-    to ``python -m pip install``.
-    """
-    targets = [_extras_requirement(groups), *requirements]
-    if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", *targets]
-    else:
-        command = [sys.executable, "-m", "pip", "install", *targets]
-
-    logger.info(
-        "Auto-installing missing dependencies for model %s: %s",
-        model_name,
-        " ".join(command),
-    )
-    subprocess.run(command, check=True)
-    # Ensure freshly installed distributions are visible to importlib.
-    importlib.invalidate_caches()
-
-
-def _unmet_requirement(req_str: str) -> str | None:
-    """Return the requirement, with the installed version if there is one, if it is not satisfied."""
-    req = Requirement(req_str)
-    try:
-        installed = importlib.metadata.version(req.name)
-    except PackageNotFoundError:
-        return req_str
-
-    try:
-        if req.specifier and Version(installed) not in req.specifier:
-            return f"{req_str} (installed: {installed})"
-    except InvalidVersion:
-        return f"{req_str} (installed: {installed})"
-    return None
 
 
 FRAMEWORKS = Literal[
@@ -679,6 +622,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "Could not retrieve mteb package requirements. Make sure mteb is installed properly."
             )
 
+        # the published extras also contain the model's required_dependencies, so check each one only once
+        checked = set()
         for req_str in mteb_requires:
             req = Requirement(req_str)
 
@@ -687,12 +632,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
+            checked.add((canonicalize_name(req.name), req.specifier))
             if (missing := _unmet_requirement(req_str)) is not None:
                 missing_dependencies.append(missing)
 
         for req_str in requirements:
             req = Requirement(req_str)
             if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (canonicalize_name(req.name), req.specifier) in checked:
                 continue
             if (missing := _unmet_requirement(req_str)) is not None:
                 missing_dependencies.append(missing)

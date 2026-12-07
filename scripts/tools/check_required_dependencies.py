@@ -1,7 +1,7 @@
 """Check that the models' `required_dependencies` and the published extras can be installed.
 
 `uv lock` checks the extras in `pyproject.toml`, but not `mteb/models/required_dependencies.py`, which the build adds
-to the published extras (`scripts/build_package.py`). This resolves, with `uv pip compile` on the published
+to the published extras (`build_package.py`). This resolves, with `uv pip compile` on the published
 `pyproject.toml`, every extra that the build changes and every combination of extras and `required_dependencies` that a
 model uses, the same way that `pip install mteb[...] "transformers==..."` would.
 """
@@ -16,12 +16,12 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from build_package import filled_pyproject
+
 import mteb
 from mteb.models.required_dependencies import MERGED_EXTRAS, REQUIRED_DEPENDENCIES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
-from build_package import filled_pyproject  # noqa: E402
 
 try:
     import tomllib

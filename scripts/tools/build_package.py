@@ -6,7 +6,7 @@ installs the same packages as when they were in `pyproject.toml`. The build runs
 repository (and in the release commit) never changes.
 
 Usage:
-    python scripts/build_package.py [--outdir dist]
+    python scripts/tools/build_package.py [--outdir dist]
 """
 
 from __future__ import annotations
@@ -20,17 +20,21 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 try:
     import tomllib
 except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SECTION = "[project.optional-dependencies]\n"
 
 
-def _required_dependencies_module():
+def _required_dependencies_module() -> ModuleType:
     # loaded from its file, as importing `mteb` would need mteb's dependencies installed
     path = REPO_ROOT / "mteb" / "models" / "required_dependencies.py"
     spec = importlib.util.spec_from_file_location("required_dependencies", path)

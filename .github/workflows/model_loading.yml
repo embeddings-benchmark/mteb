@@ -6,7 +6,7 @@ on:
       - "mteb/models/**.py"
       - "pyproject.toml"
       - "uv.lock"
-      - "scripts/build_package.py"
+      - "scripts/tools/build_package.py"
       - "scripts/tools/check_required_dependencies.py"
 
 concurrency:

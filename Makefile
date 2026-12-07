@@ -28,7 +28,7 @@ install-core:
 	@echo "This rewrites pyproject.toml, so only run it in a throwaway checkout"
 	uv venv
 	uv pip install packaging
-	uv run --no-sync python scripts/build_core_package.py --edit-pyproject
+	uv run --no-sync python scripts/tools/build_core_package.py --edit-pyproject
 	uv pip install ".[api,leaderboard]" --group test
 
 test-core:

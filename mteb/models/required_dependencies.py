@@ -2,7 +2,7 @@
 
 They are not in `pyproject.toml`, so `uv.lock` doesn't have to resolve them against each other. A model sets them with
 `required_dependencies=REQUIRED_DEPENDENCIES["<name>"]`, and `load_model` checks them. When the package is built,
-`scripts/build_package.py` adds each entry to the extra of the same name, so `pip install mteb[<name>]` installs them.
+`scripts/tools/build_package.py` adds each entry to the extra of the same name, so `pip install mteb[<name>]` installs them.
 
 The build reads this file without installing mteb, so it must not import anything.
 """

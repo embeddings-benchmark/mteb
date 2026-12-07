@@ -1,10 +1,12 @@
 import json
 import re
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 import mteb
+from mteb._requires_package import _unmet_requirement
 from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
@@ -616,10 +618,10 @@ def test_model_meta_auto_install_required_dependencies(
         update={"required_dependencies": ["transformers>=999.0.0"]}
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
-    monkeypatch.setattr("mteb.models.model_meta.shutil.which", lambda _: None)
+    monkeypatch.setattr("mteb._requires_package.shutil.which", lambda _: None)
     commands: list[list[str]] = []
     monkeypatch.setattr(
-        "mteb.models.model_meta.subprocess.run",
+        "mteb._requires_package.subprocess.run",
         lambda command, check: commands.append(command),
     )
 
@@ -627,6 +629,27 @@ def test_model_meta_auto_install_required_dependencies(
         model_meta._check_requirements()
 
     assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+
+
+def test_model_meta_required_dependencies_accept_prerelease(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """A version installed from git, like 5.21.0.dev0, meets a lower bound below it."""
+    monkeypatch.setattr("importlib.metadata.version", lambda _: "5.21.0.dev0")
+    assert _unmet_requirement("transformers>=5.15.0") is None
+
+
+def test_model_meta_required_dependencies_reported_once(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """The published extra repeats the model's required_dependencies, which are reported only once."""
+    monkeypatch.setattr(
+        "mteb.models.model_meta._mteb_distribution",
+        lambda: SimpleNamespace(requires=['transformers<6,>=999.0.0; extra == "x"']),
+    )
+    assert (
+        len(ModelMeta._missing_dependencies(["x"], ["transformers>=999.0.0,<6"])) == 1
+    )
 
 
 def test_model_meta_dependencies_not_installed_group():
