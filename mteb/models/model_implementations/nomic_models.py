@@ -509,11 +509,17 @@ nomic_embed_text_v2_moe = ModelMeta(
 }""",
 )
 
+# https://huggingface.co/nomic-ai/nomic-embed-code#usage-guide
+nomic_embed_code_prompts = {
+    PromptType.query.value: "Represent this query for searching relevant code: ",
+    PromptType.document.value: "",
+}
+
 nomic_embed_code = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={
         "trust_remote_code": True,
-        "model_prompts": model_prompts,
+        "model_prompts": nomic_embed_code_prompts,
     },
     name="nomic-ai/nomic-embed-code",
     revision="11114029805cee545ef111d5144b623787462a52",
