@@ -18,7 +18,7 @@ class TestOpenAIAPIRerankWrapper:
     @patch("requests.get")
     def test_initialization(self, mock_get: MagicMock):
         """Test that wrapper initializes and connects to server."""
-        # Mock the /v1/models endpoint
+        # Mock the /models endpoint
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -31,10 +31,10 @@ class TestOpenAIAPIRerankWrapper:
         mock_get.return_value = mock_response
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-reranker",
         )
-        assert wrapper.endpoint_url == "http://localhost:8001"
+        assert wrapper.endpoint_url == "http://localhost:8001/v1"
         assert wrapper.mteb_model_meta.name == "test-reranker"
 
     def test_invalid_endpoint(self):
@@ -72,7 +72,7 @@ class TestOpenAIAPIRerankWrapper:
         mock_post.return_value = mock_post_response
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-reranker",
         )
 
@@ -119,7 +119,7 @@ class TestOpenAIAPIRerankWrapper:
         ]
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test",
         )
 
@@ -166,7 +166,7 @@ class TestOpenAIAPIRerankWrapper:
         from mteb.types import PromptType
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-model",
         )
 
@@ -203,7 +203,7 @@ class TestOpenAIAPIRerankWrapper:
         )
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test",
         )
 

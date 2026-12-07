@@ -5,21 +5,21 @@ OpenAI-compatible APIs (such as vLLM servers, OpenAI, or other compatible server
 
 Classes:
     OpenAIBaseWrapper: Base class with shared HTTP connection logic
-    OpenAIAPIEncodeWrapper: Wrapper for embedding models using /v1/embeddings endpoint
-    OpenAIAPIRerankWrapper: Wrapper for reranking models using /v1/rerank endpoint
+    OpenAIAPIEncodeWrapper: Wrapper for embedding models using the /embeddings endpoint
+    OpenAIAPIRerankWrapper: Wrapper for reranking models using the /rerank endpoint
     OpenAIAPITokenEmbedWrapper: Wrapper for ColBERT-style multi-vector (late interaction) retrieval models using the /pooling endpoint
 
 Examples:
     Embeddings with vLLM:
         >>> from mteb.models import OpenAIAPIEncodeWrapper
         >>> wrapper = OpenAIAPIEncodeWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="BAAI/bge-small-en-v1.5"
         ... )
 
     Multimodal embeddings with vLLM:
         >>> wrapper = OpenAIAPIEncodeWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="Qwen/Qwen3-VL-Embedding-2B",
         ...     modalities=["text", "image"],
         ... )
@@ -27,14 +27,14 @@ Examples:
     Reranking with vLLM:
         >>> from mteb.models import OpenAIAPIRerankWrapper
         >>> wrapper = OpenAIAPIRerankWrapper(
-        ...     endpoint_url="http://localhost:8001",
+        ...     endpoint_url="http://localhost:8001/v1",
         ...     model_name="BAAI/bge-reranker-v2-m3"
         ... )
 
     ColBERT-style multi-vector (late interaction) retrieval with vLLM:
         >>> from mteb.models import OpenAIAPITokenEmbedWrapper
         >>> wrapper = OpenAIAPITokenEmbedWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="BAAI/bge-m3",
         ... )
 
@@ -59,7 +59,7 @@ import requests
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
-from mteb.models.abs_encoder import AbsEncoder, get_prompt
+from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import PromptType
 
@@ -275,7 +275,8 @@ class OpenAIBaseWrapper:
     Provides shared HTTP connection, retry logic, and error handling.
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
         timeout: Request timeout in seconds (default: 300)
@@ -317,7 +318,7 @@ class OpenAIBaseWrapper:
     ):
         self.endpoint_url = endpoint_url.rstrip("/")
         self.model_name = model_name
-        self.api_key = api_key
+        self.api_key = api_key.strip() if api_key else None
         self.timeout = timeout
         self.max_retries = max_retries
         self.verify_ssl = verify_ssl
@@ -370,12 +371,24 @@ class OpenAIBaseWrapper:
                 max_samples=self.max_samples,
             )
 
-    def _make_request(self, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _get_auth_headers(self) -> dict[str, str]:
+        """Return Authorization headers when an API key is configured."""
+        if self.api_key:
+            return {"Authorization": f"Bearer {self.api_key}"}
+        return {}
+
+    def _make_request(
+        self,
+        endpoint: str,
+        payload: dict[str, Any],
+        base_url: str | None = None,
+    ) -> dict[str, Any]:
         """Make an HTTP POST request with retry logic.
 
         Args:
-            endpoint: API endpoint path (e.g., "/v1/embeddings")
+            endpoint: API endpoint path (e.g., "/embeddings")
             payload: JSON payload to send
+            base_url: URL to prepend to `endpoint`. Defaults to `endpoint_url`.
 
         Returns:
             JSON response from the server
@@ -383,14 +396,12 @@ class OpenAIBaseWrapper:
         Raises:
             RuntimeError: If all retries fail
         """
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        headers = {"Content-Type": "application/json", **self._get_auth_headers()}
 
         for attempt in range(self.max_retries):
             try:
                 response = requests.post(
-                    f"{self.endpoint_url}{endpoint}",
+                    f"{base_url or self.endpoint_url}{endpoint}",
                     json=payload,
                     headers=headers,
                     timeout=self.timeout,
@@ -436,7 +447,8 @@ class OpenAIBaseWrapper:
         """Verify that the server is reachable and get model info."""
         try:
             response = requests.get(
-                f"{self.endpoint_url}/v1/models",
+                f"{self.endpoint_url}/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
@@ -456,8 +468,14 @@ class OpenAIBaseWrapper:
             logger.info(f"Successfully connected to server. Model: {self.model_name}")
 
         except Exception as e:
+            hint = ""
+            if not self.endpoint_url.endswith("/v1"):
+                hint = (
+                    ". endpoint_url must include the API version prefix, "
+                    f"e.g. '{self.endpoint_url}/v1'."
+                )
             raise ConnectionError(
-                f"Failed to connect to server at {self.endpoint_url}: {e}"
+                f"Failed to connect to server at {self.endpoint_url}: {e}{hint}"
             ) from e
 
 
@@ -465,7 +483,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
     """OpenAI-compatible API wrapper for MTEB embedding benchmarks.
 
     This wrapper communicates with embedding models served via OpenAI-compatible
-    HTTP APIs using the /v1/embeddings endpoint. When a batch contains image,
+    HTTP APIs using the /embeddings endpoint. When a batch contains image,
     audio, or video content, it switches to vLLM's Chat Embeddings API (a
     `messages` field on the same endpoint) to embed that content together with
     text, following https://docs.vllm.ai/en/latest/examples/pooling/embed/.
@@ -489,11 +507,18 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
     requires `messages` and a chat-capable model regardless of this flag).
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        prompt_dict: A dictionary mapping task names to prompt strings
-        use_instructions: Whether to use instructions from the prompt_dict
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is
+            a task name, a task type, a prompt type, or
+            `"{task_name_or_type}-{prompt_type}"` (see
+            `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
+            `KeyError`.
+        use_instructions: Whether to format the prompts with
+            `instruction_template`. Tasks without a matching key in
+            `prompt_dict` then use their own prompt.
         instruction_template: A template or callable to format instructions
         apply_instruction_to_documents: Whether to apply instructions to
             documents (passages). Default True.
@@ -562,7 +587,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         )
 
         # Embedding-specific attributes
-        self.prompts_dict = prompt_dict
+        self.prompts_dict = self.validate_task_to_prompt_name(prompt_dict)
         self.use_instructions = use_instructions
         self.instruction_template = instruction_template
         self.apply_instruction_to_passages = apply_instruction_to_documents
@@ -594,7 +619,8 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
 
         try:
             response = requests.get(
-                f"{self.endpoint_url}/v1/models",
+                f"{self.endpoint_url}/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
@@ -637,7 +663,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         if self.max_length:
             payload["truncate_prompt_tokens"] = self.max_length
 
-        result = self._make_request("/v1/embeddings", payload)
+        result = self._make_request("/embeddings", payload)
 
         # Extract embeddings, keyed by index since the server may return
         # them out of order.
@@ -694,7 +720,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         if self.max_length:
             payload["truncate_prompt_tokens"] = self.max_length
 
-        result = self._make_request("/v1/embeddings", payload)
+        result = self._make_request("/embeddings", payload)
 
         embeddings_by_index = {
             item["index"]: item["embedding"] for item in result["data"]
@@ -762,27 +788,17 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         Returns:
             The encoded sentences as embeddings
         """
-        # Determine prompt to use
-        prompt = ""
-        if self.use_instructions and self.prompts_dict is not None:
-            prompt = self.get_task_instruction(task_metadata, prompt_type)
-        elif self.prompts_dict is not None:
-            prompt_name = self.get_prompt_name(task_metadata, prompt_type)
-            if prompt_name is not None:
-                prompt = self.prompts_dict.get(prompt_name, "")
-
-        # Skip instruction for documents if configured
-        if (
-            self.use_instructions
-            and self.apply_instruction_to_passages is False
-            and prompt_type == PromptType.document
-        ):
-            logger.info(f"No instruction used, because prompt type = {prompt_type}")
-            prompt = ""
-        elif prompt:
+        prompt = _get_prompt_prefix(
+            self,
+            task_metadata,
+            prompt_type,
+            use_instructions=self.use_instructions,
+            apply_instruction_to_documents=self.apply_instruction_to_passages,
+        )
+        if prompt:
             logger.info(
-                f"Using instruction: '{prompt}' for task: '{task_metadata.name}' "
-                f"prompt type: '{prompt_type}'"
+                f"Using prompt '{prompt}' for task '{task_metadata.name}', "
+                f"prompt type '{prompt_type}'"
             )
 
         # Resolve raw "video"/"audio" dataset columns, then collect
@@ -828,7 +844,7 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
     """OpenAI-compatible API wrapper for MTEB reranking benchmarks.
 
     This wrapper communicates with reranking models served via OpenAI-compatible
-    HTTP APIs using the /v1/rerank endpoint. Queries or documents that carry
+    HTTP APIs using the /rerank endpoint. Queries or documents that carry
     an image or video are sent as `{"content": [...]}` blocks containing
     `image_url`/`video_url`/`text` parts, matching the multimodal rerank
     request shape documented in
@@ -840,7 +856,8 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
     `OpenAIAPIEncodeWrapper`/`OpenAIAPITokenEmbedWrapper`.
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the reranking model to use
         api_key: Optional API key for authentication
         timeout: Request timeout in seconds (default: 300)
@@ -916,7 +933,7 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
         if top_k is not None:
             payload["top_n"] = top_k
 
-        result = self._make_request("/v1/rerank", payload)
+        result = self._make_request("/rerank", payload)
 
         # Extract scores in original document order
         # The API returns documents sorted by relevance, so we need to reorder
@@ -1079,7 +1096,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
 
     Image, audio, and video items are sent one request at a time via the Chat
     Pooling API (a `messages` field on `/pooling`), following
-    `colqwen3_token_embed_online.py`; unlike `/v1/embeddings`, vLLM's
+    `colqwen3_token_embed_online.py`; unlike `/embeddings`, vLLM's
     `/pooling` endpoint does not support batching multiple chat conversations
     into a single request. `messages` is rendered through the model's chat
     template, so it only works with chat-template-capable (typically
@@ -1094,7 +1111,8 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
     `av` package).
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
         prompt_dict: A dictionary mapping task names to prompt strings
@@ -1152,7 +1170,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             target_sampling_rate=target_sampling_rate,
             max_samples=max_samples,
         )
-        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]
+        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]  # ty: ignore[missing-union-attribute]
             update={"similarity_fn_name": ScoringFunction.MAX_SIM}
         )
 
@@ -1169,7 +1187,9 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
 
         Returns per-item multi-vector (token-level) embeddings.
         """
-        result = self._make_request("/pooling", payload)
+        # vLLM serves /pooling on the server root, not under /v1
+        server_root = self.endpoint_url.removesuffix("/v1")
+        result = self._make_request("/pooling", payload, base_url=server_root)
 
         embeddings_by_index = {
             item["index"]: np.array(item["data"], dtype=np.float32)

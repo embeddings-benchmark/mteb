@@ -11,7 +11,7 @@ from datasets.exceptions import DatasetNotFoundError
 from tqdm.auto import tqdm
 
 from mteb._helpful_enum import HelpfulStrEnum
-from mteb._requires_package import _requires_full_installation
+from mteb._requires_package import _is_package_available, _requires_full_installation
 from mteb.abstasks import AbsTaskBitextMining, AbsTaskRetrieval
 from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
@@ -209,19 +209,16 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
     Returns:
         The results of the evaluation.
     """
-    if co2_tracker is None or co2_tracker is True:
-        try:
-            from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
-        except ImportError:
-            if co2_tracker is True:
-                raise ImportError(
-                    "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
-                ) from None
-            co2_tracker = False
-        else:
-            co2_tracker = True
+    if co2_tracker is None:
+        co2_tracker = _is_package_available("codecarbon")
+    elif co2_tracker and not _is_package_available("codecarbon"):
+        raise ImportError(
+            "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
+        )
 
     if co2_tracker:
+        from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
+
         with EmissionsTracker(
             save_to_file=False,
             save_to_api=False,
@@ -340,7 +337,12 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
                         date=datetime.datetime.now(tz=datetime.UTC),
                         evaluation_phases=timer.phases if timer.phases else None,
                     )
-                    cache.save_to_cache(new_result, model_meta)
+                    cache.save_to_cache(
+                        new_result,
+                        model_meta,
+                        encode_kwargs=encode_kwargs,
+                        evaluated_splits={split: list(res)},
+                    )
 
         duration = general_timer.phases[0]["end"] - general_timer.phases[0]["start"]
 
@@ -624,6 +626,10 @@ def evaluate(  # noqa: PLR0913
             "No batch size defined in encode_kwargs. Setting `encode_kwargs['batch_size'] = 32`. Explicitly set the batch size to silence this message."
         )
 
+    # The modality checks and the evaluation each iterate over the tasks.
+    if not isinstance(tasks, (AbsTask, Benchmark)):
+        tasks = list(tasks)
+
     if num_proc is None and _has_non_text_task(tasks):
         logger.info(
             "`num_proc` is not set, so data loading runs in a single process. Consider setting `num_proc` (e.g. `mteb.evaluate(..., num_proc=4)`) to speed up data loading. "
@@ -715,19 +721,21 @@ def _evaluate_resolved(  # noqa: PLR0913
         )
         combined_results = tasks.combine_task_results(results.task_results)
 
-        if existing_results:
-            combined_results = existing_results.merge(combined_results)
+        # without all subtasks there is no score, so don't save it as a finished result
+        if not results.exceptions:
+            if existing_results:
+                combined_results = existing_results.merge(combined_results)
 
-        if cache:
-            cache.save_to_cache(
-                combined_results,
-                meta,
-                encode_kwargs=encode_kwargs,
-            )
+            if cache:
+                cache.save_to_cache(
+                    combined_results,
+                    meta,
+                    encode_kwargs=encode_kwargs,
+                )
 
-        if existing_results:
-            # the cache may hold more splits/subsets than the task asks for
-            combined_results = combined_results.validate_and_filter_scores(tasks)
+            if existing_results:
+                # the cache may hold more splits/subsets than the task asks for
+                combined_results = combined_results.validate_and_filter_scores(tasks)
 
         return ModelResult(
             model_name=results.model_name,
@@ -796,15 +804,15 @@ def _evaluate_resolved(  # noqa: PLR0913
             f"Found existing results for {task.metadata.name}, only running missing splits (subsets): {missing_eval}"
         )
 
-    if isinstance(model, ModelMeta):
-        logger.info(
-            f"Loading model {model_name} with revision {model_revision} from ModelMeta."
-        )
-        model = model.load_model()
-        logger.info("✓ Model loaded")
-
     if raise_error is False:
         try:
+            if isinstance(model, ModelMeta):
+                logger.info(
+                    f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                )
+                model = model.load_model()
+                logger.info("✓ Model loaded")
+
             result = _evaluate_task(
                 model=model,
                 splits=missing_eval,
@@ -824,6 +832,13 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
             result = TaskError(task_name=task.metadata.name, exception=str(e))
     else:
+        if isinstance(model, ModelMeta):
+            logger.info(
+                f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+            )
+            model = model.load_model()
+            logger.info("✓ Model loaded")
+
         result = _evaluate_task(
             model=model,
             splits=missing_eval,
@@ -848,10 +863,12 @@ def _evaluate_resolved(  # noqa: PLR0913
         )
 
     if cache:
+        # Intermediate saves already recorded settings for every evaluated subset.
         cache.save_to_cache(
             result,
             meta,
             encode_kwargs=encode_kwargs,
+            evaluated_splits={},
         )
 
     if existing_results:

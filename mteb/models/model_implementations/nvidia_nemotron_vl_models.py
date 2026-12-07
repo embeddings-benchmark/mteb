@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput
 
-LLAMA_NEMORETRIEVER_CITATION = """@misc{xu2025llamanemoretrievercolembedtopperforming,
+LLAMA_NEMORETRIEVER_CITATION = """@misc{xu_llama_2025,
       title={Llama Nemoretriever Colembed: Top-Performing Text-Image Retrieval Model},
       author={Mengyao Xu and Gabriel Moreira and Ronay Ak and Radek Osmulski and Yauhen Babakhin and Zhiding Yu and Benedikt Schifferer and Even Oldridge},
       year={2025},
@@ -31,7 +31,7 @@ LLAMA_NEMORETRIEVER_CITATION = """@misc{xu2025llamanemoretrievercolembedtopperfo
 }"""
 
 NEMOTRON_COLEMBED_CITATION_V2 = """
-@misc{moreira2026nemotroncolembedv2topperforming,
+@misc{moreira_nemotron_2026,
     title={Nemotron ColEmbed V2: Top-Performing Late Interaction embedding models for Visual Document Retrieval},
     author={Gabriel de Souza P. Moreira and Ronay Ak and Mengyao Xu and Oliver Holworthy and Benedikt Schifferer and Zhiding Yu and Yauhen Babakhin and Radek Osmulski and Jiarui Cai and Ryan Chesler and Bo Liu and Even Oldridge},
     year={2026},
@@ -440,7 +440,7 @@ LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES = [
     "tur-Latn",
 ]
 
-LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira2025_nvretriever,
+LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira_improving_2025,
   author = {Moreira, Gabriel de Souza P. and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
   title = {Improving Text Embedding Models with Positive-aware Hard-negative Mining},
   year = {2025},
@@ -561,6 +561,40 @@ nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     public_training_data="https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16#training-dataset",
     framework=["Sentence Transformers", "PyTorch", "Transformers"],
     reference="https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16",
+    similarity_fn_name=None,
+    use_instructions=False,
+    training_datasets=nemotron_3_embed_training_datasets
+    | {
+        "VidoreArxivQARetrieval",
+        "VidoreInfoVQARetrieval",
+        "VidoreDocVQARetrieval",
+        "VidoreTatdqaRetrieval",
+        "VDRMultilingualRetrieval",
+    },
+    adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
+    modalities=["image", "text"],
+    model_type=["cross-encoder"],
+    extra_requirements_groups=["nemotron-3-5-vl"],
+)
+
+
+nemotron_3_5_rerank_1b_bf16 = ModelMeta(
+    loader=st_wrapper.CrossEncoderWrapper,
+    name="nvidia/Nemotron-3.5-Rerank-1B-BF16",
+    revision="10a9c552229c90fa9c3a12c83d521e17b058cdc1",
+    release_date="2026-11-30",
+    languages=nemotron_3_embed_supported_languages,
+    n_parameters=1_554_712_576,
+    n_embedding_parameters=268_435_456,
+    memory_usage_mb=5931,
+    max_tokens=32768,
+    embed_dim=None,
+    license="openmdw-1.1",
+    open_weights=True,
+    public_training_code="https://github.com/NVIDIA-NeMo/Automodel/blob/8f9b476dedf701a78f8acab3f1ca224d053da78c/examples/retrieval/nemotron_3_5/README.md",
+    public_training_data="https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16#training-dataset",
+    framework=["Sentence Transformers", "PyTorch", "Transformers"],
+    reference="https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16",
     similarity_fn_name=None,
     use_instructions=False,
     training_datasets=nemotron_3_embed_training_datasets
