@@ -54,9 +54,7 @@ class VoiceCLAPSmallWrapper(AbsEncoder):
             .to(self.device)
             .eval()
         )
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            model_name, revision=revision, trust_remote_code=True
-        )
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name, revision=revision)
         # 16 kHz: sampling_rate=16000
         # https://huggingface.co/VoiceNet/voiceclap-small/blob/main/preprocessor_config.json
         self.sampling_rate = 16000
