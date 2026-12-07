@@ -1,22 +1,21 @@
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Any
 
 from mteb.models.model_meta import ModelMeta
-
-from .rerankers_custom import RerankerWrapper
+from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
+from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
-    import numpy as np
+    from sentence_transformers import CrossEncoder
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-logger = logging.getLogger(__name__)
+DEFAULT_INSTRUCTION = (
+    "Given a web search query, retrieve relevant passages that answer the query"
+)
 
 TASK_INSTRUCTIONS = {
     "T2Reranking": "Given a Chinese search query, retrieve web passages that answer the query",
@@ -87,80 +86,43 @@ DAWNRANK_QWEN3_LINEAGE_TRAINING_DATA = DAWNRANK_FINETUNE_TRAINING_DATA | {
 }
 
 
-class DawnRankReranker(RerankerWrapper):
-    """Reference MTEB cross-encoder wrapper for the DawnRank generative reranker series."""
+class DawnRankReranker(CrossEncoderWrapper):
+    """CrossEncoderWrapper subclass for DawnRank generative rerankers.
 
-    SYSTEM_PREFIX = (
-        "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query "
-        'and the Instruct provided. Note that the answer can only be "yes" or "no".<|im_end|>\n<|im_start|>user\n'
-    )
-    ASSISTANT_SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    The checkpoints expose a standard ``sentence_transformers.CrossEncoder``
+    (``Transformer`` + ``LogitScore`` over ``yes``/``no`` logits with FP32
+    scoring-head upcast handled by ``CrossEncoderWrapper``). This thin subclass
+    only resolves task-level instructions (and per-query instructions on
+    instruction-reranking tasks such as FollowIR).
+    """
 
     def __init__(
         self,
-        model_name: str,
+        model: str | CrossEncoder,
         revision: str | None = None,
         device: str | None = None,
         *,
-        prompt_sep: str = "\n\n",
-        default_instruction: str = "Given a web search query, retrieve relevant passages that answer the query",
+        default_instruction: str = DEFAULT_INSTRUCTION,
+        use_instructions: bool = True,
         use_metadata_prompt: bool = True,
-        use_raw_query_column: bool = False,
-        max_length: int = 2048,
-        batch_size: int = 64,
         **kwargs: Any,
     ) -> None:
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-
-        super().__init__(model_name, batch_size=batch_size, **kwargs)
-        if device is not None:
-            self.device = torch.device(device)
-        elif torch.cuda.is_available():
-            self.device = torch.device("cuda")
-        elif torch.backends.mps.is_available():
-            self.device = torch.device("mps")
-        else:
-            self.device = torch.device("cpu")
-
-        dtype = (
-            self.fp_options
-            if isinstance(self.fp_options, torch.dtype)
-            else torch.bfloat16
-        )
-        self.prompt_sep = prompt_sep
+        super().__init__(model, revision=revision, device=device, **kwargs)
         self.default_instruction = default_instruction
+        self.use_instructions = use_instructions
         self.use_metadata_prompt = use_metadata_prompt
-        self.use_raw_query_column = use_raw_query_column
-        self.max_length = max_length
 
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            model_name, revision=revision, padding_side="left"
-        )
-        if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
-
-        self.model = (
-            AutoModelForCausalLM.from_pretrained(
-                model_name, revision=revision, torch_dtype=dtype
-            )
-            .to(self.device)
-            .eval()
-        )
-        yes_id = self.tokenizer.convert_tokens_to_ids("yes")
-        no_id = self.tokenizer.convert_tokens_to_ids("no")
-        with torch.no_grad():
-            lm_w = self.model.get_output_embeddings().weight
-            self.w_diff = (
-                (lm_w[yes_id].float() - lm_w[no_id].float())
-                .contiguous()
-                .to(self.device)
-            )
-
-        self.pref = self.tokenizer.encode(self.SYSTEM_PREFIX, add_special_tokens=False)
-        self.suff = self.tokenizer.encode(
-            self.ASSISTANT_SUFFIX, add_special_tokens=False
-        )
+    def get_task_instruction(self, task_metadata: TaskMetadata) -> str:
+        task_name = getattr(task_metadata, "name", "") or ""
+        if task_name in TASK_INSTRUCTIONS:
+            return TASK_INSTRUCTIONS[task_name]
+        if self.use_metadata_prompt:
+            prompt = getattr(task_metadata, "prompt", None)
+            if isinstance(prompt, dict):
+                prompt = prompt.get("query") or next(iter(prompt.values()), None)
+            if isinstance(prompt, str) and prompt.strip():
+                return prompt.strip()
+        return self.default_instruction
 
     def predict(
         self,
@@ -173,118 +135,68 @@ class DawnRankReranker(RerankerWrapper):
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        import numpy as np
-        import torch
-
-        has_inst = (
-            hasattr(inputs1, "dataset")
+        task_instruction = (
+            self.get_task_instruction(task_metadata)
+            if self.use_instructions
+            else self.default_instruction
+        )
+        has_per_query_instruction = (
+            self.use_instructions
+            and "prompt" not in kwargs
+            and hasattr(inputs1, "dataset")
             and hasattr(inputs1.dataset, "features")
             and "instruction" in inputs1.dataset.features
-        ) or (
-            hasattr(inputs2, "dataset")
-            and hasattr(inputs2.dataset, "features")
-            and "instruction" in inputs2.dataset.features
         )
-        t_name = getattr(task_metadata, "name", "") or ""
-        raw_p = (
-            getattr(task_metadata, "prompt", None) if self.use_metadata_prompt else None
-        )
-        meta_p = (
-            raw_p.strip()
-            if isinstance(raw_p, str) and raw_p.strip()
-            else (
-                raw_p.get("query", "").strip()
-                if isinstance(raw_p, dict) and isinstance(raw_p.get("query"), str)
-                else ""
+        if not has_per_query_instruction:
+            kwargs.setdefault("prompt", task_instruction)
+            return super().predict(
+                inputs1,
+                inputs2,
+                task_metadata=task_metadata,
+                hf_split=hf_split,
+                hf_subset=hf_subset,
+                prompt_type=prompt_type,
+                **kwargs,
             )
-        )
-        fb_inst = TASK_INSTRUCTIONS.get(t_name, meta_p or self.default_instruction)
-        budget = self.max_length - len(self.pref) - len(self.suff)
-        pad_id = int(self.tokenizer.pad_token_id)
-        eff_bs = int(kwargs.get("batch_size") or self.batch_size)
-        macro_chunk = max(eff_bs * 64, 4096)
 
-        scores: list[np.ndarray] = []
-        buf: list[str] = []
-
-        # By default (`use_raw_query_column=False`), follows `Qwen3RerankerWrapper` in reading
-        # `b["text"]` (where `mteb` appends `instruction` on InstructionReranking tasks).
-        def _iter_queries() -> Iterator[tuple[str | None, str]]:
-            for b in inputs1:
-                if self.use_raw_query_column and "query" in b:
-                    q_col = b["query"]
-                else:
-                    q_col = b["text"] if "text" in b else b["query"]
-                ins = (
-                    b["instruction"]
-                    if (has_inst and "instruction" in b)
-                    else [fb_inst] * len(q_col)
-                )
-                yield from zip(ins, q_col, strict=True)
-
-        def _iter_passages() -> Iterator[str]:
-            for b in inputs2:
-                yield from b["text"]
-
-        with torch.inference_mode():
-            for (inst, q), d in zip(_iter_queries(), _iter_passages(), strict=True):
-                use_i = inst if (inst is not None and str(inst)) else fb_inst
-                buf.append(
-                    f"<Instruct>: {use_i}{self.prompt_sep}<Query>: {q}{self.prompt_sep}<Document>: {d}"
-                )
-                if len(buf) >= macro_chunk:
-                    scores.append(self._score_sorted_chunk(buf, budget, pad_id, eff_bs))
-                    buf.clear()
-            if buf:
-                scores.append(self._score_sorted_chunk(buf, budget, pad_id, eff_bs))
-
-        return np.concatenate(scores) if scores else np.zeros(0, dtype=np.float32)
-
-    def _score_sorted_chunk(
-        self, texts: list[str], budget: int, pad_id: int, batch_size: int | None = None
-    ) -> np.ndarray:
         import numpy as np
-        import torch
+        from tqdm.auto import tqdm
 
-        bs = batch_size or self.batch_size
-        enc = self.tokenizer(
-            texts,
-            padding=False,
-            truncation=True,
-            max_length=budget,
-            add_special_tokens=False,
-        )["input_ids"]
-        seqs = [self.pref + x + self.suff for x in enc]
-        order = np.argsort([len(s) for s in seqs], kind="mergesort")
-        out = np.empty(len(seqs), dtype=np.float32)
-        for st in range(0, len(order), bs):
-            idx = order[st : st + bs]
-            batch_s = [seqs[i] for i in idx]
-            max_l = max(len(s) for s in batch_s)
-            ids = torch.full(
-                (len(batch_s), max_l), pad_id, dtype=torch.long, device=self.device
-            )
-            mask = torch.zeros(
-                (len(batch_s), max_l), dtype=torch.long, device=self.device
-            )
-            for r, s in enumerate(batch_s):
-                ids[r, max_l - len(s) :] = torch.tensor(
-                    s, dtype=torch.long, device=self.device
+        show_progress_bar = kwargs.pop("show_progress_bar", True)
+        scores = []
+        for q_batch, d_batch in tqdm(
+            zip(inputs1, inputs2, strict=True),
+            total=len(inputs1),
+            desc="Scoring pairs",
+            disable=not show_progress_bar,
+        ):
+            queries = q_batch["text"] if "text" in q_batch else q_batch["query"]
+            instructions = q_batch["instruction"]
+            docs = d_batch["text"]
+            messages = [
+                [
+                    {
+                        "role": "system",
+                        "content": inst
+                        if (inst is not None and str(inst))
+                        else task_instruction,
+                    },
+                    {"role": "query", "content": self.query_prefix + query},
+                    {"role": "document", "content": self.passage_prefix + doc},
+                ]
+                for inst, query, doc in zip(instructions, queries, docs, strict=True)
+            ]
+            scores.append(
+                np.asarray(
+                    self.model.predict(
+                        messages,
+                        prompt="",
+                        show_progress_bar=False,
+                        **kwargs,
+                    )
                 )
-                mask[r, max_l - len(s) :] = 1
-            pos = (mask.cumsum(dim=-1) - 1).clamp(min=0)
-            h = (
-                self.model.model(
-                    input_ids=ids,
-                    attention_mask=mask,
-                    position_ids=pos,
-                    use_cache=False,
-                )
-                .last_hidden_state[:, -1, :]
-                .float()
             )
-            out[idx] = (h @ self.w_diff).cpu().numpy()
-        return out
+        return np.concatenate(scores) if scores else np.array([], dtype=np.float32)
 
 
 # Cross-lineage weight-space soup: 0.55 * DawnRank-0.6B-v5 (Yuanbao-Search/Yuanbao-Reranker-0.6B)
@@ -292,15 +204,14 @@ class DawnRankReranker(RerankerWrapper):
 dawnrank_0_6b = ModelMeta(
     loader=DawnRankReranker,
     loader_kwargs={
-        "fp_options": "bfloat16",
-        "prompt_sep": "\n\n",
+        "model_kwargs": {"dtype": OutputDType.BF16},
     },
     name="yingchen-ai/DawnRank-0.6B",
     model_type=["cross-encoder"],
     modalities=["text"],
     languages=DAWNRANK_LANGS,
     open_weights=True,
-    revision="20fffc9d64880b5f84f6ba029d50368537ed294a",
+    revision="a02f2cc561edd8146804a0c799214aaaa8dd06cc",
     release_date="2026-12-03",
     n_parameters=595776512,
     n_embedding_parameters=155309056,
@@ -310,7 +221,7 @@ dawnrank_0_6b = ModelMeta(
     license="apache-2.0",
     reference="https://huggingface.co/yingchen-ai/DawnRank-0.6B",
     similarity_fn_name=None,
-    framework=["PyTorch", "Transformers", "safetensors"],
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
     public_training_code=None,
     public_training_data=None,
@@ -319,20 +230,20 @@ dawnrank_0_6b = ModelMeta(
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
+    extra_requirements_groups=["sentence-transformers-v6"],
 )
 
 dawnrank_4b = ModelMeta(
     loader=DawnRankReranker,
     loader_kwargs={
-        "fp_options": "bfloat16",
-        "prompt_sep": "\n\n",
+        "model_kwargs": {"dtype": OutputDType.BF16},
     },
     name="yingchen-ai/DawnRank-4B",
     model_type=["cross-encoder"],
     modalities=["text"],
     languages=DAWNRANK_LANGS,
     open_weights=True,
-    revision="45fbd34d47b914f63f278eb305b07205da8a87de",
+    revision="c003646cb829d05c867bdefd0a8a02522e16da80",
     release_date="2026-12-03",
     n_parameters=4021784576,
     n_embedding_parameters=388272640,
@@ -342,7 +253,7 @@ dawnrank_4b = ModelMeta(
     license="apache-2.0",
     reference="https://huggingface.co/yingchen-ai/DawnRank-4B",
     similarity_fn_name=None,
-    framework=["PyTorch", "Transformers", "safetensors"],
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
     public_training_code=None,
     public_training_data=None,
@@ -351,4 +262,5 @@ dawnrank_4b = ModelMeta(
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
+    extra_requirements_groups=["sentence-transformers-v6"],
 )
