@@ -118,7 +118,6 @@ gritlm = ["gritlm>=1.0.2"]
 xformers = ["xformers>=0.0.29"]
 blip2 = ["salesforce-lavis>=1.0.2; python_version < '3.15'"]  # scikit-image: no cp315 wheels, needs a compiler
 voyageai = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'"]  # langsmith -> zstandard: no cp315 wheels, needs a compiler
-voyage_v = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'", "tenacity>9.0.0"]
 cohere = ["cohere==5.14.0"]
 chopper = ["chopper-rag>=0.1.10,<0.2.0"]
 microsoft = ["azure-data-ai>=1.1.0b1", "azure-identity>=1.17.0", "azure-storage-blob>=12.20.0", "pillow>=10.0.1"]
@@ -170,7 +169,6 @@ languagebind = [
     "datasets>=3.3.0,<5.0.0",
 ]
 imagebind = ["imagebind-unofficial>=0.1.0", "soundfile>=0.13.1", "einops>=0.8.0", "setuptools<81"]  # imagebind imports pkg_resources
-speecht5 = ["sentencepiece>=0.2.0"]
 audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
@@ -205,9 +203,11 @@ pplx-embed-v2 = []
 seamless-m4t = []
 siglip = []
 sparse-encoder = []
+speecht5 = []
 tipsv2 = []
 uembed = []
 videoprism = []
+voyage_v = []
 
 [dependency-groups]
 lint = [
