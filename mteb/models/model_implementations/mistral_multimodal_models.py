@@ -87,6 +87,6 @@ mistral_multimodal_embed_1b = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     citation=_CLIPSTRAL_CITATION,
-    extra_requirements_groups=["image", "video", "multimodal-sbert", "opencv"],
+    extra_requirements_groups=["image", "video", "opencv"],
     required_dependencies=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

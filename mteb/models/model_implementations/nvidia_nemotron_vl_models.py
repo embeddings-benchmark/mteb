@@ -291,7 +291,7 @@ nemotron_colembed_vl_4b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["nemotron-colembed-vl-v2"],
+    extra_requirements_groups=["llama-nemotron-colembed-vl"],
     required_dependencies=["transformers==5.0.0"],
 )
 
@@ -322,7 +322,7 @@ nemotron_colembed_vl_8b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["nemotron-colembed-vl-v2"],
+    extra_requirements_groups=["llama-nemotron-colembed-vl"],
     required_dependencies=["transformers==5.0.0"],
 )
 
@@ -333,7 +333,7 @@ class LlamaNemotronEmbedVL(AbsEncoder):
         model_name_or_path: str,
         revision: str,
         trust_remote_code: bool,
-        extra_name: str = "llama-nemotron-embed-vl-1b-v2",
+        extra_name: str = "llama-nemotron-colembed-vl",
         device_map: str = "cuda",
         torch_dtype: OutputDType | torch.dtype = OutputDType.BF16,
         attn_implementation: str = "flash_attention_2",
