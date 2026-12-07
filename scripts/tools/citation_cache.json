@@ -221,6 +221,16 @@
                 "note": ""
             }
         },
+        "an_multi-label_2024|10.1007/978-3-031-73383-3_25||multi-label cluster discrimination for visual representation learning|2024": {
+            "stored_at": 1796671894.969332,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Multi-label Cluster Discrimination for\u00a0Visual Representation Learning",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "anand_figma_2026||2606.06615|figma: towards fine-grained music retrieval|2026": {
             "stored_at": 1794304905.9647648,
             "value": {
