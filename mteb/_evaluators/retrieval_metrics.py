@@ -371,7 +371,8 @@ def nauc(
     or_auc = auc(abstention_rates, or_curve)
     flat_auc = metrics.mean() * (abstention_rates[-1] - abstention_rates[0])
 
-    if or_auc == flat_auc:
+    # The two areas are summed in different orders, so equal values can differ by rounding.
+    if np.isclose(or_auc, flat_auc, rtol=1e-12, atol=0):
         abst_nauc = np.nan
     else:
         abst_nauc = (abst_auc - flat_auc) / (or_auc - flat_auc)
