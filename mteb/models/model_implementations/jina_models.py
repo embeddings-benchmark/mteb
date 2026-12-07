@@ -1462,7 +1462,7 @@ jina_embeddings_v2_base_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1527,7 +1527,7 @@ jina_embeddings_v2_small_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1589,7 +1589,7 @@ jina_embedding_b_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1652,7 +1652,7 @@ jina_embedding_s_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.

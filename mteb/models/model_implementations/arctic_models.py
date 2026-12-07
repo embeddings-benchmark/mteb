@@ -110,9 +110,9 @@ arctic_v1_training_datasets = {
     "NQ-NL",  # translated from NQ (not trained on)
     "NQHardNegatives",
     "NQ-PL",
-    "HotPotQA",  # translated, not trained on
-    "HotPotQAHardNegatives",
-    "HotPotQA-PL",  # translated from hotpotQA (not trained on)
+    "HotpotQA",  # translated, not trained on
+    "HotpotQAHardNegatives",
+    "HotpotQA-PL",  # translated from hotpotQA (not trained on)
     "HotpotQA-NL",  # translated from hotpotQA (not trained on)
     "FEVER",
     "FEVER-NL",  # translated from FEVER (not trained on)

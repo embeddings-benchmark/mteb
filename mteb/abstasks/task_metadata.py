@@ -122,6 +122,7 @@ TaskSubtype = Literal[
     "Song Lyrics Retrieval",
     "Natural Sound Retrieval",
     "Music Caption Retrieval",
+    "Music Stem Retrieval",
     "Speech Transcription Retrieval",
     "Emotional Speech Retrieval",
     "Environment Sound Retrieval",
@@ -285,6 +286,7 @@ TaskCategory = Literal[
     "it2v",
     "v2i",
     "it2c",
+    "ia2c",
 ]
 """The category of the task.
 
@@ -335,6 +337,7 @@ TaskCategory = Literal[
 45. it2v: image+text to video
 46. v2i: video to image
 47. it2c: image+text to category
+48. ia2c: image+audio to category
 """
 
 _MODALITY_CODES: dict[str, str] = {
@@ -522,6 +525,17 @@ class TaskMetadata(BaseModel):
 
     def _validate_metadata(self) -> None:
         self._eval_langs_are_valid(self.eval_langs)
+        self._date_is_valid(self.date)
+
+    def _date_is_valid(self, date: tuple[StrDate, StrDate] | None) -> None:  # noqa: PLR6301
+        """This method checks that the start date is not after the end date."""
+        if date is None:
+            return
+        start, end = date
+        if start > end:
+            raise ValueError(
+                f"The date range {date} is invalid: the start date is after the end date."
+            )
 
     @field_validator("prompt")
     @classmethod
@@ -985,6 +999,7 @@ class TaskMetadata(BaseModel):
             "Song Lyrics Retrieval": [],
             "Natural Sound Retrieval": [],
             "Music Caption Retrieval": [],
+            "Music Stem Retrieval": [],
             "Speech Transcription Retrieval": [],
             "Emotional Speech Retrieval": ["audio-emotion-recognition"],
             "Environment Sound Retrieval": [],

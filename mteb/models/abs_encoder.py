@@ -480,3 +480,44 @@ def get_prompt(
         return None
     prompt_name = get_prompt_name(model_prompts, task_metadata, prompt_type)
     return model_prompts.get(prompt_name) if prompt_name else None
+
+
+def _get_prompt_prefix(
+    encoder: AbsEncoder,
+    task_metadata: TaskMetadata,
+    prompt_type: PromptType | None,
+    *,
+    use_instructions: bool,
+    apply_instruction_to_documents: bool,
+) -> str:
+    """Get the text to prepend to each input, for encoders that keep their prompts in `prompts_dict`.
+
+    `prompts_dict` is looked up with `get_prompt` in both modes, so the same keys (including
+    `"{task_name}-{prompt_type}"`) work with and without instructions.
+
+    Args:
+        encoder: The encoder, which provides `prompts_dict` and `instruction_template`.
+        task_metadata: The metadata of the task.
+        prompt_type: The name type of prompt.
+        use_instructions: If False, the matching `prompts_dict` value is used as is, or no prefix if none
+            matches. If True, a task without a matching key falls back to its own prompt
+            (see `AbsEncoder.get_instruction`), and the result is formatted with `instruction_template`.
+        apply_instruction_to_documents: If False and `use_instructions` is True, documents get no prefix.
+
+    Returns:
+        The prefix, or an empty string for none.
+    """
+    prompt = get_prompt(encoder.prompts_dict, task_metadata, prompt_type)
+    if not use_instructions:
+        return prompt or ""
+    if not apply_instruction_to_documents and prompt_type == PromptType.document:
+        logger.info("No instruction used for documents")
+        return ""
+    if prompt is None:
+        prompt = encoder.get_instruction(task_metadata, prompt_type)
+    # Always invoke callables. Issue https://github.com/embeddings-benchmark/mteb/issues/4683
+    if encoder.instruction_template and (
+        callable(encoder.instruction_template) or prompt
+    ):
+        return encoder.format_instruction(prompt, prompt_type)
+    return prompt

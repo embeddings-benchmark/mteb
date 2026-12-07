@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 import mteb
+from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -321,6 +322,19 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
+
+
+_TASK_NAMES_LOWER = {name.lower(): name for name in _TASKS_REGISTRY}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_training_datasets_match_task_name_casing(model_meta: ModelMeta):
+    # Zero-shot checks compare names exactly, so "HotPotQA" would not match the "HotpotQA" task.
+    for dataset in model_meta.training_datasets or []:
+        task_name = _TASK_NAMES_LOWER.get(dataset.lower())
+        assert task_name is None or task_name == dataset, (
+            f"{model_meta.name}: training dataset {dataset!r} should be spelled {task_name!r}"
+        )
 
 
 def test_cross_encoders_declare_no_output_dtypes():

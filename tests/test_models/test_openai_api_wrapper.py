@@ -10,7 +10,11 @@ import numpy as np
 import pytest
 import requests
 
-from mteb.models.openai_wrappers import OpenAIAPIEncodeWrapper
+from mteb.models.openai_wrappers import (
+    OpenAIAPIEncodeWrapper,
+    OpenAIAPIRerankWrapper,
+    OpenAIAPITokenEmbedWrapper,
+)
 
 
 class TestOpenAIAPIEncodeWrapper:
@@ -19,7 +23,7 @@ class TestOpenAIAPIEncodeWrapper:
     @patch("requests.get")
     def test_initialization(self, mock_get: MagicMock):
         """Test that wrapper initializes and connects to server."""
-        # Mock the /v1/models endpoint
+        # Mock the /models endpoint
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -33,10 +37,10 @@ class TestOpenAIAPIEncodeWrapper:
         mock_get.return_value = mock_response
 
         wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
+            endpoint_url="http://localhost:8000/v1",
             model_name="test-model",
         )
-        assert wrapper.endpoint_url == "http://localhost:8000"
+        assert wrapper.endpoint_url == "http://localhost:8000/v1"
         assert wrapper.mteb_model_meta.name == "test-model"
         assert wrapper.max_length == 512  # Auto-detected
 
@@ -64,7 +68,7 @@ class TestOpenAIAPIEncodeWrapper:
         # Missing instruction template when use_instructions=True
         with pytest.raises(ValueError, match="instruction_template must be"):
             OpenAIAPIEncodeWrapper(
-                endpoint_url="http://localhost:8000",
+                endpoint_url="http://localhost:8000/v1",
                 model_name="test-model",
                 use_instructions=True,
             )
@@ -72,7 +76,7 @@ class TestOpenAIAPIEncodeWrapper:
         # Template missing {instruction} placeholder
         with pytest.raises(ValueError, match="must contain.*instruction"):
             OpenAIAPIEncodeWrapper(
-                endpoint_url="http://localhost:8000",
+                endpoint_url="http://localhost:8000/v1",
                 model_name="test-model",
                 use_instructions=True,
                 instruction_template="query: ",
@@ -103,7 +107,7 @@ class TestOpenAIAPIEncodeWrapper:
         mock_post.return_value = mock_post_response
 
         wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
+            endpoint_url="http://localhost:8000/v1",
             model_name="test-model",
         )
 
@@ -156,18 +160,98 @@ class TestOpenAIAPIEncodeWrapper:
 
     @patch("requests.get")
     def test_api_key_header(self, mock_get: MagicMock):
-        """Test that API key is stored correctly."""
+        """Test that Bearer auth header is sent on /models verification and max_length detection."""
+
+        def auth_get(url: str, **kwargs: Any) -> MagicMock:
+            headers = kwargs.get("headers") or {}
+            resp = MagicMock()
+            if headers.get("Authorization") != "Bearer test-key-123":
+                resp.status_code = 401
+                resp.raise_for_status.side_effect = requests.HTTPError(
+                    "401 Unauthorized"
+                )
+                return resp
+            resp.status_code = 200
+            resp.json.return_value = {
+                "data": [{"id": "test-model", "max_model_len": 8192}]
+            }
+            return resp
+
+        mock_get.side_effect = auth_get
+
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test-model",
+            api_key="test-key-123\n",  # whitespace is stripped
+        )
+        assert wrapper.api_key == "test-key-123"
+        assert wrapper.max_length == 8192
+        assert mock_get.call_count >= 1
+        for call in mock_get.call_args_list:
+            assert call.kwargs["headers"] == {"Authorization": "Bearer test-key-123"}
+
+        rerank_wrapper = OpenAIAPIRerankWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test-model",
+            api_key="test-key-123",
+        )
+        assert rerank_wrapper.api_key == "test-key-123"
+
+        token_wrapper = OpenAIAPITokenEmbedWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test-model",
+            api_key="test-key-123",
+        )
+        assert token_wrapper.api_key == "test-key-123"
+
+    @patch("requests.get")
+    def test_no_auth_header_without_api_key(self, mock_get: MagicMock):
+        """Test that no Authorization header is sent when api_key is None."""
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {"data": [{"id": "test-model"}]}
         mock_get.return_value = mock_response
 
-        wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
+        OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
             model_name="test-model",
-            api_key="test-key-123",
         )
-        assert wrapper.api_key == "test-key-123"
+        assert mock_get.call_count >= 1
+        for call in mock_get.call_args_list:
+            assert call.kwargs["headers"] == {}
+
+    @patch("requests.post")
+    @patch("requests.get")
+    def test_request_urls(self, mock_get: MagicMock, mock_post: MagicMock):
+        """Test that endpoint_url is used as the versioned API base, and /pooling goes to the server root."""
+        mock_get_response = MagicMock()
+        mock_get_response.status_code = 200
+        mock_get_response.json.return_value = {"data": [{"id": "test-model"}]}
+        mock_get.return_value = mock_get_response
+
+        mock_post_response = MagicMock()
+        mock_post_response.status_code = 200
+        mock_post_response.json.return_value = {
+            "data": [{"index": 0, "data": [[0.1, 0.2]]}]
+        }
+        mock_post.return_value = mock_post_response
+
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1/",
+            model_name="test-model",
+        )
+        for call in mock_get.call_args_list:
+            assert call.args[0] == "http://localhost:8000/v1/models"
+
+        wrapper._make_request("/embeddings", {"input": ["x"]})
+        assert mock_post.call_args.args[0] == "http://localhost:8000/v1/embeddings"
+
+        token_wrapper = OpenAIAPITokenEmbedWrapper(
+            endpoint_url="http://localhost:8002/v1",
+            model_name="test-model",
+        )
+        token_wrapper._pooling_request({"input": ["x"]})
+        assert mock_post.call_args.args[0] == "http://localhost:8002/pooling"
 
     @patch("requests.post")
     @patch("requests.get")
@@ -208,10 +292,11 @@ class TestOpenAIAPIEncodeWrapper:
         mock_post.side_effect = mock_post_side_effect
 
         wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
+            endpoint_url="http://localhost:8000/v1",
             model_name="test-model",
             # This test asserts on the plain `input`-based payload.
             use_chat_template=False,
+            prompt_dict={"query": "query: "},
         )
 
         # Create a simple mock task metadata
@@ -248,6 +333,11 @@ class TestOpenAIAPIEncodeWrapper:
             show_progress_bar=False,
         )
 
+        # Only queries get the prompt from `prompt_dict`
+        query_call, corpus_call = mock_post.call_args_list
+        assert query_call.kwargs["json"]["input"] == [f"query: {q}" for q in queries]
+        assert corpus_call.kwargs["json"]["input"] == corpus
+
         # Verify shapes
         assert query_embeddings.shape == (2, 768)
         assert corpus_embeddings.shape == (2, 768)
@@ -280,7 +370,7 @@ class TestOpenAIAPIEncodeWrapper:
         )
 
         wrapper = OpenAIAPIEncodeWrapper(
-            endpoint_url="http://localhost:8000",
+            endpoint_url="http://localhost:8000/v1",
             model_name="test",
         )
 

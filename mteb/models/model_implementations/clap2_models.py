@@ -6,7 +6,7 @@ from tqdm.auto import tqdm
 
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.modality_collators import AudioCollator
+from mteb.models.modality_collators import AudioCollator, seconds_to_samples
 from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
@@ -17,8 +17,28 @@ if TYPE_CHECKING:
     from mteb.types._encoder_io import AudioInputItem
 
 
+def _fold_all_caps(text: str) -> str:
+    """Lowercase text written entirely in capitals (three or more words), as the model card recommends.
+
+    The tokenizer is case-sensitive and the training captions use sentence case, so all-caps text (e.g. some
+    speech transcripts) splits into rare pieces. An uncased script with a Latin acronym (Korean, Persian, ...)
+    is also `isupper()`, so text is folded only if most of its letters belong to a cased script.
+    https://huggingface.co/laion/clap2-large-audioxl-s1B#input-notes
+    """
+    if not (text.isupper() and len(text.split()) >= 3):
+        return text
+    letters = [c for c in text if c.isalpha()]
+    cased = sum(c.isupper() or c.islower() for c in letters)
+    return text.lower() if cased * 2 >= len(letters) else text
+
+
 class Clap2Encoder(AbsEncoder):
-    """LAION CLAP2 audio and text towers with OpenCLIP's native preprocessing."""
+    """LAION CLAP2 audio and text towers with OpenCLIP's native preprocessing.
+
+    The read-out follows the paper's evaluation and the model card: audio is cut to the model's `audio_seq_len`
+    (the first 30 s, the longest training clips), embeddings are returned as OpenCLIP gives them (not normalised),
+    and all-caps text is lowercased. Rows with both text and audio get the mean of the two unit-normalised embeddings.
+    """
 
     def __init__(
         self, model_name: str, revision: str, device: str | None = None, **kwargs: Any
@@ -42,8 +62,23 @@ class Clap2Encoder(AbsEncoder):
             source, device=self.device
         )
         self.model.eval()
-        self.transform = transform_factory()
+        self.transform = transform_factory(
+            max_seq_len=self.model.audio.cfg.audio_seq_len
+        )
         self.tokenizer = open_clip.get_tokenizer(source)
+
+        # Samples the token cap keeps, so the collator can drop the rest before patchify.
+        # Plus 1 s, so the STFT window at the cut sees the same samples as with the whole clip.
+        cfg = self.transform.cfg
+        kept_frames = (
+            self.transform.max_audio_tokens
+            // (cfg.n_mels // cfg.patch_freq)
+            * cfg.patch_time
+        )
+        self.max_audio_samples = seconds_to_samples(
+            kept_frames * cfg.hop_size / cfg.sample_rate + 1.0,
+            self.transform.target_sr,
+        )
 
     def _encode_audio(self, clips: list[AudioInputItem]) -> torch.Tensor:
         import torch
@@ -58,14 +93,14 @@ class Clap2Encoder(AbsEncoder):
             )
             for clip in clips
         ]
-        # Pad patch coordinates and their validity mask along with the patches.
+        # Pad to the longest clip; `patch_valid` masks the padding, so each clip embeds as if alone.
         batch = {
             key: pad_sequence([item[key] for item in items], batch_first=True).to(
                 self.device
             )
             for key in items[0]
         }
-        return self.model.encode_audio(batch, normalize=True)
+        return self.model.encode_audio(batch)
 
     def encode(
         self,
@@ -78,7 +113,8 @@ class Clap2Encoder(AbsEncoder):
 
         if "audio" in getattr(inputs.dataset, "features", ()):
             inputs.collate_fn = AudioCollator(
-                target_sampling_rate=self.transform.target_sr
+                target_sampling_rate=self.transform.target_sr,
+                max_samples=self.max_audio_samples,
             )
 
         outputs = []
@@ -88,10 +124,17 @@ class Clap2Encoder(AbsEncoder):
                 if "audio" in batch:
                     vectors.append(self._encode_audio(batch["audio"]))
                 if "text" in batch:
-                    tokens = self.tokenizer(batch["text"]).to(self.device)
-                    vectors.append(self.model.encode_text(tokens, normalize=True))
+                    texts = [_fold_all_caps(text) for text in batch["text"]]
+                    tokens = self.tokenizer(texts).to(self.device)
+                    vectors.append(self.model.encode_text(tokens))
                 if not vectors:
                     raise ValueError("CLAP2 requires text or audio.")
+                if len(vectors) > 1:
+                    # unit-normalise each modality so neither dominates the joint embedding by norm
+                    vectors = [
+                        torch.nn.functional.normalize(vector, dim=-1)
+                        for vector in vectors
+                    ]
                 outputs.append(torch.stack(vectors).mean(dim=0).cpu())
         return torch.cat(outputs)
 
@@ -111,7 +154,7 @@ clap2_xxs = ModelMeta(
     loader=Clap2Encoder,
     name="laion/clap2-xxs-audioxl-s1B",
     revision="2557ac6ae340055f69cf6c2213899a123817d776",
-    release_date="2026-12-02",
+    release_date="2026-11-05",
     languages=["eng-Latn"],
     modalities=["audio", "text"],
     n_parameters=27_293_041,
@@ -136,7 +179,7 @@ clap2_xs = ModelMeta(
     loader=Clap2Encoder,
     name="laion/clap2-xs-audioxl-s1B",
     revision="6161f029d086c8872f586980d3a896fe59e30b7c",
-    release_date="2026-12-02",
+    release_date="2026-11-05",
     languages=["eng-Latn"],
     modalities=["audio", "text"],
     n_parameters=48_307_585,
@@ -161,7 +204,7 @@ clap2_small = ModelMeta(
     loader=Clap2Encoder,
     name="laion/clap2-small-audioxl-s1B",
     revision="c36ea6e8f98edc0e2ae847c6cf534f72655337d0",
-    release_date="2026-12-02",
+    release_date="2026-11-05",
     languages=["eng-Latn"],
     modalities=["audio", "text"],
     n_parameters=103_896_961,
@@ -186,7 +229,7 @@ clap2_medium = ModelMeta(
     loader=Clap2Encoder,
     name="laion/clap2-medium-audioxl-s1B",
     revision="e4cfb5be492691f1da7104b0d02b9de1596782db",
-    release_date="2026-12-02",
+    release_date="2026-11-05",
     languages=["eng-Latn"],
     modalities=["audio", "text"],
     n_parameters=152_766_657,
@@ -211,7 +254,7 @@ clap2_large = ModelMeta(
     loader=Clap2Encoder,
     name="laion/clap2-large-audioxl-s1B",
     revision="38a427312cb449e7e07ded2f79c3ccbec3d5c727",
-    release_date="2026-12-02",
+    release_date="2026-11-05",
     languages=["eng-Latn"],
     modalities=["audio", "text"],
     n_parameters=340_073_857,
