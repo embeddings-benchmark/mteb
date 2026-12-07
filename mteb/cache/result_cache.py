@@ -50,8 +50,10 @@ from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from typing import Literal
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
+    from mteb.cache.diagnostics import CacheAuditReport, RunDiffReport
     from mteb.types import ModelName, Revision
 
 logger = logging.getLogger(__name__)
@@ -1635,6 +1637,89 @@ class ResultCache:
         return BenchmarkResults(
             model_results=models_results_object,
             benchmark=benchmarks,
+        )
+
+    def audit(
+        self,
+        models: Sequence[str] | Iterable[ModelMeta] | None = None,
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
+        *,
+        include_remote: bool = False,
+        include_experiments: bool = True,
+        check_registry: bool = True,
+        check_run_settings: bool = True,
+    ) -> CacheAuditReport:
+        """Run a per-file isolated integrity audit over cached result files.
+
+        Delegates to :func:`mteb.cache.diagnostics.audit_cache`.
+
+        Args:
+            models: Optional model name or :class:`ModelMeta` filter.
+            tasks: Optional task name or :class:`AbsTask` filter.
+            include_remote: Whether to also scan cloned remote results.
+            include_experiments: Whether to scan ``experiments/`` subdirectories.
+            check_registry: Validate revisions and split/subset coverage against
+                registered task metadata.
+            check_run_settings: Validate ``run_settings.jsonl`` files when present.
+
+        Returns:
+            A :class:`~mteb.cache.diagnostics.CacheAuditReport` summarizing findings.
+        """
+        from mteb.cache.diagnostics import audit_cache
+
+        return audit_cache(
+            self,
+            models=models,
+            tasks=tasks,
+            include_remote=include_remote,
+            include_experiments=include_experiments,
+            check_registry=check_registry,
+            check_run_settings=check_run_settings,
+        )
+
+    def diff_runs(
+        self,
+        baseline_model: str | ModelMeta,
+        candidate_model: str | ModelMeta,
+        *,
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
+        granularity: Literal["task", "subset"] = "task",
+        tolerance: float = 1e-4,
+        allow_incomparable: bool = False,
+        include_remote: bool = True,
+        check_run_settings: bool = True,
+    ) -> RunDiffReport:
+        """Compare two cached model runs and report regressions and settings drift.
+
+        Delegates to :func:`mteb.cache.diagnostics.diff_cache_runs`.
+
+        Args:
+            baseline_model: Model name or :class:`ModelMeta` identifying the baseline run.
+            candidate_model: Model name or :class:`ModelMeta` identifying the candidate run.
+            tasks: Optional subset of tasks to compare.
+            granularity: Compare aggregated ``"task"`` scores or per-``"subset"``
+                (``(task, split, subset)``) scores.
+            tolerance: Minimum absolute score change flagged as regression/improvement.
+            allow_incomparable: If ``True``, compute deltas even when ``dataset_revision``
+                or task-level ``(split, subset)`` coverage differs.
+            include_remote: Whether to include results from the remote cache clone.
+            check_run_settings: Compare ``run_settings.jsonl`` between both runs.
+
+        Returns:
+            A :class:`~mteb.cache.diagnostics.RunDiffReport`.
+        """
+        from mteb.cache.diagnostics import diff_cache_runs
+
+        return diff_cache_runs(
+            self,
+            baseline_model,
+            candidate_model,
+            tasks=tasks,
+            granularity=granularity,
+            tolerance=tolerance,
+            allow_incomparable=allow_incomparable,
+            include_remote=include_remote,
+            check_run_settings=check_run_settings,
         )
 
 
