@@ -18,7 +18,7 @@ from mteb.cli.build_cli import (
     _leaderboard,
     _mock_run,
     build_cli,
-    run,
+    evaluate,
 )
 
 
@@ -86,7 +86,7 @@ def test_run_task(
         num_proc=None,
     )
 
-    run(args)
+    evaluate(args)
 
     model_name_as_path = model_name.replace("/", "__").replace(" ", "_")
     results_path = tmp_path / "results" / model_name_as_path / model_revision
@@ -381,6 +381,7 @@ def test_leaderboard_cli_integration():
     assert "leaderboard" in result.stdout, "Leaderboard command not found in main help"
 
 
+@pytest.mark.parametrize("command", ["evaluate", "run"])
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
@@ -391,15 +392,18 @@ def test_leaderboard_cli_integration():
         ("1", "cuda:1"),
     ],
 )
-def test_run_device_is_a_string(raw: str, expected: str):
-    """``mteb run --device`` must accept the same device strings as model loaders.
+def test_evaluate_cli(command: str, raw: str, expected: str):
+    """``mteb evaluate`` and its alias ``mteb run`` parse the same way and call ``evaluate``.
 
-    The flag used to be ``type=int``, so ``--device cpu`` was rejected and
-    ``--device 0`` was passed through as an int. Loaders such as Ops-MM then
-    crash on ``device.startswith("cuda")``.
+    ``--device`` must accept the same device strings as model loaders. The flag
+    used to be ``type=int``, so ``--device cpu`` was rejected and ``--device 0``
+    was passed through as an int. Loaders such as Ops-MM then crash on
+    ``device.startswith("cuda")``.
     """
-    args = build_cli().parse_args(["run", "-m", "dummy", "--device", raw])
+    args = build_cli().parse_args([command, "-m", "dummy", "--device", raw])
 
+    assert args.func is evaluate
+    assert args.model == "dummy"
     assert args.device == expected
     assert isinstance(args.device, str)
 
@@ -434,6 +438,7 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
     captured = capsys.readouterr()
     assert "the following arguments are required: command" in captured.err
     for subcommand in (
+        "evaluate",
         "run",
         "available-tasks",
         "available-benchmarks",
