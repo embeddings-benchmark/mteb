@@ -137,7 +137,7 @@ class Qwen3RerankerWrapper:
             margin = (last_hidden * self.diff_head.to(last_hidden.device)).sum(dim=-1)
             if self.diff_bias is not None:
                 margin += self.diff_bias.to(last_hidden.device)
-            return torch.sigmoid(margin.double()).tolist()
+            return torch.sigmoid(margin.cpu().double()).tolist()
 
     def predict(
         self,
