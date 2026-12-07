@@ -60,7 +60,10 @@ SOURCE_REPO = "gamma-lab-umd/MMAU-Pro"
 SOURCE_REVISION = "b8516c217464d53be36d6dc334fda3cd578ed103"
 TARGET_REPO_NAME = "MMAU-Pro-AT2T-Reranking"
 
-# Categories that are single clip, closed-ended and answerable from a mono mix.
+# Categories that are single clip and closed-ended. In `voice_chat` the real
+# question is spoken inside the clip and the written question is a generic
+# instruction from the source ("Choose the correct option that answers the
+# question in the audio ..."), which is used unchanged.
 KEPT_CATEGORIES = (
     "sound",
     "music",
@@ -69,13 +72,19 @@ KEPT_CATEGORIES = (
     "sound_music",
     "music_speech",
     "sound_music_speech",
+    "voice_chat",
 )
+SPOKEN_QUESTION_CATEGORY = "voice_chat"
+# Spatial items are single clip and closed-ended too, but the MTEB audio
+# collator averages the channels, which removes the left/right cues they ask
+# about, and in most of them the answer is the only capitalised option. They
+# are only kept with --include-spatial.
+SPATIAL_CATEGORY = "spatial_audio"
+SPATIAL_REASON = "spatial item, not answerable after the mono downmix used by MTEB"
 DROPPED_CATEGORIES = {
     "open": "open-ended item without distractors",
     "instruction following": "instruction-following item without answer options",
     "multi": "multi-audio item",
-    "voice_chat": "the question itself is spoken inside the audio",
-    "spatial_audio": "spatial item, not answerable after the mono downmix used by MTEB",
 }
 MIN_OPTIONS = 2
 MAX_DURATION_SECONDS = 60.0
@@ -102,6 +111,8 @@ ROW_FIELDS = [
     "num_options",
     "kept_options",
     "trend_template",
+    "spoken_question",
+    "spatial",
     "repair",
     "in_base",
     "decision",
@@ -139,7 +150,7 @@ def _norm(text: Any) -> str:
     return " ".join(unicodedata.normalize("NFKC", str(text)).casefold().split())
 
 
-def resolve_item(row: dict[str, Any]) -> dict[str, Any]:
+def resolve_item(row: dict[str, Any], include_spatial: bool = False) -> dict[str, Any]:
     """Apply the metadata rules to one source row.
 
     Returns `reason` (why the row is dropped, or None), and for kept rows the
@@ -151,7 +162,9 @@ def resolve_item(row: dict[str, Any]) -> dict[str, Any]:
     category = row["category"]
     if category in DROPPED_CATEGORIES:
         return result | {"reason": DROPPED_CATEGORIES[category]}
-    if category not in KEPT_CATEGORIES:
+    if category == SPATIAL_CATEGORY and not include_spatial:
+        return result | {"reason": SPATIAL_REASON}
+    if category not in (*KEPT_CATEGORIES, SPATIAL_CATEGORY):
         return result | {"reason": f"unknown category {category}"}
     if len(row["audio_path"]) != 1:
         return result | {"reason": "multi-audio item"}
@@ -350,7 +363,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
 
     records: list[dict[str, Any]] = []
     for row in source_rows:
-        item = resolve_item(row)
+        item = resolve_item(row, include_spatial=args.include_spatial)
         reason = item["reason"]
         name = row["audio_path"][0]
         if reason is None and name not in archive.members:
@@ -365,6 +378,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "num_options": len(row["choices"]) if row["choices"] is not None else 0,
                 "kept_options": len(item["options"]),
                 "trend_template": item["trend"],
+                "spoken_question": row["category"] == SPOKEN_QUESTION_CATEGORY,
+                "spatial": row["category"] == SPATIAL_CATEGORY,
                 "repair": item.get("repair", ""),
                 "decision": "drop" if reason else "candidate",
                 "reason": reason or "",
@@ -466,6 +481,9 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         # clips at a time. A finished shard leaves a marker, so a rerun resumes.
         # With --base-log-dir, items kept by an earlier build stay in the query
         # shards that build uploaded and only the other items are fetched.
+        # Without --push the shards are written under <work dir>/local_queries
+        # and kept; a later run with --push and the same work dir uploads them
+        # without fetching their clips again.
         base: dict[str, dict[str, str]] = {}
         if args.base_log_dir:
             with (args.base_log_dir / "rows.csv").open(encoding="utf-8") as file:
@@ -476,7 +494,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 }
             if missing := set(base) - {r["source_id"] for r in candidates}:
                 raise ValueError(f"Base items no longer selected: {sorted(missing)}")
-        prefix = "test-added" if base else "test"
+        prefix = args.shard_prefix or ("test-added" if base else "test")
         shards: list[list[dict[str, Any]]] = [[]]
         shard_size = 0
         for record in candidates:
@@ -508,16 +526,50 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 shard_size = 0
             shards[-1].append(record)
             shard_size += size
-        api = HfApi()
-        api.create_repo(args.repo_id, repo_type="dataset", private=True, exist_ok=True)
-        marker_dir = work_dir / ("shards_added" if base else "shards")
-        marker_dir.mkdir(exist_ok=True)
+        api = HfApi() if args.push else None
+        on_hub: set[str] = set()
+        if api:
+            api.create_repo(
+                args.repo_id, repo_type="dataset", private=True, exist_ok=True
+            )
+            on_hub = set(api.list_repo_files(args.repo_id, repo_type="dataset"))
+        marker_root = work_dir / f"shards-{prefix}"
+        marker_dir = marker_root / ("uploaded" if args.push else "local")
+        local_marker_dir = marker_root / "local"
+        marker_dir.mkdir(parents=True, exist_ok=True)
+
+        def _upload(path: Path, name: str, index: int) -> None:
+            if name in on_hub:
+                raise ValueError(
+                    f"{name} is already on the Hub; pick another --shard-prefix"
+                )
+            for attempt in range(5):
+                try:
+                    api.upload_file(
+                        path_or_fileobj=str(path),
+                        path_in_repo=name,
+                        repo_id=args.repo_id,
+                        repo_type="dataset",
+                        commit_message=f"Add queries shard {index}",
+                    )
+                    return
+                except Exception:
+                    if attempt == 4:
+                        raise
+                    time.sleep(30 * (attempt + 1))
+
         for index, shard in enumerate(shards):
             if not shard:
                 continue
             name = f"queries/{prefix}-{index:05d}-of-{len(shards):05d}.parquet"
             shard_files.append(name)
             marker = marker_dir / f"{index:05d}.json"
+            local_marker = local_marker_dir / f"{index:05d}.json"
+            local_parquet = work_dir / "local_queries" / name
+            if api and not marker.exists() and local_marker.exists():
+                # Built by an earlier run without --push: upload it as it is.
+                _upload(local_parquet, name, index)
+                marker.write_text(local_marker.read_text())
             if marker.exists():
                 done = json.loads(marker.read_text())
                 for record in shard:
@@ -535,21 +587,12 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 cache_dir=str(cache_dir),
                 features=QUERY_FEATURES,
             ).to_parquet(str(parquet), batch_size=8)
-            for attempt in range(5):
-                try:
-                    api.upload_file(
-                        path_or_fileobj=str(parquet),
-                        path_in_repo=name,
-                        repo_id=args.repo_id,
-                        repo_type="dataset",
-                        commit_message=f"Add queries shard {index}",
-                    )
-                    break
-                except Exception:
-                    if attempt == 4:
-                        raise
-                    time.sleep(30 * (attempt + 1))
-            parquet.unlink()
+            if api:
+                _upload(parquet, name, index)
+                parquet.unlink()
+            else:
+                local_parquet.parent.mkdir(parents=True, exist_ok=True)
+                parquet.replace(local_parquet)
             shutil.rmtree(cache_dir, ignore_errors=True)
             for record in shard_kept:
                 record["_audio_path"].unlink()
@@ -568,9 +611,10 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 )
             )
             logger.info(
-                "shard %d of %d uploaded: %d clips, %.0f MB stored",
+                "shard %d of %d %s: %d clips, %.0f MB stored",
                 index + 1,
                 len(shards),
+                "uploaded" if api else f"written to {local_parquet}",
                 len(shard_kept),
                 sum(r["stored_bytes"] for r in shard_kept) / 1e6,
             )
@@ -623,6 +667,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "source_sha256": record["source_sha256"],
                 "num_options": len(options),
                 "trend_template": item["trend"],
+                "spoken_question": record["spoken_question"],
+                "spatial": record["spatial"],
                 "duration_bucket": duration_bucket(record["duration_seconds"]),
                 "repair": item["repair"],
             }
@@ -663,7 +709,12 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "source_repo": SOURCE_REPO,
         "source_revision": SOURCE_REVISION,
         "parameters": {
-            "kept_categories": KEPT_CATEGORIES,
+            "kept_categories": [
+                *KEPT_CATEGORIES,
+                *([SPATIAL_CATEGORY] if args.include_spatial else []),
+            ],
+            "include_spatial": args.include_spatial,
+            "shard_prefix": args.shard_prefix,
             "min_options": MIN_OPTIONS,
             "max_duration_seconds": args.max_duration,
             "workers": args.workers,
@@ -695,6 +746,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             1 / len(r["_item"]["options"]) for r in kept
         ),
         "trend_template_items": sum(r["_item"]["trend"] for r in kept),
+        "spoken_question_items": sum(r["spoken_question"] for r in kept),
+        "spatial_items": sum(r["spatial"] for r in kept),
         "expected_chance_accuracy_without_trend_items": statistics.mean(
             1 / len(r["_item"]["options"]) for r in kept if not r["_item"]["trend"]
         ),
@@ -803,6 +856,19 @@ def dataset_card(summary: dict[str, Any]) -> str:
         for category in sorted(summary["kept_by_category"])
     )
     bucket_names = " | ".join(summary["duration_buckets"])
+    if summary["parameters"]["include_spatial"]:
+        spatial_rule = (
+            f"   The {summary['spatial_items']} kept `spatial_audio` items ask about left, right, front\n"
+            "   or behind. The MTEB audio collator averages the channels, which removes\n"
+            "   these cues, and in many of them the answer is the only capitalised\n"
+            "   option. They are marked with `spatial` in the `metadata` config."
+        )
+    else:
+        spatial_rule = (
+            "   `spatial_audio` is dropped as well: its questions ask about left,\n"
+            "   right, front or behind, cues that the mono downmix of the MTEB audio\n"
+            "   collator removes."
+        )
     return f"""---
 license: cc-by-nc-4.0
 language:
@@ -860,9 +926,9 @@ unchanged apart from stripping surrounding whitespace.
 A source item is kept when all of the following hold.
 
 1. Its category is one of {", ".join(f"`{c}`" for c in summary["parameters"]["kept_categories"])}.
-   The categories `open`, `instruction following`, `multi`, `voice_chat` and
-   `spatial_audio` are dropped (open-ended, no options, several clips, spoken
-   question, and spatial cues that do not survive a mono downmix).
+   The categories `open`, `instruction following` and `multi` are dropped
+   (open-ended without distractors, no options, several clips per question).
+{spatial_rule}
 2. It references exactly one audio file.
 3. It has at least {summary["parameters"]["min_options"]} options with no duplicates after Unicode and case
    normalisation. All source options are used, whatever their number. An
@@ -873,6 +939,15 @@ A source item is kept when all of the following hold.
    one of these two repairs and carry a note in the `repair` column of the
    `metadata` config.
 5. The clip decodes completely, is not silent, and {length_rule}.
+
+## Spoken question items
+
+{summary["spoken_question_items"]} kept items come from the `voice_chat` category. Their real question
+is spoken inside the clip and the written question is a generic instruction
+from the source, such as "Choose the correct option that answers the question
+in the audio from the options given below.", used unchanged. What is asked is
+only in the speech of the clip, and they are marked with `spoken_question` in
+the `metadata` config.
 
 ## Templated trend items
 
@@ -924,7 +999,7 @@ reported with and without them.
 
 The `metadata` config maps each query id to its source audio path, category,
 length type, skill labels, duration, duration bucket, number of options, the
-`trend_template` flag, the repair note and the SHA-256 of the source audio
+`trend_template`, `spoken_question` and `spatial` flags, the repair note and the SHA-256 of the source audio
 bytes. Use it to break scores down.
 {summary.get("card_extra", "")}
 ## Citation
@@ -994,8 +1069,10 @@ def main() -> None:
         "--shard-bytes",
         type=int,
         default=0,
-        help="Build and upload the queries in shards of about this many source "
-        "bytes, deleting each shard after upload. Needs --push and --repo-id.",
+        help="Build the queries in shards of about this many source bytes. With "
+        "--push each shard is uploaded and deleted before the next one is "
+        "fetched; without it the shards are kept under <work dir>/local_queries. "
+        "Needs --repo-id.",
     )
     parser.add_argument(
         "--base-log-dir",
@@ -1004,6 +1081,18 @@ def main() -> None:
         help="Log directory of an earlier build pushed to the same repository. "
         "Its kept items are not fetched or uploaded again; the other items are "
         "added as extra query shards. Needs --shard-bytes.",
+    )
+    parser.add_argument(
+        "--shard-prefix",
+        default=None,
+        help="File name prefix of the query shards written by this run. Defaults "
+        "to 'test', or 'test-added' with --base-log-dir. Use a prefix that is not "
+        "on the Hub yet when extending a dataset a second time.",
+    )
+    parser.add_argument(
+        "--include-spatial",
+        action="store_true",
+        help="Also keep the spatial_audio items (flagged `spatial` in metadata).",
     )
     parser.add_argument("--push", action="store_true")
     parser.add_argument(
@@ -1019,8 +1108,8 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    if args.shard_bytes and not (args.push and args.repo_id):
-        parser.error("--shard-bytes needs --push and --repo-id")
+    if args.shard_bytes and not args.repo_id:
+        parser.error("--shard-bytes needs --repo-id")
     if args.base_log_dir and not args.shard_bytes:
         parser.error("--base-log-dir needs --shard-bytes")
 

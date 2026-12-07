@@ -3,7 +3,9 @@
 Two tasks give a multiple-choice reranking view of
 [MMAU-Pro](https://huggingface.co/datasets/gamma-lab-umd/MMAU-Pro)
 ([paper](https://arxiv.org/abs/2508.13992), CC BY-NC 4.0). A query is one audio
-clip plus a written English question. The candidates are the answer options of
+clip plus a written English question. In the `voice_chat` items the real
+question is spoken inside the clip and the written question is a generic
+instruction from the source. The candidates are the answer options of
 that item as the source gives them, and exactly one is correct. The main score
 is accuracy at rank one. Most items have four options and some have between 2
 and 11, so chance differs per query. The expected chance accuracy is the mean
@@ -11,12 +13,12 @@ of one over the number of options.
 
 | Task | Hub dataset | Clips | Queries | Audio | Expected chance |
 |---|---|---|---|---|---|
-| `MMAUProAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking-Full` | 2 s to 10 min | 3,523 | 135.3 hours, 21.1 GB | 0.251 |
-| `MMAUProMiniAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking` | at most 60 s | 1,805 | 14.3 hours, 1.6 GB | 0.253 |
+| `MMAUProAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking-Full` | 1.5 s to 10 min | 3,812 | 136.7 hours, 21.2 GB | 0.251 |
+| `MMAUProMiniAT2TReranking` | `omkar334/MMAU-Pro-AT2T-Reranking` | at most 60 s | 2,081 | 15.4 hours, 1.9 GB | 0.252 |
 
 `MMAUProAT2TReranking` is the full version. `MMAUProMiniAT2TReranking` is the
 60 s version, a subset of it. The two tasks share every selection rule except
-the duration cap. The 1,805 queries of the mini task are all part of the full
+the duration cap. The 2,081 queries of the mini task are all part of the full
 one, with the same ids, questions, options and decoded audio samples.
 
 ## Selection rule
@@ -24,7 +26,7 @@ one, with the same ids, questions, options and decoded audio samples.
 The source has 5,305 items. An item is kept when all of the following hold.
 
 1. Its category is `sound`, `music`, `speech`, `sound_speech`, `sound_music`,
-   `music_speech` or `sound_music_speech`.
+   `music_speech`, `sound_music_speech` or `voice_chat`.
 2. It references exactly one audio file.
 3. After empty option strings are removed it has at least two options, with no
    duplicates after Unicode and case normalisation. All options are kept, so
@@ -35,7 +37,7 @@ The source has 5,305 items. An item is kept when all of the following hold.
 5. The clip decodes completely and is not silent. No clip failed this rule.
 6. Only for `MMAUProMiniAT2TReranking`: the clip is at most 60 seconds long.
 
-Rules 1 to 5 keep 3,523 items, which is the full version. Rule 6 keeps 1,805 of
+Rules 1 to 5 keep 3,812 items, which is the full version. Rule 6 keeps 2,081 of
 them.
 
 | Category | Source items | Full | At most 60 s |
@@ -47,32 +49,50 @@ them.
 | sound_music | 50 | 46 | 45 |
 | music_speech | 46 | 46 | 21 |
 | sound_music_speech | 7 | 7 | 7 |
+| voice_chat | 290 | 289 | 276 |
 | open | 625 | 0 | 0 |
 | multi | 430 | 0 | 0 |
 | spatial_audio | 325 | 0 | 0 |
-| voice_chat | 290 | 0 | 0 |
 | instruction following | 87 | 0 | 0 |
-| Total | 5,305 | 3,523 | 1,805 |
+| Total | 5,305 | 3,812 | 2,081 |
 
 | Reason for dropping | Items | Applies to |
 |---|---|---|
 | open-ended item without distractors (`open`) | 625 | both |
 | multi-audio item (`multi`) | 430 | both |
 | spatial item (`spatial_audio`) | 325 | both |
-| spoken question (`voice_chat`) | 290 | both |
 | no answer options (`instruction following`) | 87 | both |
-| answer is not exactly one of the options | 24 | both |
+| answer is not exactly one of the options | 25 | both |
 | fewer than 2 options | 1 | both |
-| longer than 60 s | 1,718 | 60 s version only |
+| longer than 60 s | 1,731 | 60 s version only |
 
 | Options per query | 2 | 3 | 4 | 5 | 6 | 7 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|
-| Full | 66 | 22 | 3,299 | 49 | 15 | 10 | 1 | 53 | 8 |
-| At most 60 s | 51 | 11 | 1,671 | 12 | 5 | 6 | 1 | 46 | 2 |
+| Full | 66 | 22 | 3,588 | 49 | 15 | 10 | 1 | 53 | 8 |
+| At most 60 s | 51 | 11 | 1,947 | 12 | 5 | 6 | 1 | 46 | 2 |
 
 The `metadata` config of both Hub datasets has one row per query with
 `category`, `duration_seconds`, `duration_bucket`, `num_options`,
-`trend_template` and `repair`, so scores can be broken down by any of them.
+`trend_template`, `spoken_question`, `spatial` and `repair`, so scores can be
+broken down by any of them. `spoken_question` is true exactly for the
+`voice_chat` items. `spatial` is false for every query of the shipped builds
+and is only set when the data is built with `--include-spatial` (see below).
+
+### Spoken question items (`voice_chat`)
+
+The 290 `voice_chat` items have one clip each, four options and an answer
+that is one of them. The question and the options are read out in the clip,
+and the written `question` field holds one of 127 generic instructions
+such as "Choose the correct option that answers the question in the audio
+from the options given below." The query text is that field, unchanged. The
+written question therefore carries no information about the item, and the
+options (numbers, dates, names, short phrases) are the only text a model can
+match without the audio. 289 are kept. `bb64943d` stays out because its
+answer ("Pmatches with  3; ...") matches none of its options. 196 of the kept
+clips are 44.1 kHz PCM WAV and are stored as FLAC. 93 are MP3 streams at
+24 kHz inside files named `.wav` in the source; they keep their source bytes
+and their `.wav` name, and decode through the `datasets` audio feature like
+the other clips. 276 are at most 60 s long and are also in the 60 s version.
 
 ### Repairs and items whose answer matches no option
 
@@ -85,7 +105,7 @@ Four items are kept after a logged repair.
 | `385413ad` | sound_music | answer "A thousand years", option "a thousand years" |
 | `d24b98c4` | speech | one of three options is an empty string and is removed, two remain |
 
-24 items stay out because no option equals the answer after normalisation.
+25 items stay out because no option equals the answer after normalisation.
 Choosing a gold option for them would be a guess.
 
 | Source id | Options | Answer | Closest option or reason |
@@ -100,8 +120,9 @@ Choosing a gold option for them would be a guess.
 | `077db568` | 6 | lists four of the options at once | more than one option is correct |
 | `309ce16d`, `5bff31a6`, `16cdc92f`, `3cca0620`, `f2bc78b9`, `8fedc6db`, `b687a8d2` | 10 | Rectangle, Oil, Spatula, Thick batter, Diamond painting, Circle, Katydid | the answer is not among the ten options |
 | `79dc9460`, `64e1fb34`, `1b052424`, `545e70cf`, `067fd85f` | 10 | Increase or Decrease | the answer is not among the ten options |
+| `bb64943d` (`voice_chat`) | 4 | Pmatches with 3; Q matches with 4; R matches with 5; S matches with 2 | P matches with 3; Q matches with 4; R matches with 5; S matches with 2 (a missing space) |
 
-No kept-category item has duplicate options, and the empty string in `d24b98c4`
+No item of a kept category has duplicate options, and the empty string in `d24b98c4`
 is the only placeholder option.
 
 ### Templated trend items
@@ -122,29 +143,60 @@ scored 0.32 with these items and 0.27 without them.
 
 "Full" means every source item that can be scored as a choice among its own
 options from one clip and a written question. Nothing is dropped for length,
-size, cost or number of options. The 1,782 items that are still excluded fall
-into two groups.
+size, cost or number of options. The 1,493 items that are still excluded fall
+into three groups.
 
-- 1,757 items in five source categories that this task format cannot express.
-  `open` (625) has no distractors, `instruction following` (87) has no options,
-  `multi` (430) needs two or three clips per question, `voice_chat` (290) has
-  the question spoken inside the clip, and `spatial_audio` (325) asks about
-  cues that the mono downmix of the MTEB audio collator removes.
-- 25 items in the kept categories without a usable gold label. 24 have an
+- 1,142 items in three source categories that cannot be scored as a choice
+  among options from one clip. `open` (625) has a single reference answer and
+  no distractors (624 items have zero or one option), `instruction following`
+  (87) has no options and no answer, and `multi` (430) asks about two or three
+  separate clips per question ("Which of the audios ..."). An MTEB query holds
+  one clip, and joining the clips into one would make up a structure the
+  source does not have.
+- 325 `spatial_audio` items, left out on purpose (next section).
+- 26 items in the kept categories without a usable gold label. 25 have an
   answer that matches no option (table above) and one has a single option.
 
 The duration cap of the 60 s version keeps the `short` bucket and the lower
-part of the `medium` bucket of the source (median kept clip 27 s). The longer
+part of the `medium` bucket of the source (median kept clip 24 s).
+
+### Why the spatial items stay out
+
+The 325 `spatial_audio` items have one clip each and 2 to 8 options, so the
+format could hold them, and `create_data.py --include-spatial` builds them
+(flagged `spatial` in `metadata`). They are not in the shipped tasks for two
+reasons.
+
+- Their questions ask where a sound or speaker is ("the person on the left",
+  "rotating clockwise", "front" or "behind"). `AudioCollator.resample_audio`
+  in `mteb/models/modality_collators.py` averages the channels of every clip
+  before a model sees it, so the cue the question asks about is gone.
+- The options give the answer away. In 310 of the 325 items the answer is the
+  first option of the source, and in 210 it is the only option that starts
+  with a capital letter ("The person on the left", "the person on the
+  right", "the person in the center"). The candidate order is shuffled, but
+  the case is part of the option text, which this dataset does not edit. A
+  cased text model can pick the gold option from its case alone. In the kept
+  tasks this happens for 13 of the 3,812 items.
+
+Added to the full task they would score text case rather than listening. A
+local build with `--include-spatial` keeps 321 of them (4 have an answer that
+spans several options, such as "Jack, software engineer" for the options
+"Jack" and "software engineer", and 6 need the whitespace or case repair).
+All 321 clips are stereo and at most 60 s long, so they would go into both
+tasks, giving 4,133 queries in the full version and 2,402 in the 60 s version.
+One `open` item, `d50bc715`, is a spatial question with three options of the
+same kind and stays out with the rest of `open`. The longer
 buckets run from 3 to 10 minutes, where most embedding models truncate.
 
 ## Duration distribution of the full version
 
 | Clip duration | Queries | Hours of audio | Stored GB |
 |---|---|---|---|
-| at most 60 s | 1,809 | 14.4 | 1.0 |
-| 60 s to 3 min | 653 | 21.7 | 2.0 |
+| at most 60 s | 2,085 | 15.5 | 1.1 |
+| 60 s to 3 min | 666 | 22.0 | 2.1 |
 | over 3 min | 1,061 | 99.2 | 18.0 |
-| Total | 3,523 | 135.3 | 21.1 |
+| Total | 3,812 | 136.7 | 21.2 |
 
 | Category | at most 60 s | 60 s to 3 min | over 3 min |
 |---|---|---|---|
@@ -155,12 +207,13 @@ buckets run from 3 to 10 minutes, where most embedding models truncate.
 | sound_music | 45 | 0 | 1 |
 | music_speech | 21 | 8 | 17 |
 | sound_music_speech | 7 | 0 | 0 |
+| voice_chat | 276 | 13 | 0 |
 
-Clip length is 2 s at the shortest, 60 s at the median, 138 s on average and
-600 s at the longest. The first bucket holds 1,809 queries and the 60 s version
-1,805, because four clips are a fraction of a millisecond longer than 60 s and
+Clip length is 1.5 s at the shortest, 57 s at the median, 129 s on average and
+600 s at the longest. The first bucket holds 2,085 queries and the 60 s version
+2,081, because four clips are a fraction of a millisecond longer than 60 s and
 round to 60.000 s in the metadata. 3,053 clips are sampled at 16 kHz, 430 at
-48 kHz and 40 at 44.1 kHz. 436 are stereo. 1,012 queries share their audio
+48 kHz, 236 at 44.1 kHz and 93 at 24 kHz. 436 are stereo. 1,012 queries share their audio
 bytes with at least one other query, because the source asks several questions
 about some clips.
 
@@ -181,15 +234,18 @@ python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log
 python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log dir> --push
 ```
 
-The full version is 42.2 GB of source audio, almost all of it 16 bit PCM WAV.
-It is stored as FLAC, which brings it to 21.1 GB without changing a sample:
+The full version is 42.4 GB of source audio, almost all of it 16 bit PCM WAV.
+It is stored as FLAC, which brings it to 21.2 GB without changing a sample:
 each FLAC file is decoded again and compared sample for sample with the decoded
 source before upload, and a clip that fails the comparison would keep its
 source bytes (none did). Sampling rate, bit depth and channel layout are
-unchanged. The 46 MP3 clips keep their source bytes. `--shard-bytes` makes the
-build fetch, verify, write, upload and delete one shard of clips at a time, so
-it needs about 2 GB of local disk, and a rerun resumes after the last uploaded
-shard. `ffmpeg` must be on the path.
+unchanged. The 46 MP3 clips and the 93 MP3 streams of `voice_chat` keep their
+source bytes. `--shard-bytes` makes the build fetch, verify, write, upload and
+delete one shard of clips at a time, so it needs about 2 GB of local disk, and
+a rerun resumes after the last uploaded shard. Without `--push` the shards are
+written to `<work dir>/local_queries` and kept, nothing is uploaded, and a
+later run with the same arguments plus `--push` uploads those files without
+fetching their clips again. `ffmpeg` must be on the path.
 
 ```bash
 python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log dir> --max-duration=none --audio-format=flac --shard-bytes=500000000 --workers=2 --repo-id=<user>/MMAU-Pro-AT2T-Reranking-Full --push --public
@@ -198,16 +254,20 @@ python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log
 `--base-log-dir` points at the log directory of an earlier build. Items kept
 by that build are taken over from its `rows.csv` without being fetched again,
 and only the other kept items are fetched and uploaded, as extra
-`queries/test-added-*.parquet` shards next to the existing ones. Both Hub
-datasets were extended this way when the selection rule was widened, so every
-query of the earlier revisions is unchanged in the current ones.
+`queries/<prefix>-*.parquet` shards next to the existing ones. The prefix is
+`test-added` unless `--shard-prefix` sets another one, and the script refuses
+to overwrite a shard that is already on the Hub. Both Hub datasets were
+extended this way twice: once when the option limit was removed
+(`test-added`) and once when `voice_chat` was added (`test-added-v3`), so
+every query of the earlier revisions is unchanged in the current ones.
 
 ```bash
-python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log dir> --max-duration=none --audio-format=flac --shard-bytes=500000000 --workers=2 --repo-id=<user>/MMAU-Pro-AT2T-Reranking-Full --base-log-dir=<earlier log dir> --push --public
+python -m scripts.data.mmau_pro.create_data --work-dir=<work dir> --log-dir=<log dir> --max-duration=none --audio-format=flac --shard-bytes=500000000 --workers=2 --repo-id=<user>/MMAU-Pro-AT2T-Reranking-Full --base-log-dir=<earlier log dir> --shard-prefix=test-added-v3 --push --public
 ```
 
 The log directory receives `rows.csv` (one row per source item with the
-decision, the reason, the kept options, the trend flag, any repair, the
+decision, the reason, the kept options, the trend, spoken question and spatial
+flags, any repair, the
 decoded audio properties and the stored format and size), `summary.json` (counts, duration buckets, parameters, timings, pushed
 revision) and the rendered dataset card. The candidate list of each query is
 ordered by a hash of the query and document ids, so list position carries no
@@ -229,6 +289,11 @@ python -m scripts.data.mmau_pro.quality_checks --log-dir=<log dir> --task=MMAUPr
 ```
 
 `--text-model=none` runs only the static checks.
+
+The table below and the baselines that follow were measured on the previous
+revisions, without the `voice_chat` items (1,805 and 3,523 queries). Those
+queries are unchanged in the current revisions, so every number holds for
+them, but the 276 and 289 added queries are not yet scored.
 
 | Static check | 60 s version | Full version |
 |---|---|---|

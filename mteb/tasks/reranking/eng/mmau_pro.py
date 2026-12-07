@@ -37,15 +37,17 @@ class MMAUProAT2TReranking(AbsTaskRetrieval):
         description=(
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
-            "a written question, rank the source answer options. Uses all 3,523 "
+            "a written question, rank the source answer options. Uses all 3,812 "
             "single-audio, closed-ended items whose answer is one of the options. "
             "Most items have four options and some have between 2 and 11, so the "
-            "expected chance accuracy is 0.251. Clips run from 2 seconds to 10 "
-            "minutes and about half are longer than 60 seconds, so the score "
-            "also depends on how much audio a model can take in. 194 templated "
-            "trend items can be answered from the question wording alone and are "
-            "kept to stay close to the source. Open-ended, instruction-following, "
-            "multi-audio, voice-chat and spatial items are excluded. "
+            "expected chance accuracy is 0.251. Clips run from 1.5 seconds to 10 "
+            "minutes and almost half are longer than 60 seconds, so the score "
+            "also depends on how much audio a model can take in. In the 289 "
+            "voice-chat items the question is spoken in the clip and the written "
+            "question is a generic instruction. 194 templated trend items can be "
+            "answered from the question wording alone and are kept to stay close "
+            "to the source. Open-ended, instruction-following, multi-audio and "
+            "spatial items are excluded. "
             "MMAUProMiniAT2TReranking is the subset with clips of at most 60 "
             "seconds."
         ),
@@ -65,9 +67,9 @@ class MMAUProMiniAT2TReranking(AbsTaskRetrieval):
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
             "a written question, rank the source answer options. This is a mini "
-            "version of MMAUProAT2TReranking: the 1,805 of its 3,523 items whose "
+            "version of MMAUProAT2TReranking: the 2,081 of its 3,812 items whose "
             "clip is at most 60 seconds long, with the same questions, options "
-            "and audio. The expected chance accuracy is 0.253."
+            "and audio. The expected chance accuracy is 0.252."
         ),
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
