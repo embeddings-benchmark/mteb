@@ -10,17 +10,16 @@ class FINDsumSTS(AbsTaskSTS):
             "revision": "df6d61e691f970045b9112292ff8ce8effcbf9bf",
         },
         description=(
-            "Binary document-to-section matching on US 10-K annual reports from "
-            "FINDSum-Liquidity, framed as STS as FinMTEB scores it: each report body is "
-            "paired with its own 'liquidity and capital resources' section (score 1) and "
-            "with the section of a different sampled report (score 0). The liquidity "
-            "section is FINDSum's reference summary and is excluded from the report text, "
-            "which is lowercased and tokenized as released upstream and keeps its "
-            "placeholders (`replace_table_token_<i>_th`, `story_separator_special_tag`). "
-            "Adapted from the FINDsum summarization task of FinMTEB but built from 998 "
-            "documents of the upstream test split, so scores are not directly comparable "
-            "to FinMTEB's. Documents average about 11.7k characters, so models limited to "
-            "512 tokens only see the start."
+            "Binary document-to-section matching on US 10-K annual reports from the "
+            "FINDSum (Liquidity) dataset, framed as a semantic textual similarity task: "
+            "each report body is paired with its own 'liquidity and capital resources' "
+            "section (score 1) and with the section of a different sampled report "
+            "(score 0). The liquidity section is FINDSum's reference summary and is "
+            "excluded from the report text, which is lowercased and tokenized as released "
+            "upstream and keeps its placeholders (`replace_table_token_<i>_th`, "
+            "`story_separator_special_tag`). Built from 998 documents of the FINDSum test "
+            "split. Documents average about 11.7k characters, so models limited to 512 "
+            "tokens only see the start."
         ),
         reference="https://aclanthology.org/2022.findings-emnlp.145/",
         type="STS",
