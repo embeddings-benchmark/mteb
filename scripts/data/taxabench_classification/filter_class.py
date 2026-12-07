@@ -49,9 +49,7 @@ selected_indices = []
 
 for species in selected_species:
     indices = species_indices[species]
-    selected_indices.extend(
-        rng.sample(indices, MIN_SAMPLES)
-    )
+    selected_indices.extend(rng.sample(indices, MIN_SAMPLES))
 
 rng.shuffle(selected_indices)
 
@@ -68,9 +66,6 @@ print(f"\nTotal examples: {len(subset)}")
 subset.save_to_disk(OUTPUT)
 
 # Upload to Hugging Face
-DatasetDict({"test": subset}).push_to_hub(
-    HF_REPO,
-    private=False
-)
+DatasetDict({"test": subset}).push_to_hub(HF_REPO, private=False)
 
 print(f"\nUploaded: https://huggingface.co/datasets/{HF_REPO}")
