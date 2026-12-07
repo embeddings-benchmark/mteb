@@ -17,9 +17,7 @@ ds = load_dataset(SOURCE, split="test")
 counts = Counter(ds["label"])
 
 selected_species = sorted(
-    species
-    for species, count in counts.items()
-    if count >= MIN_SAMPLES
+    species for species, count in counts.items() if count >= MIN_SAMPLES
 )
 
 print(f"Selected species: {len(selected_species)}")
@@ -29,14 +27,9 @@ rng = random.Random(SEED)
 selected_indices = []
 
 for species in selected_species:
-    indices = [
-        i for i, label in enumerate(ds["label"])
-        if label == species
-    ]
+    indices = [i for i, label in enumerate(ds["label"]) if label == species]
 
-    selected_indices.extend(
-        rng.sample(indices, MIN_SAMPLES)
-    )
+    selected_indices.extend(rng.sample(indices, MIN_SAMPLES))
 
 # Shuffle dataset
 rng.shuffle(selected_indices)
@@ -52,10 +45,7 @@ print(f"Saved locally to: {OUTPUT}")
 dataset = DatasetDict({"test": subset})
 
 # Upload to Hugging Face
-dataset.push_to_hub(
-    HF_REPO,
-    private=False
-)
+dataset.push_to_hub(HF_REPO, private=False)
 
 # Summary
 print("\nDataset successfully created!")
