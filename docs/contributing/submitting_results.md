@@ -140,6 +140,32 @@ Submit multiple models at once:
 
 You can also restrict the submission to specific tasks with `tasks=[...]` in Python or `-t` in the CLI.
 
+### Submitting Experiments
+
+Results of runs with non-default model keyword arguments (extra keyword arguments to `mteb.get_model(...)`, or `precision` in
+`encode_kwargs`) are saved as experiments in an `experiments/` folder next to the model's results. By default, only the results
+with default keyword arguments are submitted; if the cache has experiments with results that the repository does not have yet,
+a warning says so. Use `load_experiments` to submit them as well:
+
+=== "Python"
+
+    ```python
+    cache.submit_results(
+        models=["sentence-transformers/all-MiniLM-L6-v2"],
+        load_experiments="match_name",  # submit all experiments of the model
+        create_pr=False,
+    )
+    ```
+
+=== "CLI"
+
+    ```bash
+    mteb submit-results -m sentence-transformers/all-MiniLM-L6-v2 --load-experiments match_name
+    ```
+
+`match_name` submits all experiments of the given models. When the models are given as a `ModelMeta`, `match_kwargs` submits only the
+results that match its keyword arguments. The PR lists each experiment with its keyword arguments.
+
 
 ### After submission
 
