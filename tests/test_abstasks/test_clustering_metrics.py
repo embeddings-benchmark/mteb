@@ -78,3 +78,23 @@ def test_evaluating_twice_gives_the_same_scores():
         for _ in range(2)
     )
     assert first.scores == second.scores
+
+
+def test_documents_without_a_label_at_a_level_are_left_out_of_that_level():
+    # the last two documents stop at level 0, so level 1 only has the a/b
+    # documents, which k-means separates perfectly
+    embeddings = np.array([[0.0], [0.0], [10.0], [10.0], [0.0], [0.0]])
+    labels = [["x", "a"], ["x", "a"], ["x", "b"], ["x", "b"], ["x"], ["x"]]
+    scores, _ = _evaluate_clustering_bootstrapped(
+        embeddings,
+        labels,
+        n_clusters=1,
+        cluster_size=4,
+        kmean_batch_size=6,
+        max_depth=None,
+        rng_state=random.Random(0),
+        seed=0,
+    )
+
+    assert scores["v_measure"]["Level 1"] == [1.0]
+    assert scores["ami"]["Level 1"] == [1.0]
