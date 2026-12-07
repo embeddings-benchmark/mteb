@@ -47,21 +47,6 @@ class FINDsumSTS(AbsTaskSTS):
   url = {https://aclanthology.org/2022.findings-emnlp.145},
   year = {2022},
 }
-
-@inproceedings{tang2025finmteb,
-  address = {Suzhou, China},
-  author = {Tang, Yixuan and Yang, Yi},
-  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing},
-  doi = {10.18653/v1/2025.emnlp-main.179},
-  editor = {Christodoulopoulos, Christos and Chakraborty, Tanmoy and Rose, Carolyn and Peng, Violet},
-  isbn = {979-8-89176-332-6},
-  month = {nov},
-  pages = {3620--3638},
-  publisher = {Association for Computational Linguistics},
-  title = {{F}in{MTEB}: Finance Massive Text Embedding Benchmark},
-  url = {https://aclanthology.org/2025.emnlp-main.179/},
-  year = {2025},
-}
 """,
     )
 
