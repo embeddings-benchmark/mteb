@@ -464,3 +464,90 @@ def test_search_extra_documents_for_dropped_results(
 
     assert searched_top_k
     assert all(top_k == max(task.k_values) + extra for top_k in searched_top_k)
+
+
+NAN_DOC_ID = "d5"
+
+
+def _deterministic_embedding(text: str, nan: bool = False) -> torch.Tensor:
+    seed = int(text.rsplit(maxsplit=1)[-1]) + (100 if text.startswith("query") else 0)
+    embedding = torch.randn(8, generator=torch.Generator().manual_seed(seed))
+    if nan:
+        embedding[0] = float("nan")
+    return embedding
+
+
+class _NaNDenseEncoder(_DenseEncoder):
+    """Deterministic encoder that can return a NaN embedding for `NAN_DOC_ID`."""
+
+    def __init__(self, nan_doc: bool):
+        self.nan_doc = nan_doc
+
+    def encode(self, inputs, **kwargs: Any):
+        return torch.stack(
+            [
+                _deterministic_embedding(
+                    text, nan=self.nan_doc and text == f"document {NAN_DOC_ID[1:]}"
+                )
+                for batch in inputs
+                for text in batch["text"]
+            ]
+        )
+
+
+class _NaNMultiVectorWrapper(_MultiVectorWrapper):
+    def _encode(self, inputs, **kwargs: Any):
+        return [
+            _deterministic_embedding(
+                text, nan=text == f"document {NAN_DOC_ID[1:]}"
+            ).reshape(2, 4)
+            for batch in inputs
+            for text in batch["text"]
+        ]
+
+
+def _search(search_model) -> dict[str, dict[str, float]]:
+    evaluator = RetrievalEvaluator(
+        corpus=CORPUS,
+        queries=QUERIES,
+        task_metadata=METADATA,
+        hf_split="test",
+        hf_subset="default",
+        top_k=2,
+        timer=TimingStack(),
+    )
+    return evaluator(search_model, encode_kwargs=ENCODE_KWARGS)
+
+
+@pytest.mark.parametrize(
+    "search_model",
+    [
+        SearchEncoderWrapper(_NaNDenseEncoder(nan_doc=True), corpus_chunk_size=4),
+        _NaNMultiVectorWrapper(),
+    ],
+    ids=["dense-search", "multi-vector-search"],
+)
+def test_full_corpus_search_raises_on_nan_scores(search_model):
+    # A NaN score would otherwise sit at the root of every query's heap and make
+    # `heappushpop` discard all documents from later corpus chunks.
+    with pytest.raises(ValueError, match=f"NaN values detected.*'{NAN_DOC_ID}'"):
+        _search(search_model)
+
+
+def test_full_corpus_search_chunking_matches_exact_top_k():
+    encoder = _NaNDenseEncoder(nan_doc=False)
+    results = _search(SearchEncoderWrapper(encoder, corpus_chunk_size=4))
+
+    doc_embeddings = torch.stack([_deterministic_embedding(t) for t in CORPUS["text"]])
+    query_embeddings = torch.stack(
+        [_deterministic_embedding(t) for t in QUERIES["text"]]
+    )
+    values, indices = torch.topk(cos_sim(query_embeddings, doc_embeddings), 2, dim=1)
+    for q_idx, qid in enumerate(QUERIES["id"]):
+        expected = {
+            CORPUS["id"][d_idx]: score
+            for d_idx, score in zip(
+                indices[q_idx].tolist(), values[q_idx].tolist(), strict=True
+            )
+        }
+        assert results[qid] == pytest.approx(expected)
