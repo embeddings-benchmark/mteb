@@ -101,6 +101,16 @@
                 "note": "no close title match found"
             }
         },
+        "ajith_litsearch_2024|10.18653/v1/2024.emnlp-main.840||{litsearch}: a retrieval benchmark for scientific literature search|2024": {
+            "stored_at": 1796643568.6913462,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LitSearch: A Retrieval Benchmark for Scientific Literature Search",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ajith_litsearch_2024|||litsearch: a retrieval benchmark for scientific literature search|2024": {
             "stored_at": 1794304994.7102349,
             "value": {
@@ -4211,6 +4221,16 @@
                 "note": ""
             }
         },
+        "ma_mmar_2025|10.52202/085713-2252||mmar: a challenging benchmark for deep reasoning in speech, audio, music, and their mix|2025": {
+            "stored_at": 1796250489.158986,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ma_mmlongbench-doc_2024||2407.01523|mmlongbench-doc: benchmarking long-context document understanding with visualizations|2024": {
             "stored_at": 1794305006.516277,
             "value": {
@@ -5061,6 +5081,16 @@
                 "note": ""
             }
         },
+        "ovis-embeddingteam_ovis-embedding_2026||2609.25165|ovis-embedding: pushing the frontiers of universal omni-modal embeddings|2026": {
+            "stored_at": 1796322697.2805781,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Ovis-Embedding: Pushing the Frontiers of Universal Omni-Modal Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "owens_visually_2016|||visually indicated sounds|2016": {
             "stored_at": 1794304941.337443,
             "value": {
@@ -5171,11 +5201,31 @@
                 "note": ""
             }
         },
+        "pereira2023moisesdb||2307.15913|moisesdb: a dataset for source separation beyond 4-stems|2023": {
+            "stored_at": 1796463962.4189887,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Moisesdb: A dataset for source separation beyond 4-stems",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pereira_domain-adaptive_2026||2605.04005|domain-adaptive dense retrieval for brazilian legal search|2026": {
             "stored_at": 1796326792.469884,
             "value": {
                 "verdict": "OK",
                 "found_title": "Domain-Adaptive Dense Retrieval for Brazilian Legal Search",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "pereira_moisesdb_2023||2307.15913|moisesdb: a dataset for source separation beyond 4-stems|2023": {
+            "stored_at": 1796477927.5364645,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Moisesdb: A dataset for source separation beyond 4-stems",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -5577,6 +5627,26 @@
                 "verdict": "OK",
                 "found_title": "Event Retrieval in Large Video Collections with Circulant Temporal Encoding",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "riou2025zeroshot|||zero-shot musical stem retrieval with joint-embedding predictive architectures|2025": {
+            "stored_at": 1796463963.5178444,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "riou_zero-shot_2025|||zero-shot musical stem retrieval with joint-embedding predictive architectures|2025": {
+            "stored_at": 1796477928.8677247,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-shot Musical Stem Retrieval with Joint-Embedding Predictive Architectures",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -6701,6 +6771,16 @@
                 "note": ""
             }
         },
+        "tomasini_clipstral_2026||2611.40240|clipstral: image, video, and multilingual text embedder|2026": {
+            "stored_at": 1796367193.7128808,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Clipstral: Image, Video, and Multilingual Text Embedder",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tong_cambrian-1_2024||2406.16860|cambrian-1: a fully open, vision-centric exploration of multimodal llms|2024": {
             "stored_at": 1794304578.353835,
             "value": {
@@ -7297,6 +7377,16 @@
                 "verdict": "OK",
                 "found_title": "Google Landmarks Dataset v2 \u2013 A Large-Scale Benchmark for Instance-Level Recognition and Retrieval",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wijngaard_laion-audio-xl_2026||2611.11592|laion-audio-xl: a web-scale corpus and scaling studies for contrastive language-audio pretraining|2026": {
+            "stored_at": 1796371790.315255,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LAION-Audio-XL: A Web-Scale Corpus and Scaling Studies for Contrastive Language-Audio Pretraining",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }

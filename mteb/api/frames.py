@@ -276,7 +276,7 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
 
     if not combined.is_empty():
         combined = _ensure_experiment_id(combined)
-    loaded = BenchmarkResults.split_leaderboard_frame(combined, streaming=True)
+    loaded = BenchmarkResults.split_leaderboard_frame(combined)
     empty = pl.DataFrame(schema=dict(combined.schema))
     for bench in mteb.get_benchmarks():
         loaded.setdefault(bench.name, empty)

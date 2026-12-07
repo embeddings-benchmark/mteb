@@ -850,22 +850,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         return BenchmarkResults.split_leaderboard_frame(combined)
 
     @staticmethod
-    def split_leaderboard_frame(
-        combined: pl.DataFrame, *, streaming: bool = False
-    ) -> dict[str, pl.DataFrame]:
-        """Split a combined leaderboard frame into per-benchmark frames.
-
-        Args:
-            combined: Long-form leaderboard results.
-            streaming: Run streaming joins one benchmark at a time to bound
-                peak memory during API cache warmup. Requires Polars >= 1.40.
-        """
-        return BenchmarkResults._split_by_benchmark_tasks(combined, streaming=streaming)
+    def split_leaderboard_frame(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
+        """Split a combined leaderboard frame into per-benchmark frames."""
+        return BenchmarkResults._split_by_benchmark_tasks(combined)
 
     @staticmethod
-    def _split_by_benchmark_tasks(
-        combined: pl.DataFrame, *, streaming: bool = False
-    ) -> dict[str, pl.DataFrame]:
+    def _split_by_benchmark_tasks(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Bucket an untagged all-results frame into per-benchmark frames.
 
         Used when the cache parquet was produced without the
@@ -908,23 +898,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             join_keys = [
                 c for c in ("task_name", "split", "subset") if c in triples.columns
             ]
-            if streaming:
-                sub = (
-                    combined.lazy()
-                    .join(triples.lazy(), on=join_keys, how="inner")
-                    .collect(engine="streaming")
-                )
-            else:
-                sub = combined.join(triples, on=join_keys, how="inner")
+            sub = combined.join(triples, on=join_keys, how="inner")
             return bench.name, sub if not sub.is_empty() else None
 
         benches = list(mteb.get_benchmarks())
-        # Streaming bounds each join's working set; serial execution prevents
-        # several large intermediate frames from being materialized together.
-        max_workers = 1 if streaming else 8
-        with ThreadPoolExecutor(
-            max_workers=max_workers, thread_name_prefix="split"
-        ) as ex:
+        with ThreadPoolExecutor(max_workers=8, thread_name_prefix="split") as ex:
             for bench_name, sub in tqdm(
                 ex.map(_split_one, benches),
                 total=len(benches),

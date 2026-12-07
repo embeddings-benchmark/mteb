@@ -300,7 +300,7 @@ from .libri_tts import (
 )
 from .librispeech_speaker_retrieval import LibriSpeechSpeakerA2ARetrieval
 from .limit_retrieval import LIMITRetrieval, LIMITSmallRetrieval
-from .lit_search_retrieval import LitSearchRetrieval
+from .lit_search_retrieval import LitSearchRetrieval, LitSearchRetrievalV2
 from .llava_it2t_retrieval import LLaVAIT2TRetrieval
 from .lmeb_retrieval import (
     LMEBMLDR,
@@ -354,6 +354,10 @@ from .mm_long_bench_doc_retrieval import MMLongBenchDocRetrieval
 from .mmdocir_t2i_retrieval import MMDocIRT2IRetrieval
 from .mmdocir_t2it_retrieval import MMDocIRT2ITRetrieval
 from .mmedit_retrieval import MMEditAT2ARetrieval
+from .moisesdb_stem_retrieval import (
+    MoisesDBStemCategoryAT2ARetrieval,
+    MoisesDBStemInstrumentAT2ARetrieval,
+)
 from .moment_seeker import MomentSeekerTI2VRetrieval, MomentSeekerTV2VRetrieval
 from .mscoco_i2t_retrieval import MSCOCOI2TRetrieval
 from .mscoco_t2i_retrieval import MSCOCOT2IRetrieval
@@ -861,6 +865,7 @@ __all__ = [
     "LibriTTST2ARetrieval",
     "LibriTTST2ARetrievalV2",
     "LitSearchRetrieval",
+    "LitSearchRetrievalV2",
     "LoCoMo",
     "LoTTERetrieval",
     "LocalizedNarrativesA2IRetrieval",
@@ -896,6 +901,8 @@ __all__ = [
     "MemGovern",
     "MemotionI2TRetrieval",
     "MemotionT2IRetrieval",
+    "MoisesDBStemCategoryAT2ARetrieval",
+    "MoisesDBStemInstrumentAT2ARetrieval",
     "MomentSeekerTI2VRetrieval",
     "MomentSeekerTV2VRetrieval",
     "NFCorpus",
