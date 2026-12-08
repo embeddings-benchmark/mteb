@@ -82,7 +82,20 @@ class TextInput(TypedDict):
     text: list[str]
 
 
-class CorpusInput(TextInput):
+# Corpus and query specific fields are kept in separate TypedDicts, so that `MultimodalInput` can combine them
+# without inheriting the `text` field from `TextInput` twice.
+class _CorpusFields(TypedDict):
+    title: list[str]
+    body: list[str]
+
+
+class _QueryFields(TypedDict):
+    query: list[str]
+    conversation: NotRequired[list[Conversation]]
+    instruction: NotRequired[list[str]]
+
+
+class CorpusInput(TextInput, _CorpusFields):
     """The input to the encoder for retrieval corpus.
 
     Attributes:
@@ -92,11 +105,8 @@ class CorpusInput(TextInput):
             list of lists of bodies.
     """
 
-    title: list[str]
-    body: list[str]
 
-
-class QueryInput(TextInput):
+class QueryInput(TextInput, _QueryFields):
     """The input to the encoder for queries.
 
     Attributes:
@@ -104,10 +114,6 @@ class QueryInput(TextInput):
         conversation: Optional. A list of conversations, each conversation is a list of messages.
         instruction: Optional. A list of instructions to encode.
     """
-
-    query: list[str]
-    conversation: NotRequired[list[Conversation]]
-    instruction: NotRequired[list[str]]
 
 
 class ImageInput(TypedDict):
@@ -174,8 +180,8 @@ class VideoInput(TypedDict):
     video_metadata: VideoMetadata
 
 
-class MultimodalInput(  # type: ignore[misc]
-    TextInput, CorpusInput, QueryInput, ImageInput, AudioInput, VideoInput
+class MultimodalInput(
+    TextInput, _CorpusFields, _QueryFields, ImageInput, AudioInput, VideoInput
 ):
     """The input to the encoder for multimodal data."""
 
