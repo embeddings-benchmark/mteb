@@ -539,7 +539,7 @@ class ResultCache:
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
                 subprocess.run(
-                    ["git", "reset", "--hard", default_branch],
+                    ["git", "reset", "--keep", default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
