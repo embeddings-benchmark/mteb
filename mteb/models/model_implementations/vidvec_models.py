@@ -45,14 +45,14 @@ def _ffmpeg_fps_indices(
     """Frames VideoLLaMA3's processor keeps: ffmpeg's ``fps`` filter, then a uniform cap of ``max_frames``.
 
     The processor decodes with ``ffmpeg -vf fps=<fps>:round=down`` (``processing_videollama3.py``), which keeps the
-    last source frame of every ``1/fps`` second slot, up to the slot of the last frame; above ``max_frames`` it
-    keeps ``np.linspace(0, n - 1, max_frames, dtype=int)`` of them. Checked on MSR-VTT clips against ffmpeg's
-    output, frame for frame.
+    last source frame of every ``1/fps`` second slot and emits only the slots that end by the end of the stream;
+    above ``max_frames`` it keeps ``np.linspace(0, n - 1, max_frames, dtype=int)`` of them. Checked against
+    ffmpeg's output frame for frame on MSR-VTT, MSVD and DiDeMo clips.
     """
     import numpy as np
 
     step = source_fps / fps
-    n_slots = int((num_frames - 1) / step) + 1
+    n_slots = max(1, int(num_frames / step + 1e-6))
     indices = [
         min(num_frames - 1, math.ceil((k + 1) * step) - 1) for k in range(n_slots)
     ]
@@ -80,13 +80,26 @@ class _VidVecFramesCollator(FramesCollator):
                     video, fps=self.fps, max_frames=self.max_frames, min_frames=1
                 )
                 continue
-            indices = _ffmpeg_fps_indices(
-                meta.num_frames, source_fps, self.fps, self.max_frames
-            )
-            row["video"] = video.get_frames_at(indices).data
+            # container frame counts can include trailing frames that do not decode, which ffmpeg skips too;
+            # drop them one at a time, as FramesCollator.resample_video does
+            n = meta.num_frames
+            while True:
+                indices = _ffmpeg_fps_indices(n, source_fps, self.fps, self.max_frames)
+                try:
+                    frames = video.get_frames_at(indices).data
+                    break
+                except RuntimeError as e:
+                    undecodable = any(
+                        msg in str(e)
+                        for msg in ("no more frames", "Invalid data found")
+                    )
+                    if not undecodable or n <= 1:
+                        raise
+                    n -= 1
+            row["video"] = frames
             row["video_metadata"] = {
                 "fps": source_fps,
-                "total_num_frames": meta.num_frames,
+                "total_num_frames": n,
                 "duration": meta.end_stream_seconds,
                 "frames_indices": indices,
             }
