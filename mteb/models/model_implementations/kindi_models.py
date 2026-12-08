@@ -5,11 +5,11 @@ from .e5_models import ME5_TRAINING_DATA, model_prompts
 from .nvidia_models import nemotron_3_embed_training_datasets
 
 KINDI_EMBEDDING_CITATION = """
-@misc{kindi-embedding-nano,
-  title  = {kindi-embedding-nano: a small Arabic embedding model},
+@misc{kindi_embedding_2026,
+  title  = {Kindi Embedding: Arabic text embedding models},
   author = {Kindi},
   year   = {2026},
-  url    = {https://huggingface.co/Kindi-Lab/kindi-embedding-nano}
+  url    = {https://huggingface.co/Kindi-Lab}
 }
 """
 
