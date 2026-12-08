@@ -45,9 +45,8 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
         ),
         reference="https://arxiv.org/abs/2510.25387",
         dataset={
-            # TODO: point to the MTEB-formatted copy of i-CIR once it is uploaded.
             "path": "billpsomas/icir-mteb",
-            "revision": "main",
+            "revision": "dfcc5dbe3e03486df33c3b85b3801dbd0eecc6b1",
         },
         type="Any2AnyRetrieval",
         category="it2i",
