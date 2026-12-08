@@ -33,7 +33,6 @@ from mteb.models.model_implementations.google_embeddinggemma import (
 )
 from mteb.models.model_implementations.google_gemini import GECKO_TRAINING_DATA
 from mteb.models.model_meta import ModelMeta
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -304,5 +303,5 @@ embeddinggemma_2_nullspace_audio = ModelMeta(
     modalities=["text", "audio"],
     adapted_from=BASE_MODEL_ID,
     citation=EMBEDDING_GEMMA_CITATION,
-    required_dependencies=REQUIRED_DEPENDENCIES["embeddinggemma"],
+    extra_requirements_groups=["embeddinggemma"],
 )

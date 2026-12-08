@@ -6,7 +6,6 @@ from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
@@ -118,5 +117,5 @@ omni_embed_nemotron_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_OMNI_EMBED_NEMOTRON_CITATION,
-    required_dependencies=REQUIRED_DEPENDENCIES["omni-embed-nemotron"],
+    extra_requirements_groups=["omni-embed-nemotron"],
 )

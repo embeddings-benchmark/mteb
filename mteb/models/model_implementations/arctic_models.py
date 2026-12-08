@@ -2,7 +2,6 @@ from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 ARCTIC_V1_CITATION = """@article{merrick_embedding_2024,
@@ -305,8 +304,7 @@ arctic_embed_m_v1_5 = ModelMeta(
 arctic_embed_m_v2_0 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={"trust_remote_code": True},
-    extra_requirements_groups=["xformers"],
-    required_dependencies=REQUIRED_DEPENDENCIES["arctic-embed-m-v2"],
+    extra_requirements_groups=["xformers", "arctic-embed-m-v2"],
     name="Snowflake/snowflake-arctic-embed-m-v2.0",
     model_type=["dense"],
     revision="f2a7d59d80dfda5b1d14f096f3ce88bb6bf9ebdc",

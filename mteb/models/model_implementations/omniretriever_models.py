@@ -9,7 +9,6 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import VideoCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -419,6 +418,5 @@ omniretriever_7b = ModelMeta(
     citation=_OMNIRETRIEVER_CITATION,
     # "audio" is appended automatically from `modalities`; "video" (torchcodec)
     # is not, and the WAVE-7B remote code needs peft.
-    extra_requirements_groups=["peft", "video"],
-    required_dependencies=REQUIRED_DEPENDENCIES["omniretriever"],
+    extra_requirements_groups=["peft", "video", "omniretriever"],
 )

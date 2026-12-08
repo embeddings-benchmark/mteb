@@ -31,11 +31,11 @@ If you want to run certain models implemented within mteb you will often need so
     uv add "mteb[cohere]"
     ```
 
-If a specific model requires a dependency it will raise an error with the recommended installation. Some models also need a specific version of `transformers`, `sentence-transformers` or `torch`; the command then includes it, e.g. `pip install mteb "transformers==4.42.4"`. To see full list of available models you can look at the [models overview](overview/available_models/text.md).
+If a specific model requires a dependency it will raise an error with the recommended installation. Some models also need a specific version of `transformers`, `sentence-transformers` or `torch`; the command then includes it, e.g. `pip install mteb[nvembed] "transformers==4.42.4"`. To see full list of available models you can look at the [models overview](overview/available_models/text.md).
 
 ### Automatically installing model dependencies
 
-Instead of installing extras manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose extras or required versions are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
+Instead of installing extras manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose extras are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
 
 ```bash
 export MTEB_AUTO_INSTALL_EXTRAS=1
@@ -102,8 +102,8 @@ If you're a contributor currently using pip, here's how to migrate to uv for fas
    - `python -m pytest` → `uv run pytest`
 
    Extras that only set versions of `transformers`, `sentence-transformers` or `torch` are empty in the repository, so
-   `uv sync --extra <extra>` doesn't install those versions: the models keep them in `mteb/models/required_dependencies.py`,
-   which the release adds to the published extras. Loading such a model shows the command to install them, or set
+   `uv sync --extra <extra>` doesn't install those versions: they are in `mteb/models/required_dependencies.py`, which
+   the release adds to the published extras. Loading such a model shows the command to install them, or set
    `MTEB_AUTO_INSTALL_EXTRAS=1`.
 
 ### Development Groups

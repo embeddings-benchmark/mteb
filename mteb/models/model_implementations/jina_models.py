@@ -10,7 +10,6 @@ import numpy as np
 from mteb.languages import PROGRAMMING_LANGS
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     SentenceTransformerEncoderWrapper,
@@ -1421,8 +1420,7 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["einops", "flash_attention"],
-    required_dependencies=REQUIRED_DEPENDENCIES["jina"],
+    extra_requirements_groups=["einops", "flash_attention", "jina"],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(

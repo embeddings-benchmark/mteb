@@ -22,7 +22,6 @@ from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import VideoCollator
 from mteb.models.model_implementations.qwen3_vl_embedding_models import resize_video
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
@@ -713,8 +712,7 @@ _COMMON_METADATA = dict(
     public_training_data=True,
     training_datasets=UEMBED_TRAINING_DATASETS,
     citation=UEMBED_CITATION,
-    extra_requirements_groups=["qwen-vl-utils"],
-    required_dependencies=REQUIRED_DEPENDENCIES["uembed"],
+    extra_requirements_groups=["qwen-vl-utils", "uembed"],
 )
 
 uembed_2b = ModelMeta(

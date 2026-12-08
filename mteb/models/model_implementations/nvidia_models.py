@@ -9,7 +9,6 @@ from mteb.models import CrossEncoderWrapper, SentenceTransformerEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -199,8 +198,7 @@ NV_embed_v2 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention"],
-    required_dependencies=REQUIRED_DEPENDENCIES["nvembed"],
+    extra_requirements_groups=["flash_attention", "nvembed"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -234,8 +232,7 @@ NV_embed_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention"],
-    required_dependencies=REQUIRED_DEPENDENCIES["nvembed"],
+    extra_requirements_groups=["flash_attention", "nvembed"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -623,8 +620,7 @@ llama_embed_nemotron_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nvidia/embed-nemotron-dataset-v1",
     contacts=["ybabakhin"],
     citation=LlamaEmbedNemotron_CITATION,
-    extra_requirements_groups=["flash_attention"],
-    required_dependencies=REQUIRED_DEPENDENCIES["llama-embed-nemotron"],
+    extra_requirements_groups=["flash_attention", "llama-embed-nemotron"],
 )
 
 
@@ -720,7 +716,7 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
+    extra_requirements_groups=["nemotron-3-embed"],
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
@@ -750,7 +746,7 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
-    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
+    extra_requirements_groups=["nemotron-3-embed"],
 )
 
 
@@ -773,7 +769,7 @@ nemotron_rerank_1b_v2 = ModelMeta(
         model_kwargs={"torch_dtype": OutputDType.FLOAT32},
     ),
     name="nvidia/llama-nemotron-rerank-1b-v2",
-    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-rerank"],
+    extra_requirements_groups=["nemotron-rerank"],
     revision="78efcfdc23b53a753f6c73f2d78b18132a34ac4d",
     release_date="2025-10-16",
     languages=["eng-Latn"],

@@ -7,7 +7,6 @@ from tqdm.autonotebook import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     import torch
@@ -291,6 +290,5 @@ nanovdr_s_multi = ModelMeta(
         "VidoreArxivQARetrieval",
     },
     citation=NANOVDR_CITATION,
-    extra_requirements_groups=["qwen-vl-utils"],
-    required_dependencies=REQUIRED_DEPENDENCIES["qwen-vl"],
+    extra_requirements_groups=["qwen-vl-utils", "qwen-vl"],
 )

@@ -25,7 +25,7 @@ from huggingface_hub.errors import (
     RepositoryNotFoundError,
     SafetensorsParsingError,
 )
-from packaging.requirements import InvalidRequirement, Requirement
+from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
@@ -47,6 +47,7 @@ from mteb._requires_package import (
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
 from mteb.models.models_protocols import MTEBModels
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import (
     ISOLanguageScript,
     Licenses,
@@ -207,8 +208,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
-        required_dependencies: Versions of packages that mteb already depends on which the model needs, as requirement strings,
-            e.g. `["transformers==4.42.4"]`. Checked when the model is loaded, like `extra_requirements_groups`.
+            The versions of mteb's own dependencies that an extra needs are in `mteb/models/required_dependencies.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -244,7 +244,6 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     experiment_kwargs: Mapping[str, Any] | None = None
     output_dtypes: OutputDType | list[OutputDType] | None = OutputDType.FLOAT32
     extra_requirements_groups: Sequence[str] | None = None
-    required_dependencies: Sequence[str] | None = None
 
     def __setattr__(self, name: str, value: Any) -> None:  # noqa: ANN401 -- dunder contract
         """Deprecation warning for direct attribute mutation. Use model_copy(update={...}) instead."""
@@ -387,20 +386,6 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         dict_repr["loader"] = _get_loader_name(loader)
         dict_repr["is_cross_encoder"] = self.is_cross_encoder
         return dict_repr
-
-    @field_validator("required_dependencies")
-    @classmethod
-    def _required_dependencies_are_valid(
-        cls, value: Sequence[str] | None
-    ) -> Sequence[str] | None:
-        for requirement in value or []:
-            try:
-                Requirement(requirement)
-            except InvalidRequirement as e:
-                raise ValueError(
-                    f"Invalid requirement in required_dependencies: {requirement!r}. {e}"
-                ) from e
-        return value
 
     @field_validator("languages")
     @classmethod
@@ -556,12 +541,13 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
     def _check_requirements(self) -> None:
         groups = self._resolve_extras_groups()
-        requirements = list(self.required_dependencies or [])
-        if not groups and not requirements:
+        if not groups:
             return
 
         self._validate_extras_groups(groups)
 
+        # the extras' versions of mteb's own dependencies, which only the published package adds to the extras
+        requirements = [r for g in groups for r in REQUIRED_DEPENDENCIES.get(g, [])]
         missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
             _install_extras(self.name, groups, requirements)
@@ -622,7 +608,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "Could not retrieve mteb package requirements. Make sure mteb is installed properly."
             )
 
-        # the published extras also contain the model's required_dependencies, so check each one only once
+        # the published extras already contain the requirements, so check each one only once
         checked = set()
         for req_str in mteb_requires:
             req = Requirement(req_str)

@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 from mteb.models.model_implementations.pylate_models import MultiVectorModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     SentenceTransformerEncoderWrapper,
@@ -424,7 +423,7 @@ mxbai_rerank_base_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
+    extra_requirements_groups=["multimodal-sbert"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -454,7 +453,7 @@ mxbai_rerank_large_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    required_dependencies=REQUIRED_DEPENDENCIES["multimodal-sbert"],
+    extra_requirements_groups=["multimodal-sbert"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )

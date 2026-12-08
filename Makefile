@@ -72,9 +72,10 @@ model-load-test:
 	uv run --no-sync python scripts/tools/extract_model_names.py $(BASE_BRANCH) --return_one_model_name_per_file
 	uv run --no-sync python tests/test_models/model_loading.py --model_name_file scripts/tools/model_names.txt
 
-.PHONY: check-required-dependencies
-check-required-dependencies:
-	@echo "--- 🔎 Checking that the models' required_dependencies can be installed with mteb ---"
+.PHONY: check-dependencies
+check-dependencies:
+	@echo "--- 🔎 Checking that uv.lock is up to date and that the published extras can be installed ---"
+	uv lock --check
 	uv run --no-sync python scripts/tools/check_required_dependencies.py
 
 

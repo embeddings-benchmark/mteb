@@ -1,5 +1,4 @@
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SparseEncoderWrapper
 
 SPLADE_V2_CITATION = """@misc{formal_splade_2021,
@@ -46,7 +45,7 @@ splade_v3 = ModelMeta(
     training_datasets={"MSMARCO", "MSMARCOHardNegatives"},
     citation=SPLADE_V3_CITATION,
     loader=SparseEncoderWrapper,
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )
 
 splade_v2_distil = ModelMeta(
@@ -72,5 +71,5 @@ splade_v2_distil = ModelMeta(
     training_datasets={"MSMARCO", "MSMARCOHardNegatives"},
     citation=SPLADE_V2_CITATION,
     loader=SparseEncoderWrapper,
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )

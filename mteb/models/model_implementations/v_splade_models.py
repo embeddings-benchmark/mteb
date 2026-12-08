@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from mteb.models.model_implementations.colpali_models import COLPALI_TRAINING_DATA
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SparseEncoderWrapper
 
 V_SPLADE_CITATION = """@inproceedings{cho_inference-free_2026,
@@ -56,7 +55,7 @@ v_splade_quality = ModelMeta(
     loader_kwargs=dict(
         trust_remote_code=True,
     ),
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )
 
 v_splade_efficient = ModelMeta(
@@ -85,5 +84,5 @@ v_splade_efficient = ModelMeta(
     loader_kwargs=dict(
         trust_remote_code=True,
     ),
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )

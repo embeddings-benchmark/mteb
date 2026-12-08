@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
@@ -154,7 +153,7 @@ ovis_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
-    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
+    extra_requirements_groups=["openembed"],
 )
 
 ovis_vl_embedding_9b = ModelMeta(
@@ -182,5 +181,5 @@ ovis_vl_embedding_9b = ModelMeta(
     public_training_data=None,
     training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
-    required_dependencies=REQUIRED_DEPENDENCIES["openembed"],
+    extra_requirements_groups=["openembed"],
 )

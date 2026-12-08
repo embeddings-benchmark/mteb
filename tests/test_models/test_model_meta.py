@@ -502,7 +502,6 @@ def test_model_to_python():
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
-    required_dependencies=None,
 )"""
     )
 
@@ -594,29 +593,35 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
-def test_model_meta_required_dependencies_not_met():
-    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
-        update={"required_dependencies": ["transformers>=999.0.0"]}
+def _with_extra_versions(
+    monkeypatch: pytest.MonkeyPatch, versions: list[str]
+) -> ModelMeta:
+    """A model that uses the (empty) nvembed extra, with these versions in REQUIRED_DEPENDENCIES."""
+    monkeypatch.setattr(
+        "mteb.models.model_meta.REQUIRED_DEPENDENCIES", {"nvembed": versions}
     )
+    return mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": ["nvembed"]}
+    )
+
+
+def test_model_meta_extra_versions_not_met(monkeypatch: pytest.MonkeyPatch):
+    model_meta = _with_extra_versions(monkeypatch, ["transformers>=999.0.0"])
     with pytest.raises(
         ImportError,
         match=(
             r"(?s)missing required dependencies: transformers>=999\.0\.0 \(installed: .*"
             + re.escape(
-                'You can install it with `pip install mteb "transformers>=999.0.0"`.'
+                'You can install it with `pip install mteb[nvembed] "transformers>=999.0.0"`.'
             )
         ),
     ):
         model_meta._check_requirements()
 
 
-def test_model_meta_auto_install_required_dependencies(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """mteb is installed together with the requirements, so that its dependencies are resolved again."""
-    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
-        update={"required_dependencies": ["transformers>=999.0.0"]}
-    )
+def test_model_meta_auto_install_extra_versions(monkeypatch: pytest.MonkeyPatch):
+    """mteb is installed together with the versions, so that its dependencies are resolved again."""
+    model_meta = _with_extra_versions(monkeypatch, ["transformers>=999.0.0"])
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
     monkeypatch.setattr("mteb._requires_package.shutil.which", lambda _: None)
     commands: list[list[str]] = []
@@ -628,21 +633,19 @@ def test_model_meta_auto_install_required_dependencies(
     with pytest.raises(ImportError):
         model_meta._check_requirements()
 
-    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+    assert [command[-2:] for command in commands] == [
+        ["mteb[nvembed]", "transformers>=999.0.0"]
+    ]
 
 
-def test_model_meta_required_dependencies_accept_prerelease(
-    monkeypatch: pytest.MonkeyPatch,
-):
+def test_unmet_requirement_accepts_prerelease(monkeypatch: pytest.MonkeyPatch):
     """A version installed from git, like 5.21.0.dev0, meets a lower bound below it."""
     monkeypatch.setattr("importlib.metadata.version", lambda _: "5.21.0.dev0")
     assert _unmet_requirement("transformers>=5.15.0") is None
 
 
-def test_model_meta_required_dependencies_reported_once(
-    monkeypatch: pytest.MonkeyPatch,
-):
-    """The published extra repeats the model's required_dependencies, which are reported only once."""
+def test_model_meta_extra_versions_reported_once(monkeypatch: pytest.MonkeyPatch):
+    """The published extra already contains its versions, which are reported only once."""
     monkeypatch.setattr(
         "mteb.models.model_meta._mteb_distribution",
         lambda: SimpleNamespace(requires=['transformers<6,>=999.0.0; extra == "x"']),

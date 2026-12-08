@@ -1,8 +1,9 @@
-"""Versions of mteb's own dependencies (`transformers`, `sentence-transformers`, `torch`) that models need.
+"""Versions of mteb's own dependencies (`transformers`, `sentence-transformers`, `torch`) that extras need.
 
-They are not in `pyproject.toml`, so `uv.lock` doesn't have to resolve them against each other. A model sets them with
-`required_dependencies=REQUIRED_DEPENDENCIES["<name>"]`, and `load_model` checks them. When the package is built,
-`scripts/tools/build_package.py` adds each entry to the extra of the same name, so `pip install mteb[<name>]` installs them.
+They are not in `pyproject.toml`, so `uv.lock` doesn't have to resolve them against each other. Each key is an extra in
+`pyproject.toml` (empty if it has no other packages). A model lists it in `extra_requirements_groups`, and `load_model`
+checks its versions. When the package is built, `scripts/tools/build_package.py` adds each entry to its extra, so
+`pip install mteb[<name>]` installs them.
 
 The build reads this file without installing mteb, so it must not import anything.
 """

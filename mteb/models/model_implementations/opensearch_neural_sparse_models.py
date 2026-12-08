@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from mteb.models.model_meta import ModelMeta
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import SparseEncoderWrapper
 
 v2_training_data = {
@@ -36,7 +35,7 @@ v3_training_data = v2_training_data | {
 
 opensearch_neural_sparse_encoding_doc_v3_gte = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -64,7 +63,7 @@ opensearch_neural_sparse_encoding_doc_v3_gte = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v3_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -88,7 +87,7 @@ opensearch_neural_sparse_encoding_doc_v3_distill = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v2_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -113,7 +112,7 @@ opensearch_neural_sparse_encoding_doc_v2_distill = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v2_mini = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -137,7 +136,7 @@ opensearch_neural_sparse_encoding_doc_v2_mini = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -164,7 +163,7 @@ opensearch_neural_sparse_encoding_doc_v1 = ModelMeta(
 
 opensearch_neural_sparse_encoding_v2_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -192,7 +191,7 @@ opensearch_neural_sparse_encoding_v2_distill = ModelMeta(
 # The Router in the Hub checkpoint picks the route from `encode_query`/`encode_document`.
 opensearch_neural_sparse_encoding_multilingual_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-multilingual-v1",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=[
         "eng-Latn",
@@ -245,7 +244,7 @@ asym_v1_training_data = v3_training_data | {
 
 opensearch_neural_sparse_encoding_asym_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-asym-v1",
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,

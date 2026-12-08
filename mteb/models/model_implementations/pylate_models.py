@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.abs_encoder import AbsEncoder, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
@@ -465,8 +464,7 @@ jina_colbert_v2 = ModelMeta(
     doi = "10.18653/v1/2024.mrl-1.11",
     pages = "159--166",
 }""",
-    extra_requirements_groups=["pylate", "einops"],
-    required_dependencies=REQUIRED_DEPENDENCIES["jina"],
+    extra_requirements_groups=["pylate", "einops", "jina"],
 )
 
 

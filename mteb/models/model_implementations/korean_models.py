@@ -12,7 +12,6 @@ from mteb.models.model_implementations.pylate_models import (
     denseon_lateon_unsupervised_data,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     SentenceTransformerEncoderWrapper,
@@ -416,7 +415,7 @@ kure_sparse_base = ModelMeta(
     public_training_code="https://github.com/nlpai-lab/KURE/tree/main/train/sparse",
     public_training_data="https://huggingface.co/datasets/lightonai/embeddings-fine-tuning",
     training_datasets=kure_training_data,
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )
 
 kure_sparse_nano = ModelMeta(
@@ -449,5 +448,5 @@ kure_sparse_nano = ModelMeta(
     # includes MS MARCO and Quora, both already in kure_training_data
     training_datasets=kure_training_data,
     output_dtypes=OutputDType.BF16,
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )

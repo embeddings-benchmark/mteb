@@ -8,7 +8,6 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import AudioCollator, VideoCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 from mteb.types import OutputDType
 
@@ -602,7 +601,6 @@ colqwen3_8b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
-    required_dependencies=REQUIRED_DEPENDENCIES["colqwen3"],
 )
 
 colqwen3_4b = ModelMeta(
@@ -628,7 +626,6 @@ colqwen3_4b = ModelMeta(
     use_instructions=True,
     training_datasets=TOMORO_TRAINING_DATA,
     extra_requirements_groups=["colqwen3"],
-    required_dependencies=REQUIRED_DEPENDENCIES["colqwen3"],
 )
 
 
@@ -855,8 +852,7 @@ colqwen3_5_v4 = ModelMeta(
     adapted_from="Qwen/Qwen3.5-4B",
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["image"],
-    required_dependencies=REQUIRED_DEPENDENCIES["pplx-embed-v2"],
+    extra_requirements_groups=["pplx-embed-v2", "image"],
 )
 
 
@@ -984,8 +980,7 @@ vultron_prime_qwen35_8b_v2 = ModelMeta(
     adapted_from="Qwen/Qwen3.5-9B",
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["image"],
-    required_dependencies=REQUIRED_DEPENDENCIES["pplx-embed-v2"],
+    extra_requirements_groups=["pplx-embed-v2", "image"],
 )
 
 vultron_flash_qwen35_0_8b = ModelMeta(

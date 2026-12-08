@@ -7,7 +7,6 @@ from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
     SparseEncoderWrapper,
@@ -106,5 +105,5 @@ pixie_splade_v1_5 = ModelMeta(
     public_training_data=None,
     # Trained on TelePIX proprietary data (not public), so no training datasets are declared.
     training_datasets=None,
-    required_dependencies=REQUIRED_DEPENDENCIES["sparse-encoder"],
+    extra_requirements_groups=["sparse-encoder"],
 )

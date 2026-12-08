@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
@@ -125,5 +124,5 @@ dinghy_law_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/Hanno-Labs/legal-retrieval-pairs-v2",
     training_datasets=training_data,
     adapted_from="nvidia/Nemotron-3-Embed-8B-BF16",
-    required_dependencies=REQUIRED_DEPENDENCIES["nemotron-3-embed"],
+    extra_requirements_groups=["nemotron-3-embed"],
 )

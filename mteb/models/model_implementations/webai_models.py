@@ -6,7 +6,6 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
@@ -396,7 +395,7 @@ colvec1_1_4b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-4B",
     superseded_by=None,
     contacts=["zhanlunchang-webai"],
-    required_dependencies=REQUIRED_DEPENDENCIES["colvec1_1"],
+    extra_requirements_groups=["colvec1_1"],
 )
 
 
@@ -441,5 +440,5 @@ colvec1_1_8b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-9B",
     superseded_by=None,
     contacts=["zhanlunchang-webai"],
-    required_dependencies=REQUIRED_DEPENDENCIES["colvec1_1"],
+    extra_requirements_groups=["colvec1_1"],
 )

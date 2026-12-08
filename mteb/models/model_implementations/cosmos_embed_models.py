@@ -7,7 +7,6 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import FramesCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -210,7 +209,6 @@ _COSMOS_COMMON = dict(
     # https://huggingface.co/nvidia/Cosmos-Embed1-224p/blob/main/config.json
     loader_kwargs=dict(num_frames=8),
     extra_requirements_groups=["cosmos-embed1"],
-    required_dependencies=REQUIRED_DEPENDENCIES["cosmos-embed1"],
 )
 
 cosmos_embed1_224p = ModelMeta(
