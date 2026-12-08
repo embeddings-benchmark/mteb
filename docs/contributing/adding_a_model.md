@@ -92,6 +92,8 @@ You can generate it automatically by using:
     ```
 
 
+The generated metadata is a draft. In particular, check `embed_dim` (taken from the backbone's hidden size), `max_tokens` and `similarity_fn_name` (cosine if the repository doesn't state it), and fill in what is not detected, such as `open_weights`, `use_instructions`, `training_datasets` and `citation`.
+
 ### Calculating the Memory Usage
 
 To calculate `memory_usage_mb`, run:

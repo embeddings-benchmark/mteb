@@ -68,6 +68,19 @@ skips models with 2B or more parameters or without `n_parameters`. Check yoursel
 
 ## Tasks
 
+### Metadata
+
+- Fill every field from a source you can point to. Don't invent `date`, `annotations_creators`, `sample_creation` or
+  `dialect` to satisfy the tests. If you can't find a value, say so.
+- `license` is a lowercase identifier such as `cc-by-4.0`, or a URL for a custom license. Use `"not specified"` if
+  the source states none, and don't assume one from the code repository or a similar dataset.
+- Tell the user if the license forbids redistribution, or if the sources of the data disagree about it. A
+  re-uploaded dataset should state its license on the dataset card.
+- `bibtex_citation` is copied from the publisher (for example ACL Anthology or arXiv), not written from memory.
+  Compare with the citation of other tasks built on the same data.
+
+### Data and implementation
+
 - Verify against the source, not the task description: read the paper, and when the authors released code, check what
   it really does. Paper text and code often differ. The released code is what produced their numbers.
 - Check that counts in the description match the descriptive statistics and the data creation script.
@@ -83,6 +96,36 @@ skips models with 2B or more parameters or without `n_parameters`. Check yoursel
   new version (see "Improving or cleaning a task").
 
 ## Models
+
+### Metadata
+
+Start from the generated metadata instead of writing it by hand. This reads the Hub without downloading the weights:
+
+```python
+from mteb.models import ModelMeta
+
+print(ModelMeta.from_hub("org/model").to_python())
+```
+
+The output is a draft. Check or fill these before using it:
+
+- `embed_dim` is the backbone's `hidden_size`, which is wrong if the model has a projection layer or supports several
+  dimensions.
+- `max_tokens` comes from `max_position_embeddings` where present. The tokenizer or Sentence Transformers config can
+  set a lower limit.
+- `n_embedding_parameters` is estimated as `vocab_size * hidden_size`. `n_parameters` is `None` without safetensors
+  weights.
+- `similarity_fn_name` defaults to cosine when the repository doesn't state it.
+- `revision` is the latest commit at the time you ran it.
+- `loader`, `model_type` and `modalities` are detected automatically.
+- `license`, `languages`, `adapted_from` and `release_date` come from the Hub, which can be incomplete or wrong.
+  A license of `other` becomes `None`.
+- `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
+  `citation` are not filled in.
+
+Leave a value `None` if no source states it.
+
+### Implementation
 
 - Take pooling, normalization, prompts, similarity function, max length, video frame count and dtype from the model
   card, configs and the authors' inference code. Don't guess and don't copy them from a sibling `ModelMeta`.
