@@ -86,7 +86,7 @@ You can generate it automatically by using:
     from mteb.models import ModelMeta
     from sentence_transformers import CrossEncoder
 
-    model = SentenceTransformer("Qwen/Qwen3-Reranker-0.6B", device="cpu")
+    model = CrossEncoder("Qwen/Qwen3-Reranker-0.6B", device="cpu")
     meta = ModelMeta.from_cross_encoder(model)
     print(meta.to_python())
     ```
@@ -180,9 +180,9 @@ If you need to use a custom implementation, you can specify the `loader` paramet
                 documents = batch["text"]
                 # embed documents:
                 embed_dim = 100
-                embedding = np.zeros((len(documents), embed_dim))
+                arrays.append(np.zeros((len(documents), embed_dim)))
 
-            embeddings = np.concat(arrays)
+            embeddings = np.concatenate(arrays)
             return embeddings
     ```
 
@@ -199,7 +199,7 @@ your_model = ModelMeta(
 
 ### Loading dependencies only when needed
 
-`mteb` imports every model implementation to list models and read their metadata, for example in`mteb.get_model_metas()`, the leaderboard, or when loading results. To keep this fast, a model file should only load the packages it depends on (`torch`, `transformers`, `sentence_transformers` or any model-specific
+`mteb` imports every model implementation to list models and read their metadata, for example in `mteb.get_model_metas()`, the leaderboard, or when loading results. To keep this fast, a model file should only load the packages it depends on (`torch`, `transformers`, `sentence_transformers` or any model-specific
 package) when the model is actually used, not when the file is imported.
 
 This means nothing that runs at import time may use them: top-level imports, decorators, default arguments, base classes and values inside `ModelMeta(...)`. The patterns below cover the common cases.
@@ -312,7 +312,7 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
 
     # in the model meta specify the requirement group:
     voyage_model = ModelMeta(
-        model_name = "...",
+        name="...",
         extra_requirements_groups=["voyageai"],
         ...
     )
@@ -357,6 +357,33 @@ To run the local verification:
     ```
 
     This prints a results summary table to the terminal and saves the markdown file `mteb_mock_run_results.md` in the directory you ran the command from.
+
+### Common review issues
+
+Checking these before you open a PR saves a review round.
+
+**The model**
+
+- The weights are published (for example on the Hugging Face Hub) with a model card, or the model is available as a public API. Local-only checkpoints are not supported.
+- Dependencies are installable from PyPI, not from a GitHub repository, and are declared as a [requirement group](#adding-model-dependencies), including minimum versions of `transformers` or `sentence-transformers` if the model needs them.
+
+**The implementation**
+
+- Use an existing wrapper (`SentenceTransformerEncoderWrapper`, `InstructSentenceTransformerModel`, `MultiVectorWrapper`, ...) if the model works with it. Write a custom one only if the outputs would otherwise differ. The wrapper should run the model, not depend on how `mteb` works internally.
+- Pooling, normalization, prompts, similarity function and maximum length follow the authors' inference code. Don't tune settings per task to raise scores.
+- Don't take credentials as loader arguments: arguments passed to the model are saved with the results.
+
+**The metadata**
+
+- `revision` is an existing commit of the model repository.
+- `citation` is only for a paper or technical report about the model. Use `None` if there is none. A link to a repository or blog post belongs in `reference`, and the citation of the base model should not be reused.
+- `training_datasets` lists the `mteb` task names, with the same casing, of everything the model was trained on. It decides whether the model counts as zero-shot. If it is `None`, nothing is inherited from `adapted_from`; use `set()` to inherit only the base model's datasets.
+- `embed_dim` is a list if the model supports several dimensions, otherwise `get_model` rejects them.
+
+**The scores**
+
+- Report scores next to the authors' numbers for the same tasks, and include a task for each modality the model supports.
+- If you change an existing model and its scores can change, say so in the PR, so the results can be rerun.
 
 ### Submitting your model as a PR
 

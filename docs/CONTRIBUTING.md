@@ -60,9 +60,13 @@ This command is equivalent to the one run during CI. It will use mypy and [ty](h
 
 ## Pull Requests
 
+If you already have a fix or feature ready, open only the pull request and describe the problem in it. Don't create an issue and then immediately a pull request for it, as this only adds noise. Open an issue when you want to discuss a change before working on it, or report something you won't fix yourself.
+
 When opening a pull request, please keep the description concise and focused on what reviewers need to know: what changed, why, and any relevant context (e.g. linked issues, benchmark numbers, breaking changes). Long descriptions are usually a sign that the PR should be split up or the summary trimmed down.
 
 To avoid straining our reviewers, PR descriptions are limited to 2,000 characters. PRs exceeding this limit will be automatically marked, and authors will be prompted to reduce the length. In a few cases, there might be justification for long posts, such as results tables. Reviewers might close long PRs without providing a reason.
+
+Keep each pull request to one change. For example, add tasks, benchmarks and fixes to shared code separately. If you use a coding agent, point it to [`AGENTS.md`](https://github.com/embeddings-benchmark/mteb/blob/main/AGENTS.md), and check its output yourself before requesting a review.
 
 ## Semantic Versioning and Releases
 MTEB follows [semantic versioning](https://semver.org/). This means that the version number of the package is composed of three numbers: `MAJOR.MINOR.PATCH`. This allows us to use existing tools to manage the versioning of the package automatically. For maintainers (and contributors), this means that commits with the following prefixes will automatically trigger a version bump:

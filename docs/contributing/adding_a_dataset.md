@@ -127,7 +127,7 @@ Once we have decided on task, we can implement them as follows:
 
 === "Clustering"
 
-    For our classification task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
+    For our clustering task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
     along four main categories. It contains three splits "headlines", "articles" and "summaries", here we will look at the headlines only.
 
     The clustering task performs multiple experiments to get a more consistent estimate and reports the average. Here we set it to 10 experiments
@@ -640,6 +640,29 @@ version and setting `superseded_by` on the older classes.
 
 That way the fix keeps its own identity, and results on the old and the new version remain distinguishable.
 
+
+### Common review issues
+
+Checking these before you open a PR saves a review round.
+
+**The data**
+
+- The license is the one given by the origin of the data, which can differ from the one on a re-upload. Data collected from sites such as YouTube may not be redistributable under the stated license.
+- The task is not trivial and measures what it claims to. Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. The descriptive statistics don't detect all of these.
+- It adds something new: check whether `mteb` already has a task built on the same data.
+- The dataset is uploaded already in the `mteb` format (see [Pushing the dataset to the hub](#pushing-the-dataset-to-the-hub)), preferably as parquet, so `load_data` and `dataset_transform` are not needed. If you converted or sampled the data, include the script in the PR and state how many rows were dropped and why.
+
+**The implementation**
+
+- Don't override evaluation methods such as `_evaluate_subset` or `task_results_to_scores`, and don't add custom model wrappers for a task. If the task needs new evaluation behaviour, discuss it in an issue first.
+- Never change the data or scoring of an existing task, or the tasks of an existing benchmark. Add a [new version](#improving-or-cleaning-a-task) instead, so that old results stay reproducible.
+- Submit new tasks separately from new benchmarks.
+
+**The metadata**
+
+- Put what the task measures first in `description`, as the leaderboard truncates it.
+- `eval_langs` and `dialect` describe the actual data, e.g. `eng-Latn` and `en-SG`.
+- `bibtex_citation` is only for papers describing the data. Use `None` if there is none. Run `make format-citation-keys` and `make format-citations`.
 
 ### Submit a Pull Request
 
