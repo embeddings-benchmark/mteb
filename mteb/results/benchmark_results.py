@@ -127,6 +127,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     model_config = ConfigDict(
         protected_namespaces=(),  # to free up the name model_results which is otherwise protected
         arbitrary_types_allowed=True,  # Benchmark is dataclasses.dataclass
+        ser_json_inf_nan="constants",  # keep NaN scores of missing subsets in to_disk
     )
 
     def __repr__(self) -> str:

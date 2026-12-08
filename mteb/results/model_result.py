@@ -129,10 +129,9 @@ class ModelResult(BaseModel):
     model_name: str
     model_revision: str | None
     task_results: list[TaskResult]
-    model_config = (
-        ConfigDict(  # to free up the name model_* which is otherwise protected
-            protected_namespaces=(),
-        )
+    model_config = ConfigDict(  # to free up the name model_* which is otherwise protected
+        protected_namespaces=(),
+        ser_json_inf_nan="constants",  # keep NaN scores of missing subsets in to_disk
     )
     exceptions: list[TaskError] | None = None
     experiment_name: str | None = None

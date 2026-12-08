@@ -611,3 +611,37 @@ def test_to_dataframe_wide_keeps_partly_evaluated_models(
 
     assert len(df) > 0
     assert df[partial].isna().all()
+
+
+def test_to_disk_round_trip_keeps_missing_scores(
+    benchmark_results: BenchmarkResults, tmp_path: Path
+):
+    # In the mock cache all-MiniLM-L6-v2 has no test/catalan score for this task,
+    # so select_tasks fills it in with a NaN main score.
+    partial = "sentence-transformers/all-MiniLM-L6-v2"
+    task = mteb.get_task("CataloniaTweetClassification")
+    results = (
+        benchmark_results.select_models([partial]).join_revisions().select_tasks([task])
+    )
+    model_res = results.model_results[0]
+
+    results.to_disk(tmp_path / "benchmark_results.json")
+    model_res.to_disk(tmp_path / "model_result.json")
+    reloaded = [
+        BenchmarkResults.from_disk(tmp_path / "benchmark_results.json")[0],
+        ModelResult.from_disk(tmp_path / "model_result.json"),
+    ]
+
+    def main_scores(task_res: TaskResult) -> dict[tuple[str, str], float]:
+        return {
+            (split, score["hf_subset"]): score["main_score"]
+            for split, split_scores in task_res.scores.items()
+            for score in split_scores
+        }
+
+    expected = main_scores(model_res.task_results[0])
+    assert any(pd.isna(score) for score in expected.values())
+    for loaded in reloaded:
+        task_res = loaded.task_results[0]
+        assert main_scores(task_res) == pytest.approx(expected, nan_ok=True)
+        assert pd.isna(task_res.get_score())
