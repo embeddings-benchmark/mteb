@@ -44,6 +44,9 @@ class CompressionWrapper:
             output_dtype: The output data type to compress to. Has to be supported by the quantize_embeddings method.
             clipping_margin: Optional lower and upper percentiles to crop embeddings before integer quantization.
         """
+        if isinstance(model, CompressionWrapper):
+            raise ValueError("Cannot compress an already compressed model.")
+
         self.model = model
         self._quantization_level = output_dtype
         self.min_embeds = 10_000

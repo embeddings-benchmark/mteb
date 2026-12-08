@@ -160,6 +160,13 @@ def test_invalid_clipping_margin(margins: tuple[float, float]):
         CompressionWrapper(model, OutputDType.INT8, margins)
 
 
+def test_compression_rejects_stacking():
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    wrapper = CompressionWrapper(model, OutputDType.BINARY)
+    with pytest.raises(ValueError, match="already compressed"):
+        CompressionWrapper(wrapper, OutputDType.INT8)
+
+
 @pytest.mark.parametrize("second_margin", [None, (0.2, 0.8)])
 def test_compression_metadata_isolated(
     tmp_path: Path, second_margin: tuple[float, float] | None
