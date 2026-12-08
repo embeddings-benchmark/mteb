@@ -3,7 +3,7 @@ from __future__ import annotations
 import heapq
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from tqdm.auto import tqdm
@@ -58,7 +58,7 @@ def _select_loader_rows(
     if hasattr(dataset, "select"):
         rows = dataset.select(indices)
     else:
-        rows = Subset(dataset, indices)
+        rows = cast("Any", Subset(dataset, indices))
         # used by models to determine the modalities
         if hasattr(dataset, "features"):
             rows.features = dataset.features

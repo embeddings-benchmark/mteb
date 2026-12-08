@@ -378,7 +378,7 @@ kalm_reranker_v1_training_data = {
     "dureader",
     "dureader-checklist",
     "esci",
-    "fever",
+    "FEVER",
     "fiqa",
     "hotpot_qa",
     "law-gpt",
@@ -389,10 +389,10 @@ kalm_reranker_v1_training_data = {
     "mr-tydi",
     "msmarco-passage",
     "msmarco-v2",
-    "nfcorpus",
+    "NFCorpus",
     "rag-dataset-12000",
     "retrieval_data_llm_infgrad",
-    "scifact",
+    "SciFact",
     "squad_v2",
     "triviaqa",
     "webgpt_comparisons",
@@ -400,7 +400,7 @@ kalm_reranker_v1_training_data = {
     "wikipedia-nq",
     "yahoo-answers",
     "quora-question-pairs",
-    "arguana",
+    "ArguAna",
 }
 
 multilingual_langs = [

@@ -65,7 +65,7 @@ Use [`MultiProcessCrossEncoder`][mteb.models.MultiProcessCrossEncoder] in the sa
 From the [command line](cli.md), pass several devices. This uses the wrapper that matches the type of the model:
 
 ```bash
-mteb run -m intfloat/multilingual-e5-small -t NanoArguAnaRetrieval --device cuda:0 cuda:1
+mteb evaluate -m intfloat/multilingual-e5-small -t NanoArguAnaRetrieval --device cuda:0 cuda:1
 ```
 
 !!! warning "Guard the main module"
@@ -161,7 +161,7 @@ By default, datasets are loaded and transformed in a single process. On larger m
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
+    mteb evaluate -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
     ```
 
 ## Speeding Download

@@ -339,7 +339,7 @@ def _sum_of_token_maxima(
         positions = torch.arange(scores.size(-1), device=scores.device)
         is_padding = positions[None, :] >= document_lengths.to(scores.device)[:, None]
         scores.masked_fill_(is_padding[None, :, None, :], float("-inf"))
-    return scores.max(axis=-1).values.sum(axis=-1)  # type: ignore[call-overload,no-any-return]
+    return scores.max(dim=-1).values.sum(dim=-1)
 
 
 def _max_sim_ragged_core(
@@ -513,7 +513,7 @@ def pairwise_max_sim(
             document_embedding,
         )
 
-        scores.append(query_document_score.max(axis=-1).values.sum())  # type: ignore[call-overload]
+        scores.append(query_document_score.max(dim=-1).values.sum())
 
     return torch.stack(scores, dim=0)
 

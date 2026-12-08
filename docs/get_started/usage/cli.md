@@ -9,7 +9,7 @@ This described the is the command line interface for `mteb`.
 
 `mteb` is a toolkit for evaluating the quality of embedding models on various benchmarks. It supports the following commands:
 
-- [`mteb run`](#running-models-on-tasks): Runs a model on a set of tasks
+- [`mteb evaluate`](#running-models-on-tasks): Evaluates a model on a set of tasks
 - [`mteb available-tasks`](#listing-available-tasks): Lists the available tasks within MTEB
 - [`mteb available-benchmarks`](#listing-available-benchmarks): Lists the available benchmarks
 - [`mteb submit-results`](#submitting-results): Submits results to the results repository
@@ -25,12 +25,12 @@ mteb {command} --help
 
 ## Running Models on Tasks
 
-To run a model on a set of tasks, use the `mteb run` command. For example:
+To run a model on a set of tasks, use the `mteb evaluate` command, which matches `mteb.evaluate` in Python. For example:
 
 ```bash
-mteb run -m sentence-transformers/average_word_embeddings_komninos \
-         -t Banking77Classification EmotionClassification \
-         --output-folder mteb_output
+mteb evaluate -m sentence-transformers/average_word_embeddings_komninos \
+              -t Banking77Classification EmotionClassification \
+              --output-folder mteb_output
 ```
 
 This will create a folder `mteb_output/{model_name}/{model_revision}` containing the results of the model on the specified tasks supplied as a json
@@ -39,16 +39,16 @@ file; `{task_name}.json`.
 If you have several GPUs, pass them to `--device` to run a copy of the model on each of them, see [multi-GPU evaluation](speeding_up_evaluation.md#multi-gpu-evaluation):
 
 ```bash
-mteb run -m intfloat/multilingual-e5-small -t NanoArguAnaRetrieval --device cuda:0 cuda:1
+mteb evaluate -m intfloat/multilingual-e5-small -t NanoArguAnaRetrieval --device cuda:0 cuda:1
 ```
 
 ## Submitting Results
 
-To submit results to the [results repository](https://github.com/embeddings-benchmark/results), use the `mteb submit-results` command. It submits the results that the repository does not have yet, from the same folder that `mteb run` writes to (`--output-folder`, `results` by default). For example:
+To submit results to the [results repository](https://github.com/embeddings-benchmark/results), use the `mteb submit-results` command. It submits the results that the repository does not have yet, from the same folder that `mteb evaluate` writes to (`--output-folder`, `results` by default). For example:
 
 ```bash
 # run task
-mteb run -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
+mteb evaluate -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
 
 # submit all unsubmitted results
 mteb submit-results --create-pr
@@ -59,6 +59,7 @@ mteb submit-results --create-pr -m sentence-transformers/all-MiniLM-L6-v2 -t Arg
 ```
 
 Without `--create-pr`, the results are committed to a new branch in a local clone of the repository, to push and open a PR manually.
+Results of experiments (runs with non-default model keyword arguments) are only submitted with `--load-experiments match_name`.
 `--create-pr` requires the `mteb[github]` extra and GitHub authentication, see [Submit Results](../../contributing/submitting_results.md) for the requirements.
 
 

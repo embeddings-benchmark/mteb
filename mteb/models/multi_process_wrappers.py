@@ -23,7 +23,7 @@ from .models_protocols import CrossEncoderProtocol, EncoderProtocol, SearchProto
 from .search_wrappers import _select_loader_rows
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Generator, Sequence, Sized
     from multiprocessing.context import SpawnProcess
     from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
@@ -123,7 +123,7 @@ def _validate_model(model: MTEBModels, protocol: type[_Model]) -> None:
 
 
 @contextmanager
-def _select_gpu(device: str) -> Iterator[str]:
+def _select_gpu(device: str) -> Generator[str]:
     """Only show the given GPU to processes started in this context, and yield its name in them.
 
     Done before starting a worker, as importing the main module in it can already initialize CUDA.
@@ -200,11 +200,10 @@ def _worker(
         _validate_model(model, protocol)
         result = _Result(model.mteb_model_meta)
     except Exception:
-        result = _Result(error=traceback.format_exc())
-    _send_result(folder, results, worker_id, result)
-    if result.error is not None:
+        _send_result(folder, results, worker_id, _Result(error=traceback.format_exc()))
         parent.join()  # wait to be killed, as the parent would otherwise report that this process died
         return
+    _send_result(folder, results, worker_id, result)
 
     call_path, call = None, None
     while parent.is_alive():
@@ -383,7 +382,7 @@ class _MultiProcessModel:
                 "The workers are not running, use `with ... as model:` or `model.start()`."
             )
         n_workers = len(pool.processes)
-        n_rows = len(loaders[0].dataset)  # type: ignore[arg-type]
+        n_rows = len(cast("Sized", loaders[0].dataset))
         batch_size = loaders[0].batch_size or 1
         # small chunks balance the load, large ones allow sorting the inputs by length
         chunk_size = min(math.ceil(n_rows / n_workers / 10), 5000)
@@ -401,7 +400,7 @@ class _MultiProcessModel:
         try:
             with path.open("wb") as file:
                 pickle.dump(call, file)
-            outputs = self._collect(
+            outputs: list[Any] = self._collect(
                 pool,
                 len(chunks),
                 [_Task(result_id, path, rows) for result_id, rows in enumerate(chunks)],
@@ -411,8 +410,8 @@ class _MultiProcessModel:
             path.unlink(missing_ok=True)
             path.with_suffix(".error").unlink(missing_ok=True)
         if isinstance(outputs[0], torch.Tensor):
-            return torch.cat(cast("list[torch.Tensor]", outputs))
-        return np.concatenate(cast("list[np.ndarray]", outputs))
+            return torch.cat(outputs)
+        return np.concatenate(outputs)
 
     def _collect(
         self,
@@ -529,7 +528,7 @@ class MultiProcessCrossEncoder(_MultiProcessModel):
         **kwargs: Unpack[EncodeKwargs],
     ) -> Array:
         """Score the pairs using all workers. See `CrossEncoderProtocol.predict` for the arguments."""
-        if len(inputs1.dataset) != len(inputs2.dataset):  # type: ignore[arg-type]
+        if len(cast("Sized", inputs1.dataset)) != len(cast("Sized", inputs2.dataset)):
             raise ValueError("Both inputs must have the same length.")
         return self._run(
             "predict",
