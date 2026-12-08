@@ -35,7 +35,7 @@ _LANGUAGES = {
 }
 
 _BIBTEX = r"""
-@inproceedings{mehendale2026indicdiarbench,
+@inproceedings{mehendale_indicdiarbench_2026,
   author = {Mehendale, Deovrat and Mehndiratta, Aditya and Rathi, Dhruv and Bhogale, Kaushal and Khapra, Mitesh M.},
   booktitle = {Interspeech},
   title = {{Indic DiarBench}: A Multilingual Joint Diarization and {ASR} Benchmark for {Indian} Languages},
