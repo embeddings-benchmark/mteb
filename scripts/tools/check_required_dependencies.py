@@ -1,14 +1,17 @@
-"""Check that the published extras, with the versions from `mteb/models/required_dependencies.py`, can be installed.
+"""Check that the dependencies of the published package, with the versions it adds to the extras, can be resolved.
 
-`uv lock` checks the extras in `pyproject.toml`, but not the versions that the build adds to them (`build_package.py`).
-They conflict with each other, so they cannot be in one lock. Instead this resolves, with `uv pip compile` on the
-published `pyproject.toml`, every extra that the build changes and every combination of extras that a model uses, the
-same way that `pip install mteb[...]` would, for every Python version that mteb supports.
+The release adds the versions from `mteb/models/required_dependencies.py` to the extras (`build_package.py`), so the
+`uv.lock` in the repository doesn't contain them. This checks the published `pyproject.toml` instead:
+
+- `uv lock` on it, with the extras that get versions declared as conflicting, as they would have to be in
+  `pyproject.toml`. This is the lock that the published package would have (~100 MB, which is why it isn't committed).
+- `uv pip compile --universal` for every combination of extras that a model uses, because the lock doesn't resolve
+  conflicting extras together.
 """
 
 from __future__ import annotations
 
-import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,12 +20,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from build_package import filled_pyproject
-from packaging.specifiers import SpecifierSet
 
 import mteb
 from mteb.models.required_dependencies import MERGED_EXTRAS, REQUIRED_DEPENDENCIES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+CONFLICTS = "conflicts = [\n    [\n"
 
 try:
     import tomllib
@@ -47,14 +50,42 @@ def _usage_errors(extras: dict[str, list[str]]) -> list[str]:
     return errors
 
 
-def _jobs(
-    extras: dict[str, list[str]], published: dict[str, list[str]]
-) -> dict[tuple[str, ...], list[str]]:
-    """Map each combination of extras to check to what uses it: the models, or the published extra itself."""
+def _with_conflicts(published: str) -> str:
+    """Declare every extra that gets versions as conflicting, so that uv resolves each of them separately."""
+    if published.count(CONFLICTS) != 1:
+        raise ValueError(f"Expected one {CONFLICTS!r} in pyproject.toml")
+    members = "".join(
+        f'        {{ extra = "{name}" }},\n' for name in REQUIRED_DEPENDENCIES
+    )
+    text = published.replace(CONFLICTS, CONFLICTS + members)
+    conflicts = tomllib.loads(text)["tool"]["uv"]["conflicts"][0]
+    if not set(REQUIRED_DEPENDENCIES) <= {c["extra"] for c in conflicts}:
+        raise ValueError("Could not add the extras to the conflicts")
+    return text
+
+
+def _lock(published: str) -> str | None:
+    """Return uv's error if the published pyproject.toml cannot be locked, else None."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "pyproject.toml").write_text(
+            _with_conflicts(published), encoding="utf-8"
+        )
+        shutil.copy(REPO_ROOT / "README.md", tmp)
+        # start from the versions in the repository's lock, which is faster and keeps the versions the same
+        shutil.copy(REPO_ROOT / "uv.lock", tmp)
+        result = subprocess.run(
+            ["uv", "lock", "--quiet"],
+            cwd=tmp,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    return result.stderr.strip() if result.returncode else None
+
+
+def _model_jobs() -> dict[tuple[str, ...], list[str]]:
+    """Map each combination of extras that a model uses, with at least one extra that gets versions, to its models."""
     jobs: dict[tuple[str, ...], list[str]] = defaultdict(list)
-    for name, requirements in published.items():
-        if requirements != extras.get(name):
-            jobs[(name,)].append(f"mteb[{name}]")
     for meta in mteb.get_model_metas():
         groups = tuple(sorted(meta._resolve_extras_groups()))
         if any(group in REQUIRED_DEPENDENCIES for group in groups):
@@ -62,23 +93,14 @@ def _jobs(
     return jobs
 
 
-def _python_versions(requires_python: str) -> list[str]:
-    """The Python versions that mteb supports, e.g. ["3.11", ..., "3.15"] for ">=3.11,<3.16"."""
-    specifier = SpecifierSet(requires_python)
-    return [f"3.{minor}" for minor in range(30) if f"3.{minor}" in specifier]
-
-
-def _resolve(
-    pyproject: Path, groups: tuple[str, ...], python_version: str
-) -> str | None:
-    """Return uv's error if mteb with these extras cannot be resolved, else None."""
+def _resolve(pyproject: Path, groups: tuple[str, ...]) -> str | None:
+    """Return uv's error if mteb with these extras cannot be resolved for every platform and Python version, else None."""
     command = [
         "uv",
         "pip",
         "compile",
         str(pyproject),
-        "--python-version",
-        python_version,
+        "--universal",
         "--quiet",
         "--no-header",
     ]
@@ -90,46 +112,36 @@ def _resolve(
 
 def main() -> None:
     """Run the checks and exit with an error if any of them fails."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--python-version",
-        action="append",
-        help="A Python version to resolve for (default: every version that mteb supports).",
-    )
-    args = parser.parse_args()
-
     text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    project = tomllib.loads(text)["project"]
-    extras = project["optional-dependencies"]
-    errors = _usage_errors(extras)
+    errors = _usage_errors(tomllib.loads(text)["project"]["optional-dependencies"])
     for error in errors:
         print(error)
 
     published = filled_pyproject(text)
-    jobs = _jobs(extras, tomllib.loads(published)["project"]["optional-dependencies"])
-    python_versions = args.python_version or _python_versions(
-        project["requires-python"]
-    )
-    runs = [(groups, version) for groups in jobs for version in python_versions]
+    if (error := _lock(published)) is not None:
+        errors.append(error)
+        print(f"Cannot lock the published pyproject.toml:\n{error}\n")
+
+    jobs = _model_jobs()
     with tempfile.TemporaryDirectory() as tmp:
         pyproject = Path(tmp) / "pyproject.toml"
         pyproject.write_text(published, encoding="utf-8")
         with ThreadPoolExecutor() as executor:
-            results = list(executor.map(lambda run: _resolve(pyproject, *run), runs))
+            results = list(
+                executor.map(lambda groups: _resolve(pyproject, groups), jobs)
+            )
+    for (groups, models), error in zip(jobs.items(), results, strict=True):
+        if error is not None:
+            errors.append(error)
+            print(
+                f"Cannot install mteb[{','.join(groups)}], used by {', '.join(models)}:\n{error}\n"
+            )
 
-    failures = 0
-    for (groups, version), error in zip(runs, results, strict=True):
-        if error is None:
-            continue
-        failures += 1
-        print(
-            f"Cannot install mteb[{','.join(groups)}] on Python {version}, used by {', '.join(jobs[groups])}:\n{error}\n"
-        )
     print(
-        f"Resolved {len(runs) - failures} of {len(runs)}: {len(jobs)} published extras and combinations of extras "
-        f"that models use, for Python {', '.join(python_versions)}."
+        f"Locked the published pyproject.toml and resolved the {len(jobs)} combinations of extras that models use: "
+        f"{len(errors)} errors."
     )
-    if errors or failures:
+    if errors:
         sys.exit(1)
 
 

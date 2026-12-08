@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: make install-for-model-load-test
 
-      - name: Check uv.lock and the published extras
+      - name: Check that the published dependencies can be resolved
         run: make check-dependencies
 
       - name: Run model load test
