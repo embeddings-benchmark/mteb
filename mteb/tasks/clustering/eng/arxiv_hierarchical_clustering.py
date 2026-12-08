@@ -14,6 +14,7 @@ def split_labels(record: dict) -> dict:
 
 
 class ArXivHierarchicalClusteringP2P(AbsTaskClustering):
+    count_missing_levels_as_class = True
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringP2P",
         description="Clustering of titles+abstract from arxiv. Clustering of 30 sets, either on the main or secondary category",
@@ -58,6 +59,7 @@ class ArXivHierarchicalClusteringP2P(AbsTaskClustering):
 
 
 class ArXivHierarchicalClusteringS2S(AbsTaskClustering):
+    count_missing_levels_as_class = True
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringS2S",
         description="Clustering of titles from arxiv. Clustering of 30 sets, either on the main or secondary category",
@@ -102,7 +104,6 @@ class ArXivHierarchicalClusteringS2S(AbsTaskClustering):
 
 
 class ArXivHierarchicalClusteringP2PV2(AbsTaskClustering):
-    count_missing_levels_as_class = False
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringP2P.v2",
         description="Clustering of titles+abstract from arxiv. Clustering of 30 sets, either on the main or secondary category. This version leaves documents without a label at a level out of that level instead of scoring them as an extra class.",
@@ -147,7 +148,6 @@ class ArXivHierarchicalClusteringP2PV2(AbsTaskClustering):
 
 
 class ArXivHierarchicalClusteringS2SV2(AbsTaskClustering):
-    count_missing_levels_as_class = False
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringS2S.v2",
         description="Clustering of titles from arxiv. Clustering of 30 sets, either on the main or secondary category. This version leaves documents without a label at a level out of that level instead of scoring them as an extra class.",
