@@ -49,6 +49,7 @@
     "krause_collecting_2013": "UNVERIFIED",
     "krizhevsky_learning_2009": "UNVERIFIED",
     "kummervold_operationalizing_2021": "NOT_FOUND",
+    "kwok_contrastive_2026": "Correct as cited (the model card citation, a Notion blog post at https://contrastive-lm.notion.site); no paper, DOI or arXiv eprint, so title search only finds an unrelated work",
     "li_blip-2_2023": "NOT_FOUND",
     "lin_microsoft_2014": "NOT_FOUND",
     "lotfi_beir-nl_2025": "AUTHOR_MISMATCH",
