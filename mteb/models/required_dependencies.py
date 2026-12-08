@@ -9,23 +9,29 @@ The build reads this file without installing mteb, so it must not import anythin
 """
 
 REQUIRED_DEPENDENCIES: dict[str, list[str]] = {
-    "arctic-embed-m-v2": ["transformers<5.0.0"],
+    "arctic-embed-m-v2": [
+        "transformers<5.0.0"
+    ],  # remote code (GTE) needs transformers<5
     "colnanovdr": ["sentence-transformers>=6.0.0", "transformers>=5.0.0"],
     "colqwen3": ["transformers>=4.57.0"],
     "colvec1_1": ["transformers>=5.14.1,<6.0.0"],
-    "cosmos-embed1": ["transformers<5"],
+    "cosmos-embed1": ["transformers<5"],  # remote code needs transformers<5
     # https://github.com/embeddings-benchmark/mteb/issues/1647; its tokenizers 0.19 cannot build for Python 3.15
     "e5-v": ["transformers<=4.44.2; python_version < '3.15'"],
+    # versions the model card was tested with
     "embedding-nandi": ["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
     "embeddinggemma": ["transformers>=4.56.0"],
     "gme": ["transformers<4.52.0"],
+    # Gemma 4 E2B + sentence-transformers v6 custom module
     "hyper3-embed": ["sentence-transformers>=6.1.0", "transformers>=5.17.0,<6.0.0"],
     # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
     "jina": ["sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"],
     "llama-embed-nemotron": ["transformers==4.51.0"],
     "llama-nemotron-colembed-vl": ["transformers[torch]==4.49.0"],
     "llama-nemotron-embed-vl-1b-v2": ["transformers[torch]>=4.56.0"],
-    "moca": ["transformers>=4.49.0,<4.53"],
+    "moca": [
+        "transformers>=4.49.0,<4.53"
+    ],  # needs transformers with _update_causal_mask
     "modernbert": ["transformers>=4.48.0"],
     "multimodal-sbert": ["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     # PyTorch #187684 fixes SDPA mask-offset overflow for large image batches
@@ -37,7 +43,7 @@ REQUIRED_DEPENDENCIES: dict[str, list[str]] = {
     "nemotron-3-embed": ["sentence-transformers>=5.4.1", "transformers[torch]>=5.2.0"],
     "nemotron-colembed-vl-v2": ["transformers[torch]==5.0.0"],
     "nemotron-rerank": ["transformers==4.47.1"],
-    "neomme": ["transformers>=5.17.0,<6.0.0"],
+    "neomme": ["transformers>=5.17.0,<6.0.0"],  # native NeoMME classes
     # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
     # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
     "nvembed": ["transformers==4.42.4; python_version < '3.15'"],
@@ -54,7 +60,7 @@ REQUIRED_DEPENDENCIES: dict[str, list[str]] = {
     "qwen-vl": ["transformers>=4.57.0"],
     "sparse-encoder": ["sentence-transformers>=5.0.0"],
     "uembed": ["transformers>=5.4.0,<6.0.0"],
-    "videoprism": ["transformers>=5.13.0"],
+    "videoprism": ["transformers>=5.13.0"],  # first release with VideoPrism
     "wemm": ["transformers>=5.2.0", "sentence-transformers>=5.7.0"],
 }
 

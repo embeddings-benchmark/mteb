@@ -56,7 +56,9 @@ def filled_extras(extras: dict[str, list[str]]) -> dict[str, list[str]]:
             )
         filled[name] = list(extras[target])
     for name, requirements in module.REQUIRED_DEPENDENCIES.items():
-        filled[name] = [*filled.get(name, []), *requirements]
+        if name not in extras:
+            raise ValueError(f"add the extra {name!r} to pyproject.toml, even if empty")
+        filled[name] = [*filled[name], *requirements]
     return filled
 
 
@@ -72,9 +74,6 @@ def filled_pyproject(pyproject: str) -> str:
         if requirements == extras.get(name):
             continue
         line = f"{name} = {json.dumps(requirements)}"
-        if name not in extras:
-            section = section.rstrip("\n") + f"\n{line}\n"
-            continue
         section, count = re.subn(
             rf"^{re.escape(name)} = \[[^\]\n]*\].*$", line, section, flags=re.M
         )
