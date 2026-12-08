@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-KALM_EMBEDDING_CITATION = """@misc{hu2025kalmembedding,
+KALM_EMBEDDING_CITATION = """@misc{hu_kalm-embedding_2025,
   title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
   author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
   year={2025},
@@ -889,7 +889,6 @@ HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v2 = ModelMeta(
     adapted_from="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5",
     superseded_by=None,
     citation=KALM_EMBEDDING_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
@@ -921,7 +920,7 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
     training_datasets=kalm_v2_training_data,
     adapted_from="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2",
     superseded_by=None,
-    citation="""@misc{zhao2025kalmembeddingv2,
+    citation="""@misc{zhao_kalm-embedding-v2_2025,
       title={KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
       author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Xin Zhang and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
       year={2025},
@@ -931,7 +930,7 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
       url={https://arxiv.org/abs/2506.20923},
 }
 
-@misc{hu2025kalmembedding,
+@misc{hu_kalm-embedding_2025,
       title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
       author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
       year={2025},
@@ -969,7 +968,7 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
     public_training_code="https://github.com/HITsz-TMG/KaLM-Embedding",
     public_training_data=None,
     training_datasets=KaLM_Embedding_gemma_3_12b_training_data,
-    citation="""@misc{zhao2025kalmembeddingv2,
+    citation="""@misc{zhao_kalm-embedding-v2_2025,
       title={KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
       author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Xin Zhang and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
       year={2025},
@@ -979,7 +978,7 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
       url={https://arxiv.org/abs/2506.20923},
 }
 
-@misc{hu2025kalmembedding,
+@misc{hu_kalm-embedding_2025,
       title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
       author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
       year={2025},
@@ -988,5 +987,4 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2501.01028},
 }""",
-    output_dtypes=OutputDType.BF16,
 )

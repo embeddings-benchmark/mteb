@@ -3,7 +3,7 @@ from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ScoringFunction
 from mteb.types import OutputDType, PromptType
 
-F2LLM_CITATION = """@article{2025F2LLM,
+F2LLM_CITATION = """@article{zhang_f2llm_2025,
     title={F2LLM Technical Report: Matching SOTA Embedding Performance with 6 Million Open-Source Data},
     author={Ziyin Zhang and Zihan Liao and Hang Yu and Peng Di and Rui Wang},
     journal={CoRR},
@@ -16,7 +16,7 @@ F2LLM_CITATION = """@article{2025F2LLM,
 }"""
 
 F2LLMV2_CITATION = """
-@misc{f2llm-v2,
+@misc{zhang_f2llm-v2_2026,
     title={F2LLM-v2: Inclusive, Performant, and Efficient Embeddings for a Multilingual World},
     author={Ziyin Zhang and Zihan Liao and Hang Yu and Peng Di and Rui Wang},
     year={2026},
@@ -27,7 +27,7 @@ F2LLMV2_CITATION = """
 }"""
 
 C2LLM_CITATION = """
-@misc{qin2025c2llmtechnicalreportnew,
+@misc{qin_c2llm_2025,
     title={C2LLM Technical Report: A New Frontier in Code Retrieval via Adaptive Cross-Attention Pooling},
     author={Jin Qin and Zihan Liao and Ziyin Zhang and Hang Yu and Peng Di and Rui Wang},
     year={2025},
@@ -121,7 +121,7 @@ f2llmv2_training_datasets = training_datasets.union(
         "MURI",
         "UNPC",
         "XNLI",
-        "PawsX",
+        "PAWSX",
         "CodeSearchNet",
         "CodeSearchNetCCR",
         "CosQA",
@@ -159,11 +159,11 @@ f2llmv2_training_datasets = training_datasets.union(
         "MultiCPRMedical",
         "MultiCPRECom",
         "HealthCareMagic",
-        "OCNLI",
+        "Ocnli",
         "ESCI",
         "CORD19",
         "CMCQA",
-        "CMNLI",
+        "Cmnli",
         "DBPedia",
         "FEVERNL",
         "HotpotQANL",
@@ -827,7 +827,6 @@ F2LLM_0B6 = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_1B7 = ModelMeta(
@@ -859,7 +858,6 @@ F2LLM_1B7 = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_4B = ModelMeta(
@@ -891,7 +889,6 @@ F2LLM_4B = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 C2LLM_0B5 = ModelMeta(
@@ -920,7 +917,6 @@ C2LLM_0B5 = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 C2LLM_7B = ModelMeta(
@@ -949,7 +945,6 @@ C2LLM_7B = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_80M = ModelMeta(
@@ -989,7 +984,6 @@ F2LLM_v2_80M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_160M = ModelMeta(
@@ -1029,7 +1023,6 @@ F2LLM_v2_160M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_330M = ModelMeta(
@@ -1069,7 +1062,6 @@ F2LLM_v2_330M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_0B6 = ModelMeta(
@@ -1109,7 +1101,6 @@ F2LLM_v2_0B6 = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_1B7 = ModelMeta(
@@ -1149,7 +1140,6 @@ F2LLM_v2_1B7 = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_4B = ModelMeta(
@@ -1189,7 +1179,6 @@ F2LLM_v2_4B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_8B = ModelMeta(
@@ -1229,7 +1218,6 @@ F2LLM_v2_8B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_14B = ModelMeta(
@@ -1269,5 +1257,4 @@ F2LLM_v2_14B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )

@@ -10,17 +10,13 @@ from mteb.abstasks.task_metadata import TaskType
 from mteb.similarity_functions import (
     _upcast_low_precision,
     cos_sim,
-    dot_score,
-    max_sim,
     pairwise_cos_sim,
-    pairwise_dot_score,
-    pairwise_max_sim,
+    select_pairwise_similarity,
+    select_similarity,
 )
 from mteb.types import (
     PromptType,
 )
-
-from .model_meta import ScoringFunction
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -239,8 +235,10 @@ class AbsEncoder(ABC):
             if source == PromptSource.DEFAULT_TASK_PROMPT:
                 task_prompt = task_metadata.prompt
                 if isinstance(task_prompt, dict) and prompt_type:
-                    task_prompt = task_prompt.get(prompt_type.value)
-                if task_prompt:
+                    has_task_prompt = bool(task_prompt.get(prompt_type.value))
+                else:
+                    has_task_prompt = bool(task_prompt)
+                if has_task_prompt:
                     break
                 continue
             key = prompt_dict_keys[source]
@@ -248,9 +246,10 @@ class AbsEncoder(ABC):
                 prompt = self.prompts_dict[key]
                 break
 
-        if isinstance(prompt, dict) and prompt_type:
-            if prompt.get(prompt_type.value):
-                return prompt[prompt_type.value]
+        if prompt is not None and not isinstance(prompt, str):
+            type_prompt = prompt.get(prompt_type.value) if prompt_type else None
+            if isinstance(type_prompt, str) and type_prompt:
+                return type_prompt
             msg = f"Prompt type '{prompt_type}' not found in task metadata for task '{task_metadata.name}'."
             logger.warning(msg)
             warnings.warn(msg, stacklevel=2)
@@ -339,13 +338,9 @@ class AbsEncoder(ABC):
                 arr = cast("Array", arr)
                 return arr
             return cos_sim(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.COSINE:
-            return cos_sim(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.DOT_PRODUCT:
-            return dot_score(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.MAX_SIM:
-            return max_sim(embeddings1, embeddings2)
-        raise ValueError("Similarity function not specified.")
+        return select_similarity(
+            embeddings1, embeddings2, self.mteb_model_meta.similarity_fn_name
+        )
 
     def similarity_pairwise(
         self,
@@ -380,13 +375,9 @@ class AbsEncoder(ABC):
                 arr = cast("Array", arr)
                 return arr
             return pairwise_cos_sim(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.COSINE:
-            return pairwise_cos_sim(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.DOT_PRODUCT:
-            return pairwise_dot_score(embeddings1, embeddings2)
-        if self.mteb_model_meta.similarity_fn_name is ScoringFunction.MAX_SIM:
-            return pairwise_max_sim(embeddings1, embeddings2)
-        raise ValueError("Similarity function not specified.")
+        return select_pairwise_similarity(
+            embeddings1, embeddings2, self.mteb_model_meta.similarity_fn_name
+        )
 
     @abstractmethod
     def encode(
@@ -460,14 +451,10 @@ def get_prompt_name(  # noqa: PLR0911
         return f"{task_name}-{prompt_type_value}"
     if task_name and task_name in model_prompts:
         return task_name
-    if (
-        task_type
-        and prompt_type
-        and f"{task_type}-{prompt_type_value}" in model_prompts
-    ):
+    if prompt_type and f"{task_type}-{prompt_type_value}" in model_prompts:
         return f"{task_type}-{prompt_type_value}"
-    if task_type and task_type in model_prompts:
-        return cast("str", task_type)
+    if task_type in model_prompts:
+        return task_type
     if prompt_type and prompt_type_value in model_prompts:
         return prompt_type_value
     logger.info(
@@ -492,3 +479,44 @@ def get_prompt(
         return None
     prompt_name = get_prompt_name(model_prompts, task_metadata, prompt_type)
     return model_prompts.get(prompt_name) if prompt_name else None
+
+
+def _get_prompt_prefix(
+    encoder: AbsEncoder,
+    task_metadata: TaskMetadata,
+    prompt_type: PromptType | None,
+    *,
+    use_instructions: bool,
+    apply_instruction_to_documents: bool,
+) -> str:
+    """Get the text to prepend to each input, for encoders that keep their prompts in `prompts_dict`.
+
+    `prompts_dict` is looked up with `get_prompt` in both modes, so the same keys (including
+    `"{task_name}-{prompt_type}"`) work with and without instructions.
+
+    Args:
+        encoder: The encoder, which provides `prompts_dict` and `instruction_template`.
+        task_metadata: The metadata of the task.
+        prompt_type: The name type of prompt.
+        use_instructions: If False, the matching `prompts_dict` value is used as is, or no prefix if none
+            matches. If True, a task without a matching key falls back to its own prompt
+            (see `AbsEncoder.get_instruction`), and the result is formatted with `instruction_template`.
+        apply_instruction_to_documents: If False and `use_instructions` is True, documents get no prefix.
+
+    Returns:
+        The prefix, or an empty string for none.
+    """
+    prompt = get_prompt(encoder.prompts_dict, task_metadata, prompt_type)
+    if not use_instructions:
+        return prompt or ""
+    if not apply_instruction_to_documents and prompt_type == PromptType.document:
+        logger.info("No instruction used for documents")
+        return ""
+    if prompt is None:
+        prompt = encoder.get_instruction(task_metadata, prompt_type)
+    # Always invoke callables. Issue https://github.com/embeddings-benchmark/mteb/issues/4683
+    if encoder.instruction_template and (
+        callable(encoder.instruction_template) or prompt
+    ):
+        return encoder.format_instruction(prompt, prompt_type)
+    return prompt

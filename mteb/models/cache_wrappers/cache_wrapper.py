@@ -14,6 +14,7 @@ from mteb.models.model_meta import (
     _merge_precision_into_experiment_kwargs,
     _serialize_experiment_kwargs_to_name,
 )
+from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import max_sim, pairwise_max_sim
 
@@ -40,12 +41,19 @@ logger = logging.getLogger(__name__)
 def _to_cpu(vectors: Array) -> Array:
     """Move torch tensors to the CPU, like the cached vectors: dense ones as numpy arrays, sparse ones as tensors.
 
-    Ragged lists are kept as they are.
+    Floating point types numpy doesn't support (e.g. bfloat16) are upcast to float32. Ragged lists are
+    kept as they are.
     """
     import torch
 
     if isinstance(vectors, torch.Tensor):
         vectors = vectors.detach().cpu()
+        if vectors.is_floating_point() and vectors.dtype not in {
+            torch.float16,
+            torch.float32,
+            torch.float64,
+        }:
+            vectors = vectors.float()
         return vectors if vectors.is_sparse else vectors.numpy()
     return vectors
 
@@ -87,13 +95,11 @@ class _CachedEncoderBase:
         **kwargs: Any,
     ) -> Array:
         """Return cached embeddings, encoding only the inputs missing from the cache with `encode_fn`."""
-        from torch.utils.data import DataLoader
-
         task_name = task_metadata.name
         try:
             cache = self._get_or_create_cache(task_name, prompt_type, kwargs)
 
-            all_items: Dataset = inputs.dataset
+            all_items: Dataset = inputs.dataset  # ty: ignore[invalid-assignment]
             cached_vectors: list[Array] = []
             cached_indices: list[int] = []
             uncached_items: list[dict[str, Any]] = []
@@ -110,21 +116,9 @@ class _CachedEncoderBase:
             new_vectors = None
             if uncached_items:
                 logger.info(f"Encoding {len(uncached_items)} new items")
-                # `inputs` is already prepared for the task (e.g. corpus titles joined into the
-                # text), so it is re-batched as is rather than passed to `create_dataloader` again
-                dl = DataLoader(
-                    all_items.select(uncached_indices),
-                    batch_size=inputs.batch_size,
-                    collate_fn=inputs.collate_fn,
-                    num_workers=inputs.num_workers,
-                    pin_memory=inputs.pin_memory,
-                    prefetch_factor=inputs.prefetch_factor,
-                    persistent_workers=inputs.persistent_workers,
-                    shuffle=False,
-                )
                 new_vectors = _to_cpu(
                     encode_fn(
-                        dl,
+                        _select_loader_rows(inputs, uncached_indices),
                         task_metadata=task_metadata,
                         hf_split=hf_split,
                         hf_subset=hf_subset,

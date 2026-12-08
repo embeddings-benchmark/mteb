@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 
 def instruction_template(
@@ -23,7 +23,7 @@ def instruction_template(
     return f"Instruct: {instruction}\nQuery:"
 
 
-RTRIEVER_CITATION = """@inproceedings{zhao-etal-2026-rethinking,
+RTRIEVER_CITATION = """@inproceedings{zhao_rethinking_2026,
     title = "Rethinking Reasoning-Intensive Retrieval: Evaluating and Advancing Retrievers in Agentic Search Systems",
     author = "Zhao, Yilun  and
       Wei, Jinbiao  and
@@ -78,5 +78,4 @@ RTRIEVER_4B = ModelMeta(
     training_datasets=set(),
     adapted_from="Qwen/Qwen3-Embedding-4B",
     citation=RTRIEVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

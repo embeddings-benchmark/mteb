@@ -32,7 +32,7 @@ class AfriXNLI(AbsTaskPairClassification):
             "kin": ["kin-Latn"],
             "lin": ["lin-Latn"],
             "lug": ["lug-Latn"],
-            "gaz": ["orm-Ethi"],
+            "gaz": ["orm-Latn"],
             "sna": ["sna-Latn"],
             "sot": ["sot-Latn"],
             "swh": ["swa-Latn"],
@@ -50,5 +50,5 @@ class AfriXNLI(AbsTaskPairClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="",
+        bibtex_citation=None,
     )

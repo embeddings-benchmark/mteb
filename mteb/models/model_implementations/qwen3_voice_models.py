@@ -63,8 +63,11 @@ class Qwen3VoiceEmbeddingWrapper(AbsEncoder):
         max_samples = seconds_to_samples(
             self.max_audio_length_seconds, self.sampling_rate
         )
+        # the audio encoder needs at least 1280 samples (5 mel hops at 24 kHz)
         inputs.collate_fn = AudioCollator(
-            target_sampling_rate=self.sampling_rate, max_samples=max_samples
+            target_sampling_rate=self.sampling_rate,
+            max_samples=max_samples,
+            min_samples=1280,
         )
         all_embeddings = []
 
@@ -127,7 +130,7 @@ qwen3_voice_embedding_1_7b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},
@@ -160,7 +163,7 @@ qwen3_voice_embedding_0_6b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},

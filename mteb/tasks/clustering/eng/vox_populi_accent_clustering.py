@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -27,7 +29,7 @@ class VoxPopuliAccentClustering(AbsTaskClustering):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{wang-etal-2021-voxpopuli,
+@inproceedings{wang_voxpopuli_2021,
   address = {Online},
   author = {Wang, Changhan  and
 Riviere, Morgane  and
@@ -40,11 +42,15 @@ Pino, Juan  and
 Dupoux, Emmanuel},
   booktitle = {Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)},
   doi = {10.18653/v1/2021.acl-long.80},
+  editor = {Zong, Chengqing  and
+Xia, Fei  and
+Li, Wenjie  and
+Navigli, Roberto},
   month = aug,
   pages = {993--1003},
   publisher = {Association for Computational Linguistics},
   title = {{V}ox{P}opuli: A Large-Scale Multilingual Speech Corpus for Representation Learning, Semi-Supervised Learning and Interpretation},
-  url = {https://aclanthology.org/2021.acl-long.80},
+  url = {https://aclanthology.org/2021.acl-long.80/},
   year = {2021},
 }
 """,
@@ -52,10 +58,16 @@ Dupoux, Emmanuel},
     max_fraction_of_documents_to_embed = None
     input_column_name: str = "audio"
 
-    def dataset_transform(self) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         """Filter out samples with empty audio arrays."""
+
+        def has_audio(example: dict[str, Any]) -> bool:
+            try:
+                return len(example["audio"]["array"]) > 0
+            except RuntimeError:  # torchcodec can't decode an empty clip
+                return False
+
         for split in self.dataset:
             self.dataset[split] = self.dataset[split].filter(
-                lambda x: len(x["audio"]["array"]) > 0,
-                desc="Filtering empty audio samples",
+                has_audio, desc="Filtering empty audio samples", num_proc=num_proc
             )

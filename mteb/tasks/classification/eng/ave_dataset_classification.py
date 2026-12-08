@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -29,7 +27,7 @@ class AVEDatasetClassification(AbsTaskClassification):
         modalities=["video", "audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{Tian_2018_ECCV,
+@inproceedings{tian_audio-visual_2018,
   author = {Tian, Yapeng and Shi, Jing and Li, Bochen and Duan, Zhiyao and Xu, Chenliang},
   booktitle = {The European Conference on Computer Vision (ECCV)},
   month = {September},
@@ -41,9 +39,6 @@ class AVEDatasetClassification(AbsTaskClassification):
     input_column_name = ("video", "audio")
     label_column_name: str = "label"
     is_cross_validation: bool = False
-
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        self.dataset["train"] = self.dataset["train"].select(range(2048))
 
 
 class AVEDatasetVideoClassification(AbsTaskClassification):
@@ -69,7 +64,7 @@ class AVEDatasetVideoClassification(AbsTaskClassification):
         modalities=["video"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{Tian_2018_ECCV,
+@inproceedings{tian_audio-visual_2018,
   author = {Tian, Yapeng and Shi, Jing and Li, Bochen and Duan, Zhiyao and Xu, Chenliang},
   booktitle = {The European Conference on Computer Vision (ECCV)},
   month = {September},
@@ -82,6 +77,3 @@ class AVEDatasetVideoClassification(AbsTaskClassification):
     input_column_name = "video"
     label_column_name: str = "label"
     is_cross_validation: bool = False
-
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        self.dataset["train"] = self.dataset["train"].select(range(2048))
