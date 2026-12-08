@@ -128,7 +128,7 @@ class HumMusQAAT2TReranking(AbsTaskRetrieval):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{weck-etal-2026-hummusqa,
+@inproceedings{weck_hummusqa_2026,
   title = {{H}um{M}us{QA}: A Human-written Music Understanding {QA} Benchmark Dataset},
   author = {Weck, Benno and Puentes, Pablo and Poltronieri, Andrea and Prabhu, Satyajeet and Bogdanov, Dmitry},
   booktitle = {Proceedings of the 4th Workshop on NLP for Music and Audio (NLP4MusA 2026)},
