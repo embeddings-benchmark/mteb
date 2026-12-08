@@ -110,17 +110,23 @@ class E2RankWrapper:
         )
 
     def _embed(
-        self, texts: list[str], max_length: int, truncation_side: str = "right"
+        self,
+        texts: list[str],
+        max_length: int,
+        truncation_side: str = "right",
+        suffix: str = "",
     ) -> torch.Tensor:
         import torch
         import torch.nn.functional as F
 
         self.tokenizer.truncation_side = truncation_side
-        encoded = self.tokenizer(
-            texts,
-            padding=True,
-            truncation=True,
-            max_length=max_length,
+        # the suffix is added after truncation, so that long texts keep it
+        suffix_ids = self.tokenizer(suffix, add_special_tokens=False)["input_ids"]
+        input_ids = self.tokenizer(
+            texts, truncation=True, max_length=max_length - len(suffix_ids)
+        )["input_ids"]
+        encoded = self.tokenizer.pad(
+            {"input_ids": [ids + suffix_ids for ids in input_ids]},
             return_tensors="pt",
         ).to(self.device)
         with torch.inference_mode():
@@ -245,11 +251,9 @@ class E2RankWrapper:
             document_embeddings = torch.cat(
                 [
                     self._embed(
-                        [
-                            f"{document}{_EOS_SUFFIX}"
-                            for document in candidates[start : start + batch_size]
-                        ],
+                        candidates[start : start + batch_size],
                         self.max_seq_length,
+                        suffix=_EOS_SUFFIX,
                     )
                     for start in range(0, len(candidates), batch_size)
                 ]
