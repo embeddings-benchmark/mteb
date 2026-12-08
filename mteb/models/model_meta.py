@@ -1836,6 +1836,8 @@ def _add_table_to_model_card(
     models: Sequence[str],
     benchmarks: Sequence[Benchmark],
 ) -> ModelCard:
+    from mteb.benchmarks._create_table import _BT_SCORE_COLS
+
     original_content = model_card.content
     mteb_content = "# MTEB Results\n\n"
 
@@ -1849,8 +1851,7 @@ def _add_table_to_model_card(
         df_results = benchmark_results.get_benchmark_result()
         # The BT score only compares the models on the card, so leave it out.
         df_results = df_results.drop(
-            columns=["Release Date", "BT Score", "BT Score Low", "BT Score High"],
-            errors="ignore",
+            columns=["Release Date", *_BT_SCORE_COLS], errors="ignore"
         )
         mteb_content += df_results.to_markdown(index=True) + "\n\n"
 

@@ -10,6 +10,7 @@ import pytest
 
 import mteb
 from mteb.benchmarks.benchmark import Benchmark, RtebBenchmark
+from tests.conftest import _skip_if_datasets_too_old
 
 TASKS = ["t1", "t2", "t3", "t4"]
 MODEL_A = "sentence-transformers/all-MiniLM-L6-v2"
@@ -135,6 +136,7 @@ def test_both_missing_is_a_tie():
     assert out[0][0, 2] == 1 and out[0][2, 0] == 0
 
 
+@_skip_if_datasets_too_old
 def test_rteb_summary_rates_public_tasks_only():
     public, private = "Banking77Classification", "NanoSCIDOCSRetrieval"
     bench = RtebBenchmark(name="MockRteb", tasks=mteb.get_tasks([public, private]))
@@ -156,6 +158,7 @@ def test_rteb_summary_rates_public_tasks_only():
     assert scores[MODEL_A] > scores[MODEL_B]
 
 
+@_skip_if_datasets_too_old
 def test_summary_ignores_models_it_does_not_list():
     task = "Banking77Classification"
     bench = Benchmark(name="MockBenchmark", tasks=mteb.get_tasks([task]))

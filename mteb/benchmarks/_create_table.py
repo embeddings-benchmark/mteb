@@ -676,7 +676,11 @@ def _meta_df_with_zs(task_names_key: tuple[str, ...]) -> pl.DataFrame:
 
 
 # Bradley-Terry rating and the bounds of its 95% bootstrap interval.
-_BT_SCORE_COLS: tuple[str, str, str] = ("BT Score", "BT Score Low", "BT Score High")
+_BT_SCORE_COLS: tuple[str, str, str] = (
+    "BT Score",
+    "BT Score 95CI Lower",
+    "BT Score 95CI Upper",
+)
 
 
 def _bt_score_frame(per_task: pl.DataFrame, task_cols: list[str]) -> pl.DataFrame:
@@ -1013,8 +1017,8 @@ def _create_summary_table(  # noqa: PLR0914
     pivot, type-means, Borda, metadata join, sort) — the leaderboard converts
     to pandas only at the styling boundary.
 
-    Always produced: `BT Score`, `BT Score Low` and `BT Score High`, a
-    Bradley-Terry rating of the models in `pl_df` against each other with its 95%
+    Always produced: `BT Score`, `BT Score 95CI Lower` and `BT Score 95CI Upper`,
+    a Bradley-Terry rating of the models in `pl_df` against each other with its 95%
     bootstrap interval (see
     [compute_bt_score][mteb.benchmarks._bradley_terry.compute_bt_score]).
 
