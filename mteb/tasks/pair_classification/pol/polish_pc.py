@@ -25,7 +25,7 @@ class SickePLPC(AbsTaskPairClassification):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@inproceedings{dadas-etal-2020-evaluation,
+@inproceedings{dadas_evaluation_2020,
   address = {Marseille, France},
   archiveprefix = {arXiv},
   author = {Dadas, Slawomir  and
@@ -75,7 +75,7 @@ class PpcPC(AbsTaskPairClassification):
             "revision": "e7f83d7d05792c2c57c8708a102e4ea785b9c301",
         },
         description="Polish Paraphrase Corpus",
-        reference="https://arxiv.org/pdf/2207.12759.pdf",
+        reference="https://doi.org/10.1109/smc53654.2022.9945218",
         category="t2t",
         modalities=["text"],
         type="PairClassification",
@@ -99,12 +99,15 @@ class PpcPC(AbsTaskPairClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{dadas2022training,
-  archiveprefix = {arXiv},
-  author = {Sławomir Dadas},
-  eprint = {2207.12759},
-  primaryclass = {cs.CL},
+@inproceedings{dadas_training_2022,
+  author = {Dadas, Slawomir},
+  booktitle = {2022 IEEE International Conference on Systems, Man, and Cybernetics (SMC)},
+  doi = {10.1109/smc53654.2022.9945218},
+  month = {Oct},
+  pages = {371–378},
+  publisher = {IEEE},
   title = {Training Effective Neural Sentence Encoders from Automatically Mined Paraphrases},
+  url = {https://doi.org/10.1109/smc53654.2022.9945218},
   year = {2022},
 }
 """,
@@ -134,7 +137,7 @@ class CdscePC(AbsTaskPairClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{wroblewska-krasnowska-kieras-2017-polish,
+@inproceedings{wroblewska_polish_2017,
   address = {Vancouver, Canada},
   author = {Wr{\'o}blewska, Alina  and
 Krasnowska-Kiera{\'s}, Katarzyna},
@@ -183,7 +186,7 @@ class PscPC(AbsTaskPairClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{ogrodniczuk-kopec-2014-polish,
+@inproceedings{ogrodniczuk_polish_2014,
   address = {Reykjavik, Iceland},
   author = {Ogrodniczuk, Maciej  and
 Kope{\'c}, Mateusz},

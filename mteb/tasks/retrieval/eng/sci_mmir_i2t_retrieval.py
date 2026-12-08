@@ -1,21 +1,17 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
-
-if TYPE_CHECKING:
-    from datasets import Dataset
-
-    from mteb.types import RelevantDocumentsType
 
 
 def _load_data(
     path: str, splits: str, revision: str | None = None
-) -> tuple[dict[str, Dataset], dict[str, Dataset], dict[str, RelevantDocumentsType]]:
+) -> dict[str, RetrievalSplitData]:
     corpus = {}
     queries = {}
     relevant_docs = {}
@@ -64,7 +60,15 @@ def _load_data(
             if query_id not in relevant_docs[split]:
                 relevant_docs[split][query_id] = {}
             relevant_docs[split][query_id][doc_id] = 1
-    return corpus, queries, relevant_docs
+    return {
+        split: RetrievalSplitData(
+            corpus=corpus[split],
+            queries=queries[split],
+            relevant_docs=relevant_docs[split],
+            top_ranked=None,
+        )
+        for split in splits
+    }
 
 
 class SciMMIRI2TRetrieval(AbsTaskRetrieval):
@@ -90,13 +94,17 @@ class SciMMIRI2TRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{wu2024scimmirbenchmarkingscientificmultimodal,
-  archiveprefix = {arXiv},
-  author = {Siwei Wu and Yizhi Li and Kang Zhu and Ge Zhang and Yiming Liang and Kaijing Ma and Chenghao Xiao and Haoran Zhang and Bohao Yang and Wenhu Chen and Wenhao Huang and Noura Al Moubayed and Jie Fu and Chenghua Lin},
-  eprint = {2401.13478},
-  primaryclass = {cs.IR},
-  title = {SciMMIR: Benchmarking Scientific Multi-modal Information Retrieval},
-  url = {https://arxiv.org/abs/2401.13478},
+@inproceedings{wu_scimmir_2024,
+  address = {Bangkok, Thailand},
+  author = {Wu, Siwei and Li, Yizhi and Zhu, Kang and Zhang, Ge and Liang, Yiming and Ma, Kaijing and Xiao, Chenghao and Zhang, Haoran and Yang, Bohao and Chen, Wenhu and Huang, Wenhao and Al Moubayed, Noura and Fu, Jie and Lin, Chenghua},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2024},
+  doi = {10.18653/v1/2024.findings-acl.746},
+  editor = {Ku, Lun-Wei and Martins, Andre and Srikumar, Vivek},
+  month = {aug},
+  pages = {12560--12574},
+  publisher = {Association for Computational Linguistics},
+  title = {{S}ci{MMIR}: Benchmarking Scientific Multi-modal Information Retrieval},
+  url = {https://aclanthology.org/2024.findings-acl.746/},
   year = {2024},
 }
 """,
@@ -105,10 +113,12 @@ class SciMMIRI2TRetrieval(AbsTaskRetrieval):
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         if self.data_loaded:
             return
-        self.corpus, self.queries, self.relevant_docs = _load_data(
-            path=self.metadata.dataset["path"],
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-        )
+        self.dataset = {
+            "default": _load_data(
+                path=self.metadata.dataset["path"],
+                splits=self.metadata.eval_splits,
+                revision=self.metadata.dataset["revision"],
+            )
+        }
 
         self.data_loaded = True

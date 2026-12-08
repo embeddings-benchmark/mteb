@@ -4,7 +4,6 @@ import logging
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType
 
 from .rerankers_custom import RerankerWrapper
 
@@ -367,7 +366,7 @@ monot5_small = ModelMeta(
     use_instructions=None,
     training_datasets=None,
     framework=["PyTorch", "Transformers"],
-    citation="""@misc{rosa2022parameterleftbehinddistillation,
+    citation="""@misc{rosa_no_2022,
       title={No Parameter Left Behind: How Distillation and Model Size Affect Zero-Shot Retrieval},
       author={Guilherme Moraes Rosa and Luiz Bonifacio and Vitor Jeronymo and Hugo Abonizio and Marzieh Fadaee and Roberto Lotufo and Rodrigo Nogueira},
       year={2022},
@@ -376,7 +375,6 @@ monot5_small = ModelMeta(
       primaryClass={cs.IR},
       url={https://arxiv.org/abs/2206.02873},
     }""",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 monot5_base = ModelMeta(
@@ -390,7 +388,7 @@ monot5_base = ModelMeta(
     open_weights=True,
     revision="f15657ab3d2a5dd0b9a30c8c0b6a0a73c9cb5884",
     release_date="2022-03-28",
-    citation="""@misc{rosa2022parameterleftbehinddistillation,
+    citation="""@misc{rosa_no_2022,
       title={No Parameter Left Behind: How Distillation and Model Size Affect Zero-Shot Retrieval},
       author={Guilherme Moraes Rosa and Luiz Bonifacio and Vitor Jeronymo and Hugo Abonizio and Marzieh Fadaee and Roberto Lotufo and Rodrigo Nogueira},
       year={2022},
@@ -411,7 +409,6 @@ monot5_base = ModelMeta(
     use_instructions=None,
     training_datasets=None,
     framework=["PyTorch", "Transformers"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 monot5_large = ModelMeta(
@@ -437,7 +434,7 @@ monot5_large = ModelMeta(
     use_instructions=None,
     training_datasets=None,
     framework=["PyTorch", "Transformers"],
-    citation="""@misc{rosa2022parameterleftbehinddistillation,
+    citation="""@misc{rosa_no_2022,
       title={No Parameter Left Behind: How Distillation and Model Size Affect Zero-Shot Retrieval},
       author={Guilherme Moraes Rosa and Luiz Bonifacio and Vitor Jeronymo and Hugo Abonizio and Marzieh Fadaee and Roberto Lotufo and Rodrigo Nogueira},
       year={2022},
@@ -446,7 +443,6 @@ monot5_large = ModelMeta(
       primaryClass={cs.IR},
       url={https://arxiv.org/abs/2206.02873},
     }""",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 monot5_3b = ModelMeta(
@@ -473,7 +469,7 @@ monot5_3b = ModelMeta(
     training_datasets=None,
     framework=["PyTorch", "Transformers"],
     reference="https://huggingface.co/castorini/monot5-3b-msmarco-10k",
-    citation="""@misc{rosa2022parameterleftbehinddistillation,
+    citation="""@misc{rosa_no_2022,
       title={No Parameter Left Behind: How Distillation and Model Size Affect Zero-Shot Retrieval},
       author={Guilherme Moraes Rosa and Luiz Bonifacio and Vitor Jeronymo and Hugo Abonizio and Marzieh Fadaee and Roberto Lotufo and Rodrigo Nogueira},
       year={2022},
@@ -482,7 +478,6 @@ monot5_3b = ModelMeta(
       primaryClass={cs.IR},
       url={https://arxiv.org/abs/2206.02873},
     }""",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 flant5_base = ModelMeta(
@@ -496,16 +491,17 @@ flant5_base = ModelMeta(
     open_weights=True,
     revision="7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
     release_date="2022-10-21",
-    citation="""@misc{10.48550/arxiv.2210.11416,
-      doi = {10.48550/ARXIV.2210.11416},
-      url = {https://arxiv.org/abs/2210.11416},
-      author = {Chung, Hyung Won and Hou, Le and Longpre, Shayne and Zoph, Barret and Tay, Yi and Fedus, William and Li, Eric and Wang, Xuezhi and Dehghani, Mostafa and Brahma, Siddhartha and Webson, Albert and Gu, Shixiang Shane and Dai, Zhuyun and Suzgun, Mirac and Chen, Xinyun and Chowdhery, Aakanksha and Narang, Sharan and Mishra, Gaurav and Yu, Adams and Zhao, Vincent and Huang, Yanping and Dai, Andrew and Yu, Hongkun and Petrov, Slav and Chi, Ed H. and Dean, Jeff and Devlin, Jacob and Roberts, Adam and Zhou, Denny and Le, Quoc V. and Wei, Jason},
-      keywords = {Machine Learning (cs.LG), Computation and Language (cs.CL), FOS: Computer and information sciences, FOS: Computer and information sciences},
-      title = {Scaling Instruction-Finetuned Language Models},
-      publisher = {arXiv},
-      year = {2022},
-      copyright = {Creative Commons Attribution 4.0 International}
-    }
+    citation="""@article{chung_scaling_2024,
+  archiveprefix = {arXiv},
+  author = {Hyung Won Chung and Le Hou and Shayne Longpre and Barret Zoph and Yi Tay and William Fedus and Yunxuan Li and Xuezhi Wang and Mostafa Dehghani and Siddhartha Brahma and Albert Webson and Shixiang Shane Gu and Zhuyun Dai and Mirac Suzgun and Xinyun Chen and Aakanksha Chowdhery and Alex Castro-Ros and Marie Pellat and Kevin Robinson and Dasha Valter and Sharan Narang and Gaurav Mishra and Adams Yu and Vincent Y. Zhao and Yanping Huang and Andrew M. Dai and Hongkun Yu and Slav Petrov and Ed H. Chi and Jeff Dean and Jacob Devlin and Adam Roberts and Denny Zhou and Quoc V. Le and Jason Wei},
+  eprint = {2210.11416},
+  journal = {J. Mach. Learn. Res.},
+  pages = {70:1-70:53},
+  title = {Scaling Instruction-Finetuned Language Models},
+  url = {https://jmlr.org/papers/v25/23-0870.html},
+  volume = {25},
+  year = {2024},
+}
     """,
     training_datasets=set(
         # "svakulenk0/qrecc": ["train"],
@@ -531,7 +527,6 @@ flant5_base = ModelMeta(
     use_instructions=None,
     framework=["PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/google/flan-t5-base",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 flant5_large = ModelMeta(
@@ -545,16 +540,17 @@ flant5_large = ModelMeta(
     open_weights=True,
     revision="0613663d0d48ea86ba8cb3d7a44f0f65dc596a2a",
     release_date="2022-10-21",
-    citation="""@misc{10.48550/arxiv.2210.11416,
-      doi = {10.48550/ARXIV.2210.11416},
-      url = {https://arxiv.org/abs/2210.11416},
-      author = {Chung, Hyung Won and Hou, Le and Longpre, Shayne and Zoph, Barret and Tay, Yi and Fedus, William and Li, Eric and Wang, Xuezhi and Dehghani, Mostafa and Brahma, Siddhartha and Webson, Albert and Gu, Shixiang Shane and Dai, Zhuyun and Suzgun, Mirac and Chen, Xinyun and Chowdhery, Aakanksha and Narang, Sharan and Mishra, Gaurav and Yu, Adams and Zhao, Vincent and Huang, Yanping and Dai, Andrew and Yu, Hongkun and Petrov, Slav and Chi, Ed H. and Dean, Jeff and Devlin, Jacob and Roberts, Adam and Zhou, Denny and Le, Quoc V. and Wei, Jason},
-      keywords = {Machine Learning (cs.LG), Computation and Language (cs.CL), FOS: Computer and information sciences, FOS: Computer and information sciences},
-      title = {Scaling Instruction-Finetuned Language Models},
-      publisher = {arXiv},
-      year = {2022},
-      copyright = {Creative Commons Attribution 4.0 International}
-    }
+    citation="""@article{chung_scaling_2024,
+  archiveprefix = {arXiv},
+  author = {Hyung Won Chung and Le Hou and Shayne Longpre and Barret Zoph and Yi Tay and William Fedus and Yunxuan Li and Xuezhi Wang and Mostafa Dehghani and Siddhartha Brahma and Albert Webson and Shixiang Shane Gu and Zhuyun Dai and Mirac Suzgun and Xinyun Chen and Aakanksha Chowdhery and Alex Castro-Ros and Marie Pellat and Kevin Robinson and Dasha Valter and Sharan Narang and Gaurav Mishra and Adams Yu and Vincent Y. Zhao and Yanping Huang and Andrew M. Dai and Hongkun Yu and Slav Petrov and Ed H. Chi and Jeff Dean and Jacob Devlin and Adam Roberts and Denny Zhou and Quoc V. Le and Jason Wei},
+  eprint = {2210.11416},
+  journal = {J. Mach. Learn. Res.},
+  pages = {70:1-70:53},
+  title = {Scaling Instruction-Finetuned Language Models},
+  url = {https://jmlr.org/papers/v25/23-0870.html},
+  volume = {25},
+  year = {2024},
+}
     """,
     training_datasets=set(
         # "svakulenk0/qrecc": ["train"],
@@ -580,7 +576,6 @@ flant5_large = ModelMeta(
     use_instructions=None,
     framework=["PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/google/flan-t5-large",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 flant5_xl = ModelMeta(
@@ -594,16 +589,17 @@ flant5_xl = ModelMeta(
     open_weights=True,
     revision="7d6315df2c2fb742f0f5b556879d730926ca9001",
     release_date="2022-10-21",
-    citation="""@misc{10.48550/arxiv.2210.11416,
-      doi = {10.48550/ARXIV.2210.11416},
-      url = {https://arxiv.org/abs/2210.11416},
-      author = {Chung, Hyung Won and Hou, Le and Longpre, Shayne and Zoph, Barret and Tay, Yi and Fedus, William and Li, Eric and Wang, Xuezhi and Dehghani, Mostafa and Brahma, Siddhartha and Webson, Albert and Gu, Shixiang Shane and Dai, Zhuyun and Suzgun, Mirac and Chen, Xinyun and Chowdhery, Aakanksha and Narang, Sharan and Mishra, Gaurav and Yu, Adams and Zhao, Vincent and Huang, Yanping and Dai, Andrew and Yu, Hongkun and Petrov, Slav and Chi, Ed H. and Dean, Jeff and Devlin, Jacob and Roberts, Adam and Zhou, Denny and Le, Quoc V. and Wei, Jason},
-      keywords = {Machine Learning (cs.LG), Computation and Language (cs.CL), FOS: Computer and information sciences, FOS: Computer and information sciences},
-      title = {Scaling Instruction-Finetuned Language Models},
-      publisher = {arXiv},
-      year = {2022},
-      copyright = {Creative Commons Attribution 4.0 International}
-    }
+    citation="""@article{chung_scaling_2024,
+  archiveprefix = {arXiv},
+  author = {Hyung Won Chung and Le Hou and Shayne Longpre and Barret Zoph and Yi Tay and William Fedus and Yunxuan Li and Xuezhi Wang and Mostafa Dehghani and Siddhartha Brahma and Albert Webson and Shixiang Shane Gu and Zhuyun Dai and Mirac Suzgun and Xinyun Chen and Aakanksha Chowdhery and Alex Castro-Ros and Marie Pellat and Kevin Robinson and Dasha Valter and Sharan Narang and Gaurav Mishra and Adams Yu and Vincent Y. Zhao and Yanping Huang and Andrew M. Dai and Hongkun Yu and Slav Petrov and Ed H. Chi and Jeff Dean and Jacob Devlin and Adam Roberts and Denny Zhou and Quoc V. Le and Jason Wei},
+  eprint = {2210.11416},
+  journal = {J. Mach. Learn. Res.},
+  pages = {70:1-70:53},
+  title = {Scaling Instruction-Finetuned Language Models},
+  url = {https://jmlr.org/papers/v25/23-0870.html},
+  volume = {25},
+  year = {2024},
+}
     """,
     training_datasets=set(
         # "svakulenk0/qrecc": ["train"],
@@ -628,7 +624,6 @@ flant5_xl = ModelMeta(
     similarity_fn_name=None,
     use_instructions=None,
     framework=["PyTorch", "Transformers", "safetensors"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 flant5_xxl = ModelMeta(
@@ -642,16 +637,17 @@ flant5_xxl = ModelMeta(
     open_weights=True,
     revision="ae7c9136adc7555eeccc78cdd960dfd60fb346ce",
     release_date="2022-10-21",
-    citation="""@misc{10.48550/arxiv.2210.11416,
-      doi = {10.48550/ARXIV.2210.11416},
-      url = {https://arxiv.org/abs/2210.11416},
-      author = {Chung, Hyung Won and Hou, Le and Longpre, Shayne and Zoph, Barret and Tay, Yi and Fedus, William and Li, Eric and Wang, Xuezhi and Dehghani, Mostafa and Brahma, Siddhartha and Webson, Albert and Gu, Shixiang Shane and Dai, Zhuyun and Suzgun, Mirac and Chen, Xinyun and Chowdhery, Aakanksha and Narang, Sharan and Mishra, Gaurav and Yu, Adams and Zhao, Vincent and Huang, Yanping and Dai, Andrew and Yu, Hongkun and Petrov, Slav and Chi, Ed H. and Dean, Jeff and Devlin, Jacob and Roberts, Adam and Zhou, Denny and Le, Quoc V. and Wei, Jason},
-      keywords = {Machine Learning (cs.LG), Computation and Language (cs.CL), FOS: Computer and information sciences, FOS: Computer and information sciences},
-      title = {Scaling Instruction-Finetuned Language Models},
-      publisher = {arXiv},
-      year = {2022},
-      copyright = {Creative Commons Attribution 4.0 International}
-    }
+    citation="""@article{chung_scaling_2024,
+  archiveprefix = {arXiv},
+  author = {Hyung Won Chung and Le Hou and Shayne Longpre and Barret Zoph and Yi Tay and William Fedus and Yunxuan Li and Xuezhi Wang and Mostafa Dehghani and Siddhartha Brahma and Albert Webson and Shixiang Shane Gu and Zhuyun Dai and Mirac Suzgun and Xinyun Chen and Aakanksha Chowdhery and Alex Castro-Ros and Marie Pellat and Kevin Robinson and Dasha Valter and Sharan Narang and Gaurav Mishra and Adams Yu and Vincent Y. Zhao and Yanping Huang and Andrew M. Dai and Hongkun Yu and Slav Petrov and Ed H. Chi and Jeff Dean and Jacob Devlin and Adam Roberts and Denny Zhou and Quoc V. Le and Jason Wei},
+  eprint = {2210.11416},
+  journal = {J. Mach. Learn. Res.},
+  pages = {70:1-70:53},
+  title = {Scaling Instruction-Finetuned Language Models},
+  url = {https://jmlr.org/papers/v25/23-0870.html},
+  volume = {25},
+  year = {2024},
+}
     """,
     training_datasets=set(
         # "svakulenk0/qrecc": ["train"],
@@ -676,7 +672,6 @@ flant5_xxl = ModelMeta(
     similarity_fn_name=None,
     use_instructions=None,
     framework=["PyTorch", "Transformers", "safetensors"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 
@@ -703,7 +698,7 @@ llama2_7b = ModelMeta(
     use_instructions=None,
     training_datasets=None,
     framework=["PyTorch", "Transformers", "safetensors"],
-    citation="""@misc{touvron2023llama2openfoundation,
+    citation="""@misc{touvron_llama_2023,
       title={Llama 2: Open Foundation and Fine-Tuned Chat Models},
       author={Hugo Touvron and Louis Martin and Kevin Stone and Peter Albert and Amjad Almahairi and Yasmine Babaei and Nikolay Bashlykov and Soumya Batra and Prajjwal Bhargava and Shruti Bhosale and Dan Bikel and Lukas Blecher and Cristian Canton Ferrer and Moya Chen and Guillem Cucurull and David Esiobu and Jude Fernandes and Jeremy Fu and Wenyin Fu and Brian Fuller and Cynthia Gao and Vedanuj Goswami and Naman Goyal and Anthony Hartshorn and Saghar Hosseini and Rui Hou and Hakan Inan and Marcin Kardas and Viktor Kerkez and Madian Khabsa and Isabel Kloumann and Artem Korenev and Punit Singh Koura and Marie-Anne Lachaux and Thibaut Lavril and Jenya Lee and Diana Liskovich and Yinghai Lu and Yuning Mao and Xavier Martinet and Todor Mihaylov and Pushkar Mishra and Igor Molybog and Yixin Nie and Andrew Poulton and Jeremy Reizenstein and Rashi Rungta and Kalyan Saladi and Alan Schelten and Ruan Silva and Eric Michael Smith and Ranjan Subramanian and Xiaoqing Ellen Tan and Binh Tang and Ross Taylor and Adina Williams and Jian Xiang Kuan and Puxin Xu and Zheng Yan and Iliyan Zarov and Yuchen Zhang and Angela Fan and Melanie Kambadur and Sharan Narang and Aurelien Rodriguez and Robert Stojnic and Sergey Edunov and Thomas Scialom},
       year={2023},
@@ -712,7 +707,6 @@ llama2_7b = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2307.09288},
     }""",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 llama2_7b_chat = ModelMeta(
@@ -726,7 +720,7 @@ llama2_7b_chat = ModelMeta(
     open_weights=True,
     revision="f5db02db724555f92da89c216ac04704f23d4590",
     release_date="2023-07-18",
-    citation="""@misc{touvron2023llama2openfoundation,
+    citation="""@misc{touvron_llama_2023,
       title={Llama 2: Open Foundation and Fine-Tuned Chat Models},
       author={Hugo Touvron and Louis Martin and Kevin Stone and Peter Albert and Amjad Almahairi and Yasmine Babaei and Nikolay Bashlykov and Soumya Batra and Prajjwal Bhargava and Shruti Bhosale and Dan Bikel and Lukas Blecher and Cristian Canton Ferrer and Moya Chen and Guillem Cucurull and David Esiobu and Jude Fernandes and Jeremy Fu and Wenyin Fu and Brian Fuller and Cynthia Gao and Vedanuj Goswami and Naman Goyal and Anthony Hartshorn and Saghar Hosseini and Rui Hou and Hakan Inan and Marcin Kardas and Viktor Kerkez and Madian Khabsa and Isabel Kloumann and Artem Korenev and Punit Singh Koura and Marie-Anne Lachaux and Thibaut Lavril and Jenya Lee and Diana Liskovich and Yinghai Lu and Yuning Mao and Xavier Martinet and Todor Mihaylov and Pushkar Mishra and Igor Molybog and Yixin Nie and Andrew Poulton and Jeremy Reizenstein and Rashi Rungta and Kalyan Saladi and Alan Schelten and Ruan Silva and Eric Michael Smith and Ranjan Subramanian and Xiaoqing Ellen Tan and Binh Tang and Ross Taylor and Adina Williams and Jian Xiang Kuan and Puxin Xu and Zheng Yan and Iliyan Zarov and Yuchen Zhang and Angela Fan and Melanie Kambadur and Sharan Narang and Aurelien Rodriguez and Robert Stojnic and Sergey Edunov and Thomas Scialom},
       year={2023},
@@ -748,7 +742,6 @@ llama2_7b_chat = ModelMeta(
     training_datasets=None,
     framework=["PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/meta-llama/Llama-2-7b-chat-hf",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 mistral_7b = ModelMeta(
@@ -775,7 +768,7 @@ mistral_7b = ModelMeta(
     training_datasets=None,
     framework=["PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2",
-    citation="""@misc{jiang2023mistral7b,
+    citation="""@misc{jiang_mistral_2023,
       title={Mistral 7B},
       author={Albert Q. Jiang and Alexandre Sablayrolles and Arthur Mensch and Chris Bamford and Devendra Singh Chaplot and Diego de las Casas and Florian Bressand and Gianna Lengyel and Guillaume Lample and Lucile Saulnier and Lélio Renard Lavaud and Marie-Anne Lachaux and Pierre Stock and Teven Le Scao and Thibaut Lavril and Thomas Wang and Timothée Lacroix and William El Sayed},
       year={2023},
@@ -784,7 +777,6 @@ mistral_7b = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2310.06825},
     }""",
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 followir_7b = ModelMeta(
@@ -814,16 +806,21 @@ followir_7b = ModelMeta(
     framework=["PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/jhu-clsp/FollowIR-7B",
     citation="""
-    @misc{weller2024followir,
-      title={FollowIR: Evaluating and Teaching Information Retrieval Models to Follow Instructions},
-      author={Orion Weller and Benjamin Chang and Sean MacAvaney and Kyle Lo and Arman Cohan and Benjamin Van Durme and Dawn Lawrie and Luca Soldaini},
-      year={2024},
-      eprint={2403.15246},
-      archivePrefix={arXiv},
-      primaryClass={cs.IR}
-    }
+    @inproceedings{weller_followir_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Weller, Orion and Chang, Benjamin and MacAvaney, Sean and Lo, Kyle and Cohan, Arman and Van Durme, Benjamin and Lawrie, Dawn and Soldaini, Luca},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.597},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {11926--11942},
+  publisher = {Association for Computational Linguistics},
+  title = {{F}ollow{IR}: Evaluating and Teaching Information Retrieval Models to Follow Instructions},
+  url = {https://aclanthology.org/2025.naacl-long.597/},
+  year = {2025},
+}
     """,
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 
@@ -944,7 +941,7 @@ mt5_base_mmarco_v2 = ModelMeta(
     open_weights=True,
     revision="cc0a949b9f21efcaba45c8cabb998ad02ce8d4e7",
     release_date="2022-01-05",
-    citation="""@article{DBLP:journals/corr/abs-2108-13897,
+    citation="""@article{bonifacio_mmarco_2021,
   author = {Luiz Bonifacio and
 Israel Campiotti and
 Roberto de Alencar Lotufo and
@@ -973,5 +970,4 @@ Rodrigo Frassetto Nogueira},
     similarity_fn_name=None,
     use_instructions=None,
     framework=["PyTorch", "Transformers"],
-    output_dtypes=OutputDType.FLOAT16,
 )

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import tempfile
 import time
 import warnings
@@ -21,6 +22,7 @@ from tqdm.auto import tqdm
 from mteb._hf_integration.eval_model import HFEvalMeta, HFEvalTaskConfig
 from mteb._hf_integration.hf_hub_utils import _get_file_on_hub
 from mteb._log_once import LogOnce
+from mteb._reject_str import _reject_str
 from mteb._set_seed import _set_seed
 from mteb.languages import LanguageScripts
 from mteb.models import (
@@ -38,7 +40,15 @@ if TYPE_CHECKING:
     from mteb.models import (
         MTEBModels,
     )
-    from mteb.types import EncodeKwargs, HFSubset, Modalities, ScoresDict
+    from mteb.types import (
+        EncodeKwargs,
+        HFSubset,
+        ISOLanguage,
+        ISOLanguageScript,
+        ISOScript,
+        Modalities,
+        ScoresDict,
+    )
     from mteb.types.statistics import DescriptiveStatistics, SplitDescriptiveStatistics
 
 
@@ -98,6 +108,23 @@ def _pair_content_columns(
         else:
             resolved.update(column)
     return resolved
+
+
+def _input_column_modalities(
+    column: str | Mapping[str, Modalities], modalities: list[Modalities]
+) -> Mapping[str, Modalities]:
+    """The columns of one input of a task comparing two, mapped to the modality of each.
+
+    Raises:
+        ValueError: If `column` is a plain column name on a task with several modalities, which is ambiguous.
+    """
+    if not isinstance(column, str):
+        return column
+    if len(modalities) != 1:
+        raise ValueError(
+            f"The input column '{column}' needs a mapping to its modality, as the task has several: {modalities}."
+        )
+    return {column: modalities[0]}
 
 
 class AbsTask(ABC):  # noqa: PLR0904
@@ -161,6 +188,15 @@ class AbsTask(ABC):  # noqa: PLR0904
             num_proc: Number of processes to use for the transformation.
             kwargs: Additional keyword arguments passed to the load_dataset function. Keep for forward compatibility.
         """
+
+    def _reset_rng(self) -> None:
+        """Reset task sampling before each subset and split.
+
+        Evaluation samples must not depend on earlier evaluations, subset order,
+        or subsets skipped when resuming. Leave global and model RNGs untouched.
+        """
+        self.rng_state = random.Random(self.seed)
+        self.np_rng = np.random.default_rng(self.seed)
 
     def evaluate(
         self,
@@ -238,7 +274,8 @@ class AbsTask(ABC):  # noqa: PLR0904
                 f"Running task {self.metadata.name} ({split=}, {hf_subset=})..."
             )
             if hf_subset not in self.dataset and hf_subset == "default":
-                data_split = self.dataset[split]
+                # monolingual tasks store a DatasetDict keyed by split directly
+                data_split = cast("Dataset", self.dataset[split])
             else:
                 data_split = self.dataset[hf_subset][split]
             scores[hf_subset] = self._evaluate_subset(
@@ -416,10 +453,10 @@ class AbsTask(ABC):  # noqa: PLR0904
                             name=hf_subset,
                             **self.metadata.dataset,
                             num_proc=num_proc,
-                        )
+                        )  # ty: ignore[no-matching-overload]
             else:
                 # some of monolingual datasets explicitly adding the split name to the dataset name
-                self.dataset = load_dataset(**self.metadata.dataset, num_proc=num_proc)
+                self.dataset = load_dataset(**self.metadata.dataset, num_proc=num_proc)  # ty: ignore[invalid-assignment]
 
         with timer("Dataset transform"):
             self.dataset_transform(num_proc=num_proc)
@@ -437,7 +474,7 @@ class AbsTask(ABC):  # noqa: PLR0904
             df_split = merged_dataset[split].to_polars()
             df_grouped = dict(df_split.group_by(["lang"]))
             for lang in set(df_split["lang"].unique()) & set(self.hf_subsets):
-                self.dataset.setdefault(lang, {})
+                self.dataset.setdefault(lang, {})  # ty: ignore[no-matching-overload]
                 self.dataset[lang][split] = Dataset.from_polars(
                     df_grouped[(lang,)].drop("lang")
                 )  # Remove lang column and convert back to HF datasets, not strictly necessary but better for compatibility
@@ -498,12 +535,10 @@ class AbsTask(ABC):  # noqa: PLR0904
             pbar_split.set_postfix_str(f"Split: {split}")
             logger.info(f"Processing metadata for split {split}")
             if self.metadata.is_multilingual:
-                descriptive_stats[split] = (
-                    self._calculate_descriptive_statistics_from_split(  # type: ignore[assignment]
-                        split, compute_overall=True, num_proc=num_proc
-                    )
+                overall_details = self._calculate_descriptive_statistics_from_split(
+                    split, compute_overall=True, num_proc=num_proc
                 )
-                descriptive_stats[split][hf_subset_stat] = {}
+                descriptive_stats[split] = {**overall_details, hf_subset_stat: {}}
 
                 pbar_subsets = tqdm(
                     self.metadata.hf_subsets,
@@ -520,7 +555,8 @@ class AbsTask(ABC):  # noqa: PLR0904
                 split_details = self._calculate_descriptive_statistics_from_split(
                     split, num_proc=num_proc
                 )
-                descriptive_stats[split] = split_details  # type: ignore[assignment]
+                # mypy wants the multilingual-only key spelled out even though it is NotRequired
+                descriptive_stats[split] = {**split_details}  # type: ignore[typeddict-item]
 
         stat_path = self.metadata.descriptive_stat_path
         if not stat_path.parent.exists():
@@ -550,37 +586,59 @@ class AbsTask(ABC):  # noqa: PLR0904
         raise NotImplementedError
 
     @property
-    def languages(self) -> list[str]:
+    def languages(self) -> list[ISOLanguage]:
         """The languages of the task."""
+        return sorted({code.split("-")[0] for code in self.bcp47_codes})
+
+    @property
+    def bcp47_codes(self) -> list[ISOLanguageScript]:
+        """The language scripts of the task."""
         if self.hf_subsets:
             eval_langs = self.metadata.hf_subsets_to_langscripts
             languages = []
 
             for lang in self.hf_subsets:
                 for langscript in eval_langs[lang]:
-                    iso_lang, script = langscript.split("-")
-                    languages.append(iso_lang)
+                    languages.append(langscript)
 
             return sorted(set(languages))
 
-        return self.metadata.languages
+        return self.metadata.bcp47_codes
 
     def filter_eval_splits(self, eval_splits: Sequence[str] | None) -> Self:
         """Filter the evaluation splits of the task.
 
         Args:
-            eval_splits: A list of evaluation splits to keep. If None, all splits are kept.
+            eval_splits: A list of evaluation splits to keep. Splits that are not evaluation splits of the task are
+                ignored. If None, all splits are kept.
 
         Returns:
             The filtered task
+
+        Raises:
+            TypeError: If `eval_splits` is a single string.
+            ValueError: If none of the splits are evaluation splits of the task.
         """
-        self._eval_splits = eval_splits
+        _reject_str(eval_splits=eval_splits)
+        if not eval_splits:
+            self._eval_splits = None
+            return self
+
+        splits_to_keep = [
+            split for split in eval_splits if split in self.metadata.eval_splits
+        ]
+        if not splits_to_keep:
+            raise ValueError(
+                f"None of the splits {list(eval_splits)} are evaluation splits of {self.metadata.name} "
+                f"({list(self.metadata.eval_splits)})."
+            )
+        self._eval_splits = splits_to_keep
         return self
 
     def filter_languages(
         self,
-        languages: Sequence[str] | None,
-        script: Sequence[str] | None = None,
+        languages: Sequence[ISOLanguage | ISOLanguageScript] | None,
+        script: Sequence[ISOScript] | None = None,
         hf_subsets: Sequence[HFSubset] | None = None,
         exclusive_language_filter: bool = False,
     ) -> Self:
@@ -589,8 +647,8 @@ class AbsTask(ABC):  # noqa: PLR0904
         Args:
             languages: list of languages to filter the task by can be either a 3-letter language code (e.g. "eng") or also include the script
                 (e.g. "eng-Latn")
-            script: A list of scripts to filter the task by. Will be ignored if language code specified the script. If None, all scripts are included.
-                If the language code does not specify the script the intersection of the language and script will be used.
+            script: A list of scripts to filter the task by. Cannot be combined with a language code that includes a script (e.g. "eng-Latn").
+                If None, all scripts are included, otherwise the intersection of the language and script will be used.
             hf_subsets: A list of huggingface subsets to filter on. This is useful if a dataset have multiple subsets containing the desired language,
                 but you only want to test on one. An example is STS22 which e.g. have both "en" and "de-en" which both contains English.
             exclusive_language_filter: Some datasets contains more than one language e.g. for STS22 the subset "de-en" contain eng and deu. If
@@ -600,6 +658,15 @@ class AbsTask(ABC):  # noqa: PLR0904
         Returns:
             The filtered task
         """
+        _reject_str(languages=languages, script=script, hf_subsets=hf_subsets)
+        if exclusive_language_filter and not languages:
+            warnings.warn(
+                "`exclusive_language_filter` has no effect without `languages` and will be ignored.",
+                UserWarning,
+                stacklevel=2,
+            )
+            exclusive_language_filter = False
+
         lang_scripts = LanguageScripts.from_languages_and_scripts(languages, script)
 
         subsets_to_keep = []
@@ -609,7 +676,7 @@ class AbsTask(ABC):  # noqa: PLR0904
                 continue
             if exclusive_language_filter is False:
                 for langscript in langs:
-                    if lang_scripts.contains_language(langscript) and (
+                    if lang_scripts.contains_langscript(langscript) and (
                         not script
                         or lang_scripts.contains_langscript_script(langscript)
                     ):
@@ -618,8 +685,7 @@ class AbsTask(ABC):  # noqa: PLR0904
 
             if (
                 exclusive_language_filter is True
-                and languages
-                and lang_scripts.contains_languages(langs)
+                and all(lang_scripts.contains_langscript(ls) for ls in langs)
                 and (
                     not script
                     or all(lang_scripts.contains_langscript_script(ls) for ls in langs)
@@ -646,7 +712,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         return {}
 
     def _add_main_score(self, scores: ScoresDict) -> None:
-        scores["main_score"] = scores[self.metadata.main_score]
+        scores["main_score"] = scores[self.metadata.main_score]  # ty: ignore[invalid-assignment]
 
     def _upload_dataset_to_hub(
         self,
@@ -685,7 +751,7 @@ class AbsTask(ABC):  # noqa: PLR0904
                     **kwargs,
                 )
         else:
-            sentences = {}
+            sentences = DatasetDict()
             for split in self.dataset:
                 if isinstance(fields, dict):
                     sentences[split] = Dataset.from_dict(
@@ -698,7 +764,6 @@ class AbsTask(ABC):  # noqa: PLR0904
                     sentences[split] = Dataset.from_dict(
                         {field: self.dataset[split][field] for field in fields}
                     )
-            sentences = DatasetDict(sentences)
             sentences.push_to_hub(
                 repo_name, commit_message="Add dataset", num_proc=num_proc
             )
@@ -901,16 +966,16 @@ def get_abstask_prompt(task_name: str) -> str:
 
 def _iter_task_subclasses() -> Iterator[type[AbsTask]]:
     """Iterate over the imported subclasses of `AbsTask` that define a metadata."""
-    stack: list[Any] = [AbsTask]
-    seen: set[Any] = set()
+    stack = AbsTask.__subclasses__()
+    seen: set[type[AbsTask]] = set()
     while stack:
-        for subclass in stack.pop().__subclasses__():
-            if subclass in seen:
-                continue
-            seen.add(subclass)
-            stack.append(subclass)
-            if getattr(subclass, "metadata", None) is not None:
-                yield subclass
+        subclass = stack.pop()
+        if subclass in seen:
+            continue
+        seen.add(subclass)
+        stack.extend(subclass.__subclasses__())
+        if getattr(subclass, "metadata", None) is not None:
+            yield subclass
 
 
 _task_name_to_prompt: dict[str, str] = {}

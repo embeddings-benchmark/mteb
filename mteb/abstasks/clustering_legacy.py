@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import numpy as np
 from datasets import Dataset
@@ -77,6 +77,7 @@ class AbsTaskClusteringLegacy(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> ScoresDict:
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
@@ -204,6 +205,8 @@ class AbsTaskClusteringLegacy(AbsTask):
         num_proc: int | None = None,
     ) -> ClusteringDescriptiveStatistics:
         modality = self.metadata.modalities[0]
+        col_inputs: dict[Modalities, list[Any]]
+        labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {modality: ds[self.input_column_name]}
@@ -216,7 +219,8 @@ class AbsTaskClusteringLegacy(AbsTask):
                 col_inputs[modality].extend(ds[self.input_column_name])
                 labels.extend(ds[self.label_column_name])
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {modality: ds[self.input_column_name]}
             labels = ds[self.label_column_name]
 
@@ -225,11 +229,15 @@ class AbsTaskClusteringLegacy(AbsTask):
             col_inputs[modality] = [
                 item for sublist in col_inputs[modality] for item in sublist
             ]
-        if labels and isinstance(labels[0], list):
-            labels = [item for sublist in labels for item in sublist]
+        labels = [
+            label
+            for entry in labels
+            for label in (entry if isinstance(entry, list) else [entry])
+        ]
 
         modality_stats = calculate_single_input_modality_statistics(
-            col_inputs, max_workers=num_proc
+            col_inputs,
+            max_workers=num_proc,
         )
         return ClusteringDescriptiveStatistics(
             num_samples=len(col_inputs[modality]),
