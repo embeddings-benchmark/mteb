@@ -83,7 +83,7 @@ _DEFAULT_PROPRIETIES = (
 )
 
 
-class MTEBTasks(tuple[AbsTask]):
+class MTEBTasks(tuple[AbsTask, ...]):
     """A tuple of tasks with additional methods to get an overview of the tasks."""
 
     __slots__ = ()

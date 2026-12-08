@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import warnings
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -49,7 +49,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -908,12 +908,12 @@ class ResultCache:
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
         if tasks is not None and not isinstance(tasks, Benchmark):
-            tasks = cast("list[str] | list[AbsTask]", list(tasks))
+            tasks = cast("list[str] | list[AbsTask]", list(tasks))  # ty: ignore[disjoint-cast]
 
         cache_paths = _get_paths(results_path, load_experiments)
 
@@ -1517,17 +1517,25 @@ class ResultCache:
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
-        if tasks is not None and not isinstance(tasks, Benchmark):
-            tasks = cast("list[str] | list[AbsTask]", list(tasks))
-
         benchmarks: Sequence[Benchmark] | Benchmark | None = None
-        if isinstance(tasks, Sequence) and tasks and isinstance(tasks[0], Benchmark):
-            benchmarks = tasks  # type: ignore[assignment]
-            tasks = [sub for task in tasks for sub in cast("Benchmark", task).tasks]
+        if tasks is not None and not isinstance(tasks, Benchmark):
+            task_items = list(tasks)
+            if task_items and isinstance(task_items[0], Benchmark):
+                benchmark_list = [
+                    item for item in task_items if isinstance(item, Benchmark)
+                ]
+                if len(benchmark_list) != len(task_items):
+                    raise TypeError(
+                        "`tasks` cannot mix benchmarks with tasks or task names."
+                    )
+                benchmarks = benchmark_list
+                tasks = [task for bench in benchmark_list for task in bench.tasks]
+            else:
+                tasks = cast("list[str] | list[AbsTask]", task_items)  # ty: ignore[disjoint-cast]
 
         if isinstance(tasks, Benchmark):
             benchmarks = tasks

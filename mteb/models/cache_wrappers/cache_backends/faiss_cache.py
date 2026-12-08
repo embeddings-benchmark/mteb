@@ -40,7 +40,7 @@ class FaissCache:
         logger.info(f"Initialized FAISS VectorCacheMap in {self.directory}")
         self.load()
 
-    def add(self, items: list[dict[str, Any]], vectors: Array) -> None:
+    def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
         """Add vector to FAISS index."""
         import faiss
 
@@ -54,8 +54,8 @@ class FaissCache:
 
         start_id = len(self.hash_to_index)
         vectors_to_add: list[Array] = []
-        for item, vector in zip(items, vectors, strict=True):
-            item_hash = hash_item(item)
+        for entry, vector in zip(item, vectors, strict=True):
+            item_hash = hash_item(entry)
             if item_hash in self.hash_to_index:
                 continue
             # IDs must follow the order of the vectors actually appended to the

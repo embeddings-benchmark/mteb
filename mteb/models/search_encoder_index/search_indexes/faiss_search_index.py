@@ -109,6 +109,7 @@ class FaissSearchIndex:
                 raise ValueError("query_idx_to_id must be provided when reranking.")
 
             similarities, ids = self._reranking(
+                self.index,
                 embeddings_f32,
                 top_k,
                 top_ranked=top_ranked,
@@ -129,6 +130,7 @@ class FaissSearchIndex:
 
     def _reranking(
         self,
+        index: faiss.Index,
         embeddings: Array,
         top_k: int,
         top_ranked: TopRankedDocumentsType,
@@ -150,11 +152,10 @@ class FaissSearchIndex:
                 continue
 
             candidate_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
-            d = self.index.d  # type: ignore[union-attr]
             candidate_embs = np.vstack(
-                [self.index.reconstruct(idx) for idx in candidate_indices]  # type: ignore[union-attr]
+                [index.reconstruct(idx) for idx in candidate_indices]
             )
-            sub_reranking_index = self.index_type(d)
+            sub_reranking_index = self.index_type(index.d)
             sub_reranking_index.add(candidate_embs)
 
             # Search returns scores and indices in one call

@@ -101,6 +101,8 @@ class AbsTaskZeroShotClassification(AbsTask):
         else:
             col_map = {col: col for col in self.input_column_name}
 
+        col_inputs: dict[Modalities, list[Any]]
+        labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
@@ -114,15 +116,17 @@ class AbsTaskZeroShotClassification(AbsTask):
                     col_inputs[mod].extend(ds[col])
                 labels.extend(ds[self.label_column_name])
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = ds[self.label_column_name]
 
         modality_stats = calculate_single_input_modality_statistics(
-            col_inputs, max_workers=num_proc
+            col_inputs,
+            max_workers=num_proc,
         )
         return ZeroShotClassificationDescriptiveStatistics(
-            num_samples=len(ds[self.label_column_name]),
+            num_samples=len(labels),
             **modality_stats,
             label_statistics=calculate_label_statistics(labels),
             candidates_labels_text_statistics=calculate_text_statistics(
@@ -219,7 +223,8 @@ class AbsTaskZeroShotClassification(AbsTask):
                 "Alternatively, store labels as integer indices of the candidate "
                 "labels."
             )
-        return [label_to_index[label] for label in labels]
+        # every label is a candidate string here, so the isinstance check only narrows the type
+        return [label_to_index[label] for label in labels if isinstance(label, str)]
 
     def _calculate_scores(  # noqa: PLR6301
         self,

@@ -1170,7 +1170,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             target_sampling_rate=target_sampling_rate,
             max_samples=max_samples,
         )
-        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]
+        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]  # ty: ignore[missing-union-attribute]
             update={"similarity_fn_name": ScoringFunction.MAX_SIM}
         )
 

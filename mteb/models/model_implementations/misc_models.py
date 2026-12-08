@@ -3,11 +3,18 @@ from mteb.models.model_meta import (
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType
+from mteb.types import OutputDType, PromptType
 
 from .bge_models import bge_training_data
 from .e5_models import E5_TRAINING_DATA
+from .e5_models import model_prompts as e5_prompts
 from .sentence_transformers_models import sent_trf_training_dataset
+
+# https://huggingface.co/sdadas/mmlw-roberta-base#usage-sentence-transformers
+mmlw_roberta_prompts = {
+    PromptType.query.value: "zapytanie: ",
+    PromptType.document.value: "",
+}
 
 Haon_Chen__speed_embedding_7b_instruct = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -1066,6 +1073,7 @@ sdadas__mmlw_e5_base = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
@@ -1104,6 +1112,7 @@ dwzhu__e5_base_4k = ModelMeta(
     release_date="2024-03-28",
     languages=["eng-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=112234752,
     n_embedding_parameters=23_440_896,
     memory_usage_mb=None,
@@ -1142,6 +1151,7 @@ sdadas__mmlw_e5_large = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
@@ -1180,6 +1190,7 @@ sdadas__mmlw_e5_small = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=117653760,
     n_embedding_parameters=96_014_208,
     memory_usage_mb=449,
@@ -1218,6 +1229,7 @@ sdadas__mmlw_roberta_base = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=mmlw_roberta_prompts),
     n_parameters=124442880,
     n_embedding_parameters=38_400_768,
     memory_usage_mb=475,
@@ -1256,6 +1268,7 @@ sdadas__mmlw_roberta_large = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=mmlw_roberta_prompts),
     n_parameters=434961408,
     n_embedding_parameters=131_073_024,
     memory_usage_mb=1659,
