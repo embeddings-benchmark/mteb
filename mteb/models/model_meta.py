@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
+import importlib.metadata
 import json
 import logging
 import os
@@ -193,8 +193,8 @@ def _get_loader_name(
     if loader is None:
         return None
     if hasattr(loader, "func"):  # partial class wrapper
-        return str(loader.func.__name__)
-    return str(loader.__name__)
+        return str(loader.func.__name__)  # ty: ignore[missing-attribute]
+    return str(loader.__name__)  # ty: ignore[missing-attribute]
 
 
 class ModelMeta(BaseModel):  # noqa: PLR0904
@@ -218,6 +218,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         open_weights: Whether the model is open source or proprietary.
         public_training_code: A link to the publicly available training code. If None, it is assumed that the training code is not publicly available.
         public_training_data: A link to the publicly available training data. If None, it is assumed that the training data is not publicly available.
+            `True` is accepted for backward compatibility with existing model metadata and results, but new models should provide a link
+            instead.
         similarity_fn_name: The distance metric used by the model.
         framework: The framework the model is implemented in, can be a list of frameworks e.g. `["Sentence Transformers", "PyTorch"]`.
         reference: A URL to the model's page on huggingface or another source.
@@ -237,8 +239,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         modalities: A list of strings representing the modalities the model supports. Default is ["text"].
         contacts: The people to contact in case of a problem in the model, preferably a GitHub handle.
         experiment_kwargs: A dictionary of parameters used in the experiment that are not covered by other fields. This is used to create experiment names for ablation studies and similar experiments.
-        output_dtypes: Output embedding data types (e.g. int8, binary, float) natively supported by the model. If None, it is assumed that the model only returns float32 embeddings.
-            Models loaded in lower precision should declare it here (e.g. `OutputDType.BF16` when loading with `torch_dtype=OutputDType.BF16`).
+        output_dtypes: Data type(s) of the embeddings the model returns (e.g. float32, bfloat16, or int8/binary for models
+            that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
+            precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
+            that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
         extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
@@ -275,7 +279,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     citation: str | None = None
     contacts: list[str] | None = None
     experiment_kwargs: Mapping[str, Any] | None = None
-    output_dtypes: OutputDType | list[OutputDType] | None = None
+    output_dtypes: OutputDType | list[OutputDType] | None = OutputDType.FLOAT32
     extra_requirements_groups: Sequence[str] | None = None
 
     def __setattr__(self, name: str, value: Any) -> None:  # noqa: ANN401 -- dunder contract
@@ -287,6 +291,21 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             stacklevel=2,
         )
         super().__setattr__(name, value)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _cross_encoders_return_no_embeddings(cls, data: Any) -> Any:  # noqa: ANN401 -- pydantic mode='before' receives raw input
+        """Default output_dtypes to None for cross-encoders, which return scores rather than embeddings."""
+        if (
+            isinstance(data, dict)
+            and "output_dtypes" not in data
+            and (
+                "cross-encoder" in (data.get("model_type") or [])
+                or data.get("is_cross_encoder")
+            )
+        ):
+            data["output_dtypes"] = None
+        return data
 
     @model_validator(mode="before")
     @classmethod
@@ -384,14 +403,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         """
         if type(value) is ScoringFunction or value is None:
             return value
-        mapping = {
-            "cosine": ScoringFunction.COSINE,
-            "dot": ScoringFunction.DOT_PRODUCT,
-            "MaxSim": ScoringFunction.MAX_SIM,
-        }
-        if value in mapping:
-            return mapping[value]
-        raise ValueError(f"Invalid similarity function name: {value}")
+        try:
+            return ScoringFunction(value)
+        except ValueError:
+            raise ValueError(f"Invalid similarity function name: {value}") from None
 
     def to_dict(self) -> dict[str, Any]:
         """Returns a dictionary representation of the model metadata."""
@@ -443,7 +458,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
             for model_meta in MODEL_REGISTRY.values():
                 if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]
+                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                     if name == loader_name:
                         resolved_loader = model_meta.loader
                         break
@@ -558,7 +573,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             raise ModuleNotFoundError(
                 _full_installation_message(f"Loading {name}"), name=e.name
             ) from e
-        model.mteb_model_meta = _self  # type: ignore[misc]
+        model.mteb_model_meta = _self  # type: ignore[misc]  # ty: ignore[invalid-assignment]
         return model
 
     def _check_requirements(self) -> None:
@@ -948,9 +963,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SentenceTransformerEncoderWrapper,
                 max_tokens=model.max_seq_length,
-                embed_dim=model.get_sentence_embedding_dimension(),
+                embed_dim=model.get_sentence_embedding_dimension(),  # ty: ignore[deprecated]
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 n_embedding_parameters=n_embedding_parameters,
@@ -980,7 +995,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             model.model, "get_input_embeddings"
         ):
             emb = model.model.get_input_embeddings()
-            return int(np.prod(emb.weight.shape))
+            return int(np.prod(emb.weight.shape))  # ty: ignore[no-matching-overload]
         if isinstance(model, SentenceTransformer):
             vocab = None
             try:
@@ -988,7 +1003,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             except Exception as e:
                 msg = f"Could not determine vocab size for model {model.model_card_data.model_name} and therefore cannot calculate number of embedding parameters. \nError: \n{e}"
                 logger.warning(msg)
-            embedding_dimensions = model.get_sentence_embedding_dimension()
+            embedding_dimensions = model.get_sentence_embedding_dimension()  # ty: ignore[deprecated]
             if embedding_dimensions is not None and vocab is not None:
                 return int(vocab * embedding_dimensions)
 
@@ -1044,11 +1059,11 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 max_tokens=model.get_max_seq_length(),
                 embed_dim=model.get_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["sparse"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1074,7 +1089,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 similarity_fn_name=ScoringFunction.MAX_SIM,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["late-interaction"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1811,7 +1826,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 if isinstance(tasks, Benchmark)
                 or (isinstance(tasks, Sequence) and isinstance(tasks[0], Benchmark))
                 else None
-            ),
+            ),  # ty: ignore[invalid-argument-type]
         )
 
 

@@ -59,15 +59,16 @@ class RetrievalEvaluator(Evaluator):
         self.top_k = top_k
         self.timer = timer
 
-    def __call__(  # type: ignore[override]
+    def __call__(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self,
-        search_model: SearchProtocol,
+        model: SearchProtocol,
+        *,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
     ) -> RetrievalOutputType:
         logger.info("Running retrieval task - Indexing corpus...")
         start_time = time.monotonic()
-        search_model.index(
+        model.index(
             corpus=self.corpus,
             task_metadata=self.task_metadata,
             hf_split=self.hf_split,
@@ -77,11 +78,8 @@ class RetrievalEvaluator(Evaluator):
         )
         end_time = time.monotonic()
         encodes_corpus_during_search = isinstance(
-            search_model, (SearchCrossEncoderWrapper, MultiVectorSearchEncoderWrapper)
-        ) or (
-            isinstance(search_model, SearchEncoderWrapper)
-            and search_model.index_backend is None
-        )
+            model, (SearchCrossEncoderWrapper, MultiVectorSearchEncoderWrapper)
+        ) or (isinstance(model, SearchEncoderWrapper) and model.index_backend is None)
         if not encodes_corpus_during_search:
             self.timer.add_phase(
                 "Encoding corpus",
@@ -103,11 +101,9 @@ class RetrievalEvaluator(Evaluator):
         )
 
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
-        if isinstance(
-            search_model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)
-        ):
+        if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return search_model.search(**search_kwargs, timer=self.timer)
+            return model.search(**search_kwargs, timer=self.timer)
 
         search_phase_name = (
             "Encoding queries and documents"
@@ -121,7 +117,7 @@ class RetrievalEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running retrieval task - Searching queries...",
         ):
-            return search_model.search(**search_kwargs)
+            return model.search(**search_kwargs)
 
     def evaluate(  # noqa: PLR6301
         self,
@@ -135,15 +131,18 @@ class RetrievalEvaluator(Evaluator):
             logger.debug(
                 "For evaluation, ``ignore_identical_ids=True`` is set to True, the evaluator will ignore identical query and document ids."
             )
-            # Remove identical ids from results dict
-            for qid, rels in results.items():
-                for pid in list(rels):
-                    if qid == pid:
-                        rels.pop(pid)
         else:
             logger.debug(
                 "For evaluation, we DO NOT ignore identical query and document ids (default), please explicitly set ``ignore_identical_ids=True`` to ignore this."
             )
-        return calculate_retrieval_scores(
-            results, qrels, list(k_values), skip_first_result
-        )
+        if ignore_identical_ids or skip_first_result:
+            max_k = max(k_values)
+            for qid, rels in results.items():
+                if ignore_identical_ids:
+                    rels.pop(qid, None)
+                # Same tie-break as trec_eval: score, then document id, descending.
+                ranked = sorted(rels.items(), key=lambda x: (x[1], x[0]), reverse=True)
+                if skip_first_result:
+                    ranked = ranked[1:]
+                results[qid] = dict(ranked[:max_k])
+        return calculate_retrieval_scores(results, qrels, list(k_values))

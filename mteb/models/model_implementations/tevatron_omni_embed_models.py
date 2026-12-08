@@ -10,7 +10,6 @@ from mteb.models.model_meta import (
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -126,7 +125,7 @@ class TevatronOmniEmbedWrapper(SentenceTransformerEncoderWrapper):
 
 
 _OMNI_EMBED_CITATION = r"""
-@inproceedings{zhuang2025tevatron,
+@inproceedings{ma_tevatron_2025,
   author = {Ma, Xueguang and Gao, Luyu and Zhuang, Shengyao and Zhan, Jiaqi Samantha and Callan, Jamie and Lin, Jimmy},
   booktitle = {Proceedings of the 48th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR ’25},
@@ -186,5 +185,4 @@ omni_embed_v01 = ModelMeta(
     model_type=["dense"],
     citation=_OMNI_EMBED_CITATION,
     extra_requirements_groups=["multimodal-sbert", "peft"],
-    output_dtypes=OutputDType.BF16,
 )

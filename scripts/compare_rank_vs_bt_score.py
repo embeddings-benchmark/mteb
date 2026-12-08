@@ -514,7 +514,8 @@ XLSX_NOTES = (
     "the models that move most.",
     "",
     "BT score: Bradley-Terry score on an Elo-like scale (1000 = average), fitted from "
-    "per-task head-to-head wins; a task a model wasn't evaluated on counts as a loss. "
+    "per-task head-to-head wins; on each task a model with a score beats one without, "
+    "and two models that both lack a score tie. "
     "Low / high bound a 95% bootstrap interval over tasks. Mean columns are percentages.",
     "Position differences within a bootstrap interval are not meaningful: neighbouring "
     "models often overlap.",

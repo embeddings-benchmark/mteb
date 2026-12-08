@@ -10,7 +10,6 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import VideoCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-CITATION = """@article{jian2025rzenembed,
+CITATION = """@article{jian_rzenembed_2025,
   title={RzenEmbed: Towards Comprehensive Multimodal Retrieval},
   author={Jian, Weijian and Zhang, Yajun and Liang, Dawei and Xie, Chunyu and He, Yixiao and Leng, Dawei and Yin, Yuhui},
   journal={arXiv preprint arXiv:2510.27350},
@@ -428,5 +427,4 @@ rzen_embed = ModelMeta(
     training_datasets=RZEN_TRAINING_DATA,
     citation=CITATION,
     extra_requirements_groups=["qwen-vl"],
-    output_dtypes=OutputDType.BF16,
 )

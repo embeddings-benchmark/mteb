@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import numpy as np
 from datasets import Dataset, DatasetDict
@@ -158,7 +158,7 @@ class AbsTaskClassification(AbsTask):
             self.evaluator_model = self.evaluator_model.set_params(
                 random_state=self.seed
             )
-        scores = {}
+        scores: dict[HFSubset, ScoresDict] = {}
         hf_subsets = self.hf_subsets
         if subsets_to_run is not None:
             hf_subsets = [s for s in hf_subsets if s in subsets_to_run]
@@ -171,7 +171,8 @@ class AbsTaskClassification(AbsTask):
             )
 
             if hf_subset not in self.dataset and hf_subset == "default":
-                ds = self.dataset
+                # monolingual tasks store their splits directly, without a subset level
+                ds = cast("DatasetDict", self.dataset)  # ty: ignore[disjoint-cast]
             else:
                 ds = self.dataset[hf_subset]
 
@@ -214,7 +215,7 @@ class AbsTaskClassification(AbsTask):
             )
             self._add_main_score(scores[hf_subset])
 
-        return scores  # type: ignore[return-value]
+        return scores
 
     def _evaluate_subset(  # noqa: PLR0914
         self,
@@ -228,7 +229,8 @@ class AbsTaskClassification(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> FullClassificationMetrics:
+    ) -> FullClassificationMetrics:  # ty: ignore[incompatible-method-override]
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
@@ -339,6 +341,7 @@ class AbsTaskClassification(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> FullClassificationMetrics:
+        self._reset_rng()
         if self.train_split != hf_split:
             raise ValueError(
                 f"Performing {self.n_splits}-fold cross validation, but the dataset has a train (`{self.train_split}`) and test split (`{hf_split}`)! Set `is_cross_validation` to False, and retry."
@@ -441,13 +444,13 @@ class AbsTaskClassification(AbsTask):
             # ap will be none for non binary classification tasks
             k: (
                 float(np.mean(values))
-                if (values := [s[k] for s in scores if s[k] is not None])  # type: ignore[literal-required]
+                if (values := [s[k] for s in scores if s[k] is not None])  # type: ignore[literal-required]  # ty: ignore[non-literal-typed-dict-key]
                 else np.nan
             )
             for k in scores[0]
         }
         logger.info(f"Running {self.metadata.name} - Finished.")
-        return FullClassificationMetrics(  # type: ignore[no-any-return]
+        return FullClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
             scores_per_experiment=scores,
             **avg_scores,  # type: ignore[typeddict-item]
         )
@@ -470,10 +473,16 @@ class AbsTaskClassification(AbsTask):
         )
 
         # if binary classification
-        if len(np.unique(y_test)) == 2:
-            scores["ap"] = average_precision_score(y_test, y_pred, average="macro")
+        classes = np.unique(y_test)
+        if len(classes) == 2:
+            # the larger label is the positive class (1 for the usual labels 0 and 1)
+            positive_label = classes[1]
+            y_score = np.asarray(y_pred) == positive_label
+            scores["ap"] = average_precision_score(
+                y_test, y_score, average="macro", pos_label=positive_label
+            )
             scores["ap_weighted"] = average_precision_score(
-                y_test, y_pred, average="weighted"
+                y_test, y_score, average="weighted", pos_label=positive_label
             )
         return scores
 
@@ -526,6 +535,9 @@ class AbsTaskClassification(AbsTask):
         else:
             col_map = {col: col for col in self.input_column_name}
 
+        col_inputs: dict[Modalities, list[Any]]
+        label: list[Any]
+        train_inputs: dict[Modalities, list[Any]] | None
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
@@ -555,17 +567,15 @@ class AbsTaskClassification(AbsTask):
                             self.dataset[subset][self.train_split][col]
                         )
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             label = ds[self.label_column_name]
-            train_inputs = (
-                {
-                    mod: self.dataset[self.train_split][col]
-                    for mod, col in col_map.items()
-                }
-                if split != self.train_split
-                else None
-            )
+            if split != self.train_split:
+                train_ds = cast("Dataset", self.dataset[self.train_split])
+                train_inputs = {mod: train_ds[col] for mod, col in col_map.items()}
+            else:
+                train_inputs = None
 
         # Compute hashes once; reuse for both statistics (uniqueness counts) and
         # train/test intersection — avoids decoding expensive media (e.g. video frames) twice.

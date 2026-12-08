@@ -7,7 +7,6 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -16,7 +15,7 @@ if TYPE_CHECKING:
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-LLM2CLIP_CITATION = """@article{huang2024llm2clippowerfullanguagemodel,
+LLM2CLIP_CITATION = """@article{huang_llm2clip_2026,
   author = {Huang, Weiquan and Wu, Aoqi and Yang, Yifan and Luo, Xufang and Yang, Yuqing and Naseem, Usman and Wang, Chunyu and Dai, Qi and Dai, Xiyang and Chen, Dongdong and Luo, Chong and Qiu, Lili and Hu, Liang},
   doi = {10.1609/aaai.v40i7.37427},
   issn = {2159-5399},
@@ -219,7 +218,6 @@ llm2clip_openai_l_14_336 = ModelMeta(
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
     extra_requirements_groups=["llm2vec"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 # NOTE: https://huggingface.co/microsoft/LLM2CLIP-Openai-L-14-224/discussions/1
@@ -247,7 +245,6 @@ llm2clip_openai_l_14_224 = ModelMeta(
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
     extra_requirements_groups=["llm2vec"],
-    output_dtypes=OutputDType.FLOAT16,
 )
 
 llm2clip_openai_b_16 = ModelMeta(
@@ -274,5 +271,4 @@ llm2clip_openai_b_16 = ModelMeta(
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
     extra_requirements_groups=["llm2vec"],
-    output_dtypes=OutputDType.FLOAT16,
 )

@@ -185,7 +185,7 @@ def _params_hash(params: CardParams) -> str:
     return h.hexdigest()
 
 
-def _fmt_num(n: int | float | None) -> str:
+def _fmt_num(n: float | None) -> str:
     # Narrow no-break space as thousands separator — matches the
     # home hero on the frontend.
     if n is None:

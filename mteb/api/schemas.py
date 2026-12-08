@@ -114,7 +114,7 @@ class BenchmarkSchema(_CamelModel):
         simplified_types: set[str] = set()
         task_names: list[str] = []
         domains: set[str] = set()
-        modalities: set[str] = set()
+        modalities: set[Modalities] = set()
         for task in benchmark.tasks:
             for lang in task.languages:
                 languages.add(language_label(lang))
@@ -124,7 +124,7 @@ class BenchmarkSchema(_CamelModel):
             for dom in task.metadata.domains or []:
                 domains.add(str(dom))
             for mod in task.metadata.modalities:
-                modalities.add(str(mod))
+                modalities.add(mod)
         # URLs go through the /icon proxy; emoji/text pass through verbatim.
         icon_value: str | None
         if benchmark.icon and _is_url(benchmark.icon):
@@ -234,7 +234,11 @@ class TaskMetaSchema(_CamelModel):
             modalities=metadata.modalities,
             description=metadata.description,
             reference=metadata.reference,
-            citation=metadata.bibtex_citation,
+            citation=(
+                metadata.bibtex_citation
+                if isinstance(metadata.bibtex_citation, str)
+                else None
+            ),
             is_public=metadata.is_public,
             source_dataset=metadata.dataset["path"],
             license=metadata.license,
@@ -377,7 +381,7 @@ class BenchmarkPerLanguageRowSchema(_CamelModel):
 
     One row per (model, experiment variant), matching ``SummaryRowSchema``'s
     granularity. ``experiments`` mirrors ``SummaryRowSchema.experiments`` —
-    match a row here to its ``SummaryRow`` via ``rowId``.
+    match a row to its summary by model name and ``experiments``.
     """
 
     model_name: str
@@ -395,6 +399,7 @@ class BenchmarkPerLanguageSchema(_CamelModel):
 class LeaderModelSchema(_CamelModel):
     """Slim model identity for the leaders endpoint — just name + type for home-tile rendering."""
 
+    experiments: dict[str, Any] | None = None
     name: str
     model_type: MODEL_TYPES
 
@@ -426,11 +431,12 @@ class BenchmarkLeadersSchema(_CamelModel):
 class TaskScoreRowSchema(_CamelModel):
     """One row of `/tasks/{name}/scores`.
 
-    ``score`` is mean across subsets (each subset = max across splits the model
-    ran), or ``null`` for partial coverage. ``subset_scores[subset][split]``
+    ``score`` is mean across subsets (each subset = mean across its splits), or
+    ``null`` for partial coverage. ``subset_scores[subset][split]``
     lets the frontend pivot either way without a second request.
     """
 
+    experiments: dict[str, Any] | None = None
     rank: int
     model: ModelMetaSchema
     score: float | None
@@ -452,6 +458,7 @@ class TaskScoresSchema(_CamelModel):
 class ModelScoreRowSchema(_CamelModel):
     """Per-benchmark score for one model."""
 
+    experiments: dict[str, Any] | None = None
     benchmark_name: str
     benchmark_display_name: str
     rank: int

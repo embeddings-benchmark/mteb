@@ -74,7 +74,7 @@ class AbsTaskRegression(AbsTaskClassification):
 
     train_split: str = "train"
     label_column_name: str = "value"
-    input_column_name: str = "text"
+    input_column_name = "text"
     abstask_prompt = "Predict the value of the user passage."
 
     n_experiments: int = 10
@@ -101,7 +101,7 @@ class AbsTaskRegression(AbsTaskClassification):
         self,
         y_test: NDArray[np.floating] | list[float],
         y_pred: NDArray[np.floating] | list[float],
-    ) -> RegressionMetrics:
+    ) -> RegressionMetrics:  # ty: ignore[incompatible-method-override]
         mse = mean_squared_error(y_test, y_pred)
         return RegressionMetrics(
             mse=mse,
@@ -120,7 +120,7 @@ class AbsTaskRegression(AbsTaskClassification):
         label: str = "value",
         n_samples: int = 2048,
         n_bins: int = 10,
-    ) -> datasets.DatasetDict:
+    ) -> datasets.DatasetDict:  # ty: ignore[incompatible-method-override]
         """Subsamples the dataset with stratification by the supplied label, which is assumed to be a continuous value.
 
         The continuous values are bucketized into `n_bins` bins based on quantiles.
@@ -175,7 +175,7 @@ class AbsTaskRegression(AbsTaskClassification):
         hf_subset: str | None = None,
         compute_overall: bool = False,
         num_proc: int | None = None,
-    ) -> RegressionDescriptiveStatistics:
+    ) -> RegressionDescriptiveStatistics:  # ty: ignore[incompatible-method-override]
         col_inputs, values, test_hashes, train_hashes = (
             self._load_statistics_col_inputs_and_hashes(
                 split, hf_subset, compute_overall

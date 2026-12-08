@@ -34,8 +34,8 @@ Data routes are mounted under `/v1/`; infra routes (`/health`, `/metrics`,
 
 Each summary row also carries `btScore`, `btScoreLow`, `btScoreHigh`: a Bradley-Terry rating
 (centered on 1000) from per-task head-to-head wins, with a 95% bootstrap interval
-over tasks. A task a model wasn't evaluated on counts as a loss, so partial coverage
-never inflates it (see `mteb/api/bradley_terry.py`).
+over tasks. On each task, a model with a score beats one without, and two models that
+both lack a score tie (see `mteb/api/bradley_terry.py`).
 
 JSON keys are emitted in `camelCase` to match the frontend types in
 `leaderboardv2/src/lib/types.ts`.

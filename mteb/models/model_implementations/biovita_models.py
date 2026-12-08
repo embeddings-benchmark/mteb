@@ -8,7 +8,6 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -453,11 +452,13 @@ class BioVITAWrapper(AbsEncoder):
 
 
 BIOVITA_CITATION = """
-@inproceedings{shinoda2026biovita,
-  title     = {BioVITA: Biological Dataset, Model, and Benchmark for Visual-Textual-Acoustic Alignment},
-  author    = {Risa Shinoda and Kaede Shiohara and Nakamasa Inoue and Kuniaki Saito and Hiroaki Santo and Fumio Okura},
-  booktitle = {CVPR},
-  year      = {2026}
+@article{shinoda_biovita_2026,
+  author = {Shinoda, Risa and Shiohara, Kaede and Inoue, Nakamasa and Saito, Kuniaki and Santo, Hiroaki and Okura, Fumio},
+  title = {BioVITA: Biological Dataset, Model, and Benchmark for Visual-Textual-Acoustic Alignment},
+  journal = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  month = {June},
+  year = {2026},
+  pages = {29336-29346},
 }
 """
 
@@ -490,5 +491,4 @@ biovita = ModelMeta(
         "open_clip_torch",
         "transformers-v5",
     ],
-    output_dtypes=OutputDType.FLOAT16,
 )

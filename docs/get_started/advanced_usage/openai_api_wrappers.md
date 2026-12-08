@@ -37,7 +37,7 @@ This is useful for:
 
     # Connect to a vLLM server
     encoder = OpenAIAPIEncodeWrapper(
-        endpoint_url="http://localhost:8000",
+        endpoint_url="http://localhost:8000/v1",
         model_name="BAAI/bge-small-en-v1.5",
     )
 
@@ -63,7 +63,7 @@ This is useful for:
 
     # Connect to a vLLM reranking server
     reranker = OpenAIAPIRerankWrapper(
-        endpoint_url="http://localhost:8001",
+        endpoint_url="http://localhost:8001/v1",
         model_name="BAAI/bge-reranker-v2-m3",
     )
 
@@ -86,7 +86,7 @@ This is useful for:
     # vector, and scores retrieval candidates with MaxSim rather than
     # cosine/dot similarity.
     model = OpenAIAPITokenEmbedWrapper(
-        endpoint_url="http://localhost:8002",
+        endpoint_url="http://localhost:8002/v1",
         model_name="BAAI/bge-m3",
         modalities=["text"],
         # BAAI/bge-m3 has no chat template, so pure-text requests must use
@@ -125,7 +125,7 @@ import mteb
 from mteb.models import OpenAIAPIEncodeWrapper
 
 encoder = OpenAIAPIEncodeWrapper(
-    endpoint_url="http://localhost:8000",
+    endpoint_url="http://localhost:8000/v1",
     model_name="Qwen/Qwen3-VL-Embedding-2B",
     modalities=["text", "image"],
 )
