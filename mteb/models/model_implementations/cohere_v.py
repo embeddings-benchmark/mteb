@@ -205,8 +205,6 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             Remove or adjust this after Cohere API changes capacity.
             """
 
-            from torchvision import transforms
-
             self.model_name = model_api_name
             if embedding_type not in get_args(EmbeddingType):
                 raise ValueError(
@@ -219,7 +217,6 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             api_key = os.getenv("COHERE_API_KEY")
             self.client = cohere.ClientV2(api_key)
             self.image_format = "JPEG"
-            self.transform = transforms.Compose([transforms.PILToTensor()])
 
         @retry_with_rate_limit(max_retries=5, max_rpm=300)
         def _embed_func(self, **kwargs: Any) -> cohere.EmbedByTypeResponse:
@@ -312,15 +309,12 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             **kwargs: Any,
         ) -> Array:
             all_image_embeddings = []
-            images = [image for batch in images for image in batch["images"]]
-
             for batch in tqdm(
                 images, disable=not show_progress_bar, desc="Image Encoding"
             ):
-                for image in batch:
+                for image in batch["image"]:
                     # cohere only supports 1 image per call
                     buffered = io.BytesIO()
-                    image = self.transform(image)  # noqa: PLW2901
                     image.save(buffered, format=self.image_format)
                     image_bytes = buffered.getvalue()
                     stringified_buffer = base64.b64encode(image_bytes).decode("utf-8")
