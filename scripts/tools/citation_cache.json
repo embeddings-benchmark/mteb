@@ -471,6 +471,16 @@
                 "note": ""
             }
         },
+        "babakhin_nemotron_2026||2612.02850|{nemotron 3.5 embed and rerank}: open state-of-the-art models for multimodal and multilingual retrieval|2026": {
+            "stored_at": 1796750491.2707841,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Nemotron 3.5 Embed and Rerank: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "babakov_detecting_2021|||detecting inappropriate messages on sensitive topics that could harm a company{'}s reputation|2021": {
             "stored_at": 1794304497.6839209,
             "value": {
