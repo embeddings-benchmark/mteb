@@ -46,7 +46,7 @@ def _evaluate_clustering_bootstrapped(
     max_depth: int | None,
     rng_state: random.Random,
     seed: int,
-    count_missing_levels_as_class: bool = False,
+    count_missing_levels_as_class: bool = True,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, list[list[int]]]]:
     """Bootstrapped evaluation of clustering performance.
 
@@ -139,7 +139,7 @@ class AbsTaskClustering(AbsTask):
         n_clusters: Number of clustering experiments to run.
         k_mean_batch_size: Batch size to use for k-means clustering.
         max_depth: Maximum depth to evaluate clustering. If None, evaluates all levels.
-        count_missing_levels_as_class: Whether to score documents without a label at a level as an extra class.
+        count_missing_levels_as_class: Whether to score documents without a label at a level as an extra class. This is mostly here for backward compatibility, so existing tasks keep their scores; new hierarchical tasks will likely want to set this to False.
         input_column_name: Name of the column(s) containing the input sentences or data points. Default is "sentences".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
@@ -154,8 +154,7 @@ class AbsTaskClustering(AbsTask):
     n_clusters: int = 10
     k_mean_batch_size: int = 512
     max_depth = None
-    # Reproduce scoring for tasks released before the fix, when missing level labels were scored as an extra class.
-    count_missing_levels_as_class: bool = False
+    count_missing_levels_as_class: bool = True
     abstask_prompt = "Identify categories in user passages."
     input_column_name: str | Sequence[Modalities] = "sentences"
     label_column_name: str = "labels"
