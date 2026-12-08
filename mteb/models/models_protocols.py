@@ -102,7 +102,7 @@ class EncoderProtocol(Protocol):
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """The initialization function for the encoder. Used when calling it from the mteb run CLI.
+        """The initialization function for the encoder. Used when calling it from the mteb evaluate CLI.
 
         Args:
             model_name: Name of the model
@@ -207,7 +207,7 @@ class CrossEncoderProtocol(Protocol):
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """The initialization function for the encoder. Used when calling it from the mteb run CLI.
+        """The initialization function for the encoder. Used when calling it from the mteb evaluate CLI.
 
         Args:
             model_name: Name of the model

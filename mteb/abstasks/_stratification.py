@@ -194,7 +194,7 @@ class IterativeStratification(_BaseKFold):  # type: ignore[misc]
         list[list[int]],
         list[list[Any]],
         dict[str, list[Any]],
-        list[list[Any]],
+        list[list[int]],
     ]:
         """Prepares variables for performing stratification
 

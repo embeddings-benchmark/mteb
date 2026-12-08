@@ -10,7 +10,7 @@ from mteb._log_once import LogOnce
 from mteb.types._encoder_io import AudioInputItem
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     import torch
     from torch.utils.data import DataLoader
@@ -189,7 +189,7 @@ def seconds_to_samples(seconds: float | None, sampling_rate: int) -> int | None:
 
 
 @contextmanager
-def fixed_numpy_seed(seed: int = 0) -> Iterator[None]:
+def fixed_numpy_seed(seed: int = 0) -> Generator[None]:
     """Seed numpy's global RNG for a block, then restore it.
 
     Some feature extractors pick random crops of long clips from the global

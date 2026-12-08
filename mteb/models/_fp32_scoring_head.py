@@ -21,11 +21,11 @@ class FP32ScoringHead(torch.nn.Linear):
         self.load_state_dict(linear.state_dict())
         self.train(linear.training)
 
-    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+    def forward(self, input: torch.Tensor) -> torch.Tensor:  # noqa: A002
         # a later model.half() / .to(bf16) also casts this head, so upcast here too
-        with torch.autocast(device_type=inputs.device.type, enabled=False):
+        with torch.autocast(device_type=input.device.type, enabled=False):
             return F.linear(
-                inputs.float(),
+                input.float(),
                 self.weight.float(),
                 None if self.bias is None else self.bias.float(),
             )

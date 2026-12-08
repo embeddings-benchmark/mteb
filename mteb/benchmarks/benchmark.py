@@ -596,7 +596,7 @@ class Benchmark:
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(
             name=self.name,
-            description=self.description,
+            description=self.description or "",
             tasks=[
                 HFEvalTaskConfig(
                     id=self.name,
@@ -797,7 +797,7 @@ class MIEBBenchmark(Benchmark):
     )
     # Rank rows by the per-type mean column rather than Borda count. Honoured
     # by ``Benchmark._create_summary_table`` (passed as ``sort_by``).
-    summary_sort_column: ClassVar[str] = "Mean (TaskType)"
+    summary_sort_column = "Mean (TaskType)"
 
 
 @dataclass
@@ -822,9 +822,9 @@ class VidoreBenchmark(Benchmark):
     # so the computed zero-shot percentage is 100 % for every row. Hide the
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
-    summary_sort_column: ClassVar[Sequence[str]] = (
+    summary_sort_column = (
         "Mean (Task)",
         "Mean (Public)",
         "Mean (Private)",
     )
-    summary_rank_column: ClassVar[str] = "Rank (Mean Task)"
+    summary_rank_column = "Rank (Mean Task)"

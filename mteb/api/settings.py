@@ -16,9 +16,7 @@ Environment variables (all optional):
 from __future__ import annotations
 
 import functools
-from collections.abc import (
-    Sequence,  # noqa: TC003 — pydantic evaluates field annotations at runtime
-)
+from collections.abc import Sequence
 from typing import Annotated
 
 from pydantic import Field, field_validator

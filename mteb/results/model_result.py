@@ -23,7 +23,7 @@ from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_na
 from .task_result import TaskError, TaskResult
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from mteb.abstasks.abstask import AbsTask
     from mteb.abstasks.task_metadata import (
@@ -147,17 +147,16 @@ class ModelResult(BaseModel):
         )
 
     @classmethod
-    def from_validated(cls, **data: dict[str, Any]) -> ModelResult:
+    def from_validated(cls, **data: Any) -> ModelResult:
         """Create a ModelResult from validated data.
 
         Args:
             data: The validated data.
         """
-        data["task_results"] = [  # type: ignore[assignment]
-            TaskResult.from_validated(**res)  # type: ignore[arg-type]
-            for res in data["task_results"]
+        data["task_results"] = [
+            TaskResult.from_validated(**res) for res in data["task_results"]
         ]
-        return cls.model_construct(**data)  # type: ignore[arg-type]
+        return cls.model_construct(**data)
 
     def _filter_tasks(
         self,
@@ -324,8 +323,8 @@ class ModelResult(BaseModel):
             f"Unknown output_format {output_format!r}, expected 'wide' or 'long'."
         )
 
-    def _get_score_for_table(self) -> list[dict[str, str | float | list[str]]]:
-        scores_data = []
+    def _get_score_for_table(self) -> list[dict[str, str | float | list[str] | None]]:
+        scores_data: list[dict[str, str | float | list[str] | None]] = []
         model_name = self.model_name
         for task_result in self.task_results:
             task_name = task_result.task_name
@@ -411,7 +410,7 @@ class ModelResult(BaseModel):
     def __hash__(self) -> int:
         return id(self)
 
-    def __iter__(self) -> Iterable[TaskResult]:  # type: ignore[override]
+    def __iter__(self) -> Iterator[TaskResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.task_results)
 
     def __getitem__(self, index: int) -> TaskResult:
@@ -515,12 +514,14 @@ class ModelResult(BaseModel):
             create_pr: Whether to create a pull request
             raise_error: Whether to push results if model have missing scores.
         """
-        benchmark_results: None | list[HFEvalResult] = None
-        benchmarks: None | Sequence[Benchmark] = None
+        benchmark_results: list[tuple[Benchmark, HFEvalResult]] = []
         if benchmark is not None:
-            benchmark_results = []
             benchmarks = [benchmark] if isinstance(benchmark, Benchmark) else benchmark
             for cur_benchmark in benchmarks:
+                if cur_benchmark.benchmark_hf_repo is None:
+                    raise ValueError(
+                        f"`benchmark_hf_repo` must be set on {cur_benchmark.name} to push its results to the hub."
+                    )
                 try:
                     benchmark_score = cur_benchmark._get_model_score(self).get(
                         "Mean(Task)"
@@ -528,24 +529,29 @@ class ModelResult(BaseModel):
                 except ValueError:
                     if raise_error:
                         raise
+                    benchmark_score = None
+                if benchmark_score is None:
                     logger.warning(
                         f"Model {self.model_name} have missing scores on {cur_benchmark.name}. Skipping it"
                     )
-                    benchmark_score = None
+                    continue
                 benchmark_results.append(
-                    HFEvalResult(
-                        dataset=HFEvalResultDataset(
-                            id=cur_benchmark.benchmark_hf_repo,
-                            task_id=cur_benchmark.name,
-                            revision="1",
-                        ),
-                        value=benchmark_score,
-                        date=None,
-                        notes="Obtained using MTEB",
-                        source=HFEvalResultSource(
-                            url="https://github.com/embeddings-benchmark/mteb/",
-                            user=user,
-                            name="Obtained using MTEB",
+                    (
+                        cur_benchmark,
+                        HFEvalResult(
+                            dataset=HFEvalResultDataset(
+                                id=cur_benchmark.benchmark_hf_repo,
+                                task_id=cur_benchmark.name,
+                                revision="1",
+                            ),
+                            value=benchmark_score,
+                            date=None,
+                            notes="Obtained using MTEB",
+                            source=HFEvalResultSource(
+                                url="https://github.com/embeddings-benchmark/mteb/",
+                                user=user,
+                                name="Obtained using MTEB",
+                            ),
                         ),
                     )
                 )
@@ -558,20 +564,13 @@ class ModelResult(BaseModel):
                 ) as f:
                     f.write(task_results.to_yaml())
 
-            if benchmark_results is not None and benchmarks is not None:
-                for cur_benchmark, benchmark_result in zip(
-                    benchmarks, benchmark_results, strict=True
-                ):
-                    if cur_benchmark.name is None:
-                        raise ValueError(
-                            f"Benchmark {cur_benchmark} doesn't have name."
-                        )
-                    with (path / f"{cur_benchmark.name}.yaml").open(
-                        "w", encoding="utf-8"
-                    ) as f:
-                        f.write(
-                            HFEvalResults.model_validate([benchmark_result]).to_yaml()
-                        )
+            for cur_benchmark, benchmark_result in benchmark_results:
+                if cur_benchmark.name is None:
+                    raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
+                with (path / f"{cur_benchmark.name}.yaml").open(
+                    "w", encoding="utf-8"
+                ) as f:
+                    f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
 
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,

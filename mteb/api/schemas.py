@@ -114,7 +114,7 @@ class BenchmarkSchema(_CamelModel):
         simplified_types: set[str] = set()
         task_names: list[str] = []
         domains: set[str] = set()
-        modalities: set[str] = set()
+        modalities: set[Modalities] = set()
         for task in benchmark.tasks:
             for lang in task.languages:
                 languages.add(language_label(lang))
@@ -124,7 +124,7 @@ class BenchmarkSchema(_CamelModel):
             for dom in task.metadata.domains or []:
                 domains.add(str(dom))
             for mod in task.metadata.modalities:
-                modalities.add(str(mod))
+                modalities.add(mod)
         # URLs go through the /icon proxy; emoji/text pass through verbatim.
         icon_value: str | None
         if benchmark.icon and _is_url(benchmark.icon):

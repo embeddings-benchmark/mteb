@@ -55,7 +55,7 @@ To run the type checks before a PR, you can use the following command:
 make typecheck
 ```
 
-This command is equivalent to the one run during CI. It will use mypy to check for issues with type declarations.
+This command is equivalent to the one run during CI. It will use mypy and [ty](https://docs.astral.sh/ty/) to check for issues with type declarations.
 
 
 ## Pull Requests

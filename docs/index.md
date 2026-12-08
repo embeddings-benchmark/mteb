@@ -61,7 +61,7 @@ To see more check out the [installation guide](installation.md).
 
     To run a model from the cli simply specify the `--model/-m` and the `--tasks/-t`
     ```bash
-    mteb run \
+    mteb evaluate \
         -m sentence-transformers/all-MiniLM-L6-v2 \
         -t Banking77Classification \
         --output-folder results

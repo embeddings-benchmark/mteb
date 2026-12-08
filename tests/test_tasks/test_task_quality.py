@@ -191,6 +191,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "LibriTTST2ARetrieval",
         "LinceMTBitextMining",
         "LitSearchRetrieval",
+        "LitSearchRetrieval.v2",  # same corpus as v1
         "LivedoorNewsClustering",
         "LoTTE",
         "MELDAudioVideoZeroShot",

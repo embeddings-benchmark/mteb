@@ -9,7 +9,7 @@ This described the is the command line interface for `mteb`.
 
 `mteb` is a toolkit for evaluating the quality of embedding models on various benchmarks. It supports the following commands:
 
-- [`mteb run`](#running-models-on-tasks): Runs a model on a set of tasks
+- [`mteb evaluate`](#running-models-on-tasks): Evaluates a model on a set of tasks
 - [`mteb available-tasks`](#listing-available-tasks): Lists the available tasks within MTEB
 - [`mteb available-benchmarks`](#listing-available-benchmarks): Lists the available benchmarks
 - [`mteb submit-results`](#submitting-results): Submits results to the results repository
@@ -25,12 +25,12 @@ mteb {command} --help
 
 ## Running Models on Tasks
 
-To run a model on a set of tasks, use the `mteb run` command. For example:
+To run a model on a set of tasks, use the `mteb evaluate` command, which matches `mteb.evaluate` in Python. For example:
 
 ```bash
-mteb run -m sentence-transformers/average_word_embeddings_komninos \
-         -t Banking77Classification EmotionClassification \
-         --output-folder mteb_output
+mteb evaluate -m sentence-transformers/average_word_embeddings_komninos \
+              -t Banking77Classification EmotionClassification \
+              --output-folder mteb_output
 ```
 
 This will create a folder `mteb_output/{model_name}/{model_revision}` containing the results of the model on the specified tasks supplied as a json
@@ -38,11 +38,11 @@ file; `{task_name}.json`.
 
 ## Submitting Results
 
-To submit results to the [results repository](https://github.com/embeddings-benchmark/results), use the `mteb submit-results` command. It submits the results that the repository does not have yet, from the same folder that `mteb run` writes to (`--output-folder`, `results` by default). For example:
+To submit results to the [results repository](https://github.com/embeddings-benchmark/results), use the `mteb submit-results` command. It submits the results that the repository does not have yet, from the same folder that `mteb evaluate` writes to (`--output-folder`, `results` by default). For example:
 
 ```bash
 # run task
-mteb run -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
+mteb evaluate -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
 
 # submit all unsubmitted results
 mteb submit-results --create-pr

@@ -101,6 +101,16 @@
                 "note": "no close title match found"
             }
         },
+        "ajith_litsearch_2024|10.18653/v1/2024.emnlp-main.840||{litsearch}: a retrieval benchmark for scientific literature search|2024": {
+            "stored_at": 1796643568.6913462,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LitSearch: A Retrieval Benchmark for Scientific Literature Search",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ajith_litsearch_2024|||litsearch: a retrieval benchmark for scientific literature search|2024": {
             "stored_at": 1794304994.7102349,
             "value": {

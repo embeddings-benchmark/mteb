@@ -235,8 +235,10 @@ class AbsEncoder(ABC):
             if source == PromptSource.DEFAULT_TASK_PROMPT:
                 task_prompt = task_metadata.prompt
                 if isinstance(task_prompt, dict) and prompt_type:
-                    task_prompt = task_prompt.get(prompt_type.value)
-                if task_prompt:
+                    has_task_prompt = bool(task_prompt.get(prompt_type.value))
+                else:
+                    has_task_prompt = bool(task_prompt)
+                if has_task_prompt:
                     break
                 continue
             key = prompt_dict_keys[source]
@@ -244,9 +246,10 @@ class AbsEncoder(ABC):
                 prompt = self.prompts_dict[key]
                 break
 
-        if isinstance(prompt, dict) and prompt_type:
-            if prompt.get(prompt_type.value):
-                return prompt[prompt_type.value]
+        if prompt is not None and not isinstance(prompt, str):
+            type_prompt = prompt.get(prompt_type.value) if prompt_type else None
+            if isinstance(type_prompt, str) and type_prompt:
+                return type_prompt
             msg = f"Prompt type '{prompt_type}' not found in task metadata for task '{task_metadata.name}'."
             logger.warning(msg)
             warnings.warn(msg, stacklevel=2)
@@ -448,14 +451,10 @@ def get_prompt_name(  # noqa: PLR0911
         return f"{task_name}-{prompt_type_value}"
     if task_name and task_name in model_prompts:
         return task_name
-    if (
-        task_type
-        and prompt_type
-        and f"{task_type}-{prompt_type_value}" in model_prompts
-    ):
+    if prompt_type and f"{task_type}-{prompt_type_value}" in model_prompts:
         return f"{task_type}-{prompt_type_value}"
-    if task_type and task_type in model_prompts:
-        return cast("str", task_type)
+    if task_type in model_prompts:
+        return task_type
     if prompt_type and prompt_type_value in model_prompts:
         return prompt_type_value
     logger.info(

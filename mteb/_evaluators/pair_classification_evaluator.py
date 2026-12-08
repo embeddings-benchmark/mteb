@@ -10,7 +10,7 @@ from sklearn.metrics.pairwise import (
     paired_manhattan_distances,
 )
 
-from mteb._create_dataloaders import _create_dataloader_from_texts, create_dataloader
+from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
 from mteb.similarity_functions import compute_pairwise_similarity
 
@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from datasets import Dataset
-    from numpy.typing import NDArray
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models import EncoderProtocol
@@ -192,35 +191,3 @@ class PairClassificationEvaluator(Evaluator):
             similarity_scores=similarity_scores.tolist(),
             dot_scores=dot_scores.tolist(),
         )
-
-    @staticmethod
-    def _encode_unique_texts(
-        all_texts: list[str],
-        model: EncoderProtocol,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        **encode_kwargs: Any,
-    ) -> NDArray[np.floating]:
-        index_map = {}
-        all_unique_texts: list[str] = []
-        all_texts_indexes = []
-        for text in all_texts:
-            text_hash = hash(text)
-            if text_hash not in index_map:
-                index_map[text_hash] = len(all_unique_texts)
-                all_unique_texts.append(text)
-            all_texts_indexes.append(index_map[text_hash])
-        logger.warning(
-            f"A total on {len(all_texts) - len(all_unique_texts)}/{len(all_texts)} duplicate texts were found during encoding. Only encoding unique text and duplicating embeddings across."
-        )
-        all_unique_texts_embs = np.asarray(
-            model.encode(
-                _create_dataloader_from_texts(all_unique_texts, **encode_kwargs),
-                task_metadata=task_metadata,
-                hf_split=hf_split,
-                hf_subset=hf_subset,
-                **encode_kwargs,
-            )
-        )
-        return all_unique_texts_embs[all_texts_indexes]

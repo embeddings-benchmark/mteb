@@ -106,7 +106,7 @@ class CachedEmbeddingWrapper:
 
             uncached_items: list[dict[str, Any]] = []
             uncached_indices: list[int] = []
-            all_items: Dataset = inputs.dataset
+            all_items: Dataset = inputs.dataset  # ty: ignore[invalid-assignment]
             cached_vectors: dict[int, Array] = {}
 
             for i, item in enumerate(all_items):
