@@ -11,6 +11,8 @@ from mteb.models.cache_wrappers.cache_backends._ragged_storage import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import torch
+
     from mteb.types import Array
 
 _ENTRY_DTYPE = np.dtype([("index", np.int32), ("value", np.float32)])
@@ -71,7 +73,7 @@ class SparseCache(_RaggedCacheBase):
         entries["value"] = values
         return entries, lengths
 
-    def add(self, items: list[dict[str, Any]], vectors: Array) -> None:
+    def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
         """Add the non-zero entries of each vector (a 2D sparse or dense array) to the cache."""
         import torch
 
@@ -92,12 +94,12 @@ class SparseCache(_RaggedCacheBase):
                 f"but vectors of dimension {vectors.shape[1]} were added."
             )
 
-        positions, hashes = self._new_items(items)
+        positions, hashes = self._new_items(item)
         if positions:
             entries, lengths = self._nonzero_entries(vectors, positions)
             self._append_items(hashes, entries, lengths)
 
-    def get_vector(self, item: dict[str, Any]) -> Array | None:
+    def get_vector(self, item: dict[str, Any]) -> torch.Tensor | np.ndarray | None:
         """Retrieve the cached vector, as a sparse 1D tensor or a dense array."""
         entries = self._read(item)
         if entries is None or self.vector_dim is None:
@@ -111,8 +113,7 @@ class SparseCache(_RaggedCacheBase):
                 torch.from_numpy(indices)[None, :],
                 torch.from_numpy(values),
                 (self.vector_dim,),
-                is_coalesced=True,
-            )
+            ).coalesce()  # `is_coalesced=True` isn't supported by torch 2.0
         dense = np.zeros(self.vector_dim, dtype=np.float32)
         dense[indices] = values
         return dense

@@ -46,11 +46,11 @@ length, valid frameworks, license, and degree of openness.
 
 ## Cache Wrappers
 
+:::mteb.models.cache_wrappers.CacheBackendProtocol
+
 :::mteb.models.CachedEmbeddingWrapper
 
 :::mteb.models.CachedMultiVectorWrapper
-
-:::mteb.models.cache_wrappers.CacheBackendProtocol
 
 :::mteb.models.cache_wrappers.cache_backends.NumpyCache
 

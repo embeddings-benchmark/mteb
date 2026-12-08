@@ -61,7 +61,7 @@ def _to_cpu(vectors: Array) -> Array:
 class _CachedEncoderBase:
     """Shared caching logic for the cached encoder wrappers."""
 
-    _model: EncoderProtocol | MultiVectorSearchEncoderWrapper | PylateSearchEncoder
+    _model: Any  # narrowed by the subclasses
 
     def __init__(
         self,
@@ -81,7 +81,7 @@ class _CachedEncoderBase:
     @property
     def mteb_model_meta(self) -> ModelMeta | None:
         """The wrapped model meta data."""
-        return self._model.mteb_model_meta  # type: ignore[union-attr]
+        return cast("ModelMeta | None", self._model.mteb_model_meta)
 
     def _cached_encode(
         self,
@@ -149,8 +149,11 @@ class _CachedEncoderBase:
         if cached_vectors:
             if isinstance(cached_vectors[0], torch.Tensor):
                 # Stacking sparse tensors loses their coalesced flag, so coalesce to match the mixed case
-                stacked = torch.stack(cast("list[torch.Tensor]", cached_vectors))
-                parts.append(stacked.coalesce() if stacked.is_sparse else stacked)
+                stacked = torch.stack(cast("Any", cached_vectors))
+                # Custom backends may return dense tensors, while new dense vectors are numpy arrays
+                parts.append(
+                    stacked.coalesce() if stacked.is_sparse else _to_cpu(stacked)
+                )
             else:
                 parts.append(np.stack(cached_vectors))
         if new_vectors is not None:
@@ -161,7 +164,7 @@ class _CachedEncoderBase:
             # Either everything was cached or nothing was, so the order is unchanged
             return parts[0]
         if isinstance(parts[0], torch.Tensor):
-            combined = torch.cat(cast("list[torch.Tensor]", parts))
+            combined = torch.cat(cast("Any", parts))
             return combined.index_select(0, torch.from_numpy(order)).coalesce()
         return cast("Array", np.concatenate(parts)[order])
 
@@ -216,24 +219,9 @@ class _CachedEncoderBase:
 
     def close(self) -> None:
         """Unload cache from memory."""
-        for task in list(self.cache_dict.keys()):
-            self.cache_dict[task].close()
-
-    def similarity(
-        self,
-        embeddings1: Array,
-        embeddings2: Array,
-    ) -> Array:
-        """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity] for more details."""
-        return self._model.similarity(embeddings1, embeddings2)  # type: ignore[union-attr]
-
-    def similarity_pairwise(
-        self,
-        embeddings1: Array,
-        embeddings2: Array,
-    ) -> Array:
-        """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity_pairwise] for more details."""
-        return self._model.similarity_pairwise(embeddings1, embeddings2)  # type: ignore[union-attr]
+        # `cache_dict` is missing if `__init__` rejected the model
+        for cache in list(getattr(self, "cache_dict", {}).values()):
+            cache.close()
 
 
 class CachedEmbeddingWrapper(_CachedEncoderBase):
@@ -314,6 +302,22 @@ class CachedEmbeddingWrapper(_CachedEncoderBase):
             **kwargs,
         )
 
+    def similarity(
+        self,
+        embeddings1: Array,
+        embeddings2: Array,
+    ) -> Array:
+        """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity] for more details."""
+        return self._model.similarity(embeddings1, embeddings2)
+
+    def similarity_pairwise(
+        self,
+        embeddings1: Array,
+        embeddings2: Array,
+    ) -> Array:
+        """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity_pairwise] for more details."""
+        return self._model.similarity_pairwise(embeddings1, embeddings2)
+
 
 class CachedMultiVectorWrapper(MultiVectorSearchEncoderWrapper, _CachedEncoderBase):
     """Wraps a multi-vector (late-interaction) model and caches its per-token embeddings.
@@ -358,17 +362,13 @@ class CachedMultiVectorWrapper(MultiVectorSearchEncoderWrapper, _CachedEncoderBa
 
     def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the MaxSim similarity, with the wrapped model's `similarity` if it has one."""
-        if hasattr(self._model, "similarity"):
-            return cast("Array", self._model.similarity(embeddings1, embeddings2))
-        return max_sim(embeddings1, embeddings2)
+        similarity = getattr(self._model, "similarity", max_sim)
+        return similarity(embeddings1, embeddings2)
 
     def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the pairwise MaxSim similarity, with the wrapped model's `similarity_pairwise` if it has one."""
-        if hasattr(self._model, "similarity_pairwise"):
-            return cast(
-                "Array", self._model.similarity_pairwise(embeddings1, embeddings2)
-            )
-        return pairwise_max_sim(embeddings1, embeddings2)
+        similarity = getattr(self._model, "similarity_pairwise", pairwise_max_sim)
+        return similarity(embeddings1, embeddings2)
 
     def _encode(
         self,
@@ -381,7 +381,7 @@ class CachedMultiVectorWrapper(MultiVectorSearchEncoderWrapper, _CachedEncoderBa
         **kwargs: Any,
     ) -> Array:
         return self._cached_encode(
-            self._model._encode,  # type: ignore[union-attr]
+            self._model._encode,  # type: ignore[union-attr] # ty: ignore[missing-union-attribute]
             inputs,
             task_metadata=task_metadata,
             hf_split=hf_split,
@@ -395,6 +395,9 @@ class CachedMultiVectorWrapper(MultiVectorSearchEncoderWrapper, _CachedEncoderBa
         cached_vectors: list[Array], new_vectors: Array | None, order: np.ndarray
     ) -> Array:
         """Combine the cached and newly encoded per-token embeddings into one list, in input order."""
+        import torch
+
         combined = [*cached_vectors, *(new_vectors if new_vectors is not None else [])]
-        # A list of `(num_tokens, dim)` arrays, typed as `Array` like the wrapped `_encode`
-        return cast("Array", [combined[i] for i in order])
+        # A list of `(num_tokens, dim)` tensors, typed as `Array` like the wrapped `_encode`.
+        # Models may return numpy arrays, while cached embeddings are tensors.
+        return cast("Array", [torch.as_tensor(combined[i]).cpu() for i in order])

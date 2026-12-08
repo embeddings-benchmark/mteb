@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    import torch
+
     from mteb.types import Array
 
 
@@ -19,8 +21,8 @@ class MultiVectorCache(_RaggedCacheBase):
     """Cache for multi-vector (late-interaction, e.g. ColBERT) embeddings.
 
     Each item maps to a variable number of token embeddings, stored contiguously in one
-    `(total_tokens, dim)` float32 memmap. Embeddings added as torch tensors are returned as
-    tensors of the same dtype, so cached and newly encoded embeddings can be mixed.
+    `(total_tokens, dim)` float32 memmap. Embeddings are returned as torch tensors of the dtype
+    they were added with, so cached and newly encoded embeddings can be mixed.
     """
 
     _storage_file_name = "vectors.npy"
@@ -28,7 +30,7 @@ class MultiVectorCache(_RaggedCacheBase):
 
     def __init__(self, directory: str | Path, initial_rows: int = 100_000) -> None:
         super().__init__(directory, initial_rows=initial_rows)
-        # Name of the torch dtype of the added embeddings, or None if they were numpy arrays
+        # Name of the torch dtype of the added embeddings
         self.torch_dtype: str | None = None
 
     @property
@@ -42,13 +44,11 @@ class MultiVectorCache(_RaggedCacheBase):
         super()._load_metadata(metadata)
         self.torch_dtype = metadata["torch_dtype"]
 
-    def add(
-        self, items: list[dict[str, Any]], vectors: Array | Sequence[Array]
-    ) -> None:
+    def add(self, item: list[dict[str, Any]], vectors: Array | Sequence[Array]) -> None:
         """Add one `(num_tokens, dim)` array of token embeddings per item."""
         import torch
 
-        positions, hashes = self._new_items(items)
+        positions, hashes = self._new_items(item)
         if not positions:
             return
         new_vectors = []
@@ -67,20 +67,19 @@ class MultiVectorCache(_RaggedCacheBase):
                 )
         if self.vector_dim is None:
             self.vector_dim = dim
-            first = vectors[positions[0]]
-            if isinstance(first, torch.Tensor):
-                self.torch_dtype = str(first.dtype).removeprefix("torch.")
+            first = torch.as_tensor(vectors[positions[0]])
+            self.torch_dtype = str(first.dtype).removeprefix("torch.")
         self._append_items(
             hashes,
             np.concatenate(new_vectors).reshape(-1, self.vector_dim),
             np.array([len(vector) for vector in new_vectors]),
         )
 
-    def get_vector(self, item: dict[str, Any]) -> Array | None:
-        """Retrieve the cached `(num_tokens, dim)` token embeddings, in the type they were added as."""
+    def get_vector(self, item: dict[str, Any]) -> torch.Tensor | None:
+        """Retrieve the cached `(num_tokens, dim)` token embeddings, in the dtype they were added with."""
         rows = self._read(item)
         if rows is None or self.torch_dtype is None:
-            return rows
+            return None
         import torch
 
         return torch.from_numpy(rows).to(getattr(torch, self.torch_dtype))

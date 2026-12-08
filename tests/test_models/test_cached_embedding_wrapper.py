@@ -814,6 +814,57 @@ def test_wrapper_matches_uncached_scores(
         cached_model.close()
 
 
+class TensorReturningCache(NumpyCache):
+    """Custom backend returning dense tensors rather than numpy arrays."""
+
+    def get_vector(self, item: dict[str, Any]) -> torch.Tensor | None:
+        vector = super().get_vector(item)
+        return None if vector is None else torch.tensor(np.array(vector))
+
+
+def test_wrapper_combines_tensors_from_custom_backend(tmp_path: Path):
+    model = DummyModel("dense_test_model", revision=None)
+    wrapper = CachedEmbeddingWrapper(model, tmp_path, TensorReturningCache)
+    kwargs = {
+        "task_metadata": MockRetrievalTask().metadata,
+        "hf_split": "test",
+        "hf_subset": "default",
+    }
+    inputs = DataLoader(Dataset.from_dict({"text": ["blue", "red", "amber"]}))
+    try:
+        wrapper.encode(DataLoader(Dataset.from_dict({"text": ["red"]})), **kwargs)
+        np.testing.assert_allclose(
+            wrapper.encode(inputs, **kwargs), model.encode(inputs, **kwargs)
+        )
+    finally:
+        wrapper.close()
+
+
+def test_multi_vector_wrapper_returns_tensors_for_numpy_models(tmp_path: Path):
+    """Models returning numpy arrays get tensors, whether or not they were cached."""
+
+    class NumpyMultiVectorModel(DummyEncodeOnlyMultiVectorModel):
+        def _encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
+            return [vector.numpy() for vector in super()._encode(inputs, **kwargs)]
+
+    wrapper = CachedMultiVectorWrapper(NumpyMultiVectorModel(), tmp_path)  # type: ignore[arg-type]
+    kwargs = {
+        "task_metadata": MockRetrievalTask().metadata,
+        "hf_split": "test",
+        "hf_subset": "default",
+    }
+    inputs = DataLoader(Dataset.from_dict({"text": ["blue", "red", "amber"]}))
+    try:
+        wrapper._encode(DataLoader(Dataset.from_dict({"text": ["red"]})), **kwargs)
+        for result in (
+            wrapper._encode(inputs, **kwargs),
+            wrapper._encode(inputs, **kwargs),
+        ):
+            assert all(isinstance(vector, torch.Tensor) for vector in result)
+    finally:
+        wrapper.close()
+
+
 def test_cached_embedding_wrapper_rejects_multi_vector_model(tmp_path: Path):
     with pytest.raises(ValueError, match="CachedMultiVectorWrapper"):
         CachedEmbeddingWrapper(DummyEncodeOnlyMultiVectorModel(), tmp_path)  # type: ignore[arg-type]
