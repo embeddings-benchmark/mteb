@@ -75,10 +75,11 @@ KEPT_CATEGORIES = (
     "voice_chat",
 )
 SPOKEN_QUESTION_CATEGORY = "voice_chat"
-# Spatial items are single clip and closed-ended too, but the MTEB audio
-# collator averages the channels, which removes the left/right cues they ask
-# about, and in most of them the answer is the only capitalised option. They
-# are only kept with --include-spatial.
+# Spatial items are single clip and closed-ended too. They are kept (flagged
+# `spatial` in metadata) although the MTEB audio collator averages the channels,
+# which removes the left/right cues they ask about. In most of them the answer
+# is the only capitalised option, so their options are put in sentence case.
+# --exclude-spatial drops them.
 SPATIAL_CATEGORY = "spatial_audio"
 SPATIAL_REASON = "spatial item, not answerable after the mono downmix used by MTEB"
 DROPPED_CATEGORIES = {
@@ -150,7 +151,11 @@ def _norm(text: Any) -> str:
     return " ".join(unicodedata.normalize("NFKC", str(text)).casefold().split())
 
 
-def resolve_item(row: dict[str, Any], include_spatial: bool = False) -> dict[str, Any]:
+def _sentence_case(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def resolve_item(row: dict[str, Any], include_spatial: bool = True) -> dict[str, Any]:
     """Apply the metadata rules to one source row.
 
     Returns `reason` (why the row is dropped, or None), and for kept rows the
@@ -190,6 +195,10 @@ def resolve_item(row: dict[str, Any], include_spatial: bool = False) -> dict[str
             repairs.append(REPAIR_ANSWER)
     if len(gold) != 1:
         return result | {"reason": "answer is not exactly one of the options"}
+    if category == SPATIAL_CATEGORY:
+        # The source capitalises the answer and lowercases the distractors in
+        # most spatial items; one casing for all options removes that cue.
+        options = [(index, _sentence_case(text.strip())) for index, text in options]
     return {
         "reason": None,
         "options": options,
@@ -860,8 +869,10 @@ def dataset_card(summary: dict[str, Any]) -> str:
         spatial_rule = (
             f"   The {summary['spatial_items']} kept `spatial_audio` items ask about left, right, front\n"
             "   or behind. The MTEB audio collator averages the channels, which removes\n"
-            "   these cues, and in many of them the answer is the only capitalised\n"
-            "   option. They are marked with `spatial` in the `metadata` config."
+            "   these cues, so they are hard to answer from the audio as evaluated. In\n"
+            "   most of them the source capitalises only the answer option, so their\n"
+            "   options are put in sentence case (first letter upper case). They are\n"
+            "   marked with `spatial` in the `metadata` config."
         )
     else:
         spatial_rule = (
@@ -1090,9 +1101,9 @@ def main() -> None:
         "on the Hub yet when extending a dataset a second time.",
     )
     parser.add_argument(
-        "--include-spatial",
+        "--exclude-spatial",
         action="store_true",
-        help="Also keep the spatial_audio items (flagged `spatial` in metadata).",
+        help="Drop the spatial_audio items (kept by default, flagged `spatial` in metadata).",
     )
     parser.add_argument("--push", action="store_true")
     parser.add_argument(
@@ -1107,6 +1118,7 @@ def main() -> None:
         help="Markdown file appended to the dataset card, for example baselines.",
     )
     args = parser.parse_args()
+    args.include_spatial = not args.exclude_spatial
     logging.basicConfig(level=logging.INFO)
     if args.shard_bytes and not args.repo_id:
         parser.error("--shard-bytes needs --repo-id")

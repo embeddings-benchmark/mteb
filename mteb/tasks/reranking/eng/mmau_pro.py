@@ -37,24 +37,28 @@ class MMAUProAT2TReranking(AbsTaskRetrieval):
         description=(
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
-            "a written question, rank the source answer options. Uses all 3,812 "
+            "a written question, rank the source answer options. Uses all 4,133 "
             "single-audio, closed-ended items whose answer is one of the options. "
             "Most items have four options and some have between 2 and 11, so the "
-            "expected chance accuracy is 0.251. Clips run from 1.5 seconds to 10 "
+            "expected chance accuracy is 0.258. Clips run from 1.5 seconds to 10 "
             "minutes and almost half are longer than 60 seconds, so the score "
             "also depends on how much audio a model can take in. In the 289 "
             "voice-chat items the question is spoken in the clip and the written "
             "question is a generic instruction. 194 templated trend items can be "
             "answered from the question wording alone and are kept to stay close "
-            "to the source. Open-ended, instruction-following, multi-audio and "
-            "spatial items are excluded. "
+            "to the source. The 321 spatial items ask where a sound or speaker is "
+            "(left, right, front, behind), but MTEB averages the channels of "
+            "stereo clips to mono, so the cue is lost as evaluated; their options "
+            "are put in sentence case because the source capitalises only the "
+            "answer. Open-ended, instruction-following and multi-audio items are "
+            "excluded. "
             "MMAUProMiniAT2TReranking is the subset with clips of at most 60 "
             "seconds."
         ),
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking-Full",
-            "revision": "0384ad110608f8fa45335e3c0284f0238258ad22",
+            "revision": "7ff92af28f80fa0792bd303e13a7ae31ca6fd4b8",
         },
         **_COMMON_METADATA,
     )
@@ -67,14 +71,16 @@ class MMAUProMiniAT2TReranking(AbsTaskRetrieval):
             "Audio+text-to-text multiple-choice question answering on MMAU-Pro. "
             "Given one real-world audio clip (speech, sound, music or a mix) and "
             "a written question, rank the source answer options. This is a mini "
-            "version of MMAUProAT2TReranking: the 2,081 of its 3,812 items whose "
+            "version of MMAUProAT2TReranking: the 2,402 of its 4,133 items whose "
             "clip is at most 60 seconds long, with the same questions, options "
-            "and audio. The expected chance accuracy is 0.252."
+            "and audio. The expected chance accuracy is 0.264. It includes all "
+            "321 spatial items, whose left/right cues are lost in the mono "
+            "downmix MTEB applies to stereo clips."
         ),
         reference="https://arxiv.org/abs/2508.13992",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking",
-            "revision": "7e76b28e5827db76158abf236297ec64a677f46e",
+            "revision": "967377d13fdb2609eae25bf3d40a59e9b3755ce3",
         },
         **_COMMON_METADATA,
     )
