@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import pytest
@@ -164,21 +163,3 @@ def test_text_retrieval_columns_passed_to_encode(task, expected_columns_by_promp
             f"prompt_type={prompt_type!r}: expected columns {expected_columns!r} "
             f"but {missing!r} were never seen. Got: {observed_columns!r}"
         )
-
-
-@pytest.mark.parametrize("include_query_ids", [True, False])
-def test_retrieval_can_keep_query_ids_out_of_encoder_inputs(
-    include_query_ids, tmp_path
-):
-    task = MockRetrievalTask()
-    task.include_query_ids = include_query_ids
-    model = TrackingEncoderModel()
-
-    task.evaluate(model, encode_kwargs={}, prediction_folder=tmp_path)
-
-    assert ("id" in model.observed[PromptType.query]) == include_query_ids
-    assert "id" in model.observed[PromptType.document]
-    predictions = json.loads(
-        (tmp_path / "MockRetrievalTask_predictions.json").read_text(encoding="utf-8")
-    )
-    assert set(predictions["default"]["test"]) == {"q1", "q2"}

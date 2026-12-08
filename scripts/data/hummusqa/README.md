@@ -18,9 +18,9 @@ The annotations are CC BY 4.0. Recordings keep their exact track licenses,
 including jurisdiction where applicable. Only CC BY and CC BY-SA tracks enter
 the task. The audit exports an attribution record per retained track and a
 provenance record with source window and audio checksum per retained question.
-It also lists each exclusion. The query encoder receives the question and
-decoded audio. The evaluator uses opaque IDs to connect each query to its
-candidate list and qrel. The audit maps those IDs back to the source.
+It also lists each exclusion. The standard evaluator passes the question,
+decoded audio, and an opaque query ID to the encoder. It uses the ID to look
+up the candidate list and qrel. The audit maps those IDs back to the source.
 
 ## Run with MTEB
 

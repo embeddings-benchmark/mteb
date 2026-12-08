@@ -88,14 +88,12 @@ class AbsTaskRetrieval(AbsTask):
         dataset: A nested dictionary where the first key is the subset (language or "default"),
                  the second key is the split (e.g., "train", "test"), and the value is a RetrievalSplitData object.
         ignore_identical_ids: If True, identical IDs in queries and corpus are ignored during evaluation.
-        include_query_ids: Include IDs in query inputs when MTEB wraps a bi-encoder for retrieval.
         k_values: A sequence of integers representing the k values for evaluation metrics.
         skip_first_result: If True, the first result is skipped during evaluation
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
     """
 
     ignore_identical_ids: bool = False
-    include_query_ids: bool = True
     abstask_prompt = "Retrieve text based on user query."
     k_values: Sequence[int] = (1, 3, 5, 10, 20, 100, 1000)
     dataset: dict[str, dict[str, RetrievalSplitData]]
@@ -383,9 +381,7 @@ class AbsTaskRetrieval(AbsTask):
         search_model: SearchProtocol
 
         if isinstance(model, EncoderProtocol) and not isinstance(model, SearchProtocol):
-            search_model = SearchEncoderWrapper(
-                model, include_query_ids=self.include_query_ids
-            )
+            search_model = SearchEncoderWrapper(model)
         elif isinstance(model, CrossEncoderProtocol):
             search_model = SearchCrossEncoderWrapper(model)
         elif isinstance(model, SearchProtocol):

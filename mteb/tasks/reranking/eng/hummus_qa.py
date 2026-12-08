@@ -100,8 +100,6 @@ def _build_reranking_split(source: Dataset) -> RetrievalSplitData:
 
 
 class HumMusQAAT2TReranking(AbsTaskRetrieval):
-    include_query_ids = False
-
     metadata = TaskMetadata(
         name="HumMusQAAT2TReranking",
         description=(

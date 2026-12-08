@@ -327,8 +327,6 @@ class SearchEncoderWrapper:
         model: EncoderProtocol,
         corpus_chunk_size: int = 50_000,
         index_backend: IndexEncoderSearchProtocol | None = None,
-        *,
-        include_query_ids: bool = True,
     ) -> None:
         """Wrap an encoder for search.
 
@@ -336,14 +334,12 @@ class SearchEncoderWrapper:
             model: Encoder used to embed queries and documents.
             corpus_chunk_size: Number of documents to encode and score at once in full corpus search.
             index_backend: Optional search index; when given, the corpus is encoded during `index`.
-            include_query_ids: Pass IDs to the query encoder. IDs are always kept for scoring.
         """
         self.model = model
         self.task_corpus = None
         self.mteb_model_meta = model.mteb_model_meta
         self.corpus_chunk_size = corpus_chunk_size
         self.index_backend = index_backend
-        self.include_query_ids = include_query_ids
 
     def index(
         self,
@@ -429,7 +425,7 @@ class SearchEncoderWrapper:
         timer = timer or TimingStack()
 
         queries_dataloader = create_dataloader(
-            queries if self.include_query_ids else queries.remove_columns("id"),
+            queries,
             task_metadata=task_metadata,
             prompt_type=PromptType.query,
             num_proc=num_proc,
