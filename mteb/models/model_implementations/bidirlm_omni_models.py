@@ -129,13 +129,6 @@ class BidirLMOmniEncoder(AbsEncoder):
         }
 
         kwargs["processor_kwargs"] = processor_kwargs
-        # The remote code falls back to eager attention, which builds the full
-        # (heads x patches x patches) float32 matrix: one long clip asked for 35 GiB on an 80 GB GPU,
-        # whatever the batch size. SDPA gives the same attention without that matrix.
-        kwargs["model_kwargs"] = {
-            "attn_implementation": "sdpa",
-            **kwargs.get("model_kwargs", {}),
-        }
         self.model = SentenceTransformer(
             model_name,
             revision=revision,
@@ -144,6 +137,13 @@ class BidirLMOmniEncoder(AbsEncoder):
             **kwargs,
         )
         self.model.eval()
+        # The remote code hardcodes vision_config._attn_implementation = "eager", which builds a full
+        # (heads x patches x patches) float32 matrix per frame: a high resolution frame asked for 35 GiB on an
+        # 80 GB GPU, whatever the batch size. The attention reads the setting on every forward call, so it can be
+        # switched after loading. SDPA computes the same attention without that matrix.
+        for module in self.model.modules():
+            if type(module).__name__ == "BidirLMOmniVisionAttention":
+                module.config._attn_implementation = "sdpa"
         self.temporal_patch_size = video_processor.temporal_patch_size
         self.max_text_length = max_text_length
         self.fps = fps
