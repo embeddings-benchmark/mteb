@@ -62,7 +62,8 @@ def _load(
 
     split = task.metadata.eval_splits[0]
     task.dataset = {}
-    for subset, config in configs.items():
+    for subset in task.hf_subsets:
+        config = configs[subset]
         rows = load_dataset(path, config, revision=revision, split=split)
         candidates, answer = "candidates", "answer"
         if variant is not None:
