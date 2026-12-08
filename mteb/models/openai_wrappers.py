@@ -426,7 +426,7 @@ class OpenAIBaseWrapper:
             except requests.exceptions.Timeout:
                 if attempt < self.max_retries:
                     logger.warning(
-                        f"Request timeout (attempt {attempt + 1}/{self.max_retries}). "
+                        f"Request timeout (attempt {attempt + 1}/{self.max_retries + 1}). "
                         f"Retrying..."
                     )
                     continue
@@ -434,7 +434,7 @@ class OpenAIBaseWrapper:
             except requests.exceptions.RequestException as e:
                 if attempt < self.max_retries:
                     logger.warning(
-                        f"Request failed (attempt {attempt + 1}/{self.max_retries}): "
+                        f"Request failed (attempt {attempt + 1}/{self.max_retries + 1}): "
                         f"{e}. Retrying..."
                     )
                     continue
