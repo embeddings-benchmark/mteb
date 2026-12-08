@@ -52,6 +52,7 @@ import base64
 import heapq
 import io
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -280,7 +281,9 @@ class OpenAIBaseWrapper:
         model_name: Name of the model to use
         api_key: Optional API key for authentication
         timeout: Request timeout in seconds (default: 300)
-        max_retries: Maximum number of retries for failed requests (default: 3)
+        max_retries: Maximum number of retries for failed requests (default: 3).
+            Connection errors, timeouts, 429 and 5xx responses are retried with
+            exponential backoff.
         verify_ssl: Whether to verify SSL certificates (default: True)
         modalities: Modalities supported by the served model; pass a subset
             (e.g. `["text"]`) if the served model is text-only, so
@@ -316,6 +319,8 @@ class OpenAIBaseWrapper:
         target_sampling_rate: int | None = None,
         max_samples: int | None = None,
     ):
+        if max_retries < 0:
+            raise ValueError(f"max_retries must be >= 0, got {max_retries}")
         self.endpoint_url = endpoint_url.rstrip("/")
         self.model_name = model_name
         self.api_key = api_key.strip() if api_key else None
@@ -377,6 +382,22 @@ class OpenAIBaseWrapper:
             return {"Authorization": f"Bearer {self.api_key}"}
         return {}
 
+    @staticmethod
+    def _retry_delay(attempt: int, response: requests.Response | None) -> float:
+        """Seconds to wait before the next attempt.
+
+        Exponential backoff, extended to the server's `Retry-After` (in seconds)
+        if that is longer. Never more than 60 seconds.
+        """
+        delay = min(2.0**attempt, 60.0)
+        if response is not None and response.status_code == 429:
+            try:
+                retry_after = float(response.headers.get("Retry-After", 0))
+            except ValueError:  # the HTTP-date form is not supported
+                return delay
+            delay = max(delay, min(retry_after, 60.0))
+        return delay
+
     def _make_request(
         self,
         endpoint: str,
@@ -412,8 +433,9 @@ class OpenAIBaseWrapper:
                 # malformed payload, or `messages` sent to a model with no
                 # chat template) - retrying an identical request won't
                 # help, so fail immediately with the server's error body,
-                # which usually explains why.
-                if 400 <= response.status_code < 500:
+                # which usually explains why. The exception is 429 (rate
+                # limiting), which is retried.
+                if 400 <= response.status_code < 500 and response.status_code != 429:
                     raise RuntimeError(
                         f"Server rejected request to {endpoint} "
                         f"({response.status_code}): {response.text[:2000]}"
@@ -423,20 +445,14 @@ class OpenAIBaseWrapper:
                 json_response: dict[str, Any] = response.json()
                 return json_response
 
-            except requests.exceptions.Timeout:
-                if attempt < self.max_retries:
-                    logger.warning(
-                        f"Request timeout (attempt {attempt + 1}/{self.max_retries + 1}). "
-                        f"Retrying..."
-                    )
-                    continue
-                raise
             except requests.exceptions.RequestException as e:
                 if attempt < self.max_retries:
+                    delay = self._retry_delay(attempt, e.response)
                     logger.warning(
                         f"Request failed (attempt {attempt + 1}/{self.max_retries + 1}): "
-                        f"{e}. Retrying..."
+                        f"{e}. Retrying in {delay:g}s..."
                     )
+                    time.sleep(delay)
                     continue
                 raise RuntimeError(f"Failed to get response from server: {e}") from e
 
@@ -922,7 +938,11 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
             top_k: Optional number of top results to return
 
         Returns:
-            Array of relevance scores in the same order as input documents
+            Array of relevance scores in the same order as input documents.
+            Documents outside `top_k` get a score of 0.
+
+        Raises:
+            RuntimeError: If the server returns fewer scores than requested
         """
         payload: dict[str, Any] = {
             "model": self.model_name,
@@ -935,13 +955,21 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
 
         result = self._make_request("/rerank", payload)
 
-        # Extract scores in original document order
-        # The API returns documents sorted by relevance, so we need to reorder
-        scores = [0.0] * len(documents)
-        for item in result["results"]:
-            original_index = item["index"]
-            scores[original_index] = item["relevance_score"]
+        # The API returns documents sorted by relevance, so key them by index
+        scores_by_index = {
+            item["index"]: item["relevance_score"] for item in result["results"]
+        }
 
+        expected = len(documents) if top_k is None else min(top_k, len(documents))
+        received = sum(i in scores_by_index for i in range(len(documents)))
+        if received < expected:
+            raise RuntimeError(
+                f"Incomplete rerank output from server: expected {expected} "
+                f"scores, got {received}."
+            )
+
+        # Restore the original document order
+        scores = [scores_by_index.get(i, 0.0) for i in range(len(documents))]
         return np.array(scores, dtype=np.float32)
 
     @staticmethod
@@ -1115,7 +1143,11 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        prompt_dict: A dictionary mapping task names to prompt strings
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is
+            a task name, a task type, a prompt type, or
+            `"{task_name_or_type}-{prompt_type}"` (see
+            `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
+            `KeyError`.
         timeout: Request timeout in seconds (default: 300)
         max_retries: Maximum number of retries for failed requests (default: 3)
         verify_ssl: Whether to verify SSL certificates (default: True)
@@ -1174,7 +1206,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             update={"similarity_fn_name": ScoringFunction.MAX_SIM}
         )
 
-        self.prompt_dict = prompt_dict
+        self.prompt_dict = AbsEncoder.validate_task_to_prompt_name(prompt_dict)
         self.use_chat_template = use_chat_template
         self._corpus_ids: list[str] | None = None
         self._corpus_embeddings: list[NDArray[np.floating]] | None = None
