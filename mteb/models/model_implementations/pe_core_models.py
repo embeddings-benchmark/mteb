@@ -26,30 +26,51 @@ class PECoreEncoder(AbsEncoder):
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+
         import open_clip
         from huggingface_hub import snapshot_download
         from sentence_transformers.util import get_device_name
 
         self.model_name = model_name
         self.device = device or get_device_name()
-        path = snapshot_download(
-            model_name,
-            revision=revision,
-            allow_patterns=[
-                "open_clip_config.json",
-                "open_clip_model.safetensors",
-                "tokenizer*",
-                "vocab.json",
-                "merges.txt",
-                "special_tokens_map.json",
-            ],
+        path = Path(
+            snapshot_download(
+                model_name,
+                revision=revision,
+                allow_patterns=[
+                    "open_clip_config.json",
+                    "open_clip_model.safetensors",
+                ],
+            )
         )
-        source = f"local-dir:{path}"
-        self.model, self.preprocess = open_clip.create_model_from_pretrained(
-            source, device=self.device
+        config = json.loads(
+            (path / "open_clip_config.json").read_text(encoding="utf-8")
         )
+        reg_name = f"mteb_{model_name.replace('/', '_')}_{revision[:8]}"
+        if open_clip.get_model_config(reg_name) is None:
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                cfg_file = Path(tmp_dir) / f"{reg_name}.json"
+                cfg_file.write_text(json.dumps(config["model_cfg"]), encoding="utf-8")
+                open_clip.add_model_config(cfg_file)
+        preprocess_cfg = config.get("preprocess_cfg", {})
+        preprocess_kwargs = {
+            f"image_{key}": preprocess_cfg[key]
+            for key in ("mean", "std", "interpolation", "resize_mode")
+            if key in preprocess_cfg
+        }
+        model, preprocess = open_clip.create_model_from_pretrained(
+            reg_name,
+            pretrained=str(path / "open_clip_model.safetensors"),
+            device=self.device,
+            **preprocess_kwargs,
+        )
+        self.model: Any = model
+        self.preprocess: Any = preprocess
         self.model.eval()
-        self.tokenizer = open_clip.get_tokenizer(source)
+        self.tokenizer = open_clip.get_tokenizer(reg_name)
 
     def _encode_images(self, images: list[Image.Image]) -> torch.Tensor:
         import torch
@@ -63,7 +84,7 @@ class PECoreEncoder(AbsEncoder):
     def _encode_texts(self, texts: list[str]) -> torch.Tensor:
         import torch
 
-        tokens = self.tokenizer(texts).to(self.device)
+        tokens = torch.as_tensor(self.tokenizer(texts)).to(self.device)
         features = self.model.encode_text(tokens)
         return torch.nn.functional.normalize(features.float(), dim=-1)
 
@@ -163,7 +184,7 @@ pe_core_t_16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-T16-384",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch", "timm"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -190,7 +211,7 @@ pe_core_s_16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-S16-384",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch", "timm"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -217,7 +238,7 @@ pe_core_b_16 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-B16-224",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch", "timm"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -244,7 +265,7 @@ pe_core_l_14_336 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-L14-336",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch", "timm"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -271,6 +292,6 @@ pe_core_bigg_14_448 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-G14-448",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch", "timm"],
     citation=_PE_CORE_CITATION,
 )
