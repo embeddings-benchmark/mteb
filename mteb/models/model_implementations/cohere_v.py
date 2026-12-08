@@ -194,6 +194,8 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             model_api_name: str,
             embedding_type: EmbeddingType = "float",
             output_dimension: int | None = None,
+            max_retries: int = 5,
+            max_rpm: int = 300,
             **kwargs: Any,
         ):
             """Wrapper for Cohere multimodal embedding model,
@@ -212,6 +214,8 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 )
             self.embedding_type = embedding_type
             self.output_dimension = output_dimension
+            self.max_retries = max_retries
+            self.max_rpm = max_rpm
             api_key = os.getenv("COHERE_API_KEY")
             self.client = cohere.ClientV2(api_key)
             self.image_format = "JPEG"

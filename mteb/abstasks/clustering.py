@@ -50,8 +50,8 @@ def _evaluate_clustering_bootstrapped(
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, list[list[int]]]]:
     """Bootstrapped evaluation of clustering performance.
 
-    The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done without replacement to get a diverse set of
-    samples.
+    The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done with replacement, so the same
+    document can be drawn more than once.
 
     Returns:
         A tuple containing:

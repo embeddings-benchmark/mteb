@@ -1141,6 +1141,16 @@
                 "note": ""
             }
         },
+        "chen_reasonembed_2025||2510.08252|reasonembed: enhanced text embeddings for reasoning-intensive document retrieval|2025": {
+            "stored_at": 1796563248.532574,
+            "value": {
+                "verdict": "OK",
+                "found_title": "ReasonEmbed: Enhanced Text Embeddings for Reasoning-Intensive Document Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "chen_semeval-2022_2022|10.18653/v1/2022.semeval-1.155||{s}em{e}val-2022 task 8: multilingual news article similarity|2022": {
             "stored_at": 1794305320.685489,
             "value": {
