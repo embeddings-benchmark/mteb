@@ -1,3 +1,6 @@
+from pathlib import Path
+
+import numpy as np
 import pytest
 import torch
 from datasets import Dataset
@@ -7,7 +10,7 @@ from torch.utils.data import DataLoader
 import mteb
 from mteb import AbsTask, EncoderProtocol, TaskMetadata
 from mteb.mocks import MOCK_TASK_TEST_GRID_MONOLINGUAL
-from mteb.models import CompressionWrapper
+from mteb.models import CachedEmbeddingWrapper, CompressionWrapper
 from mteb.types import OutputDType
 
 task_metadata = TaskMetadata(
@@ -155,6 +158,102 @@ def test_invalid_clipping_margin(margins: tuple[float, float]):
     model = mteb.get_model("mteb/baseline-random-encoder")
     with pytest.raises(ValueError, match="Clipping margin must be between 0 and 1"):
         CompressionWrapper(model, OutputDType.INT8, margins)
+
+
+@pytest.mark.parametrize("second_margin", [None, (0.2, 0.8)])
+def test_compression_metadata_isolated(
+    tmp_path: Path, second_margin: tuple[float, float] | None
+):
+    model = mteb.get_model("mteb/baseline-random-encoder", embed_dim=10)
+    original_meta = model.mteb_model_meta
+    cache = mteb.ResultCache(tmp_path)
+    original_path = cache.get_task_result_path(task_metadata.name, original_meta)
+
+    first = CompressionWrapper(model, OutputDType.INT8, (0.1, 0.9))
+    second = CompressionWrapper(model, OutputDType.UINT4, second_margin)
+
+    assert model.mteb_model_meta is original_meta
+    assert original_meta.output_dtypes == OutputDType.FLOAT32
+    assert original_meta.experiment_kwargs == {"embed_dim": 10}
+    assert (
+        cache.get_task_result_path(task_metadata.name, original_meta) == original_path
+    )
+
+    assert first.mteb_model_meta.output_dtypes == [OutputDType.INT8]
+    assert first.mteb_model_meta.experiment_kwargs == {
+        "embed_dim": 10,
+        "output_dtypes": "int8",
+        "clipping_margin": [0.1, 0.9],
+    }
+    expected_second: dict[str, int | str | list[float]] = {
+        "embed_dim": 10,
+        "output_dtypes": "uint4",
+    }
+    if second_margin is not None:
+        expected_second["clipping_margin"] = list(second_margin)
+    assert second.mteb_model_meta.output_dtypes == [OutputDType.UINT4]
+    assert second.mteb_model_meta.experiment_kwargs == expected_second
+
+    first_path = cache.get_task_result_path(task_metadata.name, first.mteb_model_meta)
+    second_path = cache.get_task_result_path(task_metadata.name, second.mteb_model_meta)
+    assert len({original_path, first_path, second_path}) == 3
+
+
+def test_compression_wraps_cached_encoder(tmp_path: Path):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cached_model = CachedEmbeddingWrapper(model, tmp_path)
+    original_meta = cached_model.mteb_model_meta
+
+    wrapper = CompressionWrapper(cached_model, OutputDType.INT8)
+
+    assert cached_model.mteb_model_meta is original_meta
+    assert wrapper.mteb_model_meta.name == original_meta.name
+    assert wrapper.mteb_model_meta.revision == original_meta.revision
+    assert wrapper.mteb_model_meta.output_dtypes == [OutputDType.INT8]
+    assert wrapper.mteb_model_meta.experiment_kwargs == {"output_dtypes": "int8"}
+
+
+@pytest.mark.parametrize(
+    ("dtype", "device", "expected_dtype"),
+    [
+        (torch.float16, "cpu", torch.float32),
+        (torch.bfloat16, "cpu", torch.float32),
+        (torch.float32, "cpu", torch.float32),
+        (torch.float64, "cpu", torch.float64),
+        (np.float64, "cpu", torch.float32),
+        pytest.param(
+            torch.float32,
+            "cuda",
+            torch.float32,
+            marks=pytest.mark.skipif(
+                not torch.cuda.is_available(), reason="CUDA unavailable"
+            ),
+        ),
+    ],
+)
+def test_integer_compression_clipping(dtype, device, expected_dtype, monkeypatch):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    inputs = DataLoader(Dataset.from_dict({"text": ["a", "b", "c", "d", "e"]}))
+    values = [[-200.0], [0.0], [127.0], [255.0], [500.0]]
+    if dtype is np.float64:
+        embeddings = np.array(values, dtype=dtype)
+    else:
+        embeddings = torch.tensor(values, dtype=dtype, device=device)
+    monkeypatch.setattr(model, "encode", lambda *args, **kwargs: embeddings)
+    wrapper = CompressionWrapper(model, OutputDType.UINT8, (0.25, 0.75))
+
+    with pytest.warns(UserWarning, match="Parameters are likely unstable"):
+        quantized = wrapper.encode(
+            inputs,
+            task_metadata=task_metadata,
+            hf_split="test",
+            hf_subset="test",
+        )
+
+    expected = torch.tensor(
+        [[0], [0], [127], [255], [255]], dtype=expected_dtype, device=device
+    )
+    torch.testing.assert_close(quantized, expected, rtol=0, atol=0)
 
 
 @pytest.mark.parametrize("task", MOCK_TASK_TEST_GRID_MONOLINGUAL)
