@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from torch.utils.data import DataLoader
+    from torch.utils.data import Dataset as TorchDataset
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
@@ -49,7 +50,7 @@ def _create_dataloader_from_texts(
 
     dataset = Dataset.from_dict({"text": text})
     return DataLoader(
-        dataset,
+        cast("TorchDataset[TextInput]", dataset),
         batch_size=batch_size,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,
     )
@@ -103,9 +104,16 @@ def _convert_conv_history_to_query(
     conversation = row["text"]
     # if it's a list of strings, just join them
     if isinstance(conversation, list) and isinstance(conversation[0], str):
-        conv_str = "; ".join(conversation)
+        messages: list[str] = []
+        for i, message in enumerate(conversation):
+            if not isinstance(message, str):
+                raise ValueError(
+                    f"Turn {i} is not a string. A conversation must be a list of only strings or only dictionaries."
+                )
+            messages.append(message)
+        conv_str = "; ".join(messages)
         current_conversation = [
-            ConversationTurn(role="user", content=message) for message in conversation
+            ConversationTurn(role="user", content=message) for message in messages
         ]
         warnings.warn(
             "Conversations are a list of strings. Used 'user' role for all turns.",
@@ -141,14 +149,11 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    row["query"] = conv_str
-
+    text = conv_str
     if "instruction" in row:
-        conv_str = f"{row['instruction']} {conv_str}"
+        text = f"{row['instruction']} {conv_str}"
 
-    row["text"] = conv_str
-    row["conversation"] = current_conversation
-    return cast("dict[str, str | list[ConversationTurn]]", row)
+    return {"query": conv_str, "text": text, "conversation": current_conversation}
 
 
 def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
@@ -389,7 +394,7 @@ def create_dataloader(
     )
 
     return DataLoader(
-        prepared,
+        cast("TorchDataset[BatchedInput]", prepared),
         batch_size=batch_size,
         collate_fn=_custom_collate_fn,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,

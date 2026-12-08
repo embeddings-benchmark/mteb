@@ -247,7 +247,7 @@ def _split_on_capital(s: str) -> str:
     return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
 
 
-def _format_n_parameters(n_parameters: float | int | None) -> float | None:
+def _format_n_parameters(n_parameters: float | None) -> float | None:
     """Convert a parameter count to billions with 1M-precision (7M -> 0.007, 1.5B -> 1.5, None -> None)."""
     if n_parameters is None:
         return None

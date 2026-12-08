@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
+import importlib.metadata
 import json
 import logging
 import os
@@ -193,8 +193,8 @@ def _get_loader_name(
     if loader is None:
         return None
     if hasattr(loader, "func"):  # partial class wrapper
-        return str(loader.func.__name__)
-    return str(loader.__name__)
+        return str(loader.func.__name__)  # ty: ignore[missing-attribute]
+    return str(loader.__name__)  # ty: ignore[missing-attribute]
 
 
 class ModelMeta(BaseModel):  # noqa: PLR0904
@@ -218,6 +218,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         open_weights: Whether the model is open source or proprietary.
         public_training_code: A link to the publicly available training code. If None, it is assumed that the training code is not publicly available.
         public_training_data: A link to the publicly available training data. If None, it is assumed that the training data is not publicly available.
+            `True` is accepted for backward compatibility with existing model metadata and results, but new models should provide a link
+            instead.
         similarity_fn_name: The distance metric used by the model.
         framework: The framework the model is implemented in, can be a list of frameworks e.g. `["Sentence Transformers", "PyTorch"]`.
         reference: A URL to the model's page on huggingface or another source.
@@ -456,7 +458,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
             for model_meta in MODEL_REGISTRY.values():
                 if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]
+                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                     if name == loader_name:
                         resolved_loader = model_meta.loader
                         break
@@ -571,7 +573,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             raise ModuleNotFoundError(
                 _full_installation_message(f"Loading {name}"), name=e.name
             ) from e
-        model.mteb_model_meta = _self  # type: ignore[misc]
+        model.mteb_model_meta = _self  # type: ignore[misc]  # ty: ignore[invalid-assignment]
         return model
 
     def _check_requirements(self) -> None:
@@ -961,9 +963,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SentenceTransformerEncoderWrapper,
                 max_tokens=model.max_seq_length,
-                embed_dim=model.get_sentence_embedding_dimension(),
+                embed_dim=model.get_sentence_embedding_dimension(),  # ty: ignore[deprecated]
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 n_embedding_parameters=n_embedding_parameters,
@@ -993,7 +995,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             model.model, "get_input_embeddings"
         ):
             emb = model.model.get_input_embeddings()
-            return int(np.prod(emb.weight.shape))
+            return int(np.prod(emb.weight.shape))  # ty: ignore[no-matching-overload]
         if isinstance(model, SentenceTransformer):
             vocab = None
             try:
@@ -1001,7 +1003,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             except Exception as e:
                 msg = f"Could not determine vocab size for model {model.model_card_data.model_name} and therefore cannot calculate number of embedding parameters. \nError: \n{e}"
                 logger.warning(msg)
-            embedding_dimensions = model.get_sentence_embedding_dimension()
+            embedding_dimensions = model.get_sentence_embedding_dimension()  # ty: ignore[deprecated]
             if embedding_dimensions is not None and vocab is not None:
                 return int(vocab * embedding_dimensions)
 
@@ -1057,11 +1059,11 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 max_tokens=model.get_max_seq_length(),
                 embed_dim=model.get_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["sparse"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1087,7 +1089,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 similarity_fn_name=ScoringFunction.MAX_SIM,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["late-interaction"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1824,7 +1826,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 if isinstance(tasks, Benchmark)
                 or (isinstance(tasks, Sequence) and isinstance(tasks[0], Benchmark))
                 else None
-            ),
+            ),  # ty: ignore[invalid-argument-type]
         )
 
 
