@@ -398,7 +398,7 @@ class OpenAIBaseWrapper:
         """
         headers = {"Content-Type": "application/json", **self._get_auth_headers()}
 
-        for attempt in range(self.max_retries):
+        for attempt in range(self.max_retries + 1):
             try:
                 response = requests.post(
                     f"{base_url or self.endpoint_url}{endpoint}",
@@ -424,17 +424,17 @@ class OpenAIBaseWrapper:
                 return json_response
 
             except requests.exceptions.Timeout:
-                if attempt < self.max_retries - 1:
+                if attempt < self.max_retries:
                     logger.warning(
-                        f"Request timeout (attempt {attempt + 1}/{self.max_retries}). "
+                        f"Request timeout (attempt {attempt + 1}/{self.max_retries + 1}). "
                         f"Retrying..."
                     )
                     continue
                 raise
             except requests.exceptions.RequestException as e:
-                if attempt < self.max_retries - 1:
+                if attempt < self.max_retries:
                     logger.warning(
-                        f"Request failed (attempt {attempt + 1}/{self.max_retries}): "
+                        f"Request failed (attempt {attempt + 1}/{self.max_retries + 1}): "
                         f"{e}. Retrying..."
                     )
                     continue

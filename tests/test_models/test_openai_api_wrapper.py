@@ -393,3 +393,57 @@ class TestOpenAIAPIEncodeWrapper:
 
         # Should be called twice (4 texts / batch_size=2)
         assert mock_post.call_count == 2
+
+    @pytest.mark.parametrize(
+        ("max_retries", "expected_calls"),
+        [(0, 1), (2, 3)],
+    )
+    @patch("requests.post")
+    @patch("requests.get")
+    def test_max_retries_counts_retries(
+        self,
+        mock_get: MagicMock,
+        mock_post: MagicMock,
+        max_retries: int,
+        expected_calls: int,
+    ):
+        """max_retries is the number of retries, so attempts = max_retries + 1."""
+        mock_get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+        mock_post.side_effect = requests.exceptions.ConnectionError("boom")
+
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            max_retries=max_retries,
+        )
+
+        with pytest.raises(RuntimeError, match="Failed to get response"):
+            wrapper._make_request("/embeddings", {"input": ["a"]})
+
+        assert mock_post.call_count == expected_calls
+
+    @patch("requests.post")
+    @patch("requests.get")
+    def test_max_retries_zero_still_sends_request(
+        self, mock_get: MagicMock, mock_post: MagicMock
+    ):
+        """max_retries=0 must still make one attempt and return its result."""
+        mock_get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+        mock_post.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"ok": True})
+        )
+
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            max_retries=0,
+        )
+
+        result = wrapper._make_request("/embeddings", {"input": ["a"]})
+
+        assert result == {"ok": True}
+        assert mock_post.call_count == 1
