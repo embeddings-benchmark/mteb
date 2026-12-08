@@ -174,6 +174,12 @@ _SEAMLESS_CITATION = """
 }
 """
 
+_SEAMLESS_TRAINING_DATASETS = {
+    "FleursA2TRetrieval",
+    "FleursT2ARetrieval",
+    # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
+}
+
 seamless_m4t_medium = ModelMeta(
     loader=SeamlessM4TWrapper,
     name="facebook/hf-seamless-m4t-medium",
@@ -196,11 +202,8 @@ seamless_m4t_medium = ModelMeta(
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets={
-        "FleursA2TRetrieval",
-        "FleursT2ARetrieval",
-        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
-    },
+    training_datasets=_SEAMLESS_TRAINING_DATASETS,
+    superseded_by=None,  # Meta only released a large v2 checkpoint (no medium v2)
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
     extra_requirements_groups=["seamless-m4t"],
@@ -228,11 +231,7 @@ seamless_m4t_large = ModelMeta(
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets={
-        "FleursA2TRetrieval",
-        "FleursT2ARetrieval",
-        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
-    },
+    training_datasets=_SEAMLESS_TRAINING_DATASETS,
     superseded_by="facebook/seamless-m4t-v2-large",
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
@@ -254,17 +253,14 @@ seamless_m4t_v2_large = ModelMeta(
     n_embedding_parameters=262248448,
     memory_usage_mb=8809,
     embed_dim=1024,
-    license="mit",
+    license="cc-by-nc-4.0",
     reference="https://huggingface.co/facebook/seamless-m4t-v2-large",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets={
-        "FleursA2TRetrieval",
-        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
-    },
+    training_datasets=_SEAMLESS_TRAINING_DATASETS,
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
     extra_requirements_groups=["seamless-m4t"],
