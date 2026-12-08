@@ -18,8 +18,10 @@ from typing import Any
 
 import numpy as np
 import pytest
+import sentence_transformers
 import torch
 from datasets import Dataset
+from packaging.version import Version
 from PIL import Image
 from torch.utils.data import DataLoader
 
@@ -48,11 +50,13 @@ from mteb.models import (
 )
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.cde_models import CDEWrapper
+from mteb.models.model_implementations.chopper_models import ChopperWrapper
 from mteb.models.model_implementations.jina_models import JinaRerankerV3Wrapper
 from mteb.models.model_implementations.lighton_rerank_models import (
     LightOnListwiseRerankerWrapper,
 )
 from mteb.models.model_implementations.listconranker import ListConRanker
+from mteb.models.model_implementations.random_baseline import NoRerankingBaseline
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.multi_process_wrappers import (
     _Result,
@@ -267,7 +271,7 @@ def test_errors_do_not_affect_later_calls(encoder):
         encoder.encode(_loader(_texts(4)), output="unpicklable", **CALL_KWARGS)
     unpicklable = _loader(_texts(4))
     unpicklable.collate_fn = lambda batch: batch
-    with pytest.raises(Exception, match="pickle"):
+    with pytest.raises(Exception, match="local object"):
         encoder.encode(unpicklable, **CALL_KWARGS)
     with pytest.raises(ValueError, match="CompressionWrapper"):
         encoder.encode(_loader(_texts(4)), precision="int8", **CALL_KWARGS)
@@ -409,6 +413,10 @@ def test_unavailable_gpu(monkeypatch: pytest.MonkeyPatch, visible: str | None):
     assert os.environ.get("CUDA_VISIBLE_DEVICES") == visible
 
 
+@pytest.mark.skipif(
+    Version(sentence_transformers.__version__).release < (3, 2, 0),
+    reason="sentence-transformers >= 3.2.0 is required for StaticEmbedding",
+)
 def test_sentence_transformer():
     meta = mteb.get_model_meta(
         "sentence-transformers/static-similarity-mrl-multilingual-v1"
@@ -562,9 +570,11 @@ def test_workers_stop_with_the_parent(tmp_path: Path, ending: str):
 def test_unsupported_wrappers_and_arguments():
     for cls in (
         CDEWrapper,
+        ChopperWrapper,
         JinaRerankerV3Wrapper,
         LightOnListwiseRerankerWrapper,
         ListConRanker,
+        NoRerankingBaseline,
     ):
         assert not cls.supports_multi_process
     assert not CachedEmbeddingWrapper.supports_multi_process
@@ -573,6 +583,8 @@ def test_unsupported_wrappers_and_arguments():
         MultiProcessEncoder(Encoder(""))
     with pytest.raises(ValueError, match="Use `devices`"):
         MultiProcessEncoder(_meta(Encoder), device="cpu")
+    with pytest.raises(TypeError, match="must be a list"):
+        MultiProcessEncoder(_meta(Encoder), "cpu")
     with pytest.raises(ValueError, match="specify `devices`"):
         MultiProcessEncoder(_meta(Encoder), []).start()
 

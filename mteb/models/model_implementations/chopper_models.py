@@ -59,6 +59,9 @@ CHOPPER_TRAINING_DATA = {"HotpotQA", "HotpotQAHardNegatives"}
 
 
 class ChopperWrapper:
+    # scores are relative to the documents read together, so pairs can't be split over processes
+    supports_multi_process = False
+
     def __init__(
         self,
         model_name: str,

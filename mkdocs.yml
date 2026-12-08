@@ -81,6 +81,7 @@ nav:
         - Define the Model: get_started/usage/defining_the_model.md
         - Select Benchmarks: get_started/usage/selecting_tasks.md
         - Run the Evaluation: get_started/usage/running_the_evaluation.md
+        - Speed up the Evaluation: get_started/usage/speeding_up_evaluation.md
         - Load Results: get_started/usage/loading_results.md
         - Command Line: get_started/usage/cli.md
         - Run the Leaderboard: get_started/usage/leaderboard.md
@@ -90,7 +91,6 @@ nav:
         - Cleaning task data: get_started/advanced_usage/cleaning_task_data.md
         - Hybrid Model: get_started/advanced_usage/hybrid_model.md
         - Image models on video tasks: get_started/advanced_usage/image_models_on_video.md
-        - Multi-GPU evaluation: get_started/advanced_usage/multi_gpu.md
         - Retrieval backend: get_started/advanced_usage/retrieval_backend.md
         - Two stage reranking: get_started/advanced_usage/two_stage_reranking.md
         - vLLM: get_started/advanced_usage/vllm_wrapper.md

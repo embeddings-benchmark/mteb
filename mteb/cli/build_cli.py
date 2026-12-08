@@ -4,6 +4,7 @@ import argparse
 import logging
 import os
 import warnings
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -17,10 +18,14 @@ from mteb.cli._display_tasks import _display_benchmarks, _display_tasks
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.evaluate import OverwriteStrategy
 from mteb.mocks.mock_run import mock_run
+from mteb.models import MultiProcessCrossEncoder, MultiProcessEncoder
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+
     from mteb.abstasks.abstask import AbsTask
     from mteb.mocks.mock_run import MockRunResults
+    from mteb.models import MTEBModels
     from mteb.types import EncodeKwargs
 
 logger = logging.getLogger(__name__)
@@ -35,6 +40,17 @@ def _parse_run_device(value: str) -> str:
     if value.isdigit():
         return f"cuda:{int(value)}"
     return value
+
+
+def _load_run_model(
+    model_name: str, revision: str | None, devices: list[str]
+) -> AbstractContextManager[MTEBModels]:
+    """Load the model of `mteb run`, with a copy on each device if there are several."""
+    if len(devices) == 1:
+        return nullcontext(mteb.get_model(model_name, revision, device=devices[0]))
+    meta = mteb.get_model_meta(model_name, revision, fetch_from_hf=True)
+    wrapper = MultiProcessCrossEncoder if meta.is_cross_encoder else MultiProcessEncoder
+    return wrapper(meta, devices)
 
 
 def run(args: argparse.Namespace) -> None:
@@ -67,13 +83,6 @@ def run(args: argparse.Namespace) -> None:
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
     logger.info("Running with parameters: %s", args)
-
-    if args.device is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-    else:
-        device = args.device
-
-    model = mteb.get_model(args.model, args.model_revision, device=device)
 
     if args.benchmarks:
         benchmarks = mteb.get_benchmarks(names=args.benchmarks)
@@ -109,16 +118,18 @@ def run(args: argparse.Namespace) -> None:
         )
         prediction_folder = args.output_folder
 
-    mteb.evaluate(
-        model,
-        tasks,
-        cache=ResultCache(args.output_folder),
-        co2_tracker=args.co2_tracker,
-        overwrite_strategy=overwrite_strategy,
-        encode_kwargs=encode_kwargs,
-        prediction_folder=prediction_folder,
-        num_proc=args.num_proc,
-    )
+    devices = args.device or ["cuda" if torch.cuda.is_available() else "cpu"]
+    with _load_run_model(args.model, args.model_revision, devices) as model:
+        mteb.evaluate(
+            model,
+            tasks,
+            cache=ResultCache(args.output_folder),
+            co2_tracker=args.co2_tracker,
+            overwrite_strategy=overwrite_strategy,
+            encode_kwargs=encode_kwargs,
+            prediction_folder=prediction_folder,
+            num_proc=args.num_proc,
+        )
 
 
 def _available_benchmarks(args: argparse.Namespace) -> None:
@@ -217,11 +228,13 @@ def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
 
     parser.add_argument(
         "--device",
+        nargs="+",
         type=_parse_run_device,
         default=None,
         help=(
             "Device to use for computation, for example 'cpu', 'cuda', or 'cuda:1'. "
-            "A bare GPU index such as '0' is read as 'cuda:0'."
+            "A bare GPU index such as '0' is read as 'cuda:0'. If several devices are given, "
+            "a copy of the model runs on each of them."
         ),
     )
     parser.add_argument(

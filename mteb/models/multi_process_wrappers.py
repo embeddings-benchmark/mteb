@@ -278,6 +278,8 @@ class _MultiProcessModel:
             )
         if "device" in load_kwargs:
             raise ValueError("Use `devices` instead of `device`.")
+        if isinstance(devices, str):
+            raise TypeError(f"`devices` must be a list, e.g. `[{devices!r}]`.")
 
         self._meta = model
         self._load_kwargs = load_kwargs

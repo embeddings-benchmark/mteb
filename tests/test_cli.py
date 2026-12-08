@@ -20,6 +20,7 @@ from mteb.cli.build_cli import (
     build_cli,
     run,
 )
+from mteb.models import MultiProcessEncoder
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -382,7 +383,7 @@ def test_leaderboard_cli_integration():
         ("1", "cuda:1"),
     ],
 )
-def test_run_device_is_a_string(raw: str, expected: str):
+def test_run_device_is_parsed(raw: str, expected: str):
     """``mteb run --device`` must accept the same device strings as model loaders.
 
     The flag used to be ``type=int``, so ``--device cpu`` was rejected and
@@ -391,8 +392,36 @@ def test_run_device_is_a_string(raw: str, expected: str):
     """
     args = build_cli().parse_args(["run", "-m", "dummy", "--device", raw])
 
-    assert args.device == expected
-    assert isinstance(args.device, str)
+    assert args.device == [expected]
+
+
+def test_run_on_several_devices(tmp_path: Path):
+    args = build_cli().parse_args(
+        [
+            "run",
+            "-m",
+            "mteb/baseline-random-encoder",
+            "-t",
+            "NanoArguAnaRetrieval",
+            "--device",
+            "cpu",
+            "cpu",
+            "--output-folder",
+            tmp_path.as_posix(),
+            "--no-co2-tracker",
+        ]
+    )
+
+    with patch.object(
+        MultiProcessEncoder,
+        "start",
+        autospec=True,
+        side_effect=MultiProcessEncoder.start,
+    ) as start:
+        run(args)
+
+    start.assert_called_once()
+    assert list(tmp_path.rglob("NanoArguAnaRetrieval.json"))
 
 
 def test_mock_run_cli(tmp_path: Path):

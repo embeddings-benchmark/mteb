@@ -491,6 +491,8 @@ class NoRerankingBaseline:
     """
 
     mteb_model_meta: ModelMeta | None = None
+    # the score is the position of a document within its query, so pairs can't be split over processes
+    supports_multi_process = False
 
     def __init__(self, model_name: str, revision: str | None, **kwargs: Any) -> None:
         pass
