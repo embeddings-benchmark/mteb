@@ -242,7 +242,7 @@ paraphrase_multilingual_mpnet_base_v2 = ModelMeta(
     adapted_from=None,
     citation=SBERT_CITATION,
     training_datasets=sent_trf_training_dataset,
-    # + https://github.com/UKPLab/sentence-transformers/blob/master/examples/training/paraphrases/training.py
+    # + https://github.com/huggingface/sentence-transformers/blob/main/examples/sentence_transformer/training/paraphrases/training.py
     # which include (not in MTEB):
     # "all-nli": all_nli_train_dataset,
     # "sentence-compression": sentence_compression_train_dataset,
