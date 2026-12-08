@@ -3961,6 +3961,16 @@
                 "note": ""
             }
         },
+        "liu_e2rank_2025||2510.22733|e2rank: unifying text embedding and listwise reranking for effective and efficient search|2025": {
+            "stored_at": 1796702845.6230779,
+            "value": {
+                "verdict": "OK",
+                "found_title": "E2Rank: Unifying Text Embedding and Listwise Reranking for Effective and Efficient Search",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "liu_edis_2023|||edis: entity-driven image search over multimodal web content|2023": {
             "stored_at": 1794304905.840579,
             "value": {
