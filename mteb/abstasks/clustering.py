@@ -46,11 +46,13 @@ def _evaluate_clustering_bootstrapped(
     max_depth: int | None,
     rng_state: random.Random,
     seed: int,
+    bootstrap: bool = True,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, list[list[int]]]]:
     """Bootstrapped evaluation of clustering performance.
 
     The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done with replacement, so the same
-    document can be drawn more than once.
+    document can be drawn more than once. With `bootstrap=False` each level is clustered once on all its documents, in their order,
+    and `n_clusters`, `cluster_size` and `rng_state` are not used.
 
     Returns:
         A tuple containing:
@@ -92,13 +94,16 @@ def _evaluate_clustering_bootstrapped(
             n_init=1,  # default when kmeans++ is used
             random_state=seed,
         )
-        for _ in range(n_clusters):
-            # sample N samples from the corpus with replacement
-            n_embeddings = len(level_embeddings)
-            cluster_indices = rng_state.choices(range(n_embeddings), k=cluster_size)
-
-            _embeddings = level_embeddings[cluster_indices]
-            _labels = np_level_labels[cluster_indices]
+        n_embeddings = len(level_embeddings)
+        for _ in range(n_clusters if bootstrap else 1):
+            if bootstrap:
+                # sample N samples from the corpus with replacement
+                cluster_indices = rng_state.choices(range(n_embeddings), k=cluster_size)
+                _embeddings = level_embeddings[cluster_indices]
+                _labels = np_level_labels[cluster_indices]
+            else:
+                _embeddings = level_embeddings
+                _labels = np_level_labels
             cluster_assignment = clustering_model.fit_predict(_embeddings)
             for metric, func in metric_funcs.items():
                 scores[metric][f"Level {i_level}"].append(
@@ -129,6 +134,9 @@ class AbsTaskClustering(AbsTask):
             If both are set to None, the entire dataset will be embedded for clustering.
         max_documents_per_cluster: Number of documents to sample for each clustering experiment.
         n_clusters: Number of clustering experiments to run.
+        bootstrap: Whether to resample the embedded documents. If True, each of the `n_clusters` experiments clusters `max_documents_per_cluster`
+            documents drawn with replacement from each label level. If False, each label level is clustered once on all embedded documents that have a label at that level,
+            without resampling, and `n_clusters` and `max_documents_per_cluster` are not used.
         k_mean_batch_size: Batch size to use for k-means clustering.
         max_depth: Maximum depth to evaluate clustering. If None, evaluates all levels.
         input_column_name: Name of the column(s) containing the input sentences or data points. Default is "sentences".
@@ -143,6 +151,7 @@ class AbsTaskClustering(AbsTask):
     max_document_to_embed: int | None = None
     max_documents_per_cluster: int = 16_384
     n_clusters: int = 10
+    bootstrap: bool = True
     k_mean_batch_size: int = 512
     max_depth = None
     abstask_prompt = "Identify categories in user passages."
@@ -260,6 +269,7 @@ class AbsTaskClustering(AbsTask):
                 max_depth=self.max_depth,
                 rng_state=self.rng_state,
                 seed=self.seed,
+                bootstrap=self.bootstrap,
             )
 
         if prediction_folder:
