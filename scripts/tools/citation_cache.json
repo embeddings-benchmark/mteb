@@ -7231,6 +7231,16 @@
                 "note": ""
             }
         },
+        "wang_omnievie_2026||2611.32203|omnievie: evidence-vector-informed embedding for multi-modal retrieval|2026": {
+            "stored_at": 1796554902.639335,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniEVIE: Evidence-Vector-Informed Embedding for Multi-modal Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "wang_swe-bench_2025||2512.17419|{swe-bench++}: a framework for the scalable generation of software engineering benchmarks from open-source repositories|2025": {
             "stored_at": 1796326777.124809,
             "value": {
