@@ -112,7 +112,7 @@ class BedrockModel(AbsEncoder):
     def _encode_amazon(
         self, sentences: list[str], show_progress_bar: bool = False
     ) -> Array:
-        from botocore.exceptions import ValidationError
+        from botocore.exceptions import ClientError
 
         all_embeddings = []
         max_sequence_length = int(self._max_tokens * CHARS_PER_TOKEN)
@@ -127,7 +127,9 @@ class BedrockModel(AbsEncoder):
                 embedding = self._embed_amazon(truncated_sentence)
                 all_embeddings.append(embedding)
 
-            except ValidationError as e:
+            except ClientError as e:
+                if e.response.get("Error", {}).get("Code") != "ValidationException":
+                    raise
                 error_str = str(e)
                 pattern = r"request input token count:\s*(\d+)"
                 match = re.search(pattern, error_str)
