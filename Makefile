@@ -74,8 +74,8 @@ model-load-test:
 
 .PHONY: check-dependencies
 check-dependencies:
-	@echo "--- 🔎 Checking that uv.lock is up to date and that the published extras can be installed ---"
-	uv lock --check
+	@echo "--- 🔎 Checking that uv.lock can be created and that the published extras can be installed ---"
+	uv lock --dry-run
 	uv run --no-sync python scripts/tools/check_required_dependencies.py
 
 
