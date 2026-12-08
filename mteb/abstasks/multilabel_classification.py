@@ -85,7 +85,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
     """
 
     evaluator_model: SklearnModelProtocol = KNeighborsClassifier(n_neighbors=5)
-    input_column_name: str = "text"
+    input_column_name = "text"
     label_column_name: str = "label"
     max_eval_samples: int | None = 3000
 
@@ -102,7 +102,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> FullMultilabelClassificationMetrics:
+    ) -> FullMultilabelClassificationMetrics:  # ty: ignore[incompatible-method-override]
         self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
@@ -235,11 +235,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             )
 
         avg_scores: dict[str, np.floating[Any]] = {
-            k: np.mean([s[k] for s in scores])  # type: ignore[literal-required]
+            k: np.mean([s[k] for s in scores])  # type: ignore[literal-required]  # ty: ignore[non-literal-typed-dict-key]
             for k in scores[0]
         }
         logger.info("Running multilabel classification - Finished.")
-        return FullMultilabelClassificationMetrics(  # type: ignore[no-any-return]
+        return FullMultilabelClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
             scores_per_experiment=scores,
             **avg_scores,  # type: ignore[typeddict-item]
         )
@@ -250,7 +250,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         y_pred: NDArray[np.integer | np.floating],
         x_test_embedding: Array,
         current_classifier: SklearnModelProtocol,
-    ) -> MultilabelClassificationMetrics:
+    ) -> MultilabelClassificationMetrics:  # ty: ignore[incompatible-method-override]
         accuracy = current_classifier.score(x_test_embedding, y_test)
         if isinstance(current_classifier, MultiOutputClassifier):
             predictions = current_classifier.predict_proba(x_test_embedding)

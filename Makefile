@@ -127,3 +127,4 @@ check: ## Run code quality tools.
 typecheck:
 	@echo "--- 🔍 Running type checks ---"
 	uv run --no-sync mypy mteb
+	uv run --no-sync ty check

@@ -648,7 +648,7 @@ Once added, here is a checklist to ensure that everything works before you submi
 ```markdown
 - [ ] I have outlined why this dataset is filling an existing gap in `mteb`
 - [ ] I have tested that the dataset runs with the `mteb` package.
-- [ ] I have run the following models on the task (adding the results to the pr). These can be run using the `mteb run -m {model_name} -t {task_name}` command.
+- [ ] I have run the following models on the task (adding the results to the pr). These can be run using the `mteb evaluate -m {model_name} -t {task_name}` command.
   - [ ] `mteb/baseline-random-encoder`
   - [ ] `intfloat/multilingual-e5-small` or another small model
 - [ ] I have checked that the performance is neither trivial (close to perfect scores) nor random.
@@ -670,7 +670,7 @@ An easy way to test it is using:
     ```
 === "CLI"
     ```bash
-    mteb run -m mteb/baseline-random-encoder -t {name of your task}
+    mteb evaluate -m mteb/baseline-random-encoder -t {name of your task}
     ```
 
 

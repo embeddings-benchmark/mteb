@@ -207,7 +207,7 @@ def _params_hash(params: CardParams) -> str:
     return h.hexdigest()
 
 
-def _fmt_num(n: int | float | None) -> str:
+def _fmt_num(n: float | None) -> str:
     if n is None:
         return "—"
     return f"{int(n):,}".replace(",", " ")

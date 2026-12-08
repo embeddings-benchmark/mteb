@@ -212,7 +212,7 @@ def evaluate_p_mrr_change(
     Returns:
         A dictionary with the scores, including "p-MRR", "og" and "changed" keys.
     """
-    followir_scores: dict[str, float | dict[str, float]] = defaultdict(dict)
+    followir_scores: dict[str, float | dict[str, float]] = {}
 
     qrels_sep = {
         "og": {k: v for k, v in qrels.items() if k.endswith("-og")},
@@ -232,8 +232,6 @@ def evaluate_p_mrr_change(
     followir_scores["p-MRR"] = p_mrr
 
     # unfortunately, have to re-compute scores here to get only og and changed scores
-    followir_scores["og"] = {}
-    followir_scores["changed"] = {}
     for name, group in [("og", original_run), ("changed", new_run)]:
         (
             scores,
@@ -247,7 +245,7 @@ def evaluate_p_mrr_change(
             hit_rate,
         ) = calculate_retrieval_scores(group, qrels_sep[name], k_values)
         # add these to the followir_scores with name prefix
-        scores_dict = make_score_dict(
+        followir_scores[name] = make_score_dict(
             ndcg=ndcg,
             _map=_map,
             recall=recall,
@@ -258,8 +256,6 @@ def evaluate_p_mrr_change(
             hit_rate=hit_rate,
             task_scores={},
         )
-        for key, value in scores_dict.items():
-            followir_scores[name][key] = value  # type: ignore[index]
 
     return followir_scores
 
@@ -362,13 +358,17 @@ def nauc(
 
         return abst_curve
 
+    if metrics.size == 0 or np.all(metrics == metrics[0]):
+        return np.nan
+
     abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
     or_curve = abstention_curve(metrics, metrics, abstention_rates)
     abst_auc = auc(abstention_rates, abst_curve)
     or_auc = auc(abstention_rates, or_curve)
-    flat_auc = or_curve[0] * (abstention_rates[-1] - abstention_rates[0])
+    flat_auc = metrics.mean() * (abstention_rates[-1] - abstention_rates[0])
 
-    if or_auc == flat_auc:
+    # The two areas are summed in different orders, so equal values can differ by rounding.
+    if np.isclose(or_auc, flat_auc, rtol=1e-12, atol=0):
         abst_nauc = np.nan
     else:
         abst_nauc = (abst_auc - flat_auc) / (or_auc - flat_auc)
@@ -568,7 +568,7 @@ def max_over_subqueries(
                     doc_scores[doc_id] = max(score, doc_scores[doc_id])
 
         new_results[query_id_base] = doc_scores
-        new_qrels[query_id_base] = qrels[query_id_full]  # all the same
+        new_qrels[query_id_base] = qrels[query_ids[-1]]  # all the same
 
     # now we have the new results, we can compute the scores
     _, ndcg, _map, recall, precision, naucs, mrr, naucs_mrr, hit_rate = (

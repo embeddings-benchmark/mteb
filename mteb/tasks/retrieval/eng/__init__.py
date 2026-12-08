@@ -300,7 +300,7 @@ from .libri_tts import (
 )
 from .librispeech_speaker_retrieval import LibriSpeechSpeakerA2ARetrieval
 from .limit_retrieval import LIMITRetrieval, LIMITSmallRetrieval
-from .lit_search_retrieval import LitSearchRetrieval
+from .lit_search_retrieval import LitSearchRetrieval, LitSearchRetrievalV2
 from .llava_it2t_retrieval import LLaVAIT2TRetrieval
 from .lmeb_retrieval import (
     LMEBMLDR,
@@ -865,6 +865,7 @@ __all__ = [
     "LibriTTST2ARetrieval",
     "LibriTTST2ARetrievalV2",
     "LitSearchRetrieval",
+    "LitSearchRetrievalV2",
     "LoCoMo",
     "LoTTERetrieval",
     "LocalizedNarrativesA2IRetrieval",
