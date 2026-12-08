@@ -14,6 +14,8 @@ the area you touch:
   post a comment unless asked to.
 - Don't open an issue and then immediately a PR for it, for features or fixes. If you already have the change, open
   only the PR and describe the problem there. An issue is for something to discuss or leave for later.
+- Don't write to or tag maintainers because CI is failing: they probably already know and can read the logs
+  themselves. Read the logs and fix what your change broke.
 - When asked to write a PR description or review comment, keep it short and limited to what was asked. PR descriptions
   over 2,000 characters are flagged.
 - Make the smallest change that solves the problem. Don't add abstractions, defensive checks for niche cases or
