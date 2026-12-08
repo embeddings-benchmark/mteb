@@ -15,7 +15,6 @@ from mteb.api.adapters import (
     scoped_task_meta_schema,
     task_to_meta_schema,
 )
-from mteb.api.bradley_terry import compute_bt_score
 from mteb.api.schemas import (
     BenchmarkLeadersSchema,
     BenchmarkPerLanguageRowSchema,
@@ -37,6 +36,7 @@ from mteb.benchmarks._benchmark_metrics import (
     _recompute_lenient_means,
 )
 from mteb.benchmarks._create_table import (
+    _BT_SCORE_COLS,
     _CUSTOM_GROUP_COL_PREFIX,
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
@@ -73,6 +73,7 @@ _SUMMARY_META_COLS = frozenset(
         "Total Parameters (B)",
         "Embedding Dimensions",
         "Max Tokens",
+        *_BT_SCORE_COLS,
         "Mean (Task)",
         "Mean (TaskType)",
         "Mean (Subset)",
@@ -329,7 +330,6 @@ def _build_summary_rows(  # noqa: PLR0914
     """Sync row-construction loop; off-loaded via ``asyncio.to_thread``."""
     custom_group_cols_by_dim = custom_group_cols_by_dim or {}
     rows: list[SummaryRowSchema] = []
-    row_keys: list[tuple[str, str]] = []
     for idx, row in enumerate(summary_pl.iter_rows(named=True)):
         full = row["Model"]
         experiment_id = row.get("_experiment_id") or ""
@@ -376,6 +376,8 @@ def _build_summary_rows(  # noqa: PLR0914
                 scores_by_task, task_to_type
             )
 
+        bt_score, bt_score_low, bt_score_high = (row.get(c) for c in _BT_SCORE_COLS)
+
         rows.append(
             SummaryRowSchema.model_construct(
                 rank=rank,
@@ -397,6 +399,9 @@ def _build_summary_rows(  # noqa: PLR0914
                     if summary.mean_private_col
                     else None
                 ),
+                bt_score=bt_score,
+                bt_score_low=bt_score_low,
+                bt_score_high=bt_score_high,
                 scores_by_task_type=scores_by_task_type,
                 scores_by_task=scores_by_task,
                 scores_by_custom_group=scores_by_custom_group,
@@ -406,30 +411,7 @@ def _build_summary_rows(  # noqa: PLR0914
                 else None,
             )
         )
-        row_keys.append((full, experiment_id))
-    _attach_bt_score(rows, row_keys)
     return rows
-
-
-def _attach_bt_score(
-    rows: list[SummaryRowSchema], row_keys: list[tuple[str, str]]
-) -> None:
-    """Fill ``bt_score`` / ``bt_score_low`` / ``bt_score_high`` from each row's ``scores_by_task``.
-
-    Ratings are computed over the union of tasks present in any row. On each task, a
-    row with a score beats one without, and two rows that both lack a score tie (see
-    ``mteb.api.bradley_terry``).
-    """
-    tasks = sorted({t for r in rows for t in r.scores_by_task})
-    ratings = compute_bt_score(
-        {k: r.scores_by_task for k, r in zip(row_keys, rows, strict=True)}, tasks
-    )
-    for key, row in zip(row_keys, rows, strict=True):
-        result = ratings.get(key)
-        if result is not None:
-            row.bt_score = result.score
-            row.bt_score_low = result.low
-            row.bt_score_high = result.high
 
 
 async def build_benchmark_per_language(name: str) -> BenchmarkPerLanguageSchema:

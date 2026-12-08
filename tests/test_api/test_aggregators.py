@@ -199,39 +199,28 @@ def test_build_task_scores_ignores_subsets_outside_hf_subsets():
     assert scores == pytest.approx({FULL_MODEL: 0.6, other_model: 0.7})
 
 
-def test_build_summary_rows_attaches_bt_score():
-    """Rows get a BT (Bradley-Terry) score from their per-task scores; a model
-    missing a task is treated as losing it."""
+def test_build_summary_rows_reads_bt_score():
     pytest.importorskip("fastapi")
     from mteb.api.aggregators import _build_summary_rows
 
-    other = "mteb/baseline-bm25s"
-    summary_pl = _summary_pl(
-        {
-            "Model": [FULL_MODEL, other],
-            "Rank (Borda)": [1, 2],
-            "Mean (Task)": [0.7, 0.4],
-            "Mean (TaskType)": [0.7, 0.4],
-        }
-    )
-    rows = _build_summary_rows(
-        summary_pl,
-        SummaryTable(df=summary_pl),
-        type_cols=[],
-        per_task_rows={
-            (FULL_MODEL, ""): {"t1": 0.9, "t2": 0.8},
-            (other, ""): {"t1": 0.2},
-        },
-        trained_on_by_model={},
-        task_to_type={},
-        language_filtered=False,
+    task = "Banking77Classification"
+    bench = Benchmark(name="bt-test", tasks=mteb.get_tasks([task]))
+    summary = bench._create_summary_table(
+        pl.DataFrame(
+            {
+                "model_name": [FULL_MODEL, "mteb/baseline-bm25s"],
+                "task_name": [task] * 2,
+                "split": ["test"] * 2,
+                "subset": ["default"] * 2,
+                "score": [0.8, 0.2],
+            }
+        )
     )
 
-    by_name = {r.model.name: r for r in rows}
-    best, worst = by_name[FULL_MODEL], by_name[other]
-    assert best.bt_score is not None and worst.bt_score is not None
-    assert best.bt_score > worst.bt_score
-    assert best.bt_score_low <= best.bt_score <= best.bt_score_high
+    rows = _build_summary_rows(summary.df, summary, [], {}, {}, {}, False)
+
+    assert [r.bt_score for r in rows] == summary.df["BT Score"].to_list()
+    assert rows[0].bt_score > rows[1].bt_score
 
 
 def test_build_task_scores_averages_splits():
