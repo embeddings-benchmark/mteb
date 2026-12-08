@@ -10,8 +10,6 @@ from mteb.models.modality_collators import AudioCollator
 from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
-    import numpy as np
-    import torch
     from torch.utils.data import DataLoader
 
     from mteb import TaskMetadata
@@ -30,65 +28,31 @@ class SeamlessM4TWrapper(AbsEncoder):
         max_audio_length_seconds: float = 60.0,
         **kwargs: Any,
     ):
-        from sentence_transformers.util import get_device_name
-        from transformers import AutoFeatureExtractor, AutoModel
+        import torch
+        from transformers import AutoModel, SeamlessM4TFeatureExtractor
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
 
         self.model_name = model_name
-        self.device = device or get_device_name()
+        self.device = device
         self.max_audio_length_seconds = max_audio_length_seconds
 
         model = AutoModel.from_pretrained(model_name, revision=revision)
-        self.speech_encoder = model.speech_encoder.to(self.device).eval()
-        self.feature_extractor = AutoFeatureExtractor.from_pretrained(
+        self.speech_encoder = model.speech_encoder.to(device).eval()
+        self.feature_extractor = SeamlessM4TFeatureExtractor.from_pretrained(
             model_name, revision=revision
         )
         self.sampling_rate = self.feature_extractor.sampling_rate
         self.max_samples = int(self.max_audio_length_seconds * self.sampling_rate)
-
-    def _encode_subbatch(self, audio_arrays: list[np.ndarray]) -> torch.Tensor:
-        import torch
-
-        features = self.feature_extractor(
-            audio_arrays,
-            sampling_rate=self.sampling_rate,
-            return_tensors="pt",
-            padding=True,
+        # v2 uses chunked sliding-window attention; v1 uses unchunked O(B * H * L^2)
+        # relative positional attention (~34 GiB at 32 x 60 s) and needs sub-batching.
+        self._chunked_attention = (
+            getattr(self.speech_encoder.config, "speech_encoder_chunk_size", None)
+            is not None
         )
 
-        input_features = features.input_features.to(self.device)
-        attention_mask = (
-            features.attention_mask.to(self.device)
-            if hasattr(features, "attention_mask")
-            else None
-        )
-
-        with torch.inference_mode():
-            last_hidden = self.speech_encoder(
-                input_features,
-                attention_mask=attention_mask,
-                output_hidden_states=False,
-            ).last_hidden_state
-
-            if attention_mask is None:
-                return last_hidden.mean(dim=1).cpu()
-
-            seq_len = last_hidden.shape[1]
-            if attention_mask.shape[1] != seq_len:
-                ratio = attention_mask.shape[1] / seq_len
-                lengths = (attention_mask.sum(dim=1).float() / ratio).long()
-                lengths = torch.clamp(lengths, min=0, max=seq_len)
-                seq_range = torch.arange(seq_len, device=last_hidden.device)
-                mask = (seq_range.unsqueeze(0) < lengths.unsqueeze(1)).to(
-                    last_hidden.dtype
-                )
-            else:
-                mask = attention_mask.to(last_hidden.dtype)
-
-            mask = mask.unsqueeze(-1)
-            pooled = (last_hidden * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
-            return pooled.cpu()
-
-    def get_audio_embeddings(
+    def get_audio_embeddings(  # noqa: PLR0914
         self,
         inputs: DataLoader[AudioInput],
         show_progress_bar: bool = True,
@@ -102,16 +66,83 @@ class SeamlessM4TWrapper(AbsEncoder):
         all_embeddings = []
 
         for batch in tqdm(inputs, disable=not show_progress_bar):
-            audio_arrays = [audio["array"] for audio in batch["audio"]]
-            # SeamlessM4T v1 uses unchunked O(B * H * L^2) relative positional attention
-            # (~320 audio samples per Conformer frame; 32 x 60 s allocates >34 GiB).
-            # Cap B * L^2 <= 4e6 (~1.1 GiB peak) so long clips sub-batch safely.
-            est_frames = max((len(a) for a in audio_arrays), default=0) // 320 + 1
-            sub_bs = max(1, min(len(audio_arrays), 4_000_000 // (est_frames**2)))
-            for start in range(0, len(audio_arrays), sub_bs):
-                all_embeddings.append(
-                    self._encode_subbatch(audio_arrays[start : start + sub_bs])
+            full_batch = [audio["array"] for audio in batch["audio"]]
+            if self._chunked_attention:
+                sub_batches = [full_batch]
+            else:
+                est_frames = max((len(a) for a in full_batch), default=0) // 320 + 1
+                sub_bs = max(1, min(len(full_batch), 4_000_000 // (est_frames**2)))
+                sub_batches = [
+                    full_batch[i : i + sub_bs]
+                    for i in range(0, len(full_batch), sub_bs)
+                ]
+
+            for audio_arrays in sub_batches:
+                features = self.feature_extractor(
+                    audio_arrays,
+                    sampling_rate=self.sampling_rate,
+                    return_tensors="pt",
+                    padding=True,
                 )
+
+                input_features = features.input_features.to(self.device)
+                attention_mask = (
+                    features.attention_mask.to(self.device)
+                    if hasattr(features, "attention_mask")
+                    else None
+                )
+
+                with torch.no_grad():
+                    outputs = self.speech_encoder(
+                        input_features,
+                        attention_mask=attention_mask,
+                        output_hidden_states=False,
+                    )
+
+                    last_hidden_state = outputs.last_hidden_state
+
+                    # Apply attention-masked pooling to exclude padding tokens
+                    if attention_mask is not None:
+                        _, hidden_seq_len, _ = last_hidden_state.shape
+                        device = last_hidden_state.device
+
+                        # For SeamlessM4T, check if attention mask matches hidden state length
+                        if attention_mask.shape[1] != hidden_seq_len:
+                            # Calculate downsample ratio and proper hidden lengths
+                            input_lengths = attention_mask.sum(dim=1)
+                            downsample_ratio = attention_mask.shape[1] / hidden_seq_len
+                            hidden_lengths = (
+                                input_lengths.float() / downsample_ratio
+                            ).long()
+                            hidden_lengths = torch.clamp(
+                                hidden_lengths, min=0, max=hidden_seq_len
+                            )
+
+                            # Create attention mask for hidden states
+                            seq_range = torch.arange(
+                                hidden_seq_len, device=device
+                            ).unsqueeze(0)
+                            hidden_attention_mask = (
+                                seq_range < hidden_lengths.unsqueeze(1)
+                            ).to(last_hidden_state.dtype)
+                        else:
+                            # Use the attention mask directly if dimensions match
+                            hidden_attention_mask = attention_mask.to(
+                                last_hidden_state.dtype
+                            )
+
+                        # Apply masked mean pooling
+                        hidden_attention_mask = hidden_attention_mask.unsqueeze(-1)
+                        masked_embeddings = last_hidden_state * hidden_attention_mask
+                        valid_tokens = hidden_attention_mask.sum(dim=1)
+                        embeddings = masked_embeddings.sum(dim=1) / valid_tokens.clamp(
+                            min=1e-9
+                        )
+                    else:
+                        # Fallback to simple mean pooling if no attention mask
+                        embeddings = last_hidden_state.mean(dim=1)
+
+                    all_embeddings.append(embeddings.cpu())
 
         return torch.cat(all_embeddings, dim=0).numpy()
 
@@ -143,12 +174,6 @@ _SEAMLESS_CITATION = """
 }
 """
 
-_SEAMLESS_TRAINING_DATASETS = {
-    "FleursA2TRetrieval",
-    "FleursT2ARetrieval",
-    # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
-}
-
 seamless_m4t_medium = ModelMeta(
     loader=SeamlessM4TWrapper,
     name="facebook/hf-seamless-m4t-medium",
@@ -171,7 +196,11 @@ seamless_m4t_medium = ModelMeta(
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets=_SEAMLESS_TRAINING_DATASETS,
+    training_datasets={
+        "FleursA2TRetrieval",
+        "FleursT2ARetrieval",
+        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
+    },
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
     extra_requirements_groups=["seamless-m4t"],
@@ -199,7 +228,11 @@ seamless_m4t_large = ModelMeta(
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets=_SEAMLESS_TRAINING_DATASETS,
+    training_datasets={
+        "FleursA2TRetrieval",
+        "FleursT2ARetrieval",
+        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
+    },
     superseded_by="facebook/seamless-m4t-v2-large",
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
@@ -228,7 +261,10 @@ seamless_m4t_v2_large = ModelMeta(
     use_instructions=False,
     public_training_code="https://github.com/facebookresearch/seamless_communication",
     public_training_data=None,
-    training_datasets=_SEAMLESS_TRAINING_DATASETS,
+    training_datasets={
+        "FleursA2TRetrieval",
+        # CoVoST2, CVSS-C, NLLB-200 (not in MTEB)
+    },
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
     extra_requirements_groups=["seamless-m4t"],
