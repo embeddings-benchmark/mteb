@@ -464,3 +464,53 @@ def test_search_extra_documents_for_dropped_results(
 
     assert searched_top_k
     assert all(top_k == max(task.k_values) + extra for top_k in searched_top_k)
+
+
+class _SkipsQ1:
+    """A custom search model that returns nothing at all for q1."""
+
+    def __init__(self) -> None:
+        self.output = {"q0": {"d0": 1.0, "x": 0.5}}
+
+    def index(self, **kwargs: Any) -> None:
+        pass
+
+    def search(self, **kwargs: Any) -> dict[str, dict[str, float]]:
+        return self.output
+
+
+def test_query_left_out_by_the_model_scores_like_an_empty_ranking(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A query the model leaves out must not drop out of the averages.
+
+    pytrec_eval averages only over queries in the run, so before this the run below
+    scored NDCG@10 1.0 (q1 ignored) while returning {} for q1 scored 0.5.
+    """
+    queries = Dataset.from_dict({"id": ["q0", "q1"], "text": ["a", "b"]})
+    qrels = {"q0": {"d0": 1}, "q1": {"d1": 1}}
+    evaluator = RetrievalEvaluator(
+        corpus=None,
+        queries=queries,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        hf_split="test",
+        hf_subset="default",
+        top_k=10,
+        timer=TimingStack(),
+    )
+    model = _SkipsQ1()
+
+    with caplog.at_level(logging.WARNING):
+        results = evaluator(model, encode_kwargs={})
+    assert results == {"q0": {"d0": 1.0, "x": 0.5}, "q1": {}}
+    assert "1 of 2 queries have no results" in caplog.text
+    assert model.output == {"q0": {"d0": 1.0, "x": 0.5}}  # model's dict not mutated
+
+    scores = evaluator.evaluate(qrels, results, [1, 10])
+    assert scores.ndcg["NDCG@10"] == 0.5
+    assert scores.mrr["MRR@10"] == 0.5
+
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):
+        evaluator._add_missing_queries({"q0": {}, "q1": {}})
+    assert "have no results" not in caplog.text

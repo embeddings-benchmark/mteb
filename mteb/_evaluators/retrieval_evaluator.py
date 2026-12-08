@@ -103,7 +103,9 @@ class RetrievalEvaluator(Evaluator):
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
         if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return model.search(**search_kwargs, timer=self.timer)
+            return self._add_missing_queries(
+                model.search(**search_kwargs, timer=self.timer)
+            )
 
         search_phase_name = (
             "Encoding queries and documents"
@@ -117,7 +119,25 @@ class RetrievalEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running retrieval task - Searching queries...",
         ):
-            return model.search(**search_kwargs)
+            results = model.search(**search_kwargs)
+        return self._add_missing_queries(results)
+
+    def _add_missing_queries(self, results: RetrievalOutputType) -> RetrievalOutputType:
+        """Give every searched query an entry, so a query left out is scored as an empty ranking.
+
+        pytrec_eval, like trec_eval without -c, leaves a query that is missing from the
+        run out of every average, and so does `mrr`. Without this, a model that returns
+        nothing for a query would score higher than one that returns a wrong or empty
+        ranking for it.
+        """
+        missing_query_ids = [qid for qid in self.queries["id"] if qid not in results]
+        if not missing_query_ids:
+            return results
+        logger.warning(
+            f"{len(missing_query_ids)} of {len(self.queries)} queries have no results "
+            "from the model and are scored as empty rankings."
+        )
+        return {**results, **{qid: {} for qid in missing_query_ids}}
 
     def evaluate(  # noqa: PLR6301
         self,
