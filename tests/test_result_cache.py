@@ -1,5 +1,6 @@
 """Test cases for the ResultCache class in the mteb.cache module."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -324,6 +325,31 @@ def test_cache_validate_and_filter_without_tasks():
         models=[model], tasks=task_names, validate_and_filter=True
     )
     assert all_tasks.to_dataframe().equals(by_name.to_dataframe())
+
+
+def test_experiment_with_empty_kwargs_is_the_default_run(tmp_path: Path):
+    """Historical folders like `experiments/model_kwargs_{}` aren't separate runs."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = mteb.ResultCache(tmp_path)
+    tasks = [MockRetrievalTask(), MockMultilingualClusteringTask()]
+    mteb.evaluate(model, tasks, cache=cache)
+
+    # move one result into an experiment folder with only empty kwargs
+    result_file = next(tmp_path.rglob(f"{tasks[1].metadata.name}.json"))
+    revision_dir = result_file.parent
+    experiment_dir = revision_dir / "experiments" / "model_kwargs_{}"
+    experiment_dir.mkdir(parents=True)
+    result_file.rename(experiment_dir / result_file.name)
+    meta = json.loads((revision_dir / "model_meta.json").read_text())
+    meta["experiment_kwargs"] = {"model_kwargs": {}}
+    (experiment_dir / "model_meta.json").write_text(json.dumps(meta))
+
+    results = cache.load_results(load_experiments=LoadExperimentEnum.MATCH_NAME)
+    assert {r.experiment_name for r in results.model_results} == {None}
+
+    df = results._to_results_df()
+    assert set(df["_experiment_id"]) == {""}
+    assert set(df["task_name"]) == {t.metadata.name for t in tasks}
 
 
 def test_load_experiment_results(tmp_path: Path):
