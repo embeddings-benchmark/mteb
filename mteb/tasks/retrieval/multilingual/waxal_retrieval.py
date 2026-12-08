@@ -37,7 +37,7 @@ _WAXAL_LANGS = {
 }
 
 _BIBTEX = r"""
-@misc{diack2026waxal,
+@misc{diack_waxal_2026,
   archiveprefix = {arXiv},
   author = {Diack, Abdoulaye and Nelson, Perry and Agbesi, Kwaku and Nakalembe, Angela and MohamedKhair, MohamedElfatih and Dube, Vusumuzi and Siyavora, Tavonga and Venugopalan, Subhashini and Hickey, Jason and Okonkwo, Uche and Bapna, Abhishek and Wiafe, Isaac and Helegah, Raynard Dodzi and Atsakpo, Elikem Doe and Nutrokpor, Charles and Winful, Fiifi Baffoe Payin and Solaga, Kafui Kwashie and Abdulai, Jamal-Deen and Ekpezu, Akon Obu and Niyonkuru, Audace and Rutunda, Samuel and Ishimwe, Boris and Melese, Michael and Bainomugisha, Engineer and Nakatumba-Nabende, Joyce and Katumba, Andrew and Babirye, Claire and Mukiibi, Jonathan and Kimani, Vincent and Kibacia, Samuel and Maina, James and Emmah, Fridah and Shekarau, Ahmed Ibrahim and Adamu, Ibrahim Shehu and Abdullahi, Yusuf and Lakougna, Howard and MacDonald, Bob and Shemtov, Hadar and Walcott-Bryant, Aisha and Cisse, Moustapha and Hassidim, Avinatan and Dean, Jeff and Matias, Yossi},
   eprint = {2602.02734},
