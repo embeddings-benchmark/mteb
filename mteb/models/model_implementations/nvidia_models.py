@@ -43,8 +43,8 @@ LlamaEmbedNemotron_CITATION = """@misc{babakhin_llama-embed-nemotron-8b_2025,
 }"""
 
 
-NEMOTRON_3_RETRIEVAL_CITATION = """@misc{babakhin2026nemotron35embedrerank,
-      title={Nemotron 3.5 Embed and Rerank: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval},
+NEMOTRON_3_RETRIEVAL_CITATION = """@misc{babakhin_nemotron_2026,
+      title={{Nemotron 3.5 Embed and Rerank}: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval},
       author={Yauhen Babakhin and Jiarui Cai and Ronay Ak and Gabriel Moreira and Vinay Raman and Oliver Holworthy and Radek Osmulski and Bo Liu and Even Oldridge},
       year={2026},
       eprint={2612.02850},
