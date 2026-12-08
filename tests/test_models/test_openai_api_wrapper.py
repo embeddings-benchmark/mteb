@@ -395,15 +395,22 @@ class TestOpenAIAPIEncodeWrapper:
         assert mock_post.call_count == 2
 
     @pytest.mark.parametrize(
+        "error",
+        [requests.exceptions.ConnectionError, requests.exceptions.Timeout],
+    )
+    @pytest.mark.parametrize(
         ("max_retries", "expected_calls"),
         [(0, 1), (2, 3)],
     )
+    @patch("time.sleep")
     @patch("requests.post")
     @patch("requests.get")
     def test_max_retries_counts_retries(
         self,
         mock_get: MagicMock,
         mock_post: MagicMock,
+        mock_sleep: MagicMock,
+        error: type[requests.exceptions.RequestException],
         max_retries: int,
         expected_calls: int,
     ):
@@ -411,7 +418,7 @@ class TestOpenAIAPIEncodeWrapper:
         mock_get.return_value = MagicMock(
             status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
         )
-        mock_post.side_effect = requests.exceptions.ConnectionError("boom")
+        mock_post.side_effect = error("boom")
 
         wrapper = OpenAIAPIEncodeWrapper(
             endpoint_url="http://localhost:8000/v1",
@@ -423,6 +430,7 @@ class TestOpenAIAPIEncodeWrapper:
             wrapper._make_request("/embeddings", {"input": ["a"]})
 
         assert mock_post.call_count == expected_calls
+        assert [c.args[0] for c in mock_sleep.call_args_list] == [1, 2][:max_retries]
 
     @patch("requests.post")
     @patch("requests.get")
@@ -447,3 +455,95 @@ class TestOpenAIAPIEncodeWrapper:
 
         assert result == {"ok": True}
         assert mock_post.call_count == 1
+
+    @pytest.mark.parametrize(
+        ("headers", "expected_delay"),
+        [
+            ({}, 1),
+            ({"Retry-After": "5"}, 5),
+            ({"Retry-After": "3600"}, 60),
+            ({"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"}, 1),
+        ],
+    )
+    @patch("time.sleep")
+    @patch("requests.post")
+    @patch("requests.get")
+    def test_rate_limit_is_retried(
+        self,
+        mock_get: MagicMock,
+        mock_post: MagicMock,
+        mock_sleep: MagicMock,
+        headers: dict[str, str],
+        expected_delay: float,
+    ):
+        """429 is retried, waiting for Retry-After up to a cap."""
+        mock_get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+        rate_limited = requests.Response()
+        rate_limited.status_code = 429
+        rate_limited.headers.update(headers)
+        mock_post.side_effect = [
+            rate_limited,
+            MagicMock(status_code=200, json=MagicMock(return_value={"ok": True})),
+        ]
+
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1", model_name="test"
+        )
+
+        assert wrapper._make_request("/embeddings", {"input": ["a"]}) == {"ok": True}
+        mock_sleep.assert_called_once_with(expected_delay)
+
+    def test_negative_max_retries_is_rejected(self):
+        with pytest.raises(ValueError, match="max_retries"):
+            OpenAIAPIEncodeWrapper(
+                endpoint_url="http://localhost:8000/v1",
+                model_name="test",
+                max_retries=-1,
+            )
+
+    @pytest.mark.parametrize(
+        ("results", "top_k"),
+        [([], None), ([{"index": 0, "relevance_score": 0.5}], None), ([], 1)],
+    )
+    @patch("requests.get")
+    def test_incomplete_rerank_output_raises(
+        self, mock_get: MagicMock, results: list[dict], top_k: int | None
+    ):
+        """Missing scores must not be silently reported as 0."""
+        mock_get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+        wrapper = OpenAIAPIRerankWrapper(
+            endpoint_url="http://localhost:8000/v1", model_name="test"
+        )
+
+        with (
+            patch.object(wrapper, "_make_request", return_value={"results": results}),
+            pytest.raises(RuntimeError, match="Incomplete rerank output"),
+        ):
+            wrapper._rerank("q", ["a", "b"], top_k)
+
+    @patch("requests.get")
+    def test_rerank_top_k_allows_partial_output(self, mock_get: MagicMock):
+        mock_get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+        wrapper = OpenAIAPIRerankWrapper(
+            endpoint_url="http://localhost:8000/v1", model_name="test"
+        )
+        response = {"results": [{"index": 1, "relevance_score": 0.5}]}
+
+        with patch.object(wrapper, "_make_request", return_value=response):
+            scores = wrapper._rerank("q", ["a", "b"], top_k=1)
+
+        assert scores.tolist() == [0.0, 0.5]
+
+    def test_token_embed_rejects_invalid_prompt_key(self):
+        with pytest.raises(KeyError):
+            OpenAIAPITokenEmbedWrapper(
+                endpoint_url="http://localhost:8000/v1",
+                model_name="test",
+                prompt_dict={"NotARealTask": "p"},
+            )
