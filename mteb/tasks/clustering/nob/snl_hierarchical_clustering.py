@@ -10,6 +10,7 @@ def split_labels(record: dict) -> dict:
 
 
 class SNLHierarchicalClusteringP2P(AbsTaskClustering):
+    count_missing_levels_as_class = True
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 
@@ -49,6 +50,7 @@ class SNLHierarchicalClusteringP2P(AbsTaskClustering):
 
 
 class SNLHierarchicalClusteringS2S(AbsTaskClustering):
+    count_missing_levels_as_class = True
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 
@@ -88,7 +90,6 @@ class SNLHierarchicalClusteringS2S(AbsTaskClustering):
 
 
 class SNLHierarchicalClusteringP2PV2(AbsTaskClustering):
-    count_missing_levels_as_class = False
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 
@@ -128,7 +129,6 @@ class SNLHierarchicalClusteringP2PV2(AbsTaskClustering):
 
 
 class SNLHierarchicalClusteringS2SV2(AbsTaskClustering):
-    count_missing_levels_as_class = False
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 

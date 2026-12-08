@@ -94,7 +94,6 @@ def test_documents_without_a_label_at_a_level_are_left_out_of_that_level():
         max_depth=None,
         rng_state=random.Random(0),
         seed=0,
-        count_missing_levels_as_class=False,
     )
 
     assert scores["v_measure"]["Level 1"] == [1.0]
