@@ -61,7 +61,7 @@ logger = logging.getLogger(__name__)
 SENTENCE_TRANSFORMERS_QUERY_ENCODE_VERSION = "5.0.0"
 SENTENCE_TRANSFORMERS_MULTI_VECTOR_VERSION = "6.0.0"
 
-# Embedding values moved to the device at once when scoring similarity (2 GB in float16).
+# Embedding values moved to the device at once when scoring similarity (2 GB in float16, 4 GB once upcast to float32).
 _SCORING_BLOCK_ELEMENTS = 1_000_000_000
 
 

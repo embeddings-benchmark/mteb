@@ -58,6 +58,18 @@ class MockDeviceSentenceTransformer(MockSentenceTransformer):
         return torch.zeros(len(a), len(b))
 
 
+class MockProductSentenceTransformer(MockDeviceSentenceTransformer):
+    """Computes the real scores, and records the shape of every block it scores."""
+
+    def __init__(self, device: torch.device | str) -> None:
+        super().__init__(device)
+        self.blocks: list[tuple[int, int]] = []
+
+    def similarity(self, a, b, device=None):
+        self.blocks.append((a.shape[0], b.shape[0]))
+        return a.to_dense() @ b.to_dense().T
+
+
 def _wrapper_cls(kind: str) -> type:
     """The wrapper for `kind`, skipping if Sentence Transformers is too old for it."""
     if kind == "sparse" and _version_below(SENTENCE_TRANSFORMERS_QUERY_ENCODE_VERSION):
@@ -132,17 +144,6 @@ def test_device_is_captured_on_first_use_when_parent_init_was_skipped(
 def test_queries_and_corpus_are_scored_in_blocks(
     sparse_inputs: bool, num_queries: int, expected_blocks: list[tuple[int, int]]
 ) -> None:
-    class MockProductSentenceTransformer(MockDeviceSentenceTransformer):
-        """Computes the real scores, and records the shape of every block it scores."""
-
-        def __init__(self, device: torch.device | str) -> None:
-            super().__init__(device)
-            self.blocks: list[tuple[int, int]] = []
-
-        def similarity(self, a, b, device=None):
-            self.blocks.append((a.shape[0], b.shape[0]))
-            return a.to_dense() @ b.to_dense().T
-
     model = MockProductSentenceTransformer(CPU)
     wrapper = SentenceTransformerEncoderWrapper(model)
     queries, corpus = torch.randn(num_queries, 4), torch.randn(5, 4)
@@ -178,15 +179,6 @@ def test_embeddings_already_on_an_accelerator_are_scored_as_is() -> None:
 
 def test_score_block_is_bounded_too() -> None:
     """The scores of one block (queries x documents) must not exceed the block budget either."""
-
-    class MockProductSentenceTransformer(MockDeviceSentenceTransformer):
-        def __init__(self, device: torch.device | str) -> None:
-            super().__init__(device)
-            self.blocks: list[tuple[int, int]] = []
-
-        def similarity(self, a, b, device=None):
-            self.blocks.append((a.shape[0], b.shape[0]))
-            return a @ b.T
 
     model = MockProductSentenceTransformer(CPU)
     wrapper = SentenceTransformerEncoderWrapper(model)
