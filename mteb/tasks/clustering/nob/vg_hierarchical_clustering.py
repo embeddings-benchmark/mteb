@@ -12,13 +12,11 @@ def split_labels(record: dict) -> dict:
 
 
 class VGHierarchicalClusteringP2P(AbsTaskClustering):
-    count_missing_levels_as_class = True
     max_document_to_embed = N_SAMPLES
     max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="VGHierarchicalClusteringP2P",
-        superseded_by="VGHierarchicalClusteringP2P.v2",
         dataset={
             "path": "navjordj/VG_summarization",
             "revision": "d4c5a8ba10ae71224752c727094ac4c46947fa29",
@@ -47,6 +45,7 @@ class VGHierarchicalClusteringP2P(AbsTaskClustering):
 }
 """,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
+        superseded_by="VGHierarchicalClusteringP2P.v2",
     )
 
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -61,13 +60,11 @@ class VGHierarchicalClusteringP2P(AbsTaskClustering):
 
 
 class VGHierarchicalClusteringS2S(AbsTaskClustering):
-    count_missing_levels_as_class = True
     max_document_to_embed = N_SAMPLES
     max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="VGHierarchicalClusteringS2S",
-        superseded_by="VGHierarchicalClusteringS2S.v2",
         dataset={
             "path": "navjordj/VG_summarization",
             "revision": "d4c5a8ba10ae71224752c727094ac4c46947fa29",
@@ -96,6 +93,7 @@ class VGHierarchicalClusteringS2S(AbsTaskClustering):
 }
 """,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
+        superseded_by="VGHierarchicalClusteringS2S.v2",
     )
 
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -109,8 +107,10 @@ class VGHierarchicalClusteringS2S(AbsTaskClustering):
         )["test"]
 
 
-class VGHierarchicalClusteringP2PV2(VGHierarchicalClusteringP2P):
+class VGHierarchicalClusteringP2PV2(AbsTaskClustering):
     count_missing_levels_as_class = False
+    max_document_to_embed = N_SAMPLES
+    max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="VGHierarchicalClusteringP2P.v2",
@@ -142,11 +142,24 @@ class VGHierarchicalClusteringP2PV2(VGHierarchicalClusteringP2P):
 }
 """,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
+        adapted_from=["VGHierarchicalClusteringP2P"],
     )
 
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = self.dataset.rename_columns(
+            {"article": "sentences", "classes": "labels"}
+        )
+        self.dataset = self.dataset.map(split_labels)
+        # Subsampling the dataset
+        self.dataset["test"] = self.dataset["test"].train_test_split(
+            test_size=N_SAMPLES, seed=self.seed
+        )["test"]
 
-class VGHierarchicalClusteringS2SV2(VGHierarchicalClusteringS2S):
+
+class VGHierarchicalClusteringS2SV2(AbsTaskClustering):
     count_missing_levels_as_class = False
+    max_document_to_embed = N_SAMPLES
+    max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="VGHierarchicalClusteringS2S.v2",
@@ -178,4 +191,15 @@ class VGHierarchicalClusteringS2SV2(VGHierarchicalClusteringS2S):
 }
 """,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
+        adapted_from=["VGHierarchicalClusteringS2S"],
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = self.dataset.rename_columns(
+            {"ingress": "sentences", "classes": "labels"}
+        )
+        self.dataset = self.dataset.map(split_labels)
+        # Subsampling the dataset
+        self.dataset["test"] = self.dataset["test"].train_test_split(
+            test_size=N_SAMPLES, seed=self.seed
+        )["test"]

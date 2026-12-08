@@ -10,13 +10,11 @@ def split_labels(record: dict) -> dict:
 
 
 class SNLHierarchicalClusteringP2P(AbsTaskClustering):
-    count_missing_levels_as_class = True
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="SNLHierarchicalClusteringP2P",
-        superseded_by="SNLHierarchicalClusteringP2P.v2",
         dataset={
             "path": "mteb/SNLHierarchicalClusteringP2P",
             "revision": "693a321c42fb13ffe76bb9043f8d2aaa8f0a9499",
@@ -45,18 +43,17 @@ class SNLHierarchicalClusteringP2P(AbsTaskClustering):
 }
 """,
         prompt="Identify categories in a Norwegian lexicon",
+        superseded_by="SNLHierarchicalClusteringP2P.v2",
     )
     max_depth = 5
 
 
 class SNLHierarchicalClusteringS2S(AbsTaskClustering):
-    count_missing_levels_as_class = True
     max_document_to_embed = 1300
     max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="SNLHierarchicalClusteringS2S",
-        superseded_by="SNLHierarchicalClusteringS2S.v2",
         dataset={
             "path": "mteb/SNLHierarchicalClusteringS2S",
             "revision": "b505e4ce65f255228e49dd07b6f8148731c5dc64",
@@ -85,12 +82,15 @@ class SNLHierarchicalClusteringS2S(AbsTaskClustering):
 }
 """,
         prompt="Identify categories in a Norwegian lexicon",
+        superseded_by="SNLHierarchicalClusteringS2S.v2",
     )
     max_depth = 5
 
 
-class SNLHierarchicalClusteringP2PV2(SNLHierarchicalClusteringP2P):
+class SNLHierarchicalClusteringP2PV2(AbsTaskClustering):
     count_missing_levels_as_class = False
+    max_document_to_embed = 1300
+    max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="SNLHierarchicalClusteringP2P.v2",
@@ -122,11 +122,15 @@ class SNLHierarchicalClusteringP2PV2(SNLHierarchicalClusteringP2P):
 }
 """,
         prompt="Identify categories in a Norwegian lexicon",
+        adapted_from=["SNLHierarchicalClusteringP2P"],
     )
+    max_depth = 5
 
 
-class SNLHierarchicalClusteringS2SV2(SNLHierarchicalClusteringS2S):
+class SNLHierarchicalClusteringS2SV2(AbsTaskClustering):
     count_missing_levels_as_class = False
+    max_document_to_embed = 1300
+    max_fraction_of_documents_to_embed = None
 
     metadata = TaskMetadata(
         name="SNLHierarchicalClusteringS2S.v2",
@@ -158,4 +162,6 @@ class SNLHierarchicalClusteringS2SV2(SNLHierarchicalClusteringS2S):
 }
 """,
         prompt="Identify categories in a Norwegian lexicon",
+        adapted_from=["SNLHierarchicalClusteringS2S"],
     )
+    max_depth = 5

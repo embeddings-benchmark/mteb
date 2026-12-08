@@ -14,11 +14,8 @@ def split_labels(record: dict) -> dict:
 
 
 class ArXivHierarchicalClusteringP2P(AbsTaskClustering):
-    count_missing_levels_as_class = True
-
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringP2P",
-        superseded_by="ArXivHierarchicalClusteringP2P.v2",
         description="Clustering of titles+abstract from arxiv. Clustering of 30 sets, either on the main or secondary category",
         reference="https://www.kaggle.com/Cornell-University/arxiv",
         dataset={
@@ -39,6 +36,7 @@ class ArXivHierarchicalClusteringP2P(AbsTaskClustering):
         dialect=["Thematic clustering"],
         sample_creation="found",
         bibtex_citation=None,
+        superseded_by="ArXivHierarchicalClusteringP2P.v2",
     )
 
     def dataset_transform(
@@ -60,11 +58,8 @@ class ArXivHierarchicalClusteringP2P(AbsTaskClustering):
 
 
 class ArXivHierarchicalClusteringS2S(AbsTaskClustering):
-    count_missing_levels_as_class = True
-
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringS2S",
-        superseded_by="ArXivHierarchicalClusteringS2S.v2",
         description="Clustering of titles from arxiv. Clustering of 30 sets, either on the main or secondary category",
         reference="https://www.kaggle.com/Cornell-University/arxiv",
         dataset={
@@ -85,6 +80,7 @@ class ArXivHierarchicalClusteringS2S(AbsTaskClustering):
         dialect=[],
         sample_creation="found",
         bibtex_citation=None,
+        superseded_by="ArXivHierarchicalClusteringS2S.v2",
     )
 
     def dataset_transform(
@@ -105,9 +101,8 @@ class ArXivHierarchicalClusteringS2S(AbsTaskClustering):
         )["test"]
 
 
-class ArXivHierarchicalClusteringP2PV2(ArXivHierarchicalClusteringP2P):
+class ArXivHierarchicalClusteringP2PV2(AbsTaskClustering):
     count_missing_levels_as_class = False
-
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringP2P.v2",
         description="Clustering of titles+abstract from arxiv. Clustering of 30 sets, either on the main or secondary category. This version leaves documents without a label at a level out of that level instead of scoring them as an extra class.",
@@ -124,18 +119,35 @@ class ArXivHierarchicalClusteringP2PV2(ArXivHierarchicalClusteringP2P):
         main_score="v_measure",
         date=("1991-01-01", "2021-01-01"),  # 1991-01-01 is the first arxiv paper
         domains=["Academic", "Written"],
-        task_subtypes=[],
+        task_subtypes=["Thematic clustering"],
         license="cc0-1.0",
         annotations_creators="derived",
-        dialect=["Thematic clustering"],
+        dialect=[],
         sample_creation="found",
         bibtex_citation=None,
+        adapted_from=["ArXivHierarchicalClusteringP2P"],
     )
 
+    def dataset_transform(
+        self,
+        num_proc: int | None = None,
+    ):
+        ds = {}
+        for split in self.metadata.eval_splits:
+            labels = list(itertools.chain.from_iterable(self.dataset[split]["labels"]))
+            sentences = list(
+                itertools.chain.from_iterable(self.dataset[split]["sentences"])
+            )
+            ds[split] = Dataset.from_dict({"labels": labels, "sentences": sentences})
+        self.dataset = DatasetDict(ds)
+        self.dataset = self.dataset.map(split_labels)
+        self.dataset["test"] = self.dataset["test"].train_test_split(
+            test_size=N_SAMPLES, seed=self.seed
+        )["test"]
 
-class ArXivHierarchicalClusteringS2SV2(ArXivHierarchicalClusteringS2S):
+
+class ArXivHierarchicalClusteringS2SV2(AbsTaskClustering):
     count_missing_levels_as_class = False
-
     metadata = TaskMetadata(
         name="ArXivHierarchicalClusteringS2S.v2",
         description="Clustering of titles from arxiv. Clustering of 30 sets, either on the main or secondary category. This version leaves documents without a label at a level out of that level instead of scoring them as an extra class.",
@@ -158,4 +170,22 @@ class ArXivHierarchicalClusteringS2SV2(ArXivHierarchicalClusteringS2S):
         dialect=[],
         sample_creation="found",
         bibtex_citation=None,
+        adapted_from=["ArXivHierarchicalClusteringS2S"],
     )
+
+    def dataset_transform(
+        self,
+        num_proc: int | None = None,
+    ):
+        ds = {}
+        for split in self.metadata.eval_splits:
+            labels = list(itertools.chain.from_iterable(self.dataset[split]["labels"]))
+            sentences = list(
+                itertools.chain.from_iterable(self.dataset[split]["sentences"])
+            )
+            ds[split] = Dataset.from_dict({"labels": labels, "sentences": sentences})
+        self.dataset = DatasetDict(ds)
+        self.dataset = self.dataset.map(split_labels)
+        self.dataset["test"] = self.dataset["test"].train_test_split(
+            test_size=N_SAMPLES, seed=self.seed
+        )["test"]
