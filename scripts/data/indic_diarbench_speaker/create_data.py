@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Indic DiarBench multilingual speaker retrieval task for MTEB.
+"""Build the Indic DiarBench within-recording speaker retrieval task for MTEB.
 
 Source is `sarvamai/indic-diarbench` at a pinned revision, a joint diarization and ASR
 benchmark covering the scheduled languages of India (Mehendale et al., Interspeech
@@ -8,19 +8,22 @@ session with human-corrected, time-aligned, speaker-attributed turns, and speake
 are stable across the chunks of one session. Identity is the session and speaker
 together, since labels are numbered per session.
 
-The build is shaped so that a model has to match the voice rather than the channel or
-the moment:
+The task is within-recording speaker retrieval: each query is ranked only against the
+clips of its own recording (`top_ranked`), so finding the right recording earns nothing
+and the score depends on telling that recording's speakers apart. The same person in
+another recording is not marked relevant. The build is shaped so that a model has to
+match the voice rather than the channel or the moment:
 
 - Near-field recordings are left out. Their participants joined remotely, each on their
-  own microphone, so the channel alone identifies the speaker. Far-field and in-the-wild
-  recordings put every speaker of a session in the same acoustic space.
+  own microphone, so the channel alone identifies the speaker. Far-field recordings use
+  one microphone for the whole session. In-the-wild recordings vary, and some may still
+  give speakers different channels.
 - A query never sits close in time to its positives. Far-field and in-the-wild
   recordings are a single chunk each, so a speaker's earliest turns are the queries and
   the corpus holds only turns starting at least `_MIN_GAP` seconds after the last of
-  them. In these recordings the other speakers share the room and the moment, so local
-  acoustic conditions do not single out one voice.
-- Only sessions with at least two kept speakers are used, so every speaker has another
-  voice from the same room and channel in the corpus.
+  them.
+- Only recordings with at least `_MIN_SPEAKERS_PER_RECORDING` kept speakers are used,
+  so every query is ranked against at least two other voices.
 - A turn is a clip of 2 to 15 s, and is dropped when other speakers' annotated speech
   overlapping it adds up to more than `_MAX_OTHER_SPEECH` seconds. Same-speaker turns
   that overlap each other in time are kept once.
@@ -28,7 +31,7 @@ the moment:
   subset rests on a handful of voices.
 
 Each subset is published in the standard retrieval layout: `<lang>-queries`,
-`<lang>-corpus` and `<lang>-qrels`.
+`<lang>-corpus`, `<lang>-qrels` and `<lang>-top_ranked`.
 
 Examples:
   # Build the reshaped tables locally.
@@ -92,6 +95,7 @@ _MIN_CORPUS = 2
 _MIN_GAP = 20.0  # seconds between a query and its nearest positive in one recording
 _MAX_IDENTITIES = 60
 _MIN_IDENTITIES = 10
+_MIN_SPEAKERS_PER_RECORDING = 3
 
 
 def _other_speech(start: float, end: float, others: list[tuple[float, float]]) -> float:
@@ -205,7 +209,7 @@ def stage_build(work: Path) -> dict:
             split = _split_identity(chunks)
             if split is not None:
                 splits[identity] = split
-        # Keep the speakers with the most clips, then only sessions that still have two.
+        # Keep the speakers with the most clips, then only recordings with enough of them.
         ranked = sorted(
             splits,
             key=lambda k: (-(len(splits[k][0]) + len(splits[k][1])), k),
@@ -213,7 +217,12 @@ def stage_build(work: Path) -> dict:
         per_session = defaultdict(list)
         for identity in ranked:
             per_session[identity.split("|")[0]].append(identity)
-        keep = sorted(i for ids in per_session.values() if len(ids) >= 2 for i in ids)
+        keep = sorted(
+            i
+            for ids in per_session.values()
+            if len(ids) >= _MIN_SPEAKERS_PER_RECORDING
+            for i in ids
+        )
         types = sorted({meta[splits[i][0][0][2]]["dataset_type"] for i in keep})
 
         if len(keep) < _MIN_IDENTITIES:
@@ -223,6 +232,7 @@ def stage_build(work: Path) -> dict:
 
         audio_col = table.column("audio")
         queries, corpus, qrels = [], [], []
+        by_recording: dict[str, list[str]] = defaultdict(list)
         for identity in keep:
             tag = identity.replace("|", "-")
             q_items, c_items = splits[identity]
@@ -239,6 +249,7 @@ def stage_build(work: Path) -> dict:
                     )
                     if kind == "c":
                         doc_ids.append(row_id)
+                        by_recording[identity.split("|")[0]].append(row_id)
             for n in range(len(q_items)):
                 for doc_id in doc_ids:
                     qrels.append(
@@ -254,6 +265,14 @@ def stage_build(work: Path) -> dict:
                 "audio", Audio(sampling_rate=16000)
             ).to_parquet(str(work / f"{code}-{part}.parquet"))
         Dataset.from_list(qrels).to_parquet(str(work / f"{code}-qrels.parquet"))
+        # Each query competes only with the clips of its own recording.
+        top_ranked = [
+            {"query-id": q["id"], "corpus-ids": by_recording[q["id"].split("-")[1]]}
+            for q in queries
+        ]
+        Dataset.from_list(top_ranked).to_parquet(
+            str(work / f"{code}-top_ranked.parquet")
+        )
 
         counts[code] = {
             "speakers": len(keep),
@@ -282,7 +301,7 @@ def _card(codes: list[str]) -> str:
         "configs:",
     ]
     for c in codes:
-        for part in ("queries", "corpus", "qrels"):
+        for part in ("queries", "corpus", "qrels", "top_ranked"):
             lines += [
                 f"  - config_name: {c}-{part}",
                 "    data_files:",
@@ -294,10 +313,11 @@ def _card(codes: list[str]) -> str:
         "",
         "# Indic DiarBench speaker retrieval (MTEB)",
         "",
-        "Given a clip of one speaker, find other clips of that speaker in the same",
-        "session's recordings. Far-field and in-the-wild recordings only; queries and",
-        "their positives come from different chunks; every speaker has another voice",
-        "from the same session in the corpus.",
+        "Within-recording speaker retrieval: given a clip of one speaker, rank the clips",
+        "of the same recording (`top_ranked`) so that the speaker's other clips come",
+        "first. Far-field and in-the-wild recordings only, at least three speakers each.",
+        "Queries are a speaker's earliest turns and their positives start at least 20 s",
+        "later in the same recording.",
         "",
         f"Source: `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}, official",
         "`test` split.",
@@ -318,7 +338,7 @@ def stage_push(work: Path) -> None:
         repo_type="dataset",
         allow_patterns=["*.parquet", "README.md"],
         delete_patterns=["*.parquet"],
-        commit_message="Far-field and in-the-wild only, cross-chunk positives",
+        commit_message="Within-recording ranking, recordings with 3+ speakers",
     )
     print(f"pushed {_TARGET}: {len(codes)} languages")
 
