@@ -22,9 +22,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import random
 import re
+import shutil
+import wave
 from collections import defaultdict
 from pathlib import Path
 
@@ -37,7 +40,7 @@ from datasets import (
     Image,
     Value,
 )
-from huggingface_hub import create_repo, snapshot_download
+from huggingface_hub import create_repo, snapshot_download, upload_file
 from PIL import Image as PILImage
 from tqdm import tqdm
 
@@ -60,7 +63,9 @@ def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
         return
 
     with PILImage.open(src) as im:
-        im = im.convert("RGB")
+        rgba = im.convert("RGBA")
+        background = PILImage.new("RGBA", rgba.size, "white")
+        im = PILImage.alpha_composite(background, rgba).convert("RGB")
         width, height = im.size
 
         scale = min(1.0, max_side / max(width, height))
@@ -75,6 +80,20 @@ def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
             )
 
         im.save(dst, format="JPEG", quality=90)
+
+
+def _audio_content_hash(path: Path) -> str:
+    """Hash decoded PCM frames and their interpretation, ignoring WAV headers."""
+    digest = hashlib.sha256()
+    with wave.open(str(path), "rb") as audio_file:
+        params = audio_file.getparams()
+        digest.update(
+            f"{params.nchannels}:{params.sampwidth}:{params.framerate}:"
+            f"{params.comptype}".encode()
+        )
+        while frames := audio_file.readframes(8192):
+            digest.update(frames)
+    return digest.hexdigest()
 
 
 def _index_pairs(root: Path) -> dict[str, list[dict]]:
@@ -121,7 +140,9 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
 
     examples_by_label: dict[str, list[dict]] = defaultdict(list)
 
-    # One illustration per audio recording.
+    # One illustration per unique audio recording. Some source WAVs are repeated
+    # under different keys, so compare file contents rather than just paths.
+    seen_audio_hashes: dict[str, tuple[str, str]] = {}
     for key, audio_path in sorted(audio_by_key.items()):
         candidates = images_by_audio.get(key, [])
 
@@ -134,6 +155,18 @@ def _index_pairs(root: Path) -> dict[str, list[dict]]:
             raise SystemExit(f"Conflicting labels for audio {key}: {labels}")
 
         label = next(iter(labels))
+
+        audio_hash = _audio_content_hash(audio_path)
+        if audio_hash in seen_audio_hashes:
+            previous_label, previous_path = seen_audio_hashes[audio_hash]
+            if previous_label != label:
+                raise SystemExit(
+                    f"Duplicate audio has conflicting labels: {previous_path} "
+                    f"({previous_label}) and {audio_path} ({label})"
+                )
+            print(f"Skipping duplicate audio {audio_path} (same as {previous_path})")
+            continue
+        seen_audio_hashes[audio_hash] = (label, str(audio_path))
 
         # Deterministic selection: first sorted illustration.
         _, image_path = candidates[0]
@@ -348,20 +381,32 @@ def main() -> None:
             exist_ok=True,
         )
 
-        dataset_dict.push_to_hub(
+        dataset_commit = dataset_dict.push_to_hub(
             args.repo_id,
             token=token,
         )
+        license_commit = upload_file(
+            path_or_fileobj=str(src / "LICENSE"),
+            path_in_repo="LICENSE",
+            repo_id=args.repo_id,
+            repo_type="dataset",
+            token=token,
+            commit_message="Include source dataset license and image notice",
+        )
 
-        print(f"\nPushed {args.repo_id}")
+        print(
+            f"\nPushed {args.repo_id} with source license at revision "
+            f"{license_commit.oid} (dataset commit: {dataset_commit.oid})"
+        )
 
     else:
         out = work / "mteb_export"
         out.mkdir(parents=True, exist_ok=True)
 
         dataset_dict.save_to_disk(out)
+        shutil.copyfile(src / "LICENSE", out / "LICENSE")
 
-        print(f"\nSaved dataset to {out}")
+        print(f"\nSaved dataset and source license to {out}")
 
     if args.push:
         print(

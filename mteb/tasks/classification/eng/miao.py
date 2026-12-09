@@ -19,19 +19,24 @@ class MIAOImageAudioClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="MIAOImageAudioClassification",
         description=(
-            "MIAO (Multimodal Image-Audio Onomatopoeia) pairs "
-            "FSD50K sound-event audio clips with human-drawn "
-            "onomatopoeic illustrations. It contains 50 sound-event "
-            "classes. Each example consists of an audio clip and "
-            "its corresponding onomatopoeic illustration. The goal "
-            "is to classify the depicted and heard sound event into "
-            "one of the 50 sound-event categories using both "
-            "modalities jointly."
+            "MIAO pairs FSD50K sound-event audio with human-drawn "
+            "onomatopoeic images in 50 classes. This task uses 599 "
+            "unique pairs from the release after removing a duplicate "
+            "audio recording. The paper reports 850 pairs from 17 "
+            "illustrators; the release has 900 images from 18, while "
+            "this task uses data from 12 illustrators. Evaluation uses "
+            "random 5-fold cross-validation, so illustrators may appear "
+            "in both training and test folds. Unlike the paper's "
+            "illustrator-disjoint split, it does not test generalization "
+            "to unseen illustrators. Audio is CC0. Images are for research "
+            "use only; commercial use requires a separate paid license. "
+            "See the source license for the required image copyright and "
+            "permission notice."
         ),
         reference=_REFERENCE,
         dataset={
             "path": "mteb/MIAO-IA2C",
-            "revision": "fadb297c0b4a65f5c87a945abcfef12e6fcd598b",
+            "revision": "43c070c5116b5351f87bc4d0f7e69260c9cedfd2",
         },
         type="ImageClassification",
         category="ia2c",
@@ -44,7 +49,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         task_subtypes=[
             "Environment Sound Classification",
         ],
-        license="mit",
+        license="https://huggingface.co/datasets/KeisukeImoto/MIAO/blob/main/LICENSE",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
