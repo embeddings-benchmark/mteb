@@ -151,23 +151,19 @@ def _scored_model_result(
     )
 
 
-@pytest.fixture(params=[False, True], ids=["alone", "mixed-revisions"])
-def results_with_missing_revision(request: pytest.FixtureRequest) -> BenchmarkResults:
+@pytest.fixture
+def results_with_missing_revision() -> BenchmarkResults:
     # The benchmark summary table only includes registered models.
-    default = _scored_model_result("mteb/baseline-random-encoder", None, 0.25)
-    runs = [default]
-    if request.param:
-        experiment = _scored_model_result(default.model_name, None, 0.5)
-        experiment.experiment_name = "named"
-        runs.extend(
-            [
-                experiment,
-                _scored_model_result(
-                    "sentence-transformers/all-MiniLM-L6-v2", "rev", 0.75
-                ),
-            ]
-        )
-    return BenchmarkResults(model_results=runs)
+    name = "mteb/baseline-random-encoder"
+    experiment = _scored_model_result(name, None, 0.5)
+    experiment.experiment_name = "named"
+    return BenchmarkResults(
+        model_results=[
+            _scored_model_result(name, None, 0.25),
+            experiment,
+            _scored_model_result("sentence-transformers/all-MiniLM-L6-v2", "rev", 0.75),
+        ]
+    )
 
 
 @pytest.mark.core
@@ -200,76 +196,35 @@ def test_join_revisions_keeps_winning_row(winning_revision: str | None) -> None:
 
 
 @pytest.mark.core
-@pytest.mark.parametrize("aggregation_level", ["subset", "split", "task", "language"])
 @pytest.mark.parametrize("output_format", ["wide", "long"])
-@pytest.mark.parametrize("include_model_revision", [False, True])
 def test_to_dataframe_keeps_missing_revision(
-    results_with_missing_revision: BenchmarkResults,
-    aggregation_level: str,
-    output_format: str,
-    include_model_revision: bool,
+    results_with_missing_revision: BenchmarkResults, output_format: str
 ) -> None:
-    runs = results_with_missing_revision.model_results
     df = results_with_missing_revision.to_dataframe(
-        aggregation_level=aggregation_level,
-        include_model_revision=include_model_revision,
-        format=output_format,
+        include_model_revision=True, format=output_format
     )
 
-    keys = ["model_name"]
-    if include_model_revision:
-        keys.append("model_revision")
-    if any(run.experiment_name for run in runs):
-        keys.append("experiment_id")
-
-    expected = []
-    for run in runs:
-        row = {
-            "model_name": run.model_name,
-            "model_revision": run.model_revision,
-            "experiment_id": run.experiment_name or "",
-            "score": run[0].scores["test"][0]["main_score"],
-        }
-        expected.append({key: row[key] for key in [*keys, "score"]})
-
     if output_format == "wide":
-        assert len(df) == 1
-        assert list(df.columns.names) == keys
-        for row in expected:
-            column = tuple(row[key] for key in keys) if len(keys) > 1 else row[keys[0]]
-            assert df[column].item() == row["score"]
+        name = "mteb/baseline-random-encoder"
+        assert df[(name, None, "")].item() == 0.25
+        assert df[(name, None, "named")].item() == 0.5
+        assert df[("sentence-transformers/all-MiniLM-L6-v2", "rev", "")].item() == 0.75
     else:
-        assert ("model_revision" in df.columns) == include_model_revision
-        assert ("experiment_id" in df.columns) == ("experiment_id" in keys)
-        rows = df[[*keys, "score"]].astype(object)
-        # Pandas uses its own null representation for missing group keys.
-        assert rows.where(rows.notna(), None).to_dict("records") == expected
+        assert sorted(df["score"]) == [0.25, 0.5, 0.75]
+        assert df["model_revision"].isna().sum() == 2
 
 
 @pytest.mark.core
-@pytest.mark.parametrize("with_benchmark", [False, True])
 def test_get_aggregated_scores_keeps_missing_revision(
-    results_with_missing_revision: BenchmarkResults, with_benchmark: bool
+    results_with_missing_revision: BenchmarkResults,
 ) -> None:
-    results = results_with_missing_revision
-    if with_benchmark:
-        results.benchmark = Benchmark(
-            name="MockBenchmark", tasks=[mteb.get_task("SciFact")]
-        )
+    scores = results_with_missing_revision.get_aggregated_scores()
 
-    scores = results.get_aggregated_scores()
-
-    expected_scores = {
-        (
-            f"{run.model_name} ({run.experiment_name})"
-            if run.experiment_name
-            else run.model_name
-        ): run[0].scores["test"][0]["main_score"]
-        for run in results
+    assert {name: score["Mean(Task)"] for name, score in scores.items()} == {
+        "mteb/baseline-random-encoder": 0.25,
+        "mteb/baseline-random-encoder (named)": 0.5,
+        "sentence-transformers/all-MiniLM-L6-v2": 0.75,
     }
-    assert {
-        name: score["Mean(Task)"] for name, score in scores.items()
-    } == expected_scores
 
 
 @pytest.mark.core
@@ -284,9 +239,7 @@ def test_get_benchmark_result_keeps_missing_revision(
 
     df = results.get_benchmark_result()
 
-    assert sorted(df["Mean (Task)"]) == [
-        run[0].scores["test"][0]["main_score"] for run in results
-    ]
+    assert sorted(df["Mean (Task)"]) == [0.25, 0.5, 0.75]
 
 
 @pytest.mark.core

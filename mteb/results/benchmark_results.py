@@ -346,10 +346,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         for (model, group_revision, group_experiment_name), group in task_df.groupby(
             ["model", "revision", "experiment_name"], dropna=False
         ):
-            model_revision = None if pd.isna(group_revision) else group_revision
+            # dropna=False keeps a missing revision as NaN; restore None.
+            model_revision = group_revision if isinstance(group_revision, str) else None
             model_result = ModelResult.model_construct(
                 model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,  # type: ignore[arg-type]
+                model_revision=model_revision,
                 task_results=list(group["task_result"]),
                 experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
                 model_meta=group["model_meta"].iloc[0],
