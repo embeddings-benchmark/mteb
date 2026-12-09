@@ -17,7 +17,9 @@ class CameraBenchSpeedProbe(AbsTaskClassification):
             "fast-speed) from the public CameraBench release (GIF previews). Expert labels; every one "
             "of the 1,071 clips carries one speed tag, but slow (79) and fast (52) are rare. The release "
             "has a test split only, so train and test are split here by source video "
-            "(a fixed hash, 40% / 60%) so that clips of one video never fall on both sides."
+            "(a fixed hash, 40% / 60%) so that clips of one video never fall on both sides. The test set is "
+            "heavily imbalanced while training is class-balanced, so the main score is balanced accuracy "
+            "(macro recall, chance 1/3), not accuracy (the majority class alone scores 0.86)."
         ),
         reference="https://arxiv.org/abs/2504.15376",
         dataset={
@@ -28,7 +30,7 @@ class CameraBenchSpeedProbe(AbsTaskClassification):
         category="v2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
-        main_score="accuracy",
+        main_score="recall",
         date=("2025-04-21", "2025-04-21"),
         domains=["Web", "Entertainment"],
         task_subtypes=["Activity recognition"],

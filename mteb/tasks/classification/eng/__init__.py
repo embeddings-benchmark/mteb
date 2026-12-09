@@ -58,8 +58,14 @@ from .banking77_classification import Banking77Classification, Banking77Classifi
 from .birdsnap_classification import BirdsnapClassification
 from .breakfast_classification import BreakfastClassification
 from .caltech101_classification import Caltech101Classification
+from .camerabench_rotation_single_tag_classification import (
+    CameraBenchRotationSingleTagProbe,
+)
 from .camerabench_speed_classification import CameraBenchSpeedProbe
 from .camerabench_steadiness_classification import CameraBenchSteadinessProbe
+from .camerabench_translation_single_tag_classification import (
+    CameraBenchTranslationSingleTagProbe,
+)
 from .cifar import CIFAR10Classification, CIFAR100Classification
 from .country211_classification import Country211Classification
 from .crisismmd import (
@@ -406,8 +412,10 @@ __all__ = [
     "CUADVolumeRestrictionLegalBenchClassification",
     "CUADWarrantyDurationLegalBenchClassification",
     "Caltech101Classification",
+    "CameraBenchRotationSingleTagProbe",
     "CameraBenchSpeedProbe",
     "CameraBenchSteadinessProbe",
+    "CameraBenchTranslationSingleTagProbe",
     "CanadaTaxCourtOutcomesLegalBenchClassification",
     "CommonLanguageAgeDetection",
     "CommonLanguageGenderDetection",

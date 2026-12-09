@@ -2,16 +2,16 @@
 # Runs the cinematic / camera-movement video tasks on real embedding models, one GPU per job.
 # One array element per (model, task) pair, so a failing pair does not stop the others.
 #
-# Element index = MODEL_INDEX * 21 + TASK_INDEX (see MODELS and TASKS below):
+# Element index = MODEL_INDEX * 23 + TASK_INDEX (see MODELS and TASKS below):
 #   MODEL_INDEX 0 Qwen3-VL-Embedding-8B   1 Qwen3-VL-Embedding-2B   2 LCO-Embedding-Omni-7B
 #               3 LCO-Embedding-Omni-3B   4 e5-omni-7B              5 ebind-full
 #               6 BidirLM-Omni-2.5B-Embedding   7 jina-embeddings-v5-omni-small
 #               8 jina-embeddings-v5-omni-nano  9 e5-omni-3B       10 omni-embed-nemotron-3b
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (231 jobs, 12 at a time)
-#   sbatch --array=0-20 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
-#   sbatch --array=21,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (253 jobs, 12 at a time)
+#   sbatch --array=0-22 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
+#   sbatch --array=23,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #   OVERWRITE_STRATEGY=always sbatch --array=16,37 scripts/run_cinematic_tasks_slurm.sh   # redo pairs whose task changed
 #
@@ -27,7 +27,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-230%12
+#SBATCH --array=0-252%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -71,6 +71,8 @@ TASKS=(
     ShotFinderStyleColourRetrieval
     VADBTagProbe
     VriptCameraRetrieval
+    CameraBenchRotationSingleTagProbe
+    CameraBenchTranslationSingleTagProbe
 )
 
 # ebind is not on PyPI, so it is installed from the commit its model card was written for.

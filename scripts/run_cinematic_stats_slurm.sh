@@ -7,7 +7,7 @@
 # Commit them from the checkout afterwards:  git add mteb/descriptive_stats && git commit
 #
 # usage (from the repository root):
-#   sbatch scripts/run_cinematic_stats_slurm.sh                  # all 21 tasks
+#   sbatch scripts/run_cinematic_stats_slurm.sh                  # all 23 tasks
 #   sbatch --array=4,6 scripts/run_cinematic_stats_slurm.sh      # only some tasks (indices into TASKS below)
 #   OVERWRITE=1 sbatch scripts/run_cinematic_stats_slurm.sh      # recompute tasks that already have a file
 #
@@ -21,7 +21,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-20
+#SBATCH --array=0-22
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -48,6 +48,8 @@ TASKS=(
     ShotFinderStyleColourRetrieval
     VADBTagProbe
     VriptCameraRetrieval
+    CameraBenchRotationSingleTagProbe
+    CameraBenchTranslationSingleTagProbe
 )
 
 TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
