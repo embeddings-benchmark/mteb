@@ -166,6 +166,16 @@ model = ModelMeta(
 
 ### Using a custom Implementation
 
+Before writing your own, check whether an existing wrapper can run the model:
+
+- `SentenceTransformerEncoderWrapper` for Sentence Transformers models, or `InstructSentenceTransformerModel` for [instruction models](#adding-instruction-models).
+- `SparseEncoderWrapper` for Sentence Transformers `SparseEncoder` models.
+- `MultiVectorWrapper` for Sentence Transformers `MultiVectorEncoder` models.
+
+These are the most common ones. Many more are in the [model implementations](https://github.com/embeddings-benchmark/mteb/blob/main/mteb/models/model_implementations), so check how similar models are implemented there.
+
+Write a custom implementation only if none of these can run the model the way its authors do.
+
 If you need to use a custom implementation, you can specify the `loader` parameter in the [`ModelMeta`][mteb.models.model_meta.ModelMeta] class. It should implement one of the following protocols: [Encoder][mteb.models.EncoderProtocol], [CrossEncoder][mteb.models.CrossEncoderProtocol], or [Search][mteb.models.SearchProtocol].
 
 ??? example "Custom Model Implementation"
@@ -375,30 +385,15 @@ To run the local verification:
 
 ### Common review issues
 
-Checking these before you open a PR saves a review round.
+??? tip "Check these before you open a PR"
 
-**The model**
-
-- The weights are published (for example on the Hugging Face Hub) with a model card, or the model is available as a public API. Local-only checkpoints are not supported.
-- Dependencies are installable from PyPI, not from a GitHub repository, and are declared as a [requirement group](#adding-model-dependencies), including minimum versions of `transformers` or `sentence-transformers` if the model needs them.
-
-**The implementation**
-
-- Use an existing wrapper (`SentenceTransformerEncoderWrapper`, `InstructSentenceTransformerModel`, `MultiVectorWrapper`, ...) if the model works with it. Write a custom one only if the outputs would otherwise differ. The wrapper should run the model, not depend on how `mteb` works internally.
-- Pooling, normalization, prompts, similarity function and maximum length follow the authors' inference code. Don't tune settings per task to raise scores.
-- Don't take credentials as loader arguments: arguments passed to the model are saved with the results.
-
-**The metadata**
-
-- `revision` is an existing commit of the model repository.
-- `citation` is only for a paper or technical report about the model. Use `None` if there is none. A link to a repository or blog post belongs in `reference`, and the citation of the base model should not be reused.
-- `training_datasets` lists the `mteb` task names, with the same casing, of everything the model was trained on. It decides whether the model counts as zero-shot. If it is `None`, nothing is inherited from `adapted_from`; use `set()` to inherit only the base model's datasets.
-- `embed_dim` is a list if the model supports several dimensions, otherwise `get_model` rejects them.
-
-**The scores**
-
-- Report scores next to the authors' numbers for the same tasks, and include a task for each modality the model supports.
-- If you change an existing model and its scores can change, say so in the PR, so the results can be rerun.
+    - **Availability**: The model must be public, as open weights or through a public API, and have a model card or equivalent that describes it.
+    - **Dependencies**: Keep them minimal. They must be installable from PyPI and declared as a [requirement group](#adding-model-dependencies), with minimum versions of `transformers` or `sentence-transformers` if needed.
+    - **Wrapper**: Reuse an existing wrapper where possible, see [Using a custom implementation](#using-a-custom-implementation).
+    - **Settings**: Use the authors' pooling, normalization, prompts, similarity function and maximum length, and explain any deviation in the PR. Don't tune settings per task.
+    - **Credentials**: Don't take them as loader arguments, as these are saved with the results.
+    - **Metadata**: Fill the fields as described in [`ModelMeta`][mteb.models.model_meta.ModelMeta].
+    - **Scores**: If the model has published scores, report yours next to them, with a task for each modality the model supports. If you change an existing model in a way that can change its scores, say so in the PR.
 
 ### Submitting your model as a PR
 

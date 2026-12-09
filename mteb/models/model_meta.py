@@ -232,7 +232,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             rather than citing e.g. its model card. It is allowed to cite multiple articles.
         training_datasets: A dictionary of datasets that the model was trained on. Names should be names as their appear in `mteb` for example
             {"ArguAna"} if the model is trained on the ArguAna test set. This field is used to determine if a model generalizes zero-shot to
-            a benchmark as well as mark dataset contaminations.
+            a benchmark as well as mark dataset contaminations. Use `None` if the training data is unknown, and `set()` only if the model
+            was not trained on any `mteb` datasets beyond those of `adapted_from`.
         adapted_from: Name of the model from which this model is adapted. For quantizations, fine-tunes, long doc extensions, etc.
         superseded_by: Name of the model that supersedes this model, e.g., nvidia/NV-Embed-v2 supersedes v1.
         model_type: A list of strings representing the type of model.

@@ -62,7 +62,7 @@ To avoid straining our reviewers, PR descriptions are limited to 2,000 character
 
 Keep each pull request to one change. For example, add tasks, benchmarks and fixes to shared code separately. If you use a coding agent, point it to [`AGENTS.md`](https://github.com/embeddings-benchmark/mteb/blob/main/AGENTS.md), and check its output yourself before requesting a review.
 
-Don't write to or tag maintainers because CI is failing: they probably already know and can read the logs themselves. Check the logs and fix the failures caused by your change.
+Don't tag maintainers unless you have an explicit reason to. Maintainers can see when tests are failing, so you don't need to tag us for that: check the logs and fix the failures caused by your change. If you have been waiting for a review for more than a week, we might have overlooked your PR, and it is fine to tag a maintainer. Be aware that we might also simply not have had the time yet.
 
 ## Semantic Versioning and Releases
 MTEB follows [semantic versioning](https://semver.org/). This means that the version number of the package is composed of three numbers: `MAJOR.MINOR.PATCH`. This allows us to use existing tools to manage the versioning of the package automatically. For maintainers (and contributors), this means that commits with the following prefixes will automatically trigger a version bump:

@@ -643,26 +643,15 @@ That way the fix keeps its own identity, and results on the old and the new vers
 
 ### Common review issues
 
-Checking these before you open a PR saves a review round.
+??? tip "Check these before you open a PR"
 
-**The data**
-
-- The license is the one given by the origin of the data, which can differ from the one on a re-upload. Data collected from sites such as YouTube may not be redistributable under the stated license.
-- The task is not trivial and measures what it claims to. Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. The descriptive statistics don't detect all of these.
-- It adds something new: check whether `mteb` already has a task built on the same data.
-- The dataset is uploaded already in the `mteb` format (see [Pushing the dataset to the hub](#pushing-the-dataset-to-the-hub)), preferably as parquet, so `load_data` and `dataset_transform` are not needed. If you converted or sampled the data, include the script in the PR and state how many rows were dropped and why.
-
-**The implementation**
-
-- Don't override evaluation methods such as `_evaluate_subset` or `task_results_to_scores`, and don't add custom model wrappers for a task. If the task needs new evaluation behaviour, discuss it in an issue first.
-- Never change the data or scoring of an existing task, or the tasks of an existing benchmark. Add a [new version](#improving-or-cleaning-a-task) instead, so that old results stay reproducible.
-- Submit new tasks separately from new benchmarks.
-
-**The metadata**
-
-- Put what the task measures first in `description`, as the leaderboard truncates it.
-- `eval_langs` and `dialect` describe the actual data, e.g. `eng-Latn` and `en-SG`.
-- `bibtex_citation` is only for papers describing the data. Use `None` if there is none. Run `make format-citation-keys` and `make format-citations`.
+    - **License**: Check the license at the original source of the data and make sure it permits redistribution. The license of a dataset doesn't always cover the underlying data, e.g. FineWeb's ODC-BY covers the collection, not the web pages in it.
+    - **Quality**: Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. Our tests catch only some of these.
+    - **Novelty**: Check that `mteb` doesn't already have a task built on the same data.
+    - **Format**: Upload the data already in the [`mteb` format](#pushing-the-dataset-to-the-hub), so `load_data` and `dataset_transform` aren't needed. If you converted or sampled it, include the script and say how many rows were dropped and why.
+    - **Evaluation**: Don't override evaluation methods or add model-specific code to a task. If a task needs new evaluation behaviour, open an issue first.
+    - **Existing tasks**: Don't change the data or scoring of an existing task or benchmark, as this breaks reproducibility. Add a [new version](#improving-or-cleaning-a-task) instead.
+    - **Metadata**: Fill the fields as described in [`TaskMetadata`][mteb.TaskMetadata], and run `make format-citation-keys format-citations` after adding a citation.
 
 ### Submit a Pull Request
 
