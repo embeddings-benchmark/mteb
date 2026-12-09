@@ -64,10 +64,6 @@ mteb mock-run -m org/model  # loads the real model, see "Running things"
 Don't make CI pass by adding a new task or model to an exception list (`KNOWN_ISSUES`, `_HISTORIC_DATASETS`,
 `_MISSING_N_EMBEDDING_MODELS`, citation allowlists). Fix the data or metadata. If a check is a false positive, say so
 and let the user decide.
-
-The model loading CI is not proof that a model works: it loads only the first `ModelMeta` of each changed file and
-skips models with 2B or more parameters or without `n_parameters`. Check yourself that every `revision` exists.
-
 ## Tasks
 
 ### Metadata

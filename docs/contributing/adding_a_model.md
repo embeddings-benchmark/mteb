@@ -170,11 +170,12 @@ If you need to use a custom implementation, you can specify the `loader` paramet
 
 ??? example "Custom Model Implementation"
     ```python
+    from mteb.models.abs_encoder import AbsEncoder
     from mteb.types import PromptType, Array
     import numpy as np
 
 
-    class CustomModel:
+    class CustomModel(AbsEncoder):
         def __init__(self, model_name: str, revision: str, **kwargs):
             pass  # your initialization of model here
 
