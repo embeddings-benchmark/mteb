@@ -3911,6 +3911,16 @@
                 "note": ""
             }
         },
+        "lim_korquad10_2019||1909.07005|korquad1.0: korean qa dataset for machine reading comprehension|2019": {
+            "stored_at": 1796812851.8615906,
+            "value": {
+                "verdict": "OK",
+                "found_title": "KorQuAD1.0: Korean QA Dataset for Machine Reading Comprehension",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "lin_dual_2022|10.21437/interspeech.2022-612||dual: discrete spoken unit adaptive learning for textless spoken question answering|2022": {
             "stored_at": 1794304641.6455739,
             "value": {
