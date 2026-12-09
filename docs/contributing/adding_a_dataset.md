@@ -127,7 +127,7 @@ Once we have decided on task, we can implement them as follows:
 
 === "Clustering"
 
-    For our classification task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
+    For our clustering task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
     along four main categories. It contains three splits "headlines", "articles" and "summaries", here we will look at the headlines only.
 
     The clustering task performs multiple experiments to get a more consistent estimate and reports the average. Here we set it to 10 experiments
@@ -535,7 +535,7 @@ Once we have decided on task, we can implement them as follows:
 To run a task locally you do not necessarily need to fill out all the fields in the `TaskMetadata`, but if you want to include the dataset in
 `mteb` we require that all fields are filled out. This is to ensure that we have enough information about the dataset to be able to include it in the benchmark and to make it easier for users to understand the dataset and its characteristics.
 
-If you are making a PR, feel free to leave fields and `None` if you are unsure about how to fill. You can always ask about it during the PR.
+If you are making a PR, feel free to leave fields as `None` if you are unsure about how to fill. You can always ask about it during the PR.
 
 Here is an example of how to fill out the `TaskMetadata` for the poem sentiment classification dataset, we implemented above and which is also
 available within `mteb` as `PoemSentimentClassification.v2`, for more details about the fields see the [TaskMetadata documentation](../api/task.md#metadata).
@@ -565,8 +565,8 @@ TaskMetadata(
     license="cc-by-4.0",
     annotations_creators="human-annotated",
     dialect=[
-        "eng-Latn-US",
-        "en-Latn-GB",
+        "en-US",
+        "en-GB",
     ],  # dialects is often unknown if so just use []
     sample_creation="found",  # the text was not created for the purpose of the dataset, but rather found and annotated
     adapted_from=[
@@ -640,6 +640,18 @@ version and setting `superseded_by` on the older classes.
 
 That way the fix keeps its own identity, and results on the old and the new version remain distinguishable.
 
+
+### Common review issues
+
+??? tip "Check these before you open a PR"
+
+    - **License**: Check the license at the original source of the data and make sure it permits redistribution. The license of a dataset doesn't always cover the underlying data, e.g. FineWeb's ODC-BY covers the collection, not the web pages in it.
+    - **Quality**: Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. Our tests catch only some of these.
+    - **Novelty**: Check that `mteb` doesn't already have a task built on the same data.
+    - **Format**: Upload the data already in the [`mteb` format](#pushing-the-dataset-to-the-hub), so `load_data` and `dataset_transform` aren't needed. If you converted or sampled it, include the script and say how many rows were dropped and why.
+    - **Evaluation**: Don't override evaluation methods or add model-specific code to a task. If a task needs new evaluation behaviour, open an issue first.
+    - **Existing tasks**: Don't change the data or scoring of an existing task or benchmark, as this breaks reproducibility. Add a [new version](#improving-or-cleaning-a-task) instead.
+    - **Metadata**: Fill the fields as described in [`TaskMetadata`][mteb.TaskMetadata], and run `make format-citation-keys format-citations` after adding a citation.
 
 ### Submit a Pull Request
 
