@@ -50,6 +50,7 @@ class HumanConceptsClustering(AbsTaskClustering):
         sample_creation="found",
         bibtex_citation=CITATION,
         prompt="Identify the semantic category of the concept",
+        superseded_by="HumanConceptsClustering.v2",
     )
 
     max_fraction_of_documents_to_embed = None
@@ -66,3 +67,42 @@ class HumanConceptsClustering(AbsTaskClustering):
                 for sub in _SUBDATASETS
             }
         )
+
+
+class HumanConceptsClusteringV2(HumanConceptsClustering):
+    metadata = TaskMetadata(
+        name="HumanConceptsClustering.v2",
+        description=(
+            "Semantic concept clustering benchmark drawn from three classic cognitive psychology "
+            "typicality studies: Rosch (1973, 48 items, 8 categories), Rosch (1975, 565 items, "
+            "10 categories), and McCloskey & Glucksberg (1978, 492 items, 18 categories). "
+            "Each item is an everyday concept (e.g. 'robin', 'chair') annotated with a "
+            "human-assigned semantic category. The task measures how well embeddings recover "
+            "human conceptual organisation. Evaluated separately per study. "
+            "This version clusters all items of each subset without resampling, "
+            "so that AMI keeps its chance correction."
+        ),
+        reference="https://arxiv.org/abs/2505.17117",
+        dataset={
+            "path": "CShani/human-concepts",
+            "revision": "99f1715a5945341896ed3cbe4a3f1d3b7b913cf2",
+        },
+        type="Clustering",
+        category="t2c",
+        modalities=["text"],
+        eval_splits=_SUBDATASETS,
+        eval_langs=["eng-Latn"],
+        main_score="ami",
+        date=("1973-01-01", "2025-05-22"),
+        domains=["Academic"],
+        task_subtypes=["Thematic clustering"],
+        license="http://www.wtfpl.net/about/",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=CITATION,
+        prompt="Identify the semantic category of the concept",
+        adapted_from=["HumanConceptsClustering"],
+    )
+
+    bootstrap = False
