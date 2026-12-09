@@ -29,7 +29,7 @@ class ArxivClusteringP2P(AbsTaskClusteringLegacy):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{arxiv_org_submitters_2024,
+@misc{submitters_arxiv_2024,
   author = {arXiv.org submitters},
   doi = {10.34740/KAGGLE/DSV/7548853},
   publisher = {Kaggle},
@@ -66,7 +66,7 @@ class ArxivClusteringP2PFast(AbsTaskClusteringLegacy):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{arxiv_org_submitters_2024,
+@misc{submitters_arxiv_2024,
   author = {arXiv.org submitters},
   doi = {10.34740/KAGGLE/DSV/7548853},
   publisher = {Kaggle},
@@ -74,7 +74,7 @@ class ArxivClusteringP2PFast(AbsTaskClusteringLegacy):
   url = {https://www.kaggle.com/dsv/7548853},
   year = {2024},
 }
-""",  # None found
+""",
         prompt="Identify the main and secondary category of Arxiv papers based on the titles and abstracts",
         adapted_from=["ArxivClusteringP2P"],
         superseded_by="ArXivHierarchicalClusteringP2P",

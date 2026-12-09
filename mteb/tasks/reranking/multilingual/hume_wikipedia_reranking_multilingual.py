@@ -12,7 +12,7 @@ class HUMEWikipediaRerankingMultilingual(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="HUMEWikipediaRerankingMultilingual",
         description="Human evaluation subset of Wikipedia reranking dataset across multiple languages.",
-        reference="https://github.com/ellamind/wikipedia-2023-11-reranking-multilingual",
+        reference="https://huggingface.co/datasets/ellamind/wikipedia-2023-11-reranking-multilingual",
         dataset={
             "path": "mteb/HUMEWikipediaRerankingMultilingual",
             "revision": "dd67517891b669ed96658b4dfea4741f0c10480a",
@@ -30,7 +30,7 @@ class HUMEWikipediaRerankingMultilingual(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Given a query, rerank the Wikipedia passages by their relevance to the query",
         adapted_from=["WikipediaRerankingMultilingual"],
+        bibtex_citation=None,
     )

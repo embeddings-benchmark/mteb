@@ -6,7 +6,7 @@ class AmazonPolarityClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="AmazonPolarityClassification",
         description="Amazon Polarity Classification Dataset.",
-        reference="https://huggingface.co/datasets/amazon_polarity",
+        reference="https://huggingface.co/datasets/fancyzhx/amazon_polarity",
         dataset={
             "path": "mteb/amazon_polarity",
             "revision": "e2d317d38cd51312af73b3d32a06d1a08b442046",
@@ -28,7 +28,7 @@ class AmazonPolarityClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{McAuley2013HiddenFA,
+@article{mcauley_hidden_2013,
   author = {Julian McAuley and Jure Leskovec},
   journal = {Proceedings of the 7th ACM conference on Recommender systems},
   title = {Hidden factors and hidden topics: understanding rating dimensions with review text},
@@ -45,7 +45,7 @@ class AmazonPolarityClassificationV2(AbsTaskClassification):
     metadata = TaskMetadata(
         name="AmazonPolarityClassification.v2",
         description="Amazon Polarity Classification Dataset. This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
-        reference="https://huggingface.co/datasets/amazon_polarity",
+        reference="https://huggingface.co/datasets/fancyzhx/amazon_polarity",
         dataset={
             "path": "mteb/amazon_polarity",
             "revision": "ec149c1fe36043668a50804214d4597804001f6f",
@@ -67,7 +67,7 @@ class AmazonPolarityClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{McAuley2013HiddenFA,
+@article{mcauley_hidden_2013,
   author = {Julian McAuley and Jure Leskovec},
   journal = {Proceedings of the 7th ACM conference on Recommender systems},
   title = {Hidden factors and hidden topics: understanding rating dimensions with review text},

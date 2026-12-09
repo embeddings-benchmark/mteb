@@ -6,7 +6,7 @@ class AmazonPolarityVNClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="AmazonPolarityVNClassification",
         description="A collection of translated Amazon customer reviews annotated for polarity classification. The process of creating the VN-MTEB (Vietnamese Massive Text Embedding Benchmark) from English samples involves a new automated system: - The system uses large language models (LLMs), specifically Coherence's Aya model, for translation. - Applies advanced embedding models to filter the translations. - Use LLM-as-a-judge to scoring the quality of the samples base on multiple criteria.",
-        reference="https://huggingface.co/datasets/amazon_polarity",
+        reference="https://huggingface.co/datasets/fancyzhx/amazon_polarity",
         dataset={
             "path": "GreenNode/amazon-polarity-vn",
             "revision": "4e9a0d6e6bd97ab32f23c50c043d751eed2a5f8a",
@@ -24,7 +24,7 @@ class AmazonPolarityVNClassification(AbsTaskClassification):
         domains=["Reviews", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},

@@ -136,7 +136,9 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
         # https://huggingface.co/docs/transformers/model_doc/wav2vec2#transformers.Wav2Vec2FeatureExtractor
         self.per_clip = self.model.config.feat_extract_norm != "layer"
 
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.sampling_rate = self.feature_extractor.sampling_rate
 
     def get_audio_embeddings(  # noqa: PLR0914
@@ -304,7 +306,7 @@ wav2vec2_xlsr_300m = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@inproceedings{babu2021xlsrselfsupervisedcrosslingualspeech,
+@inproceedings{babu_xls-r_2022,
   author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
   booktitle = {Interspeech 2022},
   collection = {interspeech_2022},
@@ -346,7 +348,7 @@ wav2vec2_xlsr_300m_phoneme = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@inproceedings{babu2021xlsrselfsupervisedcrosslingualspeech,
+@inproceedings{babu_xls-r_2022,
   author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
   booktitle = {Interspeech 2022},
   collection = {interspeech_2022},
@@ -388,7 +390,7 @@ wav2vec2_xlsr_1b = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@inproceedings{babu2021xlsrselfsupervisedcrosslingualspeech,
+@inproceedings{babu_xls-r_2022,
   author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
   booktitle = {Interspeech 2022},
   collection = {interspeech_2022},
@@ -430,7 +432,7 @@ wav2vec2_xlsr_2b = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@inproceedings{babu2021xlsrselfsupervisedcrosslingualspeech,
+@inproceedings{babu_xls-r_2022,
   author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
   booktitle = {Interspeech 2022},
   collection = {interspeech_2022},
@@ -472,7 +474,7 @@ wav2vec2_xlsr_2b_translation = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@inproceedings{babu2021xlsrselfsupervisedcrosslingualspeech,
+@inproceedings{babu_xls-r_2022,
   author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
   booktitle = {Interspeech 2022},
   collection = {interspeech_2022},
@@ -512,7 +514,7 @@ wav2vec2_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2020wav2vec20frameworkselfsupervised,
+@inproceedings{baevski_wav2vec_2020,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
   booktitle = {NeurIPS},
@@ -548,7 +550,7 @@ wav2vec2_base_960h = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2020wav2vec20frameworkselfsupervised,
+@inproceedings{baevski_wav2vec_2020,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
   booktitle = {NeurIPS},
@@ -584,7 +586,7 @@ wav2vec2_large = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2020wav2vec20frameworkselfsupervised,
+@inproceedings{baevski_wav2vec_2020,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
   booktitle = {NeurIPS},
@@ -620,7 +622,7 @@ wav2vec2_large_xlsr_53 = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@inproceedings{conneau2020unsupervisedcrosslingualrepresentationlearning,
+@inproceedings{conneau_unsupervised_2021,
   author = {Conneau, Alexis and Baevski, Alexei and Collobert, Ronan and Mohamed, Abdelrahman and Auli, Michael},
   booktitle = {Interspeech 2021},
   collection = {interspeech_2021},
@@ -660,7 +662,7 @@ wav2vec2_lv_60_espeak_cv_ft = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2020wav2vec20frameworkselfsupervised,
+@inproceedings{baevski_wav2vec_2020,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
   booktitle = {NeurIPS},

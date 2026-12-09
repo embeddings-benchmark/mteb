@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-NV_RETRIEVER_CITATION = """@inproceedings{lee2025nvembedimprovedtechniquestraining,
+NV_RETRIEVER_CITATION = """@inproceedings{lee_nv-embed_2025,
   archiveprefix = {arXiv},
   author = {Chankyu Lee and Rajarshi Roy and Mengyao Xu and Jonathan Raiman and Mohammad Shoeybi and Bryan Catanzaro and Wei Ping},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -32,7 +32,7 @@ NV_RETRIEVER_CITATION = """@inproceedings{lee2025nvembedimprovedtechniquestraini
   year = {2025},
 }"""
 
-LlamaEmbedNemotron_CITATION = """@misc{babakhin2025llamaembednemotron8buniversaltextembedding,
+LlamaEmbedNemotron_CITATION = """@misc{babakhin_llama-embed-nemotron-8b_2025,
       title={Llama-Embed-Nemotron-8B: A Universal Text Embedding Model for Multilingual and Cross-Lingual Tasks},
       author={Yauhen Babakhin and Radek Osmulski and Ronay Ak and Gabriel Moreira and Mengyao Xu and Benedikt Schifferer and Bo Liu and Even Oldridge},
       year={2025},
@@ -40,6 +40,17 @@ LlamaEmbedNemotron_CITATION = """@misc{babakhin2025llamaembednemotron8buniversal
       archivePrefix={arXiv},
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2511.07025},
+}"""
+
+
+NEMOTRON_3_RETRIEVAL_CITATION = """@misc{babakhin_nemotron_2026,
+      title={{Nemotron 3.5 Embed and Rerank}: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval},
+      author={Yauhen Babakhin and Jiarui Cai and Ronay Ak and Gabriel Moreira and Vinay Raman and Oliver Holworthy and Radek Osmulski and Bo Liu and Even Oldridge},
+      year={2026},
+      eprint={2612.02850},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2612.02850},
 }"""
 
 
@@ -716,6 +727,7 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-embed"],
 )
 
@@ -746,6 +758,7 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-embed"],
 )
 

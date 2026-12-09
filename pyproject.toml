@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mteb"
-version = "2.27.15"
+version = "2.28.2"
 description = "Massive Text Embedding Benchmark"
 readme = "README.md"
 authors = [
@@ -29,12 +29,12 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
 ]
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.11,<3.16"
 dependencies = [
     "datasets>=2.19.0",
     "numpy>=1.23.0,<3.0.0",
     "requests>=2.26.0",
-    "scikit-learn>=1.4.0",
+    "scikit-learn>=1.9.0",
     "scipy>=1.14.0",
     "sentence_transformers>=3.0.0",
     "transformers>=4.40.0,<6.0.0",
@@ -45,6 +45,10 @@ dependencies = [
     "pytrec-eval-terrier>=0.5.6",
     "pydantic>=2.11.0",
     "polars>=1.0.0",
+    "pandas; python_version < '3.15'",
+    # 3.0.6 is the first release with cp315 wheels. Without this lower bound uv keeps reusing pandas 2.3.3
+    # (needed by gradio/msclap on <3.15) for 3.15 too, where it has no wheels and is built from source.
+    "pandas>=3.0.6; python_version >= '3.15'",
 ]
 
 
@@ -70,7 +74,7 @@ audio = [
 ]
 codecarbon = ["codecarbon>=2.0.0,<3.0.0"]
 leaderboard = [
-    "gradio==6.0.1",
+    "gradio==6.0.1 ; python_version < '3.15'", # gradio caps pydantic<=2.12.4, which blocks pydantic-core wheels for 3.15
     "plotly>=5.24.0,<6.0.0",
     "cachetools>=5.2.0",
     "matplotlib>=3.9.4",
@@ -96,7 +100,7 @@ github = ["PyGithub>=1.60"]
 
 # model specific optional dependencies:
 peft = ["peft>=0.11.0"]
-flagembedding = ["FlagEmbedding==1.3.4"]
+flagembedding = ["FlagEmbedding==1.3.4; python_version < '3.15'"]  # ir-datasets -> lz4: no cp315 wheels, needs a compiler
 jina = ["einops>=0.8.0", "sentence-transformers>=3.1.0,<5.4.0", "transformers<5.0.0"]  # ST>=5.4 double-passes cache_dir into custom_st.py
 jina-clip = ["peft>=0.15.2", "einops>=0.8.0", "transformers>=4.52.0,<5.0.0", "torchvision>=0.22.1", "timm>=1.0.15,<1.1.0"]
 jina-v4 = ["peft>=0.15.2,<0.21.0", "transformers>=4.52.0,<5.0.0", "torchvision>=0.22.1"]  # peft>=0.21 leaves the task adapters inactive
@@ -104,34 +108,41 @@ flash_attention = ["flash-attn>=2.6.3"]
 internvideo2 = ["peft>=0.13.0", "timm>=1.0.9", "einops>=0.8.0", "sentencepiece>=0.2.0", "protobuf>=3.0.0", "transformers<5", "open_clip_torch>=2.24.0", "torchaudio>=2.0.0"]
 omniretriever = ["peft>=0.11.0", "transformers>=4.51.0,<4.52.0"]
 colvec1_1 = ["transformers>=5.14.1,<6.0.0"]
+neomme = ["transformers>=5.17.0,<6.0.0"]  # native NeoMME classes
 topk-embed = ["sentence-transformers>=6.0.1", "transformers>=5.9.0,<5.13.0", "flash-linear-attention>=0.5.1", "kernels>=0.14.1,<0.15"]
 openai = ["openai>=1.41.0", "tiktoken>=0.8.0"]
 model2vec = ["model2vec>=0.3.0"]
-pylate = ["pylate>=1.3.1"]
+pylate = ["pylate>=1.3.1; python_version < '3.15'"]  # fast-plaid pins torch<2.15, no cp315 wheels
 colnanovdr = ["sentence-transformers>=6.0.0", "transformers>=5.0.0"]
 pplx-embed-v2 = ["sentence-transformers>=6.0.0", "transformers>=5.4.0"]
-msclap = ["msclap>=1.3.4", "soundfile>=0.13.1"]
-bm25s = ["bm25s>=0.2.6", "PyStemmer>=2.2.0.3"]
+msclap = ["msclap>=1.3.4; python_version < '3.15'", "soundfile>=0.13.1"]  # msclap caps pandas<3, which has no cp315 wheels
+bm25s = ["bm25s>=0.2.6", "PyStemmer>=2.2.0.3; python_version < '3.15'"]  # PyStemmer: no cp315 wheels, needs a compiler
 boto3 = ["boto3>=1.34.0"]
 av = ["av>=17.0.0"]
 gritlm = ["gritlm>=1.0.2"]
 xformers = ["xformers>=0.0.29"]
 arctic-embed-m-v2 = ["xformers>=0.0.29", "transformers<5.0.0"]
-blip2 = ["salesforce-lavis>=1.0.2"]
-voyageai = ["voyageai>0.3.0,<2.0.0"]
-voyage_v = ["voyageai>0.3.0,<2.0.0", "tenacity>9.0.0"]
+blip2 = ["salesforce-lavis>=1.0.2; python_version < '3.15'"]  # scikit-image: no cp315 wheels, needs a compiler
+voyageai = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'"]  # langsmith -> zstandard: no cp315 wheels, needs a compiler
+voyage_v = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'", "tenacity>9.0.0"]
 cohere = ["cohere==5.14.0"]
-vertexai = ["vertexai==1.71.1"]
+chopper = ["chopper-rag>=0.1.10,<0.2.0"]
+microsoft = ["azure-data-ai>=1.1.0b1", "azure-identity>=1.17.0", "azure-storage-blob>=12.20.0", "pillow>=10.0.1"]
+vertexai = ["google-cloud-aiplatform==1.71.1"]
 google_genai = ["google-genai>=1.72.0"]
 octen = ["octen>=0.4.0"]
-llm2vec = ["llm2vec>=0.2.3,<0.3.0"]
+llm2vec = ["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"]  # pins tokenizers 0.19 (PyO3 0.21), which cannot build for 3.15
 timm = ["timm>=1.0.15,<1.1.0"]
+presonance-metric-vision = ["timm==1.0.22"]
 radio = ["timm>=1.0.15,<1.1.0", "einops>=0.8.0", "transformers>=4.57.0,<5.0.0"]
-open_clip_torch = ["open_clip_torch==2.31.0"]
+clap2 = ["open_clip_torch>=4.2.1,<5", "torchaudio"]
+open_clip_torch = ["open_clip_torch>=2.31.0,<5"] # allow CLAP2's 4.x and retain 2.31 for older timm pins
 nomic = ["einops>=0.8.1"]
 ark = ["volcengine-python-sdk[ark]==3.0.2", "tiktoken>=0.8.0"]
-colpali_engine = ["colpali_engine>=0.3.12"]
-evie = ["colpali_engine>=0.3.18", "transformers>=5.13.1,<6.0.0", "torchvision>=0.22.1"]
+colpali_engine = ["colpali_engine>=0.3.12; python_version < '3.15'"]  # colpali_engine needs torch<2.14, no cp315 wheels
+evie = ["colpali_engine>=0.3.18; python_version < '3.15'", "transformers>=5.13.1,<6.0.0", "torchvision>=0.22.1"]
+netraembed = ["colpali_engine>=0.3.18; python_version < '3.15'", "transformers>=5.20.2,<6.0.0"]
+embedding-nandi = ["sentence-transformers>=6.1.0", "transformers>=5.20.2"]  # versions the model card was tested with
 dasheng = ["einops>=0.8.0"]
 colqwen3 = ["transformers>=4.57.0", "torchvision>=0.22.1"]
 visrag-ret = ["transformers>=4.49.0,<4.53", "timm>=1.0.15,<1.1.0", "torchvision>=0.16.0", "sentencepiece>=0.1.99", "accelerate>=0.26.0"]
@@ -152,6 +163,8 @@ nemotron-3-5-vl = [
 llama-nemotron-embed-vl-1b-v2 = ["transformers[torch]>=4.56.0", "torchvision>=0.22.0", "flash-attn>=2.6.3", "accelerate"]
 nemotron-3-embed = ["sentence-transformers>=5.4.1", "transformers[torch]>=5.2.0"]
 multimodal-sbert = ["sentence-transformers>=5.4.0", "transformers>=5.3.0", "qwen-vl-utils>=0.0.14"]  # qwen-vl-utils: Qwen3-VL video frame sizes
+opencv = ["opencv-python-headless"]  # Mistral-Multimodal-Embed resizes with cv2; no lower bound, as salesforce-lavis (blip2) pins 4.5.5.64
+openembed = ["sentence-transformers>=5.7.0", "transformers>=5.15.0"]  # transformers<5.15 carries rotary offsets from an image batch into the next text-only batch
 omni-embed-nemotron = ["sentence-transformers>=5.4.0", "transformers>=5.3.0,<5.21.0"]  # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a text-only model
 faiss-cpu = ["faiss-cpu>=1.12.0"]
 eager_embed = ["qwen_vl_utils>=0.0.14"]
@@ -160,14 +173,15 @@ muq = ["muq==0.1.0"]
 wav2clip = ["wav2clip==0.1.0", "accelerate>=0.26.0"]
 fusion-embedding = ["librosa>=0.10.0", "soundfile>=0.13.1", "torchvision>=0.22.1", "pillow>=10.0.1", "accelerate>=0.26.0"]
 torch-vggish-yamnet = ["torch-vggish-yamnet==0.2.1"]
-vllm = ["vllm>=0.11.1"]
+vllm = ["vllm>=0.11.1; python_version < '3.15'"]
 moca = ["transformers>=4.49.0,<4.53"]
 transformers-v4 = ["transformers<5"]
 transformers-v5 = ["transformers>=5"]
-e5-v = ["transformers<=4.44.2"] # https://github.com/embeddings-benchmark/mteb/issues/1647
+sentence-transformers-v6 = ["sentence-transformers>=6"]
+e5-v = ["transformers<=4.44.2; python_version < '3.15'"] # https://github.com/embeddings-benchmark/mteb/issues/1647; tokenizers 0.19 cannot build for 3.15
 # NV-Embed previously needs sentence-transformers==2.7.0, which cannot be expressed here:
 # mteb itself requires sentence-transformers>=3.0.0, so the extra would be unsatisfiable.
-nvembed = ["transformers==4.42.4"]
+nvembed = ["transformers==4.42.4; python_version < '3.15'"]  # numpy<2, no cp315 wheels
 nemotron-rerank = ["transformers==4.47.1"]
 modernbert = ["transformers>=4.48.0"]
 sparse-encoder = ["sentence-transformers>=5.0.0"]
@@ -189,8 +203,9 @@ qwen_omni_utils = ["qwen_omni_utils"]
 embeddinggemma = ["transformers>=4.56.0"]
 # ebind = ["ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71", "soundfile>=0.13.1", "transformers>=4.57.1,!=5.0.0"]
 languagebind = [
-    "languagebind[video,audio]==0.1.0",
-    "transformers>=4.40.0,<4.46",
+    # transformers<4.46 pins tokenizers 0.19 (PyO3 0.21), which cannot build for 3.15
+    "languagebind[video,audio]==0.1.0; python_version < '3.15'",
+    "transformers>=4.40.0,<4.46; python_version < '3.15'",
     "torchcodec>=0.1.0 ; sys_platform == 'linux'",
     "librosa>=0.10.0",
     "datasets>=3.3.0,<5.0.0",
@@ -203,6 +218,7 @@ audio-flamingo-3 = ["accelerate>=0.26.0"]
 bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
+hyper3-embed = ["sentence-transformers>=6.1.0", "transformers>=5.17.0,<6.0.0"]
 
 [dependency-groups]
 lint = [
@@ -227,12 +243,16 @@ citations = [
     "refaudit>=0.4.9", # used for scripts/tools/check_citations.py and scripts/tools/check_preprints.py
 ]
 docs = [
-    "zensical==0.0.68",
+    "zensical==0.1.5",
     "mkdocstrings-python>=1.18.2",
+    # pymdown-extensions>=13 requires python>=3.11.5, which splits every resolution at 3.11.5 and grows uv.lock
+    # by ~6 MB (GitHub rejects files over 100 MiB). 12.x works with zensical and mkdocstrings.
+    "pymdown-extensions<13",
     "tabulate>=0.9.0",
 ]
 typing = [
-    "mypy==2.1.0",
+    "mypy==2.4.1",
+    "ty==1.2.0",
     "types-cachetools>=6.2.0.20250827",
     "types-pysocks>=1.7.1.20250828",
     "types-pyyaml>=6.0.12.20250822",
@@ -372,6 +392,7 @@ select = [
     "RET",     # flake8-return
     "SIM",     # flake8-simplify
     "ANN",     # flake8-annotations
+    "PYI",     # flake8-pyi
 ]
 
 ignore = [
@@ -494,7 +515,9 @@ strict = true
 runtime-evaluated-base-classes = [
     "pydantic.BaseModel",
     "mteb.abstasks.task_metadata.TaskMetadata",  # https://github.com/astral-sh/ruff/issues/7866
+    "pydantic_settings.BaseSettings",
 ]
+runtime-evaluated-decorators = ["fastapi.APIRouter.get"]
 
 [tool.ruff.lint.pylint]
 max-args = 9
@@ -546,11 +569,21 @@ markers = [
 required-version = ">=0.10.0"
 default-groups = ["test", "docs", "typing", "lint", "citations"]
 override-dependencies = [
-    "salesforce-lavis", # salesforce-lavis is not valid with sentence transformers >=3.0.0
+    # salesforce-lavis is not valid with sentence transformers >=3.0.0. The override replaces every requirement on it,
+    # markers included, so it must repeat the blip2 extra's python marker (scikit-image has no cp315 wheels).
+    "salesforce-lavis; python_version < '3.15'",
+    # pandas>=3 lists `tzdata; sys_platform == "win32"` and `tzdata; sys_platform == "emscripten"` separately, which makes
+    # uv fork every resolution on sys_platform and grows uv.lock past GitHub's 100 MB limit. One unconditional requirement
+    # avoids the fork; tzdata is a small pure-Python package already required everywhere by pandas<3 and arrow.
+    "tzdata",
 ]
+# Add an extra here only if it really conflicts with another member: every member is spelled out in the markers of
+# every fork, so uv.lock grows roughly with the square of this list (GitHub rejects files over 100 MiB).
 conflicts = [
     [
+        { extra = "clap2" }, # OpenCLIP 4 requires timm>=1.0.30
         { extra = "timm" },
+        { extra = "presonance-metric-vision" },
         { extra = "radio" }, # pins timm, same conflict as the timm extra
         { extra = "blip2" },
         { extra = "llm2vec" },
@@ -563,9 +596,12 @@ conflicts = [
         { extra = "nemotron-3-embed" }, # conflicting versions of transformers
         { extra = "nemotron-3-5-vl" }, # conflicting versions of transformers
         { extra = "multimodal-sbert" }, # conflicting version of sentence-transformers
+        { extra = "openembed" }, # transformers>=5.15.0 conflicts with visrag-ret etc.
         { extra = "omni-embed-nemotron" }, # needs transformers<5.21.0
         { extra = "colpali_engine" },
         { extra = "evie" }, # transformers>=5.13.1 conflicts with visrag-ret etc.
+        { extra = "netraembed" }, # transformers>=5.20.2 conflicts with visrag-ret etc.
+        { extra = "embedding-nandi" }, # transformers>=5.20.2 conflicts with visrag-ret etc.
         { extra = "colqwen3" },
         { extra = "colvec1-1" },
         { extra = "topk-embed" }, # needs sentence-transformers>=6.0.1 and transformers>=5.9.0,<5.13.0 (remote code reads Qwen3_5DecoderLayer.layer_type); kernels>=0.15 breaks transformers<5.13 imports
@@ -574,7 +610,6 @@ conflicts = [
         { extra = "vllm" },
         { extra = "jina-clip" },
         { extra = "msclap" },
-        { extra = "muq" },
         { extra = "moca" }, # needs transformers with _update_causal_mask
         { extra = "omniretriever" },
         { extra = "transformers-v4" },
@@ -586,6 +621,7 @@ conflicts = [
         { extra = "wemm" },
         { extra = "uembed" }, # needs transformers>=5.4.0
         { extra = "videoprism" }, # needs transformers>=5.13.0
+        { extra = "neomme" }, # needs transformers>=5.17.0
         { extra = "ps3" }, # ps3-torch pins transformers<=4.49.0
         # { extra = "omnivinci" },
         { extra = "embeddinggemma" },
@@ -597,12 +633,14 @@ conflicts = [
         { extra = "flagembedding" }, # FlagEmbedding pins transformers>=4.44.2
         { extra = "nemotron-rerank" }, # conflicting versions of transformers
         { extra = "modernbert" }, # conflicting versions of transformers
-        { extra = "sparse-encoder" }, # conflicting version of sentence-transformers
         { extra = "gme" }, # requires transformers<4.52.0
         { extra = "jina" }, # remote code needs transformers<5
         { extra = "arctic-embed-m-v2" }, # remote code (GTE) needs transformers<5
         { extra = "colnanovdr" },
         { extra = "pplx-embed-v2" }, # needs transformers>=5.4.0
+        { extra = "chopper" }, # chopper-rag needs transformers>=4.48
+        { extra = "hyper3-embed" }, # Gemma 4 E2B + ST v6 custom module
+        { extra = "sentence-transformers-v6" },
     ],
 ]
 
@@ -643,6 +681,65 @@ ignore_errors = true
 # mypy can't resolve dataset dict
 module = ["mteb.abstasks.*"]
 disable_error_code = ["index"]
+
+[tool.ty.src]
+include = ["mteb"]
+
+[tool.ty.analysis]
+strict-equality-semantics = true
+# optional dependencies that may not be installed. Unlike mypy, ty reads untyped
+# packages (datasets, sklearn, github) from source, so they don't need to be listed
+allowed-unresolved-imports = [
+    "codecarbon",
+    "faiss",
+    "gritlm",
+    "vllm",
+    "vllm.**",
+    "torchaudio",
+    "torchvision",
+    "torchvision.**",
+]
+
+[tool.ty.rules]
+# closest equivalent to mypy `strict = true`: enable rules that are off/warn by default
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+missing-type-argument = "error"
+redundant-cast = "error"
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"
+# off by default, but cheap guards
+blanket-ignore-comment = "error"
+dynamic-function-decorator-return = "error"
+unsupported-dynamic-base = "error"
+invalid-legacy-positional-parameter = "error"
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
+mismatched-sentinel-name = "error"
+disjoint-cast = "error"
+unsound-yield = "error"
+division-by-zero = "error"
+
+[[tool.ty.overrides]]
+# don't typecheck these modules (too many issues)
+include = [
+    "mteb/models/model_implementations/**",
+    "mteb/tasks/**",
+    "mteb/leaderboard/**",
+    "mteb/mocks/**",
+]
+rules = { all = "ignore" }
+
+[[tool.ty.overrides]]
+# `__init__` files re-export deprecated objects to keep them importable
+include = ["mteb/**/__init__.py"]
+rules = { deprecated = "ignore" }
+
+[[tool.ty.overrides]]
+# ty can't resolve dataset dict (mypy `index` error code)
+include = ["mteb/abstasks/**"]
+rules = { not-subscriptable = "ignore" }
 
 [tool.typos.default]
 binary = false
@@ -686,6 +783,7 @@ extend-ignore-words-re = [
     "Beng",  # Bengali script
     # dataset names
     "Matix",  # Docmatix (HF dataset)
+    "ABOV",  # ABOV2IRetrieval (ABO + V2I)
 
 ]
 extend-ignore-re = [
