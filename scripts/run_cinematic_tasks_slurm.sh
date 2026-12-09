@@ -8,9 +8,11 @@
 #               6 BidirLM-Omni-2.5B-Embedding   7 jina-embeddings-v5-omni-small
 #               8 jina-embeddings-v5-omni-nano  9 e5-omni-3B       10 omni-embed-nemotron-3b
 #               11 Cosmos-Embed1-448p (transformers 4)   12 videoprism-lvt-large   13 pe-av-large (both transformers >= 5.13)
+#               14 InternVideo2-CLIP-1B   15 ViCLIP-L-14   16 VLM2Vec-V2.0   17 GVE-7B (these four share a transformers 4 venv)
+#               18 LanguageBind_Video_FT (own venv: it pins transformers 4.45)
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (322 jobs, 12 at a time)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (437 jobs, 12 at a time)
 #   sbatch --array=0-22 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=23,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
@@ -28,7 +30,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-321%12
+#SBATCH --array=0-436%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -52,6 +54,14 @@ MODELS=(
     "nvidia/Cosmos-Embed1-448p|video-tf4|cosmos-embed1|4"
     "google/videoprism-lvt-large-f8r288|video-tf5|videoprism|4"
     "facebook/pe-av-large|video-tf5|videoprism|2"
+    # transformers 4 with the remote-code / peft extras. Own venv key (not video-tf4) on purpose: the ready marker
+    # includes the extras, so a different extras string on video-tf4 would rebuild it under running Cosmos jobs.
+    # Once nothing runs there, Cosmos can move to this key (extras below) to save one venv.
+    "OpenGVLab/InternVideo2-CLIP-1B-224p-f8|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|2"
+    "OpenGVLab/ViCLIP-L-14-hf|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|16"
+    "VLM2Vec/VLM2Vec-V2.0|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|4"
+    "Alibaba-NLP/GVE-7B|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|4"
+    "LanguageBind/LanguageBind_Video_FT|languagebind|languagebind|16"
 )
 
 TASKS=(
