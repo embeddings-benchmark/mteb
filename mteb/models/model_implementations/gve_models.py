@@ -94,10 +94,18 @@ class GVEWrapper(AbsEncoder):
         }
         # images: the processor default (max 12.8M pixels, ~16k tokens) overflows max_length, and truncation then
         # cuts image tokens ("Mismatch in `image` token count"). 1280 * 28 * 28 pixels is the Qwen-VL embedding
-        # convention (GME) and leaves room for the text within max_length.
-        self.images_kwargs = {
-            "size": {"shortest_edge": 56 * 56, "longest_edge": 1280 * 28 * 28}
-        }
+        # convention (GME) and leaves room for the text within max_length. The images are resized here because
+        # transformers 4.x ignores a size passed at call time (the same error came back on 4.57).
+        self.max_image_pixels = 1280 * 28 * 28
+
+    def _limit_pixels(self, image):
+        width, height = image.size
+        if width * height <= self.max_image_pixels:
+            return image
+        scale = (self.max_image_pixels / (width * height)) ** 0.5
+        return image.resize(
+            (max(28, int(width * scale)), max(28, int(height * scale)))
+        )
 
     def encode(
         self,
@@ -158,7 +166,11 @@ class GVEWrapper(AbsEncoder):
                 # R@1 0.31 -> 0.44 (paper: 0.431) with this token appended.
                 prompts = [p + "<|endoftext|>" for p in prompts]
 
-                image_inputs = [img.convert("RGB") for img in images if img is not None]
+                image_inputs = [
+                    self._limit_pixels(img.convert("RGB"))
+                    for img in images
+                    if img is not None
+                ]
                 video_inputs = [vid for vid in videos if vid is not None]
                 # real frame timing: without video_metadata Qwen2.5-VL assumes
                 # 24 fps for its temporal positions (second_per_grid_ts)
@@ -171,7 +183,6 @@ class GVEWrapper(AbsEncoder):
                 processed = self.processor(
                     text=prompts,
                     images=image_inputs or None,
-                    images_kwargs=self.images_kwargs,
                     videos=video_inputs or None,
                     videos_kwargs=self.videos_kwargs
                     | ({"video_metadata": video_metadata} if video_inputs else {}),
