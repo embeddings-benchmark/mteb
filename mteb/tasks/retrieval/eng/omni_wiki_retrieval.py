@@ -19,6 +19,19 @@ _BIBTEX = r"""
 }
 """
 
+_BIBTEX_VT2I = (
+    r"""
+@article{morini_wikivideoqa_2026,
+  author = {Morini, Marco and Poppi, Tobia and Sarto, Sara and Schiffers, Florian and Cucchiara, Rita and Cornia, Marcella and Baraldi, Lorenzo},
+  journal = {arXiv preprint arXiv:2612.04507},
+  title = {WikiVideoQA: Linking Videos to Encyclopedic Knowledge},
+  url = {https://arxiv.org/abs/2612.04507},
+  year = {2026},
+}
+"""
+    + _BIBTEX
+)
+
 
 class OmniWikiV2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
@@ -102,3 +115,45 @@ class OmniWikiV2TRetrieval(AbsTaskRetrieval):
                 corpus = split_data["corpus"]
                 keep = [c for c in ("id", "text") if c in corpus.column_names]
                 split_data["corpus"] = corpus.select_columns(keep)
+
+
+class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="OmniWikiVT2IRetrieval",
+        description=(
+            "Retrieve the English Wikipedia page screenshot that answers an encyclopedic question "
+            "about an entity depicted in a Wikimedia Commons video. Queries combine a .webm video "
+            "and a knowledge-seeking question from WikiVideoQA (arXiv:2612.04507), while the "
+            "corpus consists of Wikipedia page screenshots from Tevatron/wiki-ss-corpus (DSE, "
+            "EMNLP 2024). To prevent frame-overlap leakage and ensure visual-document groundability, "
+            "only videos that are 10-180s, <=100 MiB, decodable by torchcodec, and NOT embedded on "
+            "the target Wikipedia page are retained, alongside one representative non-visual-only "
+            "question per (video, entity) pair whose supporting evidence appears within the "
+            "top-500-word screenshot area (including multi-entity videos where the question "
+            "disambiguates which depicted entity's page to retrieve). The ~50.8k-page corpus is "
+            "the entity-level intersection of WikiVideoQA's official 200k KB (InfoSeek plus CLIP "
+            "visual-neighbor distractors) and Tevatron/wiki-ss-corpus, unioned with all gold pages."
+        ),
+        reference="https://arxiv.org/abs/2612.04507",
+        dataset={
+            "path": "whybe-choi/OmniWikiVT2IRetrieval",
+            "revision": "cea3ca0ab736402f333e78e0f2d30c9d38de2332",
+        },
+        type="Any2AnyRetrieval",
+        category="vt2i",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["video", "text", "image"],
+        date=("2026-12-01", "2026-12-09"),
+        domains=["Encyclopaedic", "Web"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        license="not specified",
+        annotations_creators="LM-generated and reviewed",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX_VT2I,
+        prompt={
+            "query": "Find the Wikipedia page screenshot that answers the question about the entity shown in this video."
+        },
+    )
