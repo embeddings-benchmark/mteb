@@ -231,6 +231,9 @@ class AbsTaskZeroShotClassification(AbsTask):
         labels: list[int],
         probs: Array,
     ) -> ZeroShotClassificationMetrics:
+        if not isinstance(probs, np.ndarray):
+            # sklearn needs numpy
+            probs = probs.float().cpu().numpy()
         predictions = probs.argmax(1)
         scores = ZeroShotClassificationMetrics(
             accuracy=metrics.accuracy_score(labels, predictions),
