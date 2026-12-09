@@ -63,6 +63,21 @@ def _select_loader_rows(
     )
 
 
+def _raise_on_nan_scores(scores: torch.Tensor, doc_ids: list[str]) -> None:
+    """Raise if `scores` (queries x documents) contains NaN, naming up to 10 affected documents."""
+    import torch
+
+    is_nan = torch.isnan(scores)
+    if is_nan.any():
+        nan_doc_ids = [
+            doc_ids[idx] for idx in is_nan.any(dim=0).nonzero().flatten().tolist()
+        ]
+        raise ValueError(
+            f"NaN values detected in the similarity scores: {int(is_nan.sum())} "
+            f"(documents: {nan_doc_ids[:10]})"
+        )
+
+
 def chunked_full_corpus_search(  # noqa: PLR0913
     *,
     task_corpus: CorpusDatasetType,
@@ -162,6 +177,9 @@ def chunked_full_corpus_search(  # noqa: PLR0913
             scores = torch.as_tensor(
                 similarity_fn(query_embeddings, sub_corpus_embeddings)
             )
+            # torch.topk ranks NaN first and NaN never compares smaller in the heap below,
+            # so a single NaN would silently drop every later candidate for every query.
+            _raise_on_nan_scores(scores, sub_corpus_ids)
             top_k_values, top_k_idx = torch.topk(
                 scores,
                 min(top_k + search_k_offset, scores.shape[1]),
@@ -292,11 +310,7 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 similarity_fn(query_embedding, candidate_embeddings)
             )
 
-            is_nan = torch.isnan(scores)
-            if is_nan.sum() > 0:
-                raise ValueError(
-                    f"NaN values detected in the similarity scores: {is_nan.sum()}"
-                )
+            _raise_on_nan_scores(scores, ranked_ids)
 
             scores_top_k_values, scores_top_k_idx = torch.topk(
                 scores,
