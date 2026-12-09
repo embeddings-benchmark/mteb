@@ -464,3 +464,36 @@ def test_search_extra_documents_for_dropped_results(
 
     assert searched_top_k
     assert all(top_k == max(task.k_values) + extra for top_k in searched_top_k)
+
+
+class _SkipsQ1:
+    """A custom search model that returns nothing at all for q1."""
+
+    def __init__(self) -> None:
+        self.output = {"q0": {"d0": 1.0, "x": 0.5}}
+
+    def index(self, **kwargs: Any) -> None:
+        pass
+
+    def search(self, **kwargs: Any) -> dict[str, dict[str, float]]:
+        return self.output
+
+
+def test_query_left_out_by_the_model_raises() -> None:
+    """A query the model leaves out would otherwise drop out of every average."""
+    queries = Dataset.from_dict({"id": ["q0", "q1"], "text": ["a", "b"]})
+    evaluator = RetrievalEvaluator(
+        corpus=None,
+        queries=queries,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        hf_split="test",
+        hf_subset="default",
+        top_k=10,
+        timer=TimingStack(),
+    )
+
+    with pytest.raises(ValueError, match="1 of 2 queries have no entry"):
+        evaluator(_SkipsQ1(), encode_kwargs={})
+
+    complete = {"q0": {"d0": 1.0}, "q1": {}}
+    assert evaluator._check_missing_queries(complete) == complete
