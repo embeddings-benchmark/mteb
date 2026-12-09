@@ -13,7 +13,12 @@ from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta
 
 if TYPE_CHECKING:
-    from mteb.types import Array, PromptType
+    from torch.utils.data import DataLoader
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput, PromptType
+
+
 logger = logging.getLogger(__name__)
 
 HAKIM_CITATION = """@article{sarmadi_hakim_2025,
@@ -241,7 +246,6 @@ class HakimModelWrapper(AbsEncoder):
         sample: str,
         task_name: str,
         prompt_type: PromptType | None,
-        sub: str | None,
     ) -> str:
         """Preprocesses a single text sample based on the task."""
         if "unsup" in self.model_name:
@@ -260,9 +264,9 @@ class HakimModelWrapper(AbsEncoder):
         if task_id == 1:
             return f"{task_prompt} | متن : {sample}"
         if task_id == 3:
-            if sub == "sentence1" or (prompt_type and prompt_type.value == "query"):
+            if prompt_type and prompt_type.value == "query":
                 return f"{task_prompt} | متن اول : {sample}"
-            if sub == "sentence2" or (prompt_type and prompt_type.value == "document"):
+            if prompt_type and prompt_type.value == "document":
                 return f"{task_prompt} | متن دوم : {sample}"
         return sample
 
@@ -296,9 +300,11 @@ class HakimModelWrapper(AbsEncoder):
 
     def encode(
         self,
-        sentences: list[str],
+        inputs: DataLoader[BatchedInput],
         *,
-        task_name: str,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
         prompt_type: PromptType | None = None,
         batch_size: int = 32,
         **kwargs: Any,
@@ -308,6 +314,8 @@ class HakimModelWrapper(AbsEncoder):
         Returns:
             A 2D numpy array of shape (num_sentences, embedding_dim) containing the embeddings.
         """
+        task_name = task_metadata.name
+        sentences = [text for batch in inputs for text in batch["text"]]
         if not sentences or not all(isinstance(s, str) for s in sentences):
             raise ValueError("Input must be a non-empty list of strings.")
 
@@ -315,9 +323,8 @@ class HakimModelWrapper(AbsEncoder):
             f"Starting encoding for {len(sentences)} sentences, task: {task_name}, batch_size: {batch_size}"
         )
 
-        sub = kwargs.get("sub")
         processed_sentences = [
-            self._preprocess_sample(s, task_name, prompt_type, sub) for s in sentences
+            self._preprocess_sample(s, task_name, prompt_type) for s in sentences
         ]
 
         all_embeddings = []
