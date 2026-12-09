@@ -21,25 +21,12 @@ logger = logging.getLogger(__name__)
 
 
 class _ReciprocalPairScorer:
-    """Scores (key1, key2) language pairs, reusing work across reverse pairs.
-
-    Every unordered pair of keys is typically scored in both directions (e.g.
-    eng-fra and fra-eng), and sim(B, A) is just sim(A, B).T for an ordinary
-    (symmetric) similarity function. Reusing the transposed matrix for the
-    reverse direction roughly halves the similarity-search cost for tasks with
-    many language pairs.
-
-    This is only correct for similarity functions where
-    sim(A, B) == sim(B, A).T, which does not generally hold for asymmetric
-    scoring (e.g. some multi-vector/late-interaction models), so it is
-    verified once at runtime before being relied on, and silently disabled
-    (falling back to the always-correct per-pair computation) if that check
-    fails.
+    """Scores (key1, key2) pairs, reusing sim(A, B) as sim(B, A).T for the
+    reverse pair. Only valid for symmetric similarity functions, so this is
+    checked once at runtime and disabled if it doesn't hold.
     """
 
-    # Only cache matrices small enough that keeping a few of them around
-    # (while waiting for their reverse pair to show up) is not a problem.
-    MAX_CACHED_ELEMENTS = 20_000_000
+    MAX_CACHED_ELEMENTS = 20_000_000  # cap on matrices kept pending a reverse pair
 
     def __init__(self, model: EncoderProtocol) -> None:
         self.model = model
@@ -158,8 +145,7 @@ class BitextMiningEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Finding nearest neighbors...",
         ):
-            # With a single pair there is no reverse direction to ever reuse,
-            # so skip the scorer's cache/symmetry-check bookkeeping entirely.
+            # No reverse direction to reuse with a single pair.
             if len(self.pairs) <= 1:
                 for key1, key2 in self.pairs:
                     neighbours[f"{key1}-{key2}"] = self._similarity_search(
@@ -179,15 +165,7 @@ class BitextMiningEvaluator(Evaluator):
         query_chunk_size: int = 16384,
         corpus_chunk_size: int = 500_000,
     ) -> list[dict[str, float]]:
-        """This function performs a cosine similarity search between a list of query embeddings and a list of corpus embeddings.
-
-        It can be used for Information Retrieval / Semantic Search for corpora up to about 1 Million entries.
-
-        Only the single best (top-1) match per query is kept, computed with vectorized
-        tensor ops (one chunked similarity matrix plus a running ``max``/``where`` merge)
-        instead of a per-query Python loop and a ``sorted()`` call for every query in every
-        chunk, which otherwise dominates runtime for tasks with many query/corpus pairs
-        (e.g. BitextMining tasks with hundreds of language pairs).
+        """Finds the top-1 match per query, chunked over queries and corpus.
 
         Args:
             query_embeddings: A 2 dimensional tensor with the query embeddings.

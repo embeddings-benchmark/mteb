@@ -216,15 +216,9 @@ class AbsTaskBitextMining(AbsTask):
         n = len(labels)
 
         if labels == list(range(n)):
-            # The common case (every bitext task except BUCC): an aligned,
-            # one-to-one ("identity") ground truth, i.e. query i's gold match is
-            # corpus row i. This closed form is verified to exactly match
-            # precision_score/recall_score/f1_score/accuracy_score with
-            # average="weighted" (including when predicted corpus ids exceed the
-            # query count, i.e. corpus bigger than queries), but avoids sklearn's
-            # per-call overhead of recomputing confusion-matrix statistics, which
-            # otherwise dominates runtime for tasks with many language pairs
-            # (thousands of calls to this function, one per pair).
+            # Identity gold (query i's match is corpus row i), true for every
+            # bitext task except BUCC. Closed form equivalent to sklearn's
+            # weighted precision/recall/f1/accuracy, without its per-call overhead.
             predictions_arr = np.asarray(predictions)
             correct_mask = predictions_arr == np.arange(n)
             pred_count = np.bincount(predictions_arr, minlength=n)[:n]
