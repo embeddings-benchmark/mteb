@@ -76,6 +76,9 @@ class AbsTaskZeroShotClassification(AbsTaskRetrieval):
         # a task can provide the raw dataset itself (e.g. mock tasks)
         if self.dataset is None:
             AbsTask.load_data(self, num_proc=num_proc, timer=timer, **kwargs)
+        # `self.dataset` is declared in the retrieval format on this class, but it still holds the raw dataset here,
+        # either as a flat `DatasetDict` or, for multilingual tasks, as `dict[HFSubset, DatasetDict]`
+        raw_dataset = cast("Any", self.dataset)
 
         candidate_labels = self.get_candidate_labels()
         corpus = Dataset.from_dict(
@@ -118,13 +121,13 @@ class AbsTaskZeroShotClassification(AbsTaskRetrieval):
                     for split, data in subset_data.items()
                     if split in eval_splits
                 }
-                for subset, subset_data in self.dataset.items()
+                for subset, subset_data in raw_dataset.items()
             }
         else:
             self.dataset = {
                 "default": {
                     split: _convert_split(data)
-                    for split, data in self.dataset.items()
+                    for split, data in raw_dataset.items()
                     if split in eval_splits
                 }
             }

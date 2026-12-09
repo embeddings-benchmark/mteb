@@ -713,7 +713,9 @@ def classification_scores(
             if retrieved
             else None
         )
-        true_labels.append(top if top in relevant_ids else relevant_ids[0])
+        true_labels.append(
+            top if top is not None and top in relevant_ids else relevant_ids[0]
+        )
         predictions.append(top if top is not None else "")
 
     if not true_labels:
