@@ -25,11 +25,14 @@ class SQuADKorV1Retrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{lim2019korquad1,
-  author = {Lim, Seungyoung and Kim, Myungji and Lee, Jooyoul},
-  journal = {arXiv preprint arXiv:1909.07005},
+@misc{lim_korquad10_2019,
   title = {KorQuAD1.0: Korean QA Dataset for Machine Reading Comprehension},
+  author = {Seungyoung Lim and Myungji Kim and Jooyoul Lee},
   year = {2019},
+  eprint = {1909.07005},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL},
+  url = {https://arxiv.org/abs/1909.07005},
 }
 """,
     )
