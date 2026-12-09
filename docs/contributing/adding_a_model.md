@@ -379,8 +379,9 @@ Checking these before you open a PR saves a review round.
 
 **The model**
 
-- The weights are published (for example on the Hugging Face Hub) with a model card, or the model is available as a public API. Local-only checkpoints are not supported.
-- Dependencies are installable from PyPI, not from a GitHub repository, and are declared as a [requirement group](#adding-model-dependencies), including minimum versions of `transformers` or `sentence-transformers` if the model needs them.
+- The models has to be public, either as open weights or through a public API.
+- The model is required to have a model card or equivalent that sufficiently describes the model and its use
+- **Dependencies**: Due to maintainability we seek to minimize dependencies, however if you model requires specific dependencies these should be installable from PyPI and declared as a [requirement group](#adding-model-dependencies). Here you can also specify minimum versions of `transformers` or `sentence-transformers` if required.
 
 **The implementation**
 

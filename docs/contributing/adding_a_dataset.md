@@ -647,15 +647,15 @@ Checking these before you open a PR saves a review round.
 
 **The data**
 
-- The license is the one given by the origin of the data, which can differ from the one on a re-upload. Data collected from sites such as YouTube may not be redistributable under the stated license.
-- The task is not trivial and measures what it claims to. Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. The descriptive statistics don't detect all of these.
+- **License**: Please check the license of the original source. While some datasets are distributed under a license it is not always the case that it applies to the data or is correct. E.g. Fineweb has an ODC-BY license on the collection, but not the underlying data which is unlicensed. Make sure that the license permits redistribution.
+- **Quality**: Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. Our tests will capture some of these but not all cases and some datasets might require custom checks.
 - It adds something new: check whether `mteb` already has a task built on the same data.
 - The dataset is uploaded already in the `mteb` format (see [Pushing the dataset to the hub](#pushing-the-dataset-to-the-hub)), preferably as parquet, so `load_data` and `dataset_transform` are not needed. If you converted or sampled the data, include the script in the PR and state how many rows were dropped and why.
 
 **The implementation**
 
-- Don't override evaluation methods such as `_evaluate_subset` or `task_results_to_scores`, and don't add custom model wrappers for a task. If the task needs new evaluation behaviour, discuss it in an issue first.
-- Never change the data or scoring of an existing task, or the tasks of an existing benchmark. Add a [new version](#improving-or-cleaning-a-task) instead, so that old results stay reproducible.
+- By default please Don't override evaluation methods or add models specific tooling to a dataset. If a task needs new evaluation behaviour, please open an issue to discuss it first.
+- Do not change the data or scoring of an existing task as this breaks reproducibility. See add a [new version](#improving-or-cleaning-a-task) instead.
 - Submit new tasks separately from new benchmarks.
 
 **The metadata**

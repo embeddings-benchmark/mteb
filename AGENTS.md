@@ -64,6 +64,8 @@ mteb mock-run -m org/model  # loads the real model, see "Running things"
 Don't make CI pass by adding a new task or model to an exception list (`KNOWN_ISSUES`, `_HISTORIC_DATASETS`,
 `_MISSING_N_EMBEDDING_MODELS`, citation allowlists). Fix the data or metadata. If a check is a false positive, say so
 and let the user decide.
+
+
 ## Tasks
 
 ### Metadata
@@ -76,7 +78,7 @@ and let the user decide.
 - Tell the user if the license forbids redistribution, or if the sources of the data disagree about it. A
   re-uploaded dataset should state its license on the dataset card.
 - `bibtex_citation` is copied from the publisher (for example ACL Anthology or arXiv), not written from memory.
-  Compare with the citation of other tasks built on the same data.
+  Compare with the citation of other tasks built on the same data and be sure to double check against the source.
 
 ### Data and implementation
 
