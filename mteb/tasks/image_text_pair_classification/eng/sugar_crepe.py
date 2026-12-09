@@ -8,6 +8,15 @@ from mteb.abstasks.image.image_text_pair_classification import (
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
+def _load_sugar_crepe(task: AbsTaskImageTextPairClassification) -> None:
+    if task.data_loaded:
+        return
+    dataset = datasets.load_dataset(**task.metadata.dataset)
+    task.dataset = datasets.DatasetDict({"test": dataset["train"]})
+    task.dataset_transform()
+    task.data_loaded = True
+
+
 class SugarCrepe(AbsTaskImageTextPairClassification):
     images_column_names = ("images",)
     texts_column_names = ("caption", "negative_caption")
@@ -53,16 +62,12 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        """Load dataset from HuggingFace hub"""
-        if self.data_loaded:
-            return
-        self.dataset = datasets.load_dataset(**self.metadata.dataset)
-        self.dataset = datasets.DatasetDict({"test": self.dataset["train"]})
-        self.dataset_transform()
-        self.data_loaded = True
+        _load_sugar_crepe(self)
 
 
-class SugarCrepeV2(SugarCrepe):
+class SugarCrepeV2(AbsTaskImageTextPairClassification):
+    images_column_names = ("images",)
+    texts_column_names = ("caption", "negative_caption")
     _require_unique_winner = True
 
     metadata = SugarCrepe.metadata.model_copy(
@@ -77,3 +82,6 @@ class SugarCrepeV2(SugarCrepe):
             "superseded_by": None,
         }
     )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _load_sugar_crepe(self)
