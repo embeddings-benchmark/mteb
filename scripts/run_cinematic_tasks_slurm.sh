@@ -7,9 +7,10 @@
 #               3 LCO-Embedding-Omni-3B   4 e5-omni-7B              5 ebind-full
 #               6 BidirLM-Omni-2.5B-Embedding   7 jina-embeddings-v5-omni-small
 #               8 jina-embeddings-v5-omni-nano  9 e5-omni-3B       10 omni-embed-nemotron-3b
+#               11 Cosmos-Embed1-448p (transformers 4)   12 videoprism-lvt-large   13 pe-av-large (both transformers >= 5.13)
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (253 jobs, 12 at a time)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (322 jobs, 12 at a time)
 #   sbatch --array=0-22 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=23,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
@@ -27,7 +28,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-252%12
+#SBATCH --array=0-321%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -47,6 +48,10 @@ MODELS=(
     "jinaai/jina-embeddings-v5-omni-nano|jina-v5-omni-nano|peft|8"
     "Haon-Chen/e5-omni-3B|e5-omni-3b|multimodal-sbert|4"
     "nvidia/omni-embed-nemotron-3b|omni-embed-nemotron-3b|omni-embed-nemotron|4"
+    # video-native encoders share two venvs: transformers 4 (Cosmos) and transformers >= 5.13 (the other two)
+    "nvidia/Cosmos-Embed1-448p|video-tf4|cosmos-embed1|4"
+    "google/videoprism-lvt-large-f8r288|video-tf5|videoprism|4"
+    "facebook/pe-av-large|video-tf5|videoprism|2"
 )
 
 TASKS=(
