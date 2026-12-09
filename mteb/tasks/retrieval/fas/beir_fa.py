@@ -876,7 +876,7 @@ class Touche2020FaV2(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Touche2020-Fa.v2",
         description="Touche2020-Fa.v2",
-        reference="https://huggingface.co/datasets/MCINext/touche2020-fa-v2",
+        reference="https://huggingface.co/datasets/MCINext/webis-touche2020-v3-fa",
         dataset={
             "path": "MCINext/webis-touche2020-v3-fa",
             "revision": "b94a6fb6715c0aa4154c898ad2cebddd6f70c42c",
