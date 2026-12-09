@@ -58,7 +58,7 @@ Wikipedia text it contains.
 5. **Images.** Article images are extracted from the split archive of all KB
    images (about 113 GB, streamed and never stored), question photos from the
    question image archive. JPEG, PNG and WebP RGB files keep their bytes,
-   anything else (and any PNG with text chunks) is converted to RGB PNG (transparency on white).
+   anything else (and any PNG with text chunks or an ICC profile) is converted to RGB PNG (transparency on white).
 6. **Leak checks on images.** A query is dropped when its photo is the gold
    article's image: same Commons file name, same bytes, or an average hash
    (16x16) within 10 bits.
@@ -77,8 +77,9 @@ Wikipedia text it contains.
 | Qrels (all score 1) | 14,290, 11.7 per query on average |
 
 No query photo is the same Commons file as, or byte identical to, its
-article image. Of the images, 814 query photos and 6,670 article images keep
-their original bytes; 263 and 2,099 were converted to RGB PNG without metadata (some Commons PNGs carry text chunks of several MB that older Pillow versions refuse to open).
+article image. Images that are converted to PNG lose their metadata; this
+matters for some Commons PNGs whose text chunks or ICC profiles are several MB,
+which Pillow refuses to open with its default limits.
 
 Every corpus row carries the bytes of its article image, so an image is
 stored once per passage and the dataset is about 11 GB.

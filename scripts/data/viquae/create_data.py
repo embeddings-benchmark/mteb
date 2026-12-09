@@ -376,15 +376,19 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
     from PIL import Image as PILImage
     from PIL import ImageOps, PngImagePlugin
 
-    # Some Commons PNGs carry text chunks of several MB, which older Pillow
-    # versions refuse to open. Read them here, and never keep such bytes.
+    # Some Commons PNGs carry text chunks or ICC profiles of several MB, which
+    # Pillow refuses to open by default. Read them here, never keep such bytes.
     PngImagePlugin.MAX_TEXT_CHUNK = PngImagePlugin.MAX_TEXT_MEMORY = 1 << 30
     raw = path.read_bytes()
     try:
         with PILImage.open(io.BytesIO(raw)) as im:
             fmt, mode, frames = im.format, im.mode, getattr(im, "n_frames", 1)
             im.load()
-            has_text = fmt == "PNG" and bool(getattr(im, "text", None))
+            # Pillow applies the same size limit to compressed text chunks and to
+            # the ICC profile (iCCP), so PNGs with either are re-encoded.
+            has_text = fmt == "PNG" and (
+                bool(getattr(im, "text", None)) or "icc_profile" in im.info
+            )
             if (
                 fmt in {"JPEG", "PNG", "WEBP"}
                 and mode == "RGB"
