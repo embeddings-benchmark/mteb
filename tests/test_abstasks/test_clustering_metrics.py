@@ -144,7 +144,7 @@ def test_default_draws_indices_with_replacement_from_the_random_state(monkeypatc
         seed=0,
     )
 
-    # recorded on the code before the `bootstrap` option was added
+    # recorded on main before the `cluster_all_documents` option was added
     assert [call["X"][:, 0].astype(int).tolist() for call in calls] == [
         [8, 7, 4, 2, 5, 4],
         [7, 3, 4, 5, 9, 5],
@@ -154,7 +154,7 @@ def test_default_draws_indices_with_replacement_from_the_random_state(monkeypatc
     assert [call["random_state"] for call in calls] == [0, 0, 0]
 
 
-def test_without_bootstrap_each_experiment_clusters_all_labelled_documents(
+def test_without_resampling_each_experiment_clusters_all_labelled_documents(
     monkeypatch,
 ):
     embeddings, labels = _two_level_dataset()
@@ -162,7 +162,12 @@ def test_without_bootstrap_each_experiment_clusters_all_labelled_documents(
     rng_state = random.Random(0)
     rng_before = rng_state.getstate()
     scores, assignments = _run_bootstrapped(
-        embeddings, labels, bootstrap=False, n_clusters=4, seed=5, rng_state=rng_state
+        embeddings,
+        labels,
+        cluster_all_documents=True,
+        n_clusters=4,
+        seed=5,
+        rng_state=rng_state,
     )
 
     # the random state is not drawn from, so `cluster_size` plays no part
@@ -202,14 +207,16 @@ def _random_dataset():
     return embeddings, labels
 
 
-def test_ami_keeps_its_chance_correction_only_without_bootstrap():
+def test_ami_keeps_its_chance_correction_only_without_resampling():
     # random embeddings and random labels: AMI is near 0 on the 48 documents, while
     # 16,384 draws with replacement from them repeat each document about 340 times
     embeddings, labels = _random_dataset()
     params = {"n_clusters": 10, "cluster_size": 16_384, "kmean_batch_size": 512}
 
     with_draws, _ = _run_bootstrapped(embeddings, labels, **params)
-    without_draws, _ = _run_bootstrapped(embeddings, labels, bootstrap=False, **params)
+    without_draws, _ = _run_bootstrapped(
+        embeddings, labels, cluster_all_documents=True, **params
+    )
 
     # observed with numpy seeds 0 to 5: means of 0.25 to 0.32 with draws and of
     # -0.016 to 0.037 without
@@ -217,16 +224,16 @@ def test_ami_keeps_its_chance_correction_only_without_bootstrap():
     assert abs(float(np.mean(without_draws["ami"]["Level 0"]))) < 0.08
 
 
-def test_task_without_bootstrap_scores_each_experiment_on_all_documents(monkeypatch):
+def test_task_without_resampling_scores_each_experiment_on_all_documents(monkeypatch):
     task = LegacyMockClusteringFastTask()
-    assert task.bootstrap is True
+    assert task.cluster_all_documents is False
     default = mteb.evaluate(
         MockSentenceTransformer(), task, cache=None, co2_tracker=False
     )[0].scores["test"][0]
     assert len(default["v_measures"]["Level 0"]) == task.n_clusters
 
     task = LegacyMockClusteringFastTask()
-    task.bootstrap = False
+    task.cluster_all_documents = True
     calls = _record_fit_predict(monkeypatch)
     scores = mteb.evaluate(
         MockSentenceTransformer(), task, cache=None, co2_tracker=False
@@ -234,18 +241,18 @@ def test_task_without_bootstrap_scores_each_experiment_on_all_documents(monkeypa
     assert scores.keys() == default.keys()
     assert len(scores["v_measures"]["Level 0"]) == task.n_clusters
     assert len(scores["ami_scores"]["Level 0"]) == task.n_clusters
-    # the task passes `bootstrap` on: each experiment fits the 20 embedded documents,
-    # with the k-means seeds task.seed, task.seed + 1, ...
+    # the task passes `cluster_all_documents` on: each experiment fits the 20
+    # embedded documents, with the k-means seeds task.seed, task.seed + 1, ...
     assert [len(call["X"]) for call in calls] == [20] * task.n_clusters
     assert [call["random_state"] for call in calls] == [
         task.seed + i for i in range(task.n_clusters)
     ]
 
 
-def test_human_concepts_v2_is_scored_without_bootstrap():
+def test_human_concepts_v2_is_scored_without_resampling():
     task = mteb.get_task("HumanConceptsClustering.v2")
-    assert task.bootstrap is False
+    assert task.cluster_all_documents is True
     assert task.metadata.adapted_from == ["HumanConceptsClustering"]
     v1 = mteb.get_task("HumanConceptsClustering")
-    assert v1.bootstrap is True
+    assert v1.cluster_all_documents is False
     assert v1.metadata.superseded_by == "HumanConceptsClustering.v2"

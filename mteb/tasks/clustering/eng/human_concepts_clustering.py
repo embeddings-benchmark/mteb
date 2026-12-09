@@ -105,4 +105,4 @@ class HumanConceptsClusteringV2(HumanConceptsClustering):
         adapted_from=["HumanConceptsClustering"],
     )
 
-    bootstrap = False
+    cluster_all_documents = True
