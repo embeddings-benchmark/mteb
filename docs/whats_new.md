@@ -626,7 +626,7 @@ print(meta.to_dict())
 
 ### Support for custom search backends
 
-MTEB v2.3 adds support for custom search encoder [IndexEncoderSearchProtocol](https://embeddings-benchmark.github.io/mteb/api/model/#mteb.models.search_encoder_index.search_backend_protocol.IndexEncoderSearchProtocol) and adds the [FaissSearchIndex](https://embeddings-benchmark.github.io/mteb/get_started/advanced_usage/retrieval_backend/).
+MTEB v2.3 adds support for custom search encoder [IndexEncoderSearchProtocol][mteb.models.search_encoder_index.search_backend_protocol.IndexEncoderSearchProtocol] and adds the [FaissSearchIndex][mteb.models.search_encoder_index.search_indexes.faiss_search_index.FaissSearchIndex].
 
 ```python
 import mteb
