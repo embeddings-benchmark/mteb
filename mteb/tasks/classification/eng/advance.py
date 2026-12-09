@@ -3,18 +3,6 @@ from __future__ import annotations
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
-_REFERENCE = "https://arxiv.org/abs/2005.08449"
-_BIBTEX = r"""
-@inproceedings{hu_cross-task_2020,
-  author = {Hu, Di and Li, Xuhong and Mou, Lichao and Jin, Pu and Chen, Dong and Jing, Liping and Zhu, Xiaoxiang and Dou, Dejing},
-  booktitle = {European Conference on Computer Vision},
-  organization = {Springer},
-  pages = {68--84},
-  title = {Cross-task transfer for geotagged audiovisual aerial scene recognition},
-  year = {2020},
-}
-"""
-
 
 class ADVANCEImageAudioClassification(AbsTaskClassification):
     metadata = TaskMetadata(
@@ -22,12 +10,13 @@ class ADVANCEImageAudioClassification(AbsTaskClassification):
         description=(
             "Classify geotagged locations into 13 land-cover scene categories "
             "(e.g., airport, beach, forest, harbour) using paired 512x512 aerial "
-            "imagery from Google Earth and field audio recordings from FreeSound."
+            "imagery from Google Earth and field audio recordings from FreeSound. "
+            "Train/test splits keep clips from the same source recording together."
         ),
-        reference=_REFERENCE,
+        reference="https://arxiv.org/abs/2005.08449",
         dataset={
             "path": "mteb/ADVANCE-classification",
-            "revision": "b00b53c1f159c63d315219c60e86b95e17a39e0f",
+            "revision": "410ca545ed25c574e7bbada2b59f4f3162d678f9",
         },
         type="ImageClassification",
         category="ia2c",
@@ -42,12 +31,19 @@ class ADVANCEImageAudioClassification(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=_BIBTEX,
+        bibtex_citation=r"""
+@inproceedings{hu_cross-task_2020,
+  author = {Hu, Di and Li, Xuhong and Mou, Lichao and Jin, Pu and Chen, Dong and Jing, Liping and Zhu, Xiaoxiang and Dou, Dejing},
+  booktitle = {European Conference on Computer Vision},
+  organization = {Springer},
+  pages = {68--84},
+  title = {Cross-task transfer for geotagged audiovisual aerial scene recognition},
+  year = {2020},
+}""",
         prompt="Classify the aerial image and field audio recording into one of 13 land-cover scene categories.",
         is_beta=True,
     )
 
     input_column_name = ("image", "audio")
     label_column_name: str = "label"
-    train_split: str = "test"
-    is_cross_validation: bool = True
+    train_split: str = "train"
