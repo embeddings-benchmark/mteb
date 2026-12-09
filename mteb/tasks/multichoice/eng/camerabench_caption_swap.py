@@ -11,7 +11,9 @@ from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _REVISION = "659f73c8899d81ffebd85876e3cdd137435b5e1b"
-_MAX_NEGATIVES = 3
+# One swapped copy per clip, so every query is a two-way choice and chance is exactly 0.5
+# (with 2-4 candidates chance was 0.39 and moved with the candidate count).
+_MAX_NEGATIVES = 1
 _QUESTION = "Which caption correctly describes the camera movement in this video?"
 
 # Opposite camera terms; "in"/"out" only count right after a "zoom" word.
@@ -53,12 +55,14 @@ class CameraBenchCaptionSwapVideoCentricQA(AbsTaskRetrieval):
         name="CameraBenchCaptionSwap",
         description=(
             "Pick the caption that correctly describes the camera movement of a video. Each query "
-            "is a CameraBench clip and the candidates are its expert caption plus up to three copies "
+            "is a CameraBench clip and the candidates are its expert caption plus one copy "
             "of it in which a single camera term is swapped for its opposite (left/right, up/down, "
             "forward/backward, clockwise/counterclockwise, zoom in/out). The video is the same for "
             "all candidates and the wording differs by one term, so a model has to read the motion "
             "rather than the scene. Clips whose caption has no swappable term are dropped (874 of "
-            "1,071 remain). The swaps are generated at load time with a fixed seed."
+            "1,071 remain). Each query is a two-way choice (the expert caption and one swapped copy), "
+            "so chance is exactly 0.5; the gold caption is the second candidate in half of the queries, "
+            "so tied scores also give 0.5. The swaps are generated at load time with a fixed seed."
         ),
         reference="https://arxiv.org/abs/2504.15376",
         dataset={
@@ -106,15 +110,27 @@ class CameraBenchCaptionSwapVideoCentricQA(AbsTaskRetrieval):
             corpus_rows: list[dict] = []
             relevant_docs: dict[str, dict[str, int]] = {}
             top_ranked: dict[str, list[str]] = {}
+            rows = []
             for row in ds:
                 negatives = _swap_candidates(row["caption"])
                 if not negatives:
                     continue
-                clip_id = row["path"]
-                rng = random.Random(clip_id)
-                rng.shuffle(negatives)
-                candidates = [row["caption"], *negatives[:_MAX_NEGATIVES]]
-                rng.shuffle(candidates)
+                random.Random(row["path"]).shuffle(negatives)
+                rows.append((row, negatives[:_MAX_NEGATIVES]))
+            # Candidate ids are positional (`_c0`, `_c1`) and the evaluator breaks score ties by doc id
+            # descending, so a tied query goes to the last candidate. Put the gold caption last in exactly
+            # half of the queries, so a model that cannot tell the candidates apart (all scores equal,
+            # e.g. a truncated text window) scores 0.5 instead of whatever the positions happen to give.
+            gold_last = [True] * (len(rows) - len(rows) // 2) + [False] * (
+                len(rows) // 2
+            )
+            random.Random(0).shuffle(gold_last)
+            for (row, negatives), last in zip(rows, gold_last, strict=True):
+                candidates = (
+                    [*negatives, row["caption"]]
+                    if last
+                    else [row["caption"], *negatives]
+                )
 
                 qid = f"q{len(query_rows)}"
                 query_rows.append(
