@@ -1,33 +1,36 @@
-from mteb.abstasks.sts import AbsTaskSTS
+from __future__ import annotations
+
+from mteb.abstasks import AbsTaskPairClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class FINDsumSTS(AbsTaskSTS):
+class FINDsumPairClassification(AbsTaskPairClassification):
     metadata = TaskMetadata(
-        name="FINDsum",
+        name="FINDsumPairClassification",
         dataset={
             "path": "9mark9/FINDsum",
             "revision": "df6d61e691f970045b9112292ff8ce8effcbf9bf",
         },
         description=(
-            "Binary document-to-section matching on US 10-K annual reports from the "
-            "FINDSum (Liquidity) dataset, framed as a semantic textual similarity task: "
-            "each report body is paired with its own 'liquidity and capital resources' "
-            "section (score 1) and with the section of a different sampled report "
-            "(score 0). The liquidity section is FINDSum's reference summary and is "
-            "excluded from the report text, which is lowercased and tokenized as released "
-            "upstream and keeps its placeholders (`replace_table_token_<i>_th`, "
-            "`story_separator_special_tag`). Built from 998 documents of the FINDSum test "
-            "split. Documents average about 11.7k characters, so models limited to 512 "
-            "tokens only see the start."
+            "Pair classification on US 10-K annual reports from the FINDSum "
+            "(Liquidity) dataset: each report body is paired with its own "
+            "'liquidity and capital resources' section (label 1) and with the "
+            "section of a different sampled report (label 0); the task is to tell "
+            "a report's own liquidity section from another's. The liquidity "
+            "section is FINDSum's reference summary and is excluded from the "
+            "report text, which is lowercased and tokenized as released upstream "
+            "and keeps its placeholders (`replace_table_token_<i>_th`, "
+            "`story_separator_special_tag`). Built from 998 documents of the "
+            "FINDSum test split (1996 pairs). Documents average about 11.7k "
+            "characters, so models limited to 512 tokens only see the start."
         ),
         reference="https://aclanthology.org/2022.findings-emnlp.145/",
-        type="STS",
+        type="PairClassification",
         category="t2t",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
-        main_score="cosine_spearman",
+        main_score="max_ap",
         date=("2011-01-01", "2021-12-31"),
         domains=["Financial", "Written"],
         task_subtypes=[],
@@ -49,5 +52,4 @@ class FINDsumSTS(AbsTaskSTS):
 """,
     )
 
-    min_score = 0
-    max_score = 1
+    label_column_name: str = "score"
