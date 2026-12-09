@@ -474,6 +474,41 @@ def test_st_wrapper_similarity_pairwise_uses_model_similarity_fn(
     torch.testing.assert_close(scores, torch.tensor(expected))
 
 
+@pytest.mark.parametrize("method", ["similarity", "similarity_pairwise"])
+@pytest.mark.parametrize(
+    "similarity_fn_name", ["cosine", "dot", "euclidean", "manhattan"]
+)
+@pytest.mark.parametrize(
+    ("dtype", "value"),
+    [
+        pytest.param(torch.int8, -100, id="int8"),
+        pytest.param(torch.uint8, 200, id="uint8"),
+        pytest.param(torch.int32, -100, id="int32"),
+        pytest.param(torch.bool, 0, id="bool"),
+    ],
+)
+@pytest.mark.parametrize("as_numpy", [False, True], ids=["torch", "numpy"])
+def test_st_wrapper_integer_similarity_matches_float32(
+    method, similarity_fn_name, dtype, value, as_numpy
+):
+    st_model = MockSentenceTransformer()
+    st_model.similarity_fn_name = similarity_fn_name
+    wrapper = SentenceTransformerEncoderWrapper(st_model)
+
+    # These rows exercise 8-bit overflow and unsigned underflow. The second signed
+    # row's squared differences wrap to a negative sum before the square root.
+    a = torch.tensor([[value, 10, 9], [4, 18, 1]], dtype=dtype)
+    b = torch.tensor([[28, 20, 100], [93, 3, 0]], dtype=dtype)
+    expected = getattr(st_model, method)(a.float(), b.float())
+    if as_numpy:
+        a, b = a.numpy(), b.numpy()
+
+    scores = torch.as_tensor(getattr(wrapper, method)(a, b))
+
+    torch.testing.assert_close(scores, expected, check_dtype=False)
+    assert scores.dtype == torch.float32
+
+
 class _DelegatingEncoder(AbsEncoder):
     def __init__(self, similarity_fn_name: ScoringFunction | None = None):
         self.mteb_model_meta = ModelMeta.create_empty(
@@ -497,6 +532,23 @@ def test_abs_encoder_delegated_similarity_upcasts(dtype):
     encoder.model.dtypes.clear()
     AbsEncoder.similarity_pairwise(encoder, a, a)
     assert encoder.model.dtypes == [torch.float32, torch.float32]
+
+
+@pytest.mark.parametrize("method", ["similarity", "similarity_pairwise"])
+@pytest.mark.parametrize("dtype", [torch.int8, torch.uint8])
+@pytest.mark.parametrize("as_numpy", [False, True], ids=["torch", "numpy"])
+def test_abs_encoder_delegated_similarity_preserves_integer_dtypes(
+    method, dtype, as_numpy
+):
+    encoder = _DelegatingEncoder()
+    encoder.model = _DtypeRecordingModel()
+    a = torch.ones((2, 3), dtype=dtype)
+    if as_numpy:
+        a = a.numpy()
+
+    getattr(encoder, method)(a, a)
+
+    assert encoder.model.dtypes == [dtype, dtype]
 
 
 @pytest.mark.parametrize(

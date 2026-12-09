@@ -512,12 +512,11 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
     def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the similarity between two collections of embeddings."""
         if hasattr(self.model, "similarity") and callable(self.model.similarity):
-            # sentence-transformers < 6 scores in the embedding dtype
             return cast(
                 "Array",
                 self.model.similarity(
-                    _upcast_low_precision(embeddings1),
-                    _upcast_low_precision(embeddings2),
+                    _upcast_low_precision(embeddings1, include_integers=True),
+                    _upcast_low_precision(embeddings2, include_integers=True),
                 ),
             )
         return super().similarity(embeddings1, embeddings2)
@@ -527,12 +526,11 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
         if hasattr(self.model, "similarity_pairwise") and callable(
             self.model.similarity_pairwise
         ):
-            # sentence-transformers < 6 scores in the embedding dtype
             return cast(
                 "Array",
                 self.model.similarity_pairwise(
-                    _upcast_low_precision(embeddings1),
-                    _upcast_low_precision(embeddings2),
+                    _upcast_low_precision(embeddings1, include_integers=True),
+                    _upcast_low_precision(embeddings2, include_integers=True),
                 ),
             )
         return super().similarity_pairwise(embeddings1, embeddings2)
