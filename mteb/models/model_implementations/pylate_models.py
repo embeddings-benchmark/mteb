@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.abs_encoder import AbsEncoder, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.similarity_functions import max_sim
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
@@ -31,7 +32,11 @@ logger = logging.getLogger(__name__)
 
 
 class PylateSearchEncoder:
-    """Mixin class to add PyLate-based indexing and search to an encoder. Implements [SearchProtocol][mteb.models.SearchProtocol]"""
+    """Mixin class to add PyLate-based indexing and search to an encoder. Implements [SearchProtocol][mteb.models.SearchProtocol]
+
+    A full-corpus search uses a PLAID index if `use_plaid_index` is set; otherwise it scores every document
+    with `similarity`, encoding `corpus_chunk_size` documents at a time.
+    """
 
     base_index_dir: Path | None = None
     _index_dir: Path | None = None
@@ -39,6 +44,8 @@ class PylateSearchEncoder:
     _index_autodelete: bool = True
     task_corpus: CorpusDatasetType | None = None
     index_kwargs: dict[str, Any] = {}  # noqa: RUF012
+    use_plaid_index: bool = True
+    corpus_chunk_size: int = 50_000
 
     def index(
         self,
@@ -63,6 +70,8 @@ class PylateSearchEncoder:
             **kwargs: Additional arguments. Currently unused.
         """
         self.task_corpus = corpus
+        if not self.use_plaid_index:
+            return
 
         safe_task = task_metadata.name.replace("/", "__")
 
@@ -122,7 +131,7 @@ class PylateSearchEncoder:
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
             )
-        else:
+        elif self.use_plaid_index:
             result_heaps = self._pylate_full_corpus_search(
                 query_idx_to_id=query_idx_to_id,
                 query_embeddings=query_embeddings,
@@ -131,6 +140,26 @@ class PylateSearchEncoder:
                 hf_subset=hf_subset,
                 hf_split=hf_split,
                 encode_kwargs=encode_kwargs,
+                num_proc=num_proc,
+            )
+        else:
+            from mteb.models.search_wrappers import chunked_full_corpus_search
+
+            if self.task_corpus is None:
+                raise ValueError("Corpus must be indexed before searching.")
+            logger.info("Performing full corpus search with MaxSim...")
+            result_heaps = chunked_full_corpus_search(
+                task_corpus=self.task_corpus,
+                corpus_chunk_size=self.corpus_chunk_size,
+                query_idx_to_id=query_idx_to_id,
+                query_embeddings=query_embeddings,
+                task_metadata=task_metadata,
+                hf_subset=hf_subset,
+                hf_split=hf_split,
+                top_k=top_k,
+                encode_kwargs=encode_kwargs,
+                encode_fn=self._encode,
+                similarity_fn=self.similarity,
                 num_proc=num_proc,
             )
 
@@ -302,6 +331,7 @@ class MultiVectorModel(PylateSearchEncoder):
         index_name: str | None = None,
         index_autodelete: bool = True,
         index_kwargs: dict[str, Any] | None = None,
+        use_plaid_index: bool = True,
         **kwargs: Any,
     ) -> None:
         """Wrapper for MultiVector/ColBERT models (via PyLate)."""
@@ -321,6 +351,11 @@ class MultiVectorModel(PylateSearchEncoder):
         self._index_name = index_name
         self._index_autodelete = index_autodelete
         self.index_kwargs = index_kwargs or {}
+        self.use_plaid_index = use_plaid_index
+
+    def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:  # noqa: PLR6301
+        """Compute the MaxSim similarity between two collections of multi-vector embeddings."""
+        return max_sim(embeddings1, embeddings2)
 
     def _encode(
         self,
