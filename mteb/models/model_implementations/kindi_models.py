@@ -4,15 +4,6 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 from .e5_models import ME5_TRAINING_DATA, model_prompts
 from .nvidia_models import nemotron_3_embed_training_datasets
 
-KINDI_EMBEDDING_CITATION = """
-@misc{kindi_embedding_2026,
-  title  = {Kindi Embedding: Arabic text embedding models},
-  author = {Kindi},
-  year   = {2026},
-  url    = {https://huggingface.co/Kindi-Lab}
-}
-"""
-
 _KINDI_NANO_FINETUNE_DATA = {
     "MSMARCO",
     "MSMARCOHardNegatives",
@@ -56,5 +47,4 @@ kindi_embedding_nano = ModelMeta(
     public_training_data=None,
     adapted_from="intfloat/multilingual-e5-small",
     training_datasets=_KINDI_NANO_TRAINING_DATA,
-    citation=KINDI_EMBEDDING_CITATION,
 )
