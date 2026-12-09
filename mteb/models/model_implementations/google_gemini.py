@@ -504,6 +504,7 @@ google_gemini_embedding_001 = ModelMeta(
     loader=GoogleTextEmbeddingModel,  # type: ignore[call-arg]
     loader_kwargs=dict(
         model_prompts=MODEL_PROMPTS,
+        embed_dim=3072,
     ),
     name="google/gemini-embedding-001",
     model_type=["dense"],
