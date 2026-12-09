@@ -4110,6 +4110,65 @@ MVEB_VIDEO = Benchmark(
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
 )
 
+CINEMATIC_VIDEO = Benchmark(
+    name="Cinematic(video, v1)",
+    aliases=["Cinematic(video)"],
+    display_name="Cinematic Video",
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
+    tasks=get_tasks(
+        tasks=[
+            # CameraBench probes and retrieval (9)
+            "CameraBenchSteadinessProbe",
+            "CameraBenchSpeedProbe",
+            "CameraBenchRotationProbe",
+            "CameraBenchTranslationProbe",
+            "CameraBenchRotationSingleTagProbe",
+            "CameraBenchTranslationSingleTagProbe",
+            "CameraBenchT2VRetrieval",
+            "CameraBenchCaptionSwap",
+            "CameraBenchSameSourceRetrieval",
+            # CHAI (2)
+            "CHAIAspectRetrieval",
+            "CHAICaptionSwap",
+            # Other camera movement and cinematography sets (5)
+            "ShotBenchMovementProbe",
+            "ACaMBenchMovementProbe",
+            "CineCapBenchRetrieval",
+            "VADBTagProbe",
+            "VriptCameraRetrieval",
+        ]
+    ),
+    description="Camera movement and cinematography understanding from video: classification probes, text-to-video retrieval and caption-swap choice tasks. Every task takes a video as input.",
+    reference=None,
+    citation=None,
+    contacts=["isaac-chung"],
+)
+
+
+CINEMATIC_IMAGE = Benchmark(
+    name="Cinematic(image, v1)",
+    aliases=["Cinematic(image)"],
+    display_name="Cinematic Image",
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-image.svg",
+    tasks=get_tasks(
+        tasks=[
+            # Single-frame cinematography probes (7)
+            "ShotBenchShotSizeProbe",
+            "ShotBenchFramingProbe",
+            "ShotBenchAngleProbe",
+            "ShotBenchLensProbe",
+            "ShotBenchCompositionProbe",
+            "FilmShotScaleProbe",
+            "ShotFinderStyleColourRetrieval",
+        ]
+    ),
+    description="Cinematography understanding from a single still image: shot size, framing, angle, lens, composition, shot scale and style/colour retrieval. Every task takes an image as input, so image-capable models can be compared without video input.",
+    reference=None,
+    citation=None,
+    contacts=["isaac-chung"],
+)
+
+
 CoREB = Benchmark(
     name="CoREB(v1)",
     aliases=["CoREB"],
