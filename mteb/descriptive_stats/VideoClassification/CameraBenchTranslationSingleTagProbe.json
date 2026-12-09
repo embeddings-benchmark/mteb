@@ -1,0 +1,156 @@
+{
+    "test": {
+        "num_samples": 249,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 1314.24,
+            "total_frames": 18404,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 200,
+            "average_height": 264.12048192771084,
+            "max_height": 854,
+            "min_duration_seconds": 0.57,
+            "average_duration_seconds": 5.2780722891566265,
+            "max_duration_seconds": 48.5,
+            "unique_videos": 249,
+            "average_fps": 14.0,
+            "fps": {
+                "14": 249
+            },
+            "min_resolution": [
+                480,
+                200
+            ],
+            "average_resolution": [
+                480.0,
+                264.12048192771084
+            ],
+            "max_resolution": [
+                480,
+                854
+            ],
+            "resolutions": {
+                "480x270": 182,
+                "480x331": 1,
+                "480x205": 15,
+                "480x203": 5,
+                "480x360": 3,
+                "480x334": 4,
+                "480x240": 32,
+                "480x854": 1,
+                "480x200": 3,
+                "480x201": 2,
+                "480x253": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 6,
+            "labels": {
+                "3": {
+                    "count": 39
+                },
+                "2": {
+                    "count": 31
+                },
+                "1": {
+                    "count": 32
+                },
+                "0": {
+                    "count": 99
+                },
+                "5": {
+                    "count": 25
+                },
+                "4": {
+                    "count": 23
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 142,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 937.56,
+            "total_frames": 13129,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 197,
+            "average_height": 260.80281690140845,
+            "max_height": 854,
+            "min_duration_seconds": 0.64,
+            "average_duration_seconds": 6.602535211267606,
+            "max_duration_seconds": 34.93,
+            "unique_videos": 142,
+            "average_fps": 14.0,
+            "fps": {
+                "14": 142
+            },
+            "min_resolution": [
+                480,
+                197
+            ],
+            "average_resolution": [
+                480.0,
+                260.80281690140845
+            ],
+            "max_resolution": [
+                480,
+                854
+            ],
+            "resolutions": {
+                "480x270": 101,
+                "480x240": 11,
+                "480x200": 1,
+                "480x336": 1,
+                "480x201": 9,
+                "480x210": 2,
+                "480x854": 1,
+                "480x320": 1,
+                "480x197": 4,
+                "480x205": 7,
+                "480x350": 1,
+                "480x203": 2,
+                "480x206": 1
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 6,
+            "labels": {
+                "0": {
+                    "count": 51
+                },
+                "2": {
+                    "count": 14
+                },
+                "4": {
+                    "count": 13
+                },
+                "1": {
+                    "count": 18
+                },
+                "5": {
+                    "count": 16
+                },
+                "3": {
+                    "count": 30
+                }
+            }
+        }
+    }
+}
