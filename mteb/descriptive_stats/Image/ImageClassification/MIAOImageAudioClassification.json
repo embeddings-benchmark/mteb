@@ -10,8 +10,8 @@
             "min_image_height": 721,
             "average_image_height": 721.338898163606,
             "max_image_height": 737,
-            "unique_images": 595,
-            "black_or_white_images": 5
+            "unique_images": 599,
+            "black_or_white_images": 0
         },
         "audio_statistics": {
             "total_duration_seconds": 5440.047074829932,

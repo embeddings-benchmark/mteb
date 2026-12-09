@@ -25,7 +25,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         reference="https://arxiv.org/abs/2605.17509",
         dataset={
             "path": "mteb/MIAO-IA2C",
-            "revision": "43c070c5116b5351f87bc4d0f7e69260c9cedfd2",
+            "revision": "4243f4e518c7e6935393c44df6e6c282c49de76f",
         },
         type="ImageClassification",
         category="ia2c",

@@ -59,9 +59,6 @@ def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
     """Resize an image while preserving its aspect ratio."""
     dst.parent.mkdir(parents=True, exist_ok=True)
 
-    if dst.exists():
-        return
-
     with PILImage.open(src) as im:
         rgba = im.convert("RGBA")
         background = PILImage.new("RGBA", rgba.size, "white")
