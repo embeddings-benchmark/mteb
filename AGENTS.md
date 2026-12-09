@@ -117,6 +117,18 @@ The output is a draft: check it as described in the docstrings of `ModelMeta.fro
 - MTEB selects how to run a model from the methods it has. A reranker defines `predict` and must not also define
   `encode`.
 
+## Submitting results
+
+Results go to the [results repository](https://github.com/embeddings-benchmark/results), see
+[Submit results](docs/contributing/submitting_results.md).
+
+- The PR description must contain the checklist from its
+  [PR template](https://github.com/embeddings-benchmark/results/blob/main/.github/pull_request_template.md).
+  [`mteb submit-results`](docs/contributing/submitting_results.md#submitting-results) adds it. Never tick the last
+  point, that the model was not trained on the evaluation data: a human has to fill it in.
+- Keep the description short: the models, the tasks and anything unusual about the run.
+- Run the tests of the results repository before opening the PR: `make install-for-tests` and `make test`.
+
 ## Reviewing PRs
 
 For task and model PRs, compare the implementation with the paper and the authors' code, using the checks in "Tasks"
