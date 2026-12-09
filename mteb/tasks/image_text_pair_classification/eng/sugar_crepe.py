@@ -20,8 +20,8 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
             "negative_caption that are the same words in a different order "
             "(the swap_obj and swap_att subsets of the source benchmark). A "
             "model whose text representation is order-insensitive scores "
-            "chance on those pairs by construction, capping its text_acc at "
-            "0.962."
+            "a tie on those pairs by construction. Tied caption scores do not "
+            "earn credit."
         ),
         reference="https://proceedings.neurips.cc/paper_files/paper/2023/hash/63461de0b4cb760fc498e85b18a7fe81-Abstract-Datasets_and_Benchmarks.html",
         dataset={

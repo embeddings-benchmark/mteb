@@ -199,13 +199,22 @@ class AbsTaskImageTextPairClassification(AbsTask):
         caption_ground_truths = torch.arange(num_texts_per_sample)
 
         for score in scores:
-            image_closest_text = score.argmax(dim=1)  # shape = (num_images_per_sample)
-            text_closest_image = score.argmax(dim=0)  # shape = (num_texts_per_sample)
+            text_max, image_closest_text = score.max(dim=1, keepdim=True)
+            image_max, text_closest_image = score.max(dim=0, keepdim=True)
+            unique_text = (score == text_max).sum(dim=1) == 1
+            unique_image = (score == image_max).sum(dim=0) == 1
             pred_text_is_correct = (
-                (image_closest_text == img_ground_truths).all().item()
+                ((image_closest_text.squeeze(1) == img_ground_truths) & unique_text)
+                .all()
+                .item()
             )
             pred_image_is_correct = (
-                (text_closest_image == caption_ground_truths).all().item()
+                (
+                    (text_closest_image.squeeze(0) == caption_ground_truths)
+                    & unique_image
+                )
+                .all()
+                .item()
             )
             all_correct = pred_text_is_correct and pred_image_is_correct
             image_score.append(pred_image_is_correct)
