@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from datasets import Dataset
 from tqdm.auto import tqdm
@@ -21,9 +21,10 @@ logger = logging.getLogger(__name__)
 
 
 class _ReciprocalPairScorer:
-    """Scores (key1, key2) pairs, reusing sim(A, B) as sim(B, A).T for the
-    reverse pair. Only valid for symmetric similarity functions, so this is
-    checked once at runtime and disabled if it doesn't hold.
+    """Scores (key1, key2) pairs, reusing sim(A, B) as sim(B, A).T for the reverse pair.
+
+    Only valid for symmetric similarity functions, so this is checked once at
+    runtime and disabled if it doesn't hold.
     """
 
     MAX_CACHED_ELEMENTS = 20_000_000  # cap on matrices kept pending a reverse pair
@@ -51,7 +52,9 @@ class _ReciprocalPairScorer:
 
         import torch
 
-        matrix = torch.as_tensor(self.model.similarity(query_embeddings, corpus_embeddings))
+        matrix = torch.as_tensor(
+            self.model.similarity(query_embeddings, corpus_embeddings)
+        )
         if self._reuse_transpose is None:
             self._reuse_transpose = self._check_transpose_safe(
                 matrix, query_embeddings, corpus_embeddings
@@ -200,8 +203,8 @@ class BitextMiningEvaluator(Evaluator):
             query_chunk = query_embeddings[
                 query_start_idx : query_start_idx + query_chunk_size
             ]
-            best_scores = None
-            best_idx = None
+            best_scores: torch.Tensor | None = None
+            best_idx: torch.Tensor | None = None
             # Iterate over chunks of the corpus, keeping a running top-1 across chunks
             for corpus_start_idx in range(0, len(corpus_embeddings), corpus_chunk_size):
                 corpus_chunk = corpus_embeddings[
@@ -211,16 +214,19 @@ class BitextMiningEvaluator(Evaluator):
                     model.similarity(query_chunk, corpus_chunk)
                 )
                 chunk_scores, chunk_idx = similarity_scores.max(dim=1)
-                chunk_idx = chunk_idx + corpus_start_idx
+                chunk_idx += corpus_start_idx
                 if best_scores is None:
                     best_scores, best_idx = chunk_scores, chunk_idx
                 else:
                     take_new = chunk_scores > best_scores
                     best_scores = torch.where(take_new, chunk_scores, best_scores)
-                    best_idx = torch.where(take_new, chunk_idx, best_idx)
+                    best_idx = torch.where(
+                        take_new, chunk_idx, cast("torch.Tensor", best_idx)
+                    )
 
-            best_scores_list = best_scores.detach().cpu().tolist()
-            best_idx_list = best_idx.detach().cpu().tolist()
+            # Guaranteed set: the corpus-chunk loop above always runs at least once.
+            best_scores_list = cast("torch.Tensor", best_scores).detach().cpu().tolist()
+            best_idx_list = cast("torch.Tensor", best_idx).detach().cpu().tolist()
             for offset, (corpus_id, score) in enumerate(
                 zip(best_idx_list, best_scores_list, strict=True)
             ):
