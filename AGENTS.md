@@ -32,6 +32,8 @@ the area you touch:
 - Ask before downloading large model weights or datasets. To inspect data, stream a few rows
   (`load_dataset(..., streaming=True)`) or read the dataset card.
 - Before a PR: `make lint` and `make typecheck`.
+- Prefix PR titles with `model:`, `dataset:` or `fix:` where they apply. These trigger a release, see
+  [Semantic Versioning](docs/CONTRIBUTING.md#semantic-versioning-and-releases).
 - `make dataset-load-test-pr` and `make model-load-test` compare **committed** changes against `origin/<base>`, so
   they ignore your uncommitted work.
 
@@ -72,8 +74,9 @@ skips models with 2B or more parameters or without `n_parameters`. Check yoursel
 
 - Fill every field from a source you can point to. Don't invent `date`, `annotations_creators`, `sample_creation` or
   `dialect` to satisfy the tests. If you can't find a value, say so.
-- `license` is a lowercase identifier such as `cc-by-4.0`, or a URL for a custom license. Use `"not specified"` if
-  the source states none, and don't assume one from the code repository or a similar dataset.
+- The format of each field is defined in the docstring of [`TaskMetadata`](mteb/abstasks/task_metadata.py). Don't
+  assume a license from the code repository or a similar dataset.
+- Check the license at the origin of the data, not only on the HF card.
 - Tell the user if the license forbids redistribution, or if the sources of the data disagree about it. A
   re-uploaded dataset should state its license on the dataset card.
 - `bibtex_citation` is copied from the publisher (for example ACL Anthology or arXiv), not written from memory.
@@ -84,16 +87,11 @@ skips models with 2B or more parameters or without `n_parameters`. Check yoursel
 - Verify against the source, not the task description: read the paper, and when the authors released code, check what
   it really does. Paper text and code often differ. The released code is what produced their numbers.
 - Check that counts in the description match the descriptive statistics and the data creation script.
-- Check the license at the origin of the data (project page, repository, source media), not only on the HF card.
-  Audio or video taken from YouTube and similar sites often can't carry the license the uploader claims.
-- Descriptive statistics don't detect every flaw. Look for answers that leak through the text, file names, recording
-  conditions or speaker identity, train/test overlap, tasks solvable without one of their modalities, and scores
-  that are random or near perfect.
+- Beyond the "Common review issues" in the dataset guide, look for tasks solvable without one of their modalities,
+  and for random or near perfect scores.
 - A loader that drops rows must fail loudly on unexpected errors. A broad `except` that skips rows silently shrinks
   the dataset.
 - Images are expected to be RGB in the dataset itself. Don't add `.convert("RGB")` to model wrappers.
-- Never change the data or scoring of a published task, or the task list of a published benchmark, in place. Create a
-  new version (see "Improving or cleaning a task").
 
 ## Models
 
@@ -107,32 +105,14 @@ from mteb.models import ModelMeta
 print(ModelMeta.from_hub("org/model").to_python())
 ```
 
-The output is a draft. Check or fill these before using it:
-
-- `embed_dim` is the backbone's `hidden_size`, which is wrong if the model has a projection layer or supports several
-  dimensions.
-- `max_tokens` comes from `max_position_embeddings` where present. The tokenizer or Sentence Transformers config can
-  set a lower limit.
-- `n_embedding_parameters` is estimated as `vocab_size * hidden_size`. `n_parameters` is `None` without safetensors
-  weights.
-- `similarity_fn_name` defaults to cosine when the repository doesn't state it.
-- `revision` is the latest commit at the time you ran it.
-- `loader`, `model_type` and `modalities` are detected automatically.
-- `license`, `languages`, `adapted_from` and `release_date` come from the Hub, which can be incomplete or wrong.
-  A license of `other` becomes `None`.
-- `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
-  `citation` are not filled in.
-
-Leave a value `None` if no source states it.
+The output is a draft: check it as described in the docstrings of `ModelMeta.from_hub` and
+[`ModelMeta`](mteb/models/model_meta.py), which defines every field. Leave a value `None` if no source states it.
 
 ### Implementation
 
 - Take pooling, normalization, prompts, similarity function, max length, video frame count and dtype from the model
   card, configs and the authors' inference code. Don't guess and don't copy them from a sibling `ModelMeta`.
 - Don't change implementation details of an existing model without saying that it can change scores and needs a rerun.
-- `training_datasets`: `get_training_datasets()` returns `None` as soon as the field is `None`, even if
-  `adapted_from` is set. Use `set()` when a finetune's own data is unknown or empty but the base model's data should
-  be inherited. Use `None` when nothing is known.
 - Arguments passed through `mteb.get_model(...)` are saved as experiment settings in results. Never make credentials,
   tokens or endpoints that contain secrets loader arguments. Optional behaviour that isn't the authors' default
   (other pooling, listwise reranking) fits as a loader argument, so it is recorded as an experiment.

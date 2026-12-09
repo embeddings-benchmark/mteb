@@ -1277,6 +1277,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     ) -> Self:
         """Generates a ModelMeta for model from HuggingFace hub.
 
+        The result is a draft which should be checked before it is added to `mteb`:
+
+        - `embed_dim` is the `hidden_size` of the backbone, which is wrong if the model has a projection layer or supports
+          several dimensions.
+        - `max_tokens` is taken from `max_position_embeddings` if present, while the tokenizer or Sentence Transformers
+          config can set a lower limit.
+        - `n_embedding_parameters` is estimated as `vocab_size * hidden_size`.
+        - `similarity_fn_name` is cosine if the repository doesn't state it.
+        - `revision` is the latest commit, if not given.
+        - `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
+          `citation` are not filled in.
+
         Args:
             model: Name of the model from HuggingFace hub. For example, `intfloat/multilingual-e5-large`
             revision: Revision of the model

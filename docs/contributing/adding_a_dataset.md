@@ -535,7 +535,7 @@ Once we have decided on task, we can implement them as follows:
 To run a task locally you do not necessarily need to fill out all the fields in the `TaskMetadata`, but if you want to include the dataset in
 `mteb` we require that all fields are filled out. This is to ensure that we have enough information about the dataset to be able to include it in the benchmark and to make it easier for users to understand the dataset and its characteristics.
 
-If you are making a PR, feel free to leave fields and `None` if you are unsure about how to fill. You can always ask about it during the PR.
+If you are making a PR, feel free to leave fields as `None` if you are unsure about how to fill. You can always ask about it during the PR.
 
 Here is an example of how to fill out the `TaskMetadata` for the poem sentiment classification dataset, we implemented above and which is also
 available within `mteb` as `PoemSentimentClassification.v2`, for more details about the fields see the [TaskMetadata documentation](../api/task.md#metadata).
@@ -565,8 +565,8 @@ TaskMetadata(
     license="cc-by-4.0",
     annotations_creators="human-annotated",
     dialect=[
-        "eng-Latn-US",
-        "en-Latn-GB",
+        "en-US",
+        "en-GB",
     ],  # dialects is often unknown if so just use []
     sample_creation="found",  # the text was not created for the purpose of the dataset, but rather found and annotated
     adapted_from=[

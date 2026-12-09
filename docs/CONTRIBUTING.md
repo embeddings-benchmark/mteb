@@ -9,7 +9,7 @@ icon: lucide/user-pen
 
 ### Development Installation
 
-MTEB now uses [uv](https://docs.astral.sh/uv/) for fast dependency management. If you want to contribute to MTEB:
+MTEB uses [uv](https://docs.astral.sh/uv/) for dependency management:
 
 ```bash
 # Install uv if you don't have it
@@ -18,16 +18,10 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # Clone and setup
 git clone https://github.com/embeddings-benchmark/mteb
 cd mteb
-make install  # Uses uv sync with dev dependencies
+make install  # or: uv sync --extra image --group dev
 ```
 
-The `make install` command now uses uv under the hood for faster dependency resolution. You can also install manually with uv:
-
-```bash
-uv sync --extra image --group dev
-```
-
-This uses [make](https://www.gnu.org/software/make/) to define the install command. You can see what each command does in the [makefile](https://github.com/embeddings-benchmark/mteb/blob/main/Makefile). All commands now use `uv run` and `uv sync` for better performance and reliability.
+You can see what each `make` command does in the [Makefile](https://github.com/embeddings-benchmark/mteb/blob/main/Makefile).
 
 ### Running Tests
 To run the tests, you can use the following command:

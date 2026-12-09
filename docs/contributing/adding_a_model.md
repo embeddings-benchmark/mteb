@@ -92,7 +92,19 @@ You can generate it automatically by using:
     ```
 
 
-The generated metadata is a draft. In particular, check `embed_dim` (taken from the backbone's hidden size), `max_tokens` and `similarity_fn_name` (cosine if the repository doesn't state it), and fill in what is not detected, such as `open_weights`, `use_instructions`, `training_datasets` and `citation`.
+The generated metadata is a draft, see [`ModelMeta.from_hub`][mteb.models.model_meta.ModelMeta.from_hub] for what to check.
+
+### Matryoshka embeddings
+
+If the model supports Matryoshka embeddings, specify `embed_dim` as a list of dimensions:
+
+```python
+my_model = ModelMeta(
+    name="custom/my_model",
+    embed_dim=[128, 256, 512, 1024],
+    ...,
+)
+```
 
 ### Calculating the Memory Usage
 
@@ -389,7 +401,7 @@ Checking these before you open a PR saves a review round.
 
 ### Submitting your model as a PR
 
-When submitting you models as a PR, please copy and paste the following checklist into the pull request message:
+When submitting your model as a PR, please copy and paste the following checklist into the pull request message:
 
 ```markdown
 - [ ] I have filled out the ModelMeta object to the extent possible
@@ -399,20 +411,4 @@ When submitting you models as a PR, please copy and paste the following checklis
 - [ ] I have tested the implementation works on a representative set of tasks.
 - [ ] The model is public, i.e., is available either as an API or the weights are publicly available to download
 - [ ] I reproduced results from the original paper (if applicable) on at least one benchmark, and I am including the results in the PR description.
-```
-
-
-### Matryoshka embeddings
-
-To add support for matryoshka embeddings you can specify `embed_dim` as a list of dimensions.
-
-```python
-import mteb
-from mteb.models import ModelMeta
-
-my_model = ModelMeta(
-    name="custom/my_model",
-    ...,
-    embed_dim=[128, 256, 512, 1024],
-)
 ```
