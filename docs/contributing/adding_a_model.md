@@ -6,7 +6,7 @@ icon: lucide/bot
 
 ## Adding a model to the Leaderboard
 
-The MTEB Leaderboard is available [here](https://huggingface.co/spaces/mteb/leaderboard). To submit to it:
+The MTEB Leaderboard is available [here](https://leaderboard.mteb.org/). To submit to it:
 
 1. Add the [model meta](#adding-a-model-implementation) to `mteb`
 2. [Evaluate](../get_started/usage/get_started.md#evaluating-a-model) the desired model using `mteb` on the [benchmarks](../get_started/usage/selecting_tasks.md#selecting-a-benchmark)

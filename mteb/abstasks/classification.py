@@ -100,7 +100,7 @@ class AbsTaskClassification(AbsTask):
         input_column_name: Name of the column(s) containing the input data. Default is "text".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
-            (see https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io).
+            (see [mteb.types._encoder_io][mteb.types._encoder_io]).
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
         is_cross_validation: Is task cross validation
         n_splits: Number of splits for cross-validation
