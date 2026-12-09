@@ -6611,6 +6611,16 @@
                 "note": ""
             }
         },
+        "tang_wave_2026|||{wave}: learning unified \\& versatile audio-visual embeddings with multimodal {llm}|2026": {
+            "stored_at": 1796851320.120399,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WAVE: Learning Unified & Versatile Audio-Visual Embeddings with Multimodal LLM",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tao_maniskill3_2025|||maniskill3: gpu parallelized robotics simulation and rendering for generalizable embodied ai|2025": {
             "stored_at": 1794305267.1629598,
             "value": {
