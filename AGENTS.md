@@ -18,6 +18,8 @@ the area you touch:
   themselves. Read the logs and fix what your change broke.
 - When asked to write a PR description or review comment, keep it short and limited to what was asked. PR descriptions
   over 2,000 characters are flagged.
+- Prefix PR titles with `model:`, `dataset:` or `fix:` where they apply. These trigger a release, see
+  [Semantic Versioning](docs/CONTRIBUTING.md#semantic-versioning-and-releases).
 - Make the smallest change that solves the problem. Don't add abstractions, defensive checks for niche cases or
   support for every possible model. Reuse existing wrappers, collators and helpers before writing new ones.
 - Don't add comments that restate the code, in particular inside `ModelMeta(...)`. Do explain behaviour that looks
@@ -32,8 +34,6 @@ the area you touch:
 - Ask before downloading large model weights or datasets. To inspect data, stream a few rows
   (`load_dataset(..., streaming=True)`) or read the dataset card.
 - Before a PR: `make lint` and `make typecheck`.
-- Prefix PR titles with `model:`, `dataset:` or `fix:` where they apply. These trigger a release, see
-  [Semantic Versioning](docs/CONTRIBUTING.md#semantic-versioning-and-releases).
 - `make dataset-load-test-pr` and `make model-load-test` compare **committed** changes against `origin/<base>`, so
   they ignore your uncommitted work.
 
@@ -113,9 +113,8 @@ The output is a draft: check it as described in the docstrings of `ModelMeta.fro
 - Take pooling, normalization, prompts, similarity function, max length, video frame count and dtype from the model
   card, configs and the authors' inference code. Don't guess and don't copy them from a sibling `ModelMeta`.
 - Don't change implementation details of an existing model without saying that it can change scores and needs a rerun.
-- Arguments passed through `mteb.get_model(...)` are saved as experiment settings in results. Never make credentials,
-  tokens or endpoints that contain secrets loader arguments. Optional behaviour that isn't the authors' default
-  (other pooling, listwise reranking) fits as a loader argument, so it is recorded as an experiment.
+- Optional behaviour that isn't the authors' default (other pooling, listwise reranking) fits as a loader argument,
+  so it is recorded as an experiment.
 - MTEB selects how to run a model from the methods it has. A reranker defines `predict` and must not also define
   `encode`.
 
