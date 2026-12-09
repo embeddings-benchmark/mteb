@@ -1,15 +1,15 @@
 {
     "test": {
-        "num_samples": 3295,
+        "num_samples": 2622,
         "num_queries": 874,
-        "num_documents": 2421,
-        "number_of_characters": 445861,
+        "num_documents": 1748,
+        "number_of_characters": 317689,
         "documents_text_statistics": {
-            "total_text_length": 386429,
+            "total_text_length": 258257,
             "min_text_length": 57,
-            "average_text_length": 159.61544816191656,
-            "max_text_length": 619,
-            "unique_texts": 2038
+            "average_text_length": 147.74427917620136,
+            "max_text_length": 617,
+            "unique_texts": 1393
         },
         "documents_image_statistics": null,
         "documents_audio_statistics": null,
@@ -89,10 +89,10 @@
             "queries_with_all_gold_black_or_white": 0
         },
         "top_ranked_statistics": {
-            "num_top_ranked": 2421,
+            "num_top_ranked": 1748,
             "min_top_ranked_per_query": 2,
-            "average_top_ranked_per_query": 2.7700228832951943,
-            "max_top_ranked_per_query": 4
+            "average_top_ranked_per_query": 2.0,
+            "max_top_ranked_per_query": 2
         }
     }
 }
