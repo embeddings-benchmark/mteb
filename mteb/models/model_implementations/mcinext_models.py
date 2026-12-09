@@ -284,7 +284,7 @@ class HakimModelWrapper(AbsEncoder):
                 return [item["embedding"] for item in response_data["data"]]
 
             except requests.exceptions.RequestException as e:
-                status_code = e.response.status_code if e.response else None
+                status_code = e.response.status_code if e.response is not None else None
                 logger.warning(
                     f"API request failed (attempt {attempt + 1}/{self.max_retries}): {e}"
                 )
