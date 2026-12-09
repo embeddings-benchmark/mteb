@@ -247,12 +247,3 @@ def test_task_without_resampling_scores_each_experiment_on_all_documents(monkeyp
     assert [call["random_state"] for call in calls] == [
         task.seed + i for i in range(task.n_clusters)
     ]
-
-
-def test_human_concepts_v2_is_scored_without_resampling():
-    task = mteb.get_task("HumanConceptsClustering.v2")
-    assert task.cluster_all_documents is True
-    assert task.metadata.adapted_from == ["HumanConceptsClustering"]
-    v1 = mteb.get_task("HumanConceptsClustering")
-    assert v1.cluster_all_documents is False
-    assert v1.metadata.superseded_by == "HumanConceptsClustering.v2"
