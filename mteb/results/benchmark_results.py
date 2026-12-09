@@ -270,9 +270,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the revisions joined.
         """
-        # pandas' groupby drops rows whose key is NaN/None unless dropna=False
-        # is threaded through every call — "" sidesteps that and is converted
-        # back to None once grouping is done (see below).
+        # Use an empty string for default runs and restore None after grouping.
         _experiment_sentinel = ""
 
         records = []
@@ -337,16 +335,18 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             na_position="last",
         )
 
-        task_df = task_df.groupby(
-            ["model", "experiment_name", "task_name"], as_index=False
-        ).first()
+        # Keep the entire winning row, including any missing fields.
+        task_df = task_df.drop_duplicates(
+            subset=["model", "experiment_name", "task_name"]
+        )
 
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, model_revision, group_experiment_name), group in task_df.groupby(
-            ["model", "revision", "experiment_name"]
+        for (model, group_revision, group_experiment_name), group in task_df.groupby(
+            ["model", "revision", "experiment_name"], dropna=False
         ):
+            model_revision = None if pd.isna(group_revision) else group_revision
             model_result = ModelResult.model_construct(
                 model_name=model,  # type: ignore[arg-type]
                 model_revision=model_revision,  # type: ignore[arg-type]
