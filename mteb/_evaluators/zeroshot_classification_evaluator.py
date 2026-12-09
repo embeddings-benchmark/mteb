@@ -97,6 +97,4 @@ class ZeroShotClassificationEvaluator(Evaluator):
             log_message="Running zero-shot classification - Evaluating accuracy...",
         ):
             probs = model.similarity(input_embeddings, text_label_embeddings)
-            if hasattr(probs, "cpu"):  # scored with numpy, which has no bfloat16
-                probs = probs.float().cpu()
         return probs
