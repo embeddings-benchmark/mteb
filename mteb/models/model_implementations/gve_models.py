@@ -92,6 +92,12 @@ class GVEWrapper(AbsEncoder):
             "size": {"shortest_edge": 128 * 28 * 28, "longest_edge": 200 * 28 * 28},
             "do_sample_frames": False,
         }
+        # images: the processor default (max 12.8M pixels, ~16k tokens) overflows max_length, and truncation then
+        # cuts image tokens ("Mismatch in `image` token count"). 1280 * 28 * 28 pixels is the Qwen-VL embedding
+        # convention (GME) and leaves room for the text within max_length.
+        self.images_kwargs = {
+            "size": {"shortest_edge": 56 * 56, "longest_edge": 1280 * 28 * 28}
+        }
 
     def encode(
         self,
@@ -165,6 +171,7 @@ class GVEWrapper(AbsEncoder):
                 processed = self.processor(
                     text=prompts,
                     images=image_inputs or None,
+                    images_kwargs=self.images_kwargs,
                     videos=video_inputs or None,
                     videos_kwargs=self.videos_kwargs
                     | ({"video_metadata": video_metadata} if video_inputs else {}),
