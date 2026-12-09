@@ -245,7 +245,7 @@ def _card(direction: str, langs: list[str]) -> str:
         "",
         "# WAXAL speech-text retrieval (MTEB)",
         "",
-        f"Each query is a {query} and its target is the matching {doc}, in 16",
+        f"Each query is a {query} and its target is the matching {doc}, in {len(langs)}",
         "Sub-Saharan African languages. Rows come from WAXAL's speaker-disjoint v2 test",
         f"split, cleaned and capped per speaker. Built from `{_SOURCE_REPO}` at",
         f"`{_SOURCE_REV[:7]}`, {_LICENSE}.",

@@ -52,7 +52,7 @@ class WaxalA2TRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2602.02734",
         dataset={
             "path": "vnahata/waxal-audio-text-retrieval",
-            "revision": "f8afc6f09d9bfc739d6446123e9db3ed9a7afee2",
+            "revision": "d4cb5cf6090cfb2067034e8b3c86c4c8414eca07",
         },
         type="Any2AnyRetrieval",
         category="a2t",
@@ -80,7 +80,7 @@ class WaxalT2ARetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2602.02734",
         dataset={
             "path": "vnahata/waxal-text-audio-retrieval",
-            "revision": "679807a8bb01870e0a60ea07b279f5ae6bd5a244",
+            "revision": "5f7043198991607e80d7843dd6e8ec4f00d91ff5",
         },
         type="Any2AnyRetrieval",
         category="t2a",
