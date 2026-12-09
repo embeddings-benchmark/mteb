@@ -1,15 +1,21 @@
 #!/bin/bash
-# Runs the cinematic / camera-movement tasks on mistralai/Mistral-Multimodal-Embed-1B ("Clipstral"),
-# one GPU per job, in its own venv (.venv-clipstral) built with uv.
-# One array element per task, so a failing task does not stop the others. The task list is the one of
-# scripts/run_cinematic_tasks_slurm.sh; the checkout must contain those tasks (they are not on main yet).
+# Runs benchmark tasks on mistralai/Mistral-Multimodal-Embed-1B ("Clipstral"), one GPU per job, in its own
+# venv (.venv-clipstral) built with uv. One array element per task, so the tasks run in parallel and a
+# failing task does not stop the others.
+#
+# TASK_SET picks the tasks (default mieb):
+#   mieb       the tasks of the benchmark in BENCHMARK (default "MIEB(Multilingual)", 130 tasks), sorted by name;
+#              element i is the i-th name. Another benchmark needs a matching --array (MIEB(eng) 125, MIEB(lite) 51).
+#   cinematic  the 23 cinematic / camera-movement tasks of scripts/run_cinematic_tasks_slurm.sh (not on main yet)
 #
 # usage (from the repository root, so that the venv and results folder resolve):
-#   sbatch scripts/run_clipstral_slurm.sh                       # all 23 tasks, 8 at a time
-#   sbatch --array=0,5,9 scripts/run_clipstral_slurm.sh         # only some tasks (reruns)
+#   sbatch scripts/run_clipstral_slurm.sh                                     # MIEB(Multilingual), 16 at a time
+#   sbatch --array=0,5,9 scripts/run_clipstral_slurm.sh                       # only some tasks (reruns)
+#   BENCHMARK="MIEB(lite)" sbatch --array=0-50%16 scripts/run_clipstral_slurm.sh
+#   TASK_SET=cinematic sbatch --array=0-22%8 scripts/run_clipstral_slurm.sh
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_clipstral_slurm.sh
 #   OVERWRITE_STRATEGY=always sbatch --array=3 scripts/run_clipstral_slurm.sh
-#   BATCH_SIZE=4 sbatch scripts/run_clipstral_slurm.sh          # if it runs out of memory on video
+#   BATCH_SIZE=4 sbatch scripts/run_clipstral_slurm.sh                        # if it runs out of memory
 #
 # The first element builds the venv; the others wait on a lock. Needs on the node: uv, network access to
 # huggingface.co, 1 GPU, and FFmpeg that torchcodec can load (FFmpeg 4-9), because the tasks decode video clips.
@@ -21,7 +27,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-22%8
+#SBATCH --array=0-129%16
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -56,16 +62,13 @@ TASKS=(
     CameraBenchTranslationSingleTagProbe
 )
 
-if (( SLURM_ARRAY_TASK_ID >= ${#TASKS[@]} )); then
-    echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#TASKS[@]} tasks" >&2
-    exit 1
-fi
-TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
-
+TASK_SET="${TASK_SET:-mieb}"
+BENCHMARK="${BENCHMARK:-MIEB(Multilingual)}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 VENV_DIR="${REPO_ROOT}/.venv-clipstral"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
-BATCH_SIZE="${BATCH_SIZE:-8}"
+if [[ "${TASK_SET}" == "cinematic" ]]; then DEFAULT_BATCH=8; else DEFAULT_BATCH=32; fi   # video batches are memory heavy
+BATCH_SIZE="${BATCH_SIZE:-${DEFAULT_BATCH}}"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # ── create the venv and install deps (once; array elements wait on the lock) ─────────────
@@ -93,14 +96,32 @@ CUDNN_READY="${VENV_DIR}/.cudnn-ge-9.15"
     fi
 ) 9>"${REPO_ROOT}/.venv-clipstral.lock"
 
-# ── run ───────────────────────────────────────────────────────────────────────
+# ── pick the task ─────────────────────────────────────────────────────────────
 mkdir -p "${RESULTS_DIR}"
 
 # The venv holds a copy of mteb from the day it was built; put the checkout first on the path so that
 # every run uses the current code (a `git pull` is then enough, no venv rebuild).
 export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 
-echo "Element ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL} (cuda), node $(hostname), results in ${RESULTS_DIR}"
+if [[ "${TASK_SET}" == "cinematic" ]]; then
+    if (( SLURM_ARRAY_TASK_ID >= ${#TASKS[@]} )); then
+        echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#TASKS[@]} cinematic tasks" >&2
+        exit 1
+    fi
+    TASK="${TASKS[${SLURM_ARRAY_TASK_ID}]}"
+else
+    # element i = the i-th task name of the benchmark, sorted so the mapping is stable across jobs
+    TASK="$("${VENV_DIR}/bin/python" -c '
+import sys, mteb
+names = sorted(t.metadata.name for t in mteb.get_benchmark(sys.argv[1]).tasks)
+i = int(sys.argv[2])
+if i >= len(names):
+    sys.exit(f"array index {i} is beyond the {len(names)} tasks of {sys.argv[1]}")
+print(names[i])
+' "${BENCHMARK}" "${SLURM_ARRAY_TASK_ID}")"
+fi
+
+echo "Element ${SLURM_ARRAY_TASK_ID} (${TASK_SET}): ${TASK} on ${MODEL} (cuda), node $(hostname), results in ${RESULTS_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
 # NUM_PROC is the number of DataLoader workers; 1 by default because workers pass batches through /dev/shm,
