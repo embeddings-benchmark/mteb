@@ -3,17 +3,6 @@ from __future__ import annotations
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
-_REFERENCE = "https://arxiv.org/abs/2605.17509"
-
-_BIBTEX = r"""
-@article{imoto_audio-image_2026,
-  author = {Imoto, Keisuke and Kojima, Yamato and Tsuchiya, Takao},
-  journal = {arXiv preprint arXiv:2605.17509},
-  title = {Audio-Image Cross-Modal Retrieval with Onomatopoeic Images},
-  year = {2026},
-}
-"""
-
 
 class MIAOImageAudioClassification(AbsTaskClassification):
     metadata = TaskMetadata(
@@ -33,7 +22,7 @@ class MIAOImageAudioClassification(AbsTaskClassification):
             "See the source license for the required image copyright and "
             "permission notice."
         ),
-        reference=_REFERENCE,
+        reference="https://arxiv.org/abs/2605.17509",
         dataset={
             "path": "mteb/MIAO-IA2C",
             "revision": "43c070c5116b5351f87bc4d0f7e69260c9cedfd2",
@@ -53,7 +42,14 @@ class MIAOImageAudioClassification(AbsTaskClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation=_BIBTEX,
+        bibtex_citation=r"""
+@article{imoto_audio-image_2026,
+  author = {Imoto, Keisuke and Kojima, Yamato and Tsuchiya, Takao},
+  journal = {arXiv preprint arXiv:2605.17509},
+  title = {Audio-Image Cross-Modal Retrieval with Onomatopoeic Images},
+  year = {2026},
+}
+""",
         prompt=(
             "Classify the sound event using the provided "
             "onomatopoeic image and audio recording."
