@@ -167,7 +167,7 @@ bidirlm_training_data = {
     "mnli",
     "nli_zh",
     "nllb",
-    "ocnli",
+    "Ocnli",
     "rag-dataset-12000",
     "simcse_sup_nli",
     "webgpt_comparisons",

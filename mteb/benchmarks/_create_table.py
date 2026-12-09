@@ -11,6 +11,7 @@ import numpy as np
 import polars as pl
 
 from mteb.benchmarks._benchmark_metrics import _is_whole_task_ref
+from mteb.benchmarks._bradley_terry import compute_bt_score
 from mteb.benchmarks.benchmark import (
     _PRIMARY_METRIC_PRIORITY,
     BenchmarkAggregation,
@@ -247,7 +248,7 @@ def _split_on_capital(s: str) -> str:
     return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
 
 
-def _format_n_parameters(n_parameters: float | int | None) -> float | None:
+def _format_n_parameters(n_parameters: float | None) -> float | None:
     """Convert a parameter count to billions with 1M-precision (7M -> 0.007, 1.5B -> 1.5, None -> None)."""
     if n_parameters is None:
         return None
@@ -674,6 +675,47 @@ def _meta_df_with_zs(task_names_key: tuple[str, ...]) -> pl.DataFrame:
     )
 
 
+# Bradley-Terry rating and the bounds of its 95% bootstrap interval.
+_BT_SCORE_COLS: tuple[str, str, str] = (
+    "BT Score",
+    "BT Score 95CI Lower",
+    "BT Score 95CI Upper",
+)
+
+
+def _bt_score_frame(per_task: pl.DataFrame, task_cols: list[str]) -> pl.DataFrame:
+    """``(model_name, _experiment_id) -> _BT_SCORE_COLS`` for the rows of ``per_task``.
+
+    Rows are rated against each other, so the values depend on which models are in
+    the frame. Null when there are fewer than two rows.
+    """
+    keys = ("model_name", _EXPERIMENT_ID_COL)
+    scores = {
+        (row[keys[0]], row[keys[1]]): {
+            t: v for t in task_cols if (v := row[t]) is not None
+        }
+        for row in per_task.iter_rows(named=True)
+    }
+    # A task nobody has a score for would tie every pair, so leave it out.
+    ratings = compute_bt_score(scores, sorted({t for r in scores.values() for t in r}))
+    results = [ratings.get(key) for key in scores]
+    score_col, low_col, high_col = _BT_SCORE_COLS
+    return pl.DataFrame(
+        {
+            keys[0]: [model for model, _ in scores],
+            keys[1]: [experiment for _, experiment in scores],
+            score_col: [r.score if r else None for r in results],
+            low_col: [r.low if r else None for r in results],
+            high_col: [r.high if r else None for r in results],
+        },
+        schema={
+            keys[0]: per_task.schema[keys[0]],
+            keys[1]: per_task.schema[keys[1]],
+            **dict.fromkeys(_BT_SCORE_COLS, pl.Float64),
+        },
+    )
+
+
 _STANDARD_META_COLS: tuple[str, ...] = (
     "Zero-shot",
     "Active Parameters (B)",
@@ -694,7 +736,7 @@ def _order_summary_cols(
 ) -> pl.DataFrame:
     """Reorder ``joint_table`` into the canonical summary column layout.
 
-    Layout: ``rank_col | Model | meta cols | mean_cols | type_cols |
+    Layout: ``rank_col | Model | meta cols | BT score cols | mean_cols | type_cols |
     custom_group_cols | extra_trailing | Release Date``. Columns not present
     in ``joint_table`` are silently dropped — keeps the four
     ``_create_summary_table_*`` builders from each re-spelling the ordering.
@@ -704,6 +746,7 @@ def _order_summary_cols(
         "Model",
         _EXPERIMENT_ID_COL,
         *_STANDARD_META_COLS,
+        *_BT_SCORE_COLS,
         *mean_cols,
         *type_cols,
         *custom_group_cols,
@@ -974,6 +1017,11 @@ def _create_summary_table(  # noqa: PLR0914
     pivot, type-means, Borda, metadata join, sort) — the leaderboard converts
     to pandas only at the styling boundary.
 
+    Always produced: `BT Score`, `BT Score 95CI Lower` and `BT Score 95CI Upper`,
+    a Bradley-Terry rating of the models in `pl_df` against each other with its 95%
+    bootstrap interval (see
+    [compute_bt_score][mteb.benchmarks._bradley_terry.compute_bt_score]).
+
     Candidate columns produced (kept or dropped based on `aggregations`):
 
     - `Mean (Task)` — sample-weighted mean across tasks
@@ -1168,6 +1216,14 @@ def _create_summary_table(  # noqa: PLR0914
 
     joint_table = joint_table.join(
         borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left"
+    ).join(
+        # Rate only the models the table keeps (see ``_attach_model_metadata``),
+        # so hidden ones don't move the scores.
+        _bt_score_frame(
+            per_task.join(_meta_df_no_zs(), on="model_name", how="semi"), task_cols
+        ),
+        on=["model_name", _EXPERIMENT_ID_COL],
+        how="left",
     )
 
     drop_cols: list[str] = []

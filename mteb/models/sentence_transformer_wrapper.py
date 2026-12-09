@@ -104,7 +104,7 @@ def _setup_modality_collator(
     Returns True when any modality feature (image/audio/video) is present on
     the dataset so the caller can take the multimodal path.
     """
-    features = inputs.dataset.features  # type: ignore[attr-defined]
+    features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
     has_video = "video" in features
     has_audio = "audio" in features
     if has_video:
@@ -141,7 +141,8 @@ def _batch_to_modality_dicts(
 
 
 def _resolve_model_prompts(
-    model: SentenceTransformer, model_prompts: dict[str, str] | None
+    model: SentenceTransformer | SparseEncoder | MultiVectorEncoder,
+    model_prompts: dict[str, str] | None,
 ) -> dict[str, str] | None:
     """Merge `model_prompts` with `model`'s built-in prompts (explicit `model_prompts` wins) and validate the result."""
     # SentenceTransformer types `prompts` as `dict[str, str | None]`; mteb only ever
@@ -153,8 +154,7 @@ def _resolve_model_prompts(
         msg = f"Model prompts specified, these will overwrite the default model prompts. Current prompts will be:\n {model_prompts}"
         logger.warning(msg)
         warnings.warn(msg, stacklevel=2)
-        # dict is invariant: SentenceTransformer declares dict[str, str | None]
-        model.prompts = cast("dict[str, str | None]", model_prompts)
+        model.prompts = dict(model_prompts)
 
     resolved_prompts, invalid_prompts = AbsEncoder.validate_task_to_prompt_name(
         model_prompts, raise_for_invalid_keys=False
@@ -433,7 +433,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
     uses ``encode_query``/``encode_document`` where available.
     """
 
-    mteb_model_meta: ModelMeta
+    mteb_model_meta: ModelMeta  # ty: ignore[incompatible-mutable-override]
 
     def __init__(  # noqa: PLR0913
         self,
@@ -800,7 +800,8 @@ class CrossEncoderWrapper:
         hf_split: str,
         hf_subset: str,
         prompt_type: PromptType | None = None,
-        **kwargs: Unpack[EncodeKwargs],
+        show_progress_bar: bool = True,
+        **kwargs: Any,
     ) -> Array:
         """Predicts relevance scores for pairs of inputs. Note that, unlike the encoder, the cross-encoder can compare across inputs.
 
@@ -815,12 +816,12 @@ class CrossEncoderWrapper:
                 E.g. Current language
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             prompt_type: The name type of prompt. (query or passage)
+            show_progress_bar: Whether to show a progress bar over the scored batches.
             **kwargs: Additional arguments to pass to the cross-encoder.
 
         Returns:
             The predicted relevance scores for each inputs pair.
         """
-        show_progress_bar = kwargs.pop("show_progress_bar", True)
         batches = zip(
             self._iter_inputs(inputs1, self.query_prefix),
             self._iter_inputs(inputs2, self.passage_prefix),
@@ -866,7 +867,7 @@ class SparseEncoderWrapper(AbsEncoder):
         **kwargs: Additional arguments to pass to the SparseEncoder model.
     """
 
-    mteb_model_meta: ModelMeta
+    mteb_model_meta: ModelMeta  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,
@@ -989,11 +990,31 @@ class SparseEncoderWrapper(AbsEncoder):
 
 
 class MultiVectorSearchEncoderWrapper:
-    """Mixin class to add MaxSim indexing and search to a MultiVectorEncoder-backed encoder."""
+    """Mixin class to add MaxSim indexing and search to a MultiVectorEncoder-backed encoder.
+
+    Subclasses implement `_encode` and `similarity`.
+    """
 
     task_corpus: CorpusDatasetType | None = None
     corpus_chunk_size: int = 50_000
     document_prompt_type: PromptType | None = PromptType.document
+
+    def _encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Unpack[EncodeKwargs],
+    ) -> Array:
+        """Encode the given inputs into per-token multi-vector embeddings."""
+        raise NotImplementedError
+
+    def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
+        """Compute the MaxSim similarity between two collections of multi-vector embeddings."""
+        raise NotImplementedError
 
     def index(
         self,
@@ -1070,7 +1091,7 @@ class MultiVectorSearchEncoderWrapper:
             num_proc=num_proc,
         )
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
-            query_embeddings = self._encode(  # type: ignore[attr-defined]
+            query_embeddings = self._encode(
                 queries_dataloader,
                 task_metadata=task_metadata,
                 hf_split=hf_split,
@@ -1146,8 +1167,8 @@ class MultiVectorSearchEncoderWrapper:
             hf_split=hf_split,
             top_k=top_k,
             encode_kwargs=encode_kwargs,
-            encode_fn=self._encode,  # type: ignore[attr-defined]
-            similarity_fn=self.similarity,  # type: ignore[attr-defined]
+            encode_fn=self._encode,
+            similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
             document_prompt_type=document_prompt_type,
@@ -1186,8 +1207,8 @@ class MultiVectorSearchEncoderWrapper:
             hf_subset=hf_subset,
             hf_split=hf_split,
             encode_kwargs=encode_kwargs,
-            encode_fn=self._encode,  # type: ignore[attr-defined]
-            similarity_fn=self.similarity,  # type: ignore[attr-defined]
+            encode_fn=self._encode,
+            similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
             document_prompt_type=document_prompt_type,
@@ -1288,7 +1309,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             self.model = model
             self.mteb_model_meta = ModelMeta.from_multi_vector_encoder_model(self.model)
 
-        self.model_prompts = _resolve_model_prompts(self.model, model_prompts)  # type: ignore[arg-type]
+        self.model_prompts = _resolve_model_prompts(self.model, model_prompts)
         self.corpus_chunk_size = corpus_chunk_size
 
         self.fps = fps

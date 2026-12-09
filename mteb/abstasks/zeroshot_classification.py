@@ -164,7 +164,8 @@ class AbsTaskZeroShotClassification(AbsTaskRetrieval):
                 "Alternatively, store labels as integer indices of the candidate "
                 "labels."
             )
-        return [label_to_index[label] for label in labels]
+        # every label is a candidate string here, so the isinstance check only narrows the type
+        return [label_to_index[label] for label in labels if isinstance(label, str)]
 
     def get_candidate_labels(self) -> list[str]:
         """Return the text candidates for zeroshot classification.

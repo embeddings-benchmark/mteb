@@ -12,7 +12,7 @@ from rich.logging import RichHandler
 
 import mteb
 from mteb._requires_package import _requires_full_installation
-from mteb.cache import ResultCache
+from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cli._display_tasks import _display_benchmarks, _display_tasks
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.evaluate import OverwriteStrategy
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def _parse_run_device(value: str) -> str:
-    """Parse ``mteb run --device``.
+    """Parse ``mteb evaluate --device``.
 
     Loaders expect a device string such as ``cpu`` or ``cuda:1``. A bare GPU
     index is the historical form of this flag and selects ``cuda:<index>``.
@@ -37,8 +37,8 @@ def _parse_run_device(value: str) -> str:
     return value
 
 
-def run(args: argparse.Namespace) -> None:
-    """Run a model on a set of tasks."""
+def evaluate(args: argparse.Namespace) -> None:
+    """Evaluate a model on a set of tasks."""
     # set logging based on verbosity level
     _requires_full_installation("torch", "Running a model")
     import torch
@@ -202,8 +202,12 @@ def _add_available_benchmarks_parser(
     parser.set_defaults(func=_available_benchmarks)
 
 
-def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
-    parser = subparsers.add_parser("run", help="Run a model on a set of tasks")
+def _add_evaluate_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser(
+        "evaluate",
+        aliases=["run"],  # `run` is kept for backward compatibility
+        help="Evaluate a model on a set of tasks",
+    )
 
     parser.add_argument(
         "-m",
@@ -308,7 +312,7 @@ def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         help="Folder to save the model predictions in. If None, predictions will not be saved.",
     )
 
-    parser.set_defaults(func=run)
+    parser.set_defaults(func=evaluate)
 
 
 def _submit_results(args: argparse.Namespace) -> None:
@@ -319,6 +323,7 @@ def _submit_results(args: argparse.Namespace) -> None:
         tasks=args.tasks,
         create_pr=args.create_pr,
         message=args.message,
+        load_experiments=args.load_experiments,
     )
 
 
@@ -348,8 +353,8 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
     parser.add_argument(
         "--output-folder",
         type=str,
-        default="results",  # same default as `mteb run`
-        help="Folder containing the results, i.e. the `--output-folder` used with `mteb run`.",
+        default="results",  # same default as `mteb evaluate`
+        help="Folder containing the results, i.e. the `--output-folder` used with `mteb evaluate`.",
     )
     parser.add_argument(
         "--create-pr",
@@ -363,6 +368,14 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
         type=str,
         default=None,
         help="Title of the commit and PR, e.g. 'Add ArguAna results for my-org/my-model'. If not set, a title listing the submitted models is used.",
+    )
+    parser.add_argument(
+        "--load-experiments",
+        type=str,
+        choices=[e.value for e in LoadExperimentEnum],
+        default=LoadExperimentEnum.NO_EXPERIMENTS.value,
+        help="Whether to also submit the results of experiments (runs with non-default model keyword arguments). "
+        "By default, only the results with default keyword arguments are submitted. Use `match_name` to submit all experiments of the models.",
     )
 
     parser.set_defaults(func=_submit_results)
@@ -686,7 +699,7 @@ def build_cli() -> argparse.ArgumentParser:
     # Without this, `mteb` with no subcommand parses and then crashes on args.func.
     subparsers.required = True
 
-    _add_run_parser(subparsers)
+    _add_evaluate_parser(subparsers)
     _add_available_tasks_parser(subparsers)
     _add_available_benchmarks_parser(subparsers)
     _add_create_meta_parser(subparsers)
