@@ -69,7 +69,7 @@ class HumanConceptsClustering(AbsTaskClustering):
         )
 
 
-class HumanConceptsClusteringV2(HumanConceptsClustering):
+class HumanConceptsClusteringV2(AbsTaskClustering):
     metadata = TaskMetadata(
         name="HumanConceptsClustering.v2",
         description=(
@@ -105,4 +105,18 @@ class HumanConceptsClusteringV2(HumanConceptsClustering):
         adapted_from=["HumanConceptsClustering"],
     )
 
+    max_fraction_of_documents_to_embed = None
+    input_column_name = "item"
+    label_column_name = "category"
     cluster_all_documents = True
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = DatasetDict(
+            {
+                sub: self.dataset["train"].filter(
+                    lambda x, s=sub: x["subdataset"] == s,
+                    num_proc=num_proc,
+                )
+                for sub in _SUBDATASETS
+            }
+        )
