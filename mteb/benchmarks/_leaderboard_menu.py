@@ -47,6 +47,7 @@ GP_BENCHMARK_ENTRIES = [
                         "MIEB(eng)",
                         "MIEB(lite)",
                         "MIEB(Img)",
+                        "Cinematic(image, v1)",
                     ]
                 ),
             ),
@@ -66,6 +67,7 @@ GP_BENCHMARK_ENTRIES = [
                         "MVEB(v1)",
                         "MVEB(video, v1)",
                         "MVEB(text, video, v1)",
+                        "Cinematic(video, v1)",
                     ]
                 ),
             ),
