@@ -16,12 +16,8 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
         name="SugarCrepe",
         description=(
             "Compositionality Evaluation of images to their captions. "
-            "Note that 572 of the 7511 pairs (7.6%) have a caption and "
-            "negative_caption that are the same words in a different order "
-            "(the swap_obj and swap_att subsets of the source benchmark). A "
-            "model whose text representation is order-insensitive scores "
-            "a tie on those pairs by construction. Tied caption scores do not "
-            "earn credit."
+            "In this version, a tie between the gold and negative caption "
+            "is credited to the gold caption."
         ),
         reference="https://proceedings.neurips.cc/paper_files/paper/2023/hash/63461de0b4cb760fc498e85b18a7fe81-Abstract-Datasets_and_Benchmarks.html",
         dataset={
@@ -53,6 +49,7 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
   year = {2024},
 }
 """,
+        superseded_by="SugarCrepe.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -63,3 +60,20 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
         self.dataset = datasets.DatasetDict({"test": self.dataset["train"]})
         self.dataset_transform()
         self.data_loaded = True
+
+
+class SugarCrepeV2(SugarCrepe):
+    _require_unique_winner = True
+
+    metadata = SugarCrepe.metadata.model_copy(
+        update={
+            "name": "SugarCrepe.v2",
+            "description": (
+                "Compositionality evaluation of images and captions. "
+                "The gold caption must score strictly higher than the negative "
+                "caption, as in the original SugarCrepe evaluation."
+            ),
+            "adapted_from": ["SugarCrepe"],
+            "superseded_by": None,
+        }
+    )

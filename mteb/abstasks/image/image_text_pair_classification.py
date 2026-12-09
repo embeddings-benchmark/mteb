@@ -61,6 +61,7 @@ class AbsTaskImageTextPairClassification(AbsTask):
     images_column_names: str | Sequence[str] = "image"
     texts_column_names: str | Sequence[str] = "caption"
     abstask_prompt = "Identify the caption that matches the given image."
+    _require_unique_winner = False
 
     def _get_content_columns(self) -> dict[str, Modalities]:
         def _named(columns: str | Sequence[str]) -> list[str]:
@@ -184,7 +185,7 @@ class AbsTaskImageTextPairClassification(AbsTask):
             num_texts_per_sample,
         )
 
-    def _compute_metrics(  # noqa: PLR6301
+    def _compute_metrics(
         self,
         scores: list[torch.Tensor],
         num_images_per_sample: int,
@@ -199,23 +200,17 @@ class AbsTaskImageTextPairClassification(AbsTask):
         caption_ground_truths = torch.arange(num_texts_per_sample)
 
         for score in scores:
-            text_max, image_closest_text = score.max(dim=1, keepdim=True)
-            image_max, text_closest_image = score.max(dim=0, keepdim=True)
-            unique_text = (score == text_max).sum(dim=1) == 1
-            unique_image = (score == image_max).sum(dim=0) == 1
-            pred_text_is_correct = (
-                ((image_closest_text.squeeze(1) == img_ground_truths) & unique_text)
-                .all()
-                .item()
-            )
-            pred_image_is_correct = (
-                (
-                    (text_closest_image.squeeze(0) == caption_ground_truths)
-                    & unique_image
-                )
-                .all()
-                .item()
-            )
+            text_is_correct = score.argmax(dim=1) == img_ground_truths
+            image_is_correct = score.argmax(dim=0) == caption_ground_truths
+            if self._require_unique_winner:
+                text_is_correct &= (score == score.amax(dim=1, keepdim=True)).sum(
+                    dim=1
+                ) == 1
+                image_is_correct &= (score == score.amax(dim=0, keepdim=True)).sum(
+                    dim=0
+                ) == 1
+            pred_text_is_correct = text_is_correct.all().item()
+            pred_image_is_correct = image_is_correct.all().item()
             all_correct = pred_text_is_correct and pred_image_is_correct
             image_score.append(pred_image_is_correct)
             text_score.append(pred_text_is_correct)
