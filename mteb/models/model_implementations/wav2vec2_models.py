@@ -136,7 +136,9 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
         # https://huggingface.co/docs/transformers/model_doc/wav2vec2#transformers.Wav2Vec2FeatureExtractor
         self.per_clip = self.model.config.feat_extract_norm != "layer"
 
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.sampling_rate = self.feature_extractor.sampling_rate
 
     def get_audio_embeddings(  # noqa: PLR0914

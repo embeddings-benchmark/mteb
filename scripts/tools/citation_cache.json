@@ -471,6 +471,16 @@
                 "note": ""
             }
         },
+        "babakhin_nemotron_2026||2612.02850|{nemotron 3.5 embed and rerank}: open state-of-the-art models for multimodal and multilingual retrieval|2026": {
+            "stored_at": 1796750491.2707841,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Nemotron 3.5 Embed and Rerank: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "babakov_detecting_2021|||detecting inappropriate messages on sensitive topics that could harm a company{'}s reputation|2021": {
             "stored_at": 1794304497.6839209,
             "value": {
@@ -3901,6 +3911,16 @@
                 "note": ""
             }
         },
+        "lim_korquad10_2019||1909.07005|korquad1.0: korean qa dataset for machine reading comprehension|2019": {
+            "stored_at": 1796812851.8615906,
+            "value": {
+                "verdict": "OK",
+                "found_title": "KorQuAD1.0: Korean QA Dataset for Machine Reading Comprehension",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "lin_dual_2022|10.21437/interspeech.2022-612||dual: discrete spoken unit adaptive learning for textless spoken question answering|2022": {
             "stored_at": 1794304641.6455739,
             "value": {
@@ -7216,6 +7236,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Multilingual E5 Text Embeddings: A Technical Report",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wang_omnievie_2026||2611.32203|omnievie: evidence-vector-informed embedding for multi-modal retrieval|2026": {
+            "stored_at": 1796554902.639335,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniEVIE: Evidence-Vector-Informed Embedding for Multi-modal Retrieval",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
