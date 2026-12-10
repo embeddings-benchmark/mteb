@@ -984,6 +984,7 @@ class MultiVectorSearchEncoderWrapper:
 
     task_corpus: CorpusDatasetType | None = None
     corpus_chunk_size: int = 50_000
+    document_prompt_type: PromptType | None = PromptType.document
 
     def _encode(
         self,
@@ -1011,6 +1012,7 @@ class MultiVectorSearchEncoderWrapper:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Store the corpus; documents are encoded lazily, in chunks, during `search`.
@@ -1022,11 +1024,13 @@ class MultiVectorSearchEncoderWrapper:
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for indexing.
+            document_prompt_type: Prompt type passed to the model when encoding the documents during `search`.
             **kwargs: Additional arguments. Currently unused.
         """
         self.task_corpus = corpus
+        self.document_prompt_type = document_prompt_type
 
-    def search(
+    def search(  # noqa: PLR0913
         self,
         queries: QueryDatasetType,
         *,
@@ -1038,6 +1042,7 @@ class MultiVectorSearchEncoderWrapper:
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
         timer: TimingStack | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the indexed corpus for the given queries, or rerank `top_ranked` candidates.
@@ -1055,6 +1060,7 @@ class MultiVectorSearchEncoderWrapper:
             timer: Records the search phases: "Encoding queries", then "Searching corpus" for a
                 full corpus search, or "Encoding corpus" and "Computing similarity" when reranking.
                 A new stack is used when not given.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -1077,7 +1083,7 @@ class MultiVectorSearchEncoderWrapper:
                 task_metadata=task_metadata,
                 hf_split=hf_split,
                 hf_subset=hf_subset,
-                prompt_type=PromptType.query,
+                prompt_type=query_prompt_type,
                 **encode_kwargs,
             )
         query_idx_to_id = {i: row["id"] for i, row in enumerate(queries)}
@@ -1095,6 +1101,7 @@ class MultiVectorSearchEncoderWrapper:
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
                 timer=timer,
+                document_prompt_type=self.document_prompt_type,
             )
         else:
             logger.info("Performing full corpus search with MaxSim...")
@@ -1108,6 +1115,7 @@ class MultiVectorSearchEncoderWrapper:
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
                 timer=timer,
+                document_prompt_type=self.document_prompt_type,
             )
 
         # Free the corpus reference now that search is done
@@ -1119,7 +1127,7 @@ class MultiVectorSearchEncoderWrapper:
                 results[qid][corpus_id] = score
         return results
 
-    def _full_corpus_search(
+    def _full_corpus_search(  # noqa: PLR0913
         self,
         *,
         query_idx_to_id: dict[int, str],
@@ -1131,6 +1139,7 @@ class MultiVectorSearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
         timer: TimingStack,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         if self.task_corpus is None:
             raise ValueError("Corpus must be indexed before searching.")
@@ -1149,6 +1158,7 @@ class MultiVectorSearchEncoderWrapper:
             similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
+            document_prompt_type=document_prompt_type,
         )
 
     def _rerank_documents(  # noqa: PLR0913
@@ -1164,6 +1174,7 @@ class MultiVectorSearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank each query's pre-ranked candidates with MaxSim.
 
@@ -1187,6 +1198,7 @@ class MultiVectorSearchEncoderWrapper:
             similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
+            document_prompt_type=document_prompt_type,
         )
 
 
