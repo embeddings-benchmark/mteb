@@ -4,11 +4,10 @@ from __future__ import annotations
 import argparse
 import os
 import random
-import shutil
-import subprocess
 from collections import Counter, defaultdict
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 from PIL import Image as PILImage
@@ -66,52 +65,10 @@ def validate_and_encode_image(image_bytes: bytes) -> bytes | None:
         return None
 
 
-def validate_and_encode_audio(
-    audio_bytes: bytes,
-    *,
-    ffmpeg_timeout: int,
-) -> bytes | None:
-    try:
-        result = subprocess.run(
-            [
-                "ffmpeg",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-nostdin",
-                "-i",
-                "pipe:0",
-                "-map",
-                "0:a:0",
-                "-vn",
-                "-c:a",
-                "flac",
-                "-f",
-                "flac",
-                "pipe:1",
-            ],
-            input=audio_bytes,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=ffmpeg_timeout,
-            check=False,
-        )
-
-        encoded = result.stdout
-        if result.returncode != 0 or not encoded.startswith(b"fLaC"):
-            return None
-        if len(encoded) < 100:
-            return None
-        return encoded
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
-        return None
-
-
 def process_row(
     row: dict,
     *,
     timeout: int,
-    ffmpeg_timeout: int,
     max_image_mb: int,
     max_audio_mb: int,
 ) -> dict:
@@ -139,16 +96,11 @@ def process_row(
             if audio_bytes is None:
                 return {"image": None, "audio": None, "label": row["label"]}
 
-            audio_bytes = validate_and_encode_audio(
-                audio_bytes,
-                ffmpeg_timeout=ffmpeg_timeout,
-            )
-            if audio_bytes is None:
-                return {"image": None, "audio": None, "label": row["label"]}
+            extension = Path(urlparse(row["audio_url"]).path).suffix
 
             return {
                 "image": {"path": "image.jpg", "bytes": image_bytes},
-                "audio": {"path": "audio.flac", "bytes": audio_bytes},
+                "audio": {"path": f"audio{extension}", "bytes": audio_bytes},
                 "label": row["label"],
             }
     except Exception as exc:
@@ -221,7 +173,6 @@ def main() -> None:
     )
     parser.add_argument("--num-proc", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=30)
-    parser.add_argument("--ffmpeg-timeout", type=int, default=120)
     parser.add_argument("--max-image-mb", type=int, default=20)
     parser.add_argument("--max-audio-mb", type=int, default=50)
     parser.add_argument("--push", action="store_true")
@@ -233,8 +184,6 @@ def main() -> None:
         parser.error("--max-per-class cannot be negative")
     if args.num_proc < 1:
         parser.error("--num-proc must be at least 1")
-    if shutil.which("ffmpeg") is None:
-        raise SystemExit("FFmpeg not found. Install it with: brew install ffmpeg")
 
     print(f"Loading {SOURCE_REPO} ({args.split})...")
     ds = load_dataset(SOURCE_REPO, split=args.split)
@@ -272,11 +221,10 @@ def main() -> None:
         process_row,
         fn_kwargs={
             "timeout": args.timeout,
-            "ffmpeg_timeout": args.ffmpeg_timeout,
             "max_image_mb": args.max_image_mb,
             "max_audio_mb": args.max_audio_mb,
         },
-        num_proc=args.num_proc,
+        num_proc=args.num_proc if args.num_proc > 1 else None,
         remove_columns=ds.column_names,
         desc="Downloading and validating media",
     )

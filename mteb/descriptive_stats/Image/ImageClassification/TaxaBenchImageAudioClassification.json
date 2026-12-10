@@ -1,34 +1,34 @@
 {
     "test": {
-        "num_samples": 720,
+        "num_samples": 2022,
         "samples_in_train": null,
         "text_statistics": null,
         "image_statistics": {
-            "min_image_width": 205,
-            "average_image_width": 459.93194444444447,
+            "min_image_width": 159,
+            "average_image_width": 441.8066271018793,
             "max_image_width": 500,
-            "min_image_height": 49,
-            "average_image_height": 409.59583333333336,
+            "min_image_height": 41,
+            "average_image_height": 427.69634025717113,
             "max_image_height": 500,
-            "unique_images": 720,
+            "unique_images": 2012,
             "black_or_white_images": 0
         },
         "audio_statistics": {
-            "total_duration_seconds": 16896.393945294785,
+            "total_duration_seconds": 40517.27868523243,
             "min_duration_seconds": 0.53453125,
-            "average_duration_seconds": 23.467213812909424,
-            "max_duration_seconds": 271.9096371882086,
-            "unique_audios": 719,
-            "average_sampling_rate": 44826.944444444445,
+            "average_duration_seconds": 20.03821893433849,
+            "max_duration_seconds": 271.9077097505669,
+            "unique_audios": 2019,
+            "average_sampling_rate": 44355.909990108805,
             "sampling_rates": {
-                "44100": 431,
-                "48000": 261,
-                "16000": 11,
-                "96000": 2,
-                "32000": 5,
-                "24000": 3,
-                "22050": 6,
-                "8000": 1
+                "44100": 1371,
+                "48000": 551,
+                "32000": 52,
+                "22050": 11,
+                "8000": 8,
+                "16000": 22,
+                "96000": 4,
+                "24000": 3
             }
         },
         "video_statistics": null,
@@ -36,115 +36,160 @@
             "min_labels_per_text": 1,
             "average_label_per_text": 1.0,
             "max_labels_per_text": 1,
-            "unique_labels": 36,
+            "unique_labels": 51,
             "labels": {
-                "Melanerpes carolinus": {
-                    "count": 20
-                },
                 "Phylloscopus trochilus": {
-                    "count": 20
+                    "count": 26
                 },
-                "Phylloscopus collybita": {
-                    "count": 20
+                "Pseudacris maculata": {
+                    "count": 29
                 },
-                "Haemorhous mexicanus": {
-                    "count": 20
-                },
-                "Thryothorus ludovicianus": {
-                    "count": 20
-                },
-                "Melospiza melodia": {
-                    "count": 20
-                },
-                "Sturnella magna": {
-                    "count": 20
-                },
-                "Corvus ossifragus": {
-                    "count": 20
-                },
-                "Passer montanus": {
-                    "count": 20
-                },
-                "Sturnus vulgaris": {
-                    "count": 20
-                },
-                "Pipilo erythrophthalmus": {
-                    "count": 20
+                "Thryomanes bewickii": {
+                    "count": 26
                 },
                 "Troglodytes troglodytes": {
-                    "count": 20
-                },
-                "Cyanistes caeruleus": {
-                    "count": 20
-                },
-                "Acrocephalus dumetorum": {
-                    "count": 20
-                },
-                "Agelaius phoeniceus": {
-                    "count": 20
-                },
-                "Carduelis carduelis": {
-                    "count": 20
-                },
-                "Turdus philomelos": {
-                    "count": 20
-                },
-                "Poecile atricapillus": {
-                    "count": 20
-                },
-                "Cardinalis cardinalis": {
-                    "count": 20
-                },
-                "Chloris chloris": {
-                    "count": 20
-                },
-                "Pipilo maculatus": {
-                    "count": 20
-                },
-                "Mimus polyglottos": {
-                    "count": 20
+                    "count": 28
                 },
                 "Passer domesticus": {
-                    "count": 20
+                    "count": 50
                 },
-                "Hirundo rustica": {
-                    "count": 20
-                },
-                "Turdus merula": {
-                    "count": 20
+                "Pipilo erythrophthalmus": {
+                    "count": 43
                 },
                 "Fringilla coelebs": {
-                    "count": 20
+                    "count": 44
                 },
                 "Parus major": {
-                    "count": 20
-                },
-                "Bubo virginianus": {
-                    "count": 20
-                },
-                "Corvus brachyrhynchos": {
-                    "count": 20
-                },
-                "Dendrocopos major": {
-                    "count": 20
-                },
-                "Dumetella carolinensis": {
-                    "count": 20
-                },
-                "Accipiter cooperii": {
-                    "count": 20
+                    "count": 50
                 },
                 "Turdus migratorius": {
-                    "count": 20
+                    "count": 50
                 },
-                "Erithacus rubecula": {
-                    "count": 20
+                "Agelaius phoeniceus": {
+                    "count": 50
                 },
-                "Troglodytes aedon": {
-                    "count": 20
+                "Turdus merula": {
+                    "count": 50
+                },
+                "Lithobates sylvaticus": {
+                    "count": 32
+                },
+                "Chloris chloris": {
+                    "count": 48
+                },
+                "Poecile atricapillus": {
+                    "count": 50
+                },
+                "Junco hyemalis": {
+                    "count": 26
+                },
+                "Corvus ossifragus": {
+                    "count": 50
+                },
+                "Buteo lineatus": {
+                    "count": 46
+                },
+                "Cardinalis cardinalis": {
+                    "count": 50
+                },
+                "Corvus brachyrhynchos": {
+                    "count": 50
+                },
+                "Baeolophus bicolor": {
+                    "count": 26
+                },
+                "Dendrocopos major": {
+                    "count": 41
+                },
+                "Melanerpes carolinus": {
+                    "count": 39
+                },
+                "Bubo virginianus": {
+                    "count": 27
                 },
                 "Corvus corax": {
-                    "count": 20
+                    "count": 50
+                },
+                "Haemorhous mexicanus": {
+                    "count": 50
+                },
+                "Cyanistes caeruleus": {
+                    "count": 38
+                },
+                "Mimus polyglottos": {
+                    "count": 50
+                },
+                "Sturnus vulgaris": {
+                    "count": 50
+                },
+                "Phylloscopus collybita": {
+                    "count": 50
+                },
+                "Strix varia": {
+                    "count": 31
+                },
+                "Hirundo rustica": {
+                    "count": 30
+                },
+                "Thryothorus ludovicianus": {
+                    "count": 50
+                },
+                "Anas platyrhynchos": {
+                    "count": 26
+                },
+                "Melospiza melodia": {
+                    "count": 50
+                },
+                "Quiscalus quiscula": {
+                    "count": 32
+                },
+                "Troglodytes aedon": {
+                    "count": 47
+                },
+                "Pipilo maculatus": {
+                    "count": 31
+                },
+                "Turdus pilaris": {
+                    "count": 26
+                },
+                "Pseudacris crucifer": {
+                    "count": 40
+                },
+                "Acrocephalus dumetorum": {
+                    "count": 26
+                },
+                "Cyanocitta cristata": {
+                    "count": 45
+                },
+                "Erithacus rubecula": {
+                    "count": 44
+                },
+                "Sturnella magna": {
+                    "count": 28
+                },
+                "Pandion haliaetus": {
+                    "count": 29
+                },
+                "Branta canadensis": {
+                    "count": 50
+                },
+                "Carduelis carduelis": {
+                    "count": 41
+                },
+                "Dumetella carolinensis": {
+                    "count": 50
+                },
+                "Accipiter cooperii": {
+                    "count": 32
+                },
+                "Antigone canadensis": {
+                    "count": 30
+                },
+                "Turdus philomelos": {
+                    "count": 37
+                },
+                "Sciurus carolinensis": {
+                    "count": 28
                 }
             }
         }
