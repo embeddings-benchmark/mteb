@@ -1,15 +1,9 @@
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
-from datasets import Dataset, DatasetDict
 from sklearn.metrics import v_measure_score
-from torch.utils.data import DataLoader
 
 from mteb._evaluators import ClusteringEvaluator
-from mteb.mocks.mock_tasks.clustering import MockClusteringTask
-from mteb.models.abs_encoder import AbsEncoder
 from mteb.timing import TimingStack
 
 

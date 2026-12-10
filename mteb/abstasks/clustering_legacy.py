@@ -164,7 +164,6 @@ class AbsTaskClusteringLegacy(AbsTask):
         all_metrics = []
         clusters = []
         for i, cluster_set in enumerate(data_split):
-            logger.info(f"Running clustering on cluster ({i + 1}/{len(data_split)})")
             labels = cluster_set[self.label_column_name]
             if len(set(labels)) <= 1:
                 logger.warning(
@@ -174,7 +173,9 @@ class AbsTaskClusteringLegacy(AbsTask):
                 all_metrics.append(ClusteringMetrics(v_measure=1.0))
                 continue
             indices = [sentence_to_idx[s] for s in cluster_set[self.input_column_name]]
-            clusters_assignment = evaluator(embeddings[indices], labels)
+            clusters_assignment = evaluator(
+                embeddings[indices], labels, progress=f"{i + 1}/{len(data_split)}"
+            )
             clusters.append(clusters_assignment)
             set_metrics = self._compute_metrics(
                 labels,

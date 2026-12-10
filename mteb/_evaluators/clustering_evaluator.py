@@ -34,12 +34,13 @@ class ClusteringEvaluator(Evaluator):
         self,
         embeddings: Array,
         labels: list[int],
+        progress: str = "",
     ) -> list[int]:
         with self.timer(
-            "Scoring",
+            f"Scoring {progress}".strip(),
             split=self.hf_split,
             subset=self.hf_subset,
-            log_message="Running clustering - Fitting Mini-Batch K-Means...",
+            log_message=f"Running clustering - Scoring {progress}...",
         ):
             clustering_model = cluster.MiniBatchKMeans(
                 n_clusters=len(set(labels)),
