@@ -27,7 +27,9 @@ class _ReciprocalPairScorer:
     runtime and disabled if it doesn't hold.
     """
 
-    MAX_CACHED_ELEMENTS = 20_000_000  # cap on the total size of matrices kept pending a reverse pair
+    MAX_CACHED_ELEMENTS = (
+        20_000_000  # cap on the total size of matrices kept pending a reverse pair
+    )
 
     def __init__(self, model: EncoderProtocol) -> None:
         self.model = model
