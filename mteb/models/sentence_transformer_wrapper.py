@@ -327,18 +327,6 @@ def _to_cpu_in_place(batch: list[Any]) -> list[Any]:
     return batch
 
 
-def _is_sparse_compatible_task(task_metadata: TaskMetadata) -> bool:
-    """Whether this task's evaluator can work with sparse tensors, rather than needing dense ones.
-
-    True for retrieval tasks (just a similarity matrix), excluding reranking (indexes into a
-    corpus embeddings tensor, which sparse tensors don't support).
-    """
-    return (
-        task_metadata.simplified_task_type == "retrieval"
-        and "Reranking" not in task_metadata.type
-    )
-
-
 def _postprocess_sparse_embeddings(embeddings: Array) -> Array:
     """Densify a batch's embeddings if it's a sparse torch tensor, then move to CPU float32."""
     import torch
@@ -956,8 +944,7 @@ class SparseEncoderWrapper(AbsEncoder):
             **kwargs: Additional arguments to pass to the encoder.
 
         Returns:
-            The encoded inputs, as sparse tensors where the task supports it (see
-            `_is_sparse_compatible_task`), densified otherwise.
+            The encoded inputs, as sparse tensors for retrieval tasks, densified otherwise.
         """
         prompt = _resolve_prompt(self.model_prompts, task_metadata, prompt_type)
 
@@ -973,7 +960,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
         postprocess_batch = (
             None
-            if _is_sparse_compatible_task(task_metadata)
+            if task_metadata.simplified_task_type == "retrieval"
             else _postprocess_sparse_embeddings
         )
 
