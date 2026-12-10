@@ -3081,6 +3081,16 @@
                 "note": "no close title match found"
             }
         },
+        "kang_skillret_2026||2605.05726|skillret: a large-scale benchmark for skill retrieval in llm agents|2026": {
+            "stored_at": 1796885112.0393128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SkillRet: A Large-Scale Benchmark for Skill Retrieval in LLM Agents",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "karim_classification_2020|||classification benchmarks for under-resourced bengali language based on multichannel convolutional-lstm network|2020": {
             "stored_at": 1794304078.3970408,
             "value": {
