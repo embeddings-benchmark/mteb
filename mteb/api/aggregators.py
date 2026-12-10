@@ -41,6 +41,7 @@ from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _training_datasets_cached,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -605,11 +606,10 @@ def build_task_scores(  # noqa: PLR0914
         else:
             score = None
 
-        trained_on: bool | None
-        if meta.training_datasets:
-            trained_on = name in meta.training_datasets
-        else:
-            trained_on = None
+        # Same lookup as the benchmark scores and the zero-shot %: also counts the
+        # source model's data and tasks adapted from a listed dataset.
+        training = _training_datasets_cached(model_name)
+        trained_on: bool | None = name in training if training else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(
