@@ -21,6 +21,7 @@ from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -327,6 +328,7 @@ def test_cache_validate_and_filter_without_tasks():
     assert all_tasks.to_dataframe().equals(by_name.to_dataframe())
 
 
+@_skip_if_datasets_too_old
 def test_experiment_with_empty_kwargs_is_the_default_run(tmp_path: Path):
     """Historical folders like `experiments/model_kwargs_{}` aren't separate runs."""
     model = mteb.get_model("mteb/baseline-random-encoder")
