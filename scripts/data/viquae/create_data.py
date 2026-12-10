@@ -24,7 +24,7 @@ Upload (not done by this script):
   task = mteb.get_task("ViQuAEIT2ITRetrieval")
   task.metadata.dataset = {"path": "/data/ViQuAEIT2ITRetrieval", "revision": "main"}
   task.calculate_descriptive_statistics(overwrite_results=True)
-  task.push_dataset_to_hub("omkar-334/ViQuAEIT2ITRetrieval")
+  task.push_dataset_to_hub("omkar334/ViQuAEIT2ITRetrieval")
 """
 
 from __future__ import annotations

@@ -20,8 +20,8 @@ class ViQuAEIT2ITRetrieval(AbsTaskRetrieval):
         ),
         reference="https://doi.org/10.1145/3477495.3531753",
         dataset={
-            "path": "omkar-334/ViQuAEIT2ITRetrieval",
-            "revision": "main",  # TODO: pin the commit hash after the upload
+            "path": "omkar334/ViQuAEIT2ITRetrieval",
+            "revision": "f8da5b5d5037b0f63eb2e7a2402c3f446369ecca",
         },
         type="Any2AnyRetrieval",
         category="it2it",

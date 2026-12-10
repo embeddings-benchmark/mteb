@@ -109,4 +109,4 @@ Statistics and upload, loading the folder through the task:
     task = mteb.get_task("ViQuAEIT2ITRetrieval")
     task.metadata.dataset = {"path": "work/viquae/ViQuAEIT2ITRetrieval", "revision": "main"}
     task.calculate_descriptive_statistics(overwrite_results=True)
-    task.push_dataset_to_hub("omkar-334/ViQuAEIT2ITRetrieval")
+    task.push_dataset_to_hub("omkar334/ViQuAEIT2ITRetrieval")
