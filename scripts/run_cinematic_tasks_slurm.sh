@@ -21,6 +21,13 @@
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #   OVERWRITE_STRATEGY=always sbatch --array=16,37 scripts/run_cinematic_tasks_slurm.sh   # redo pairs whose task changed
 #
+# Gap runs (MVEB and MIEB(lite) tasks that the CinematicBench paper needs for its ranking comparison):
+#   GAP_RUNS=1 sbatch --array=0-259%12 scripts/run_cinematic_tasks_slurm.sh
+# Element index then counts through GAP_TABLE below (model, task list) instead of MODELS x TASKS:
+#   0-4 GVE-7B on the 5 MVEB tasks it can take (no audio input: the other 18 need audio)
+#   5-55 GVE-7B on MIEB(lite)   56-106 Qwen3-VL-Embedding-8B   107-157 Qwen3-VL-Embedding-2B
+#   158-208 VLM2Vec-V2.0   209-259 omni-embed-nemotron-3b      (each block is the 51 MIEB(lite) tasks)
+#
 # Each model gets its own venv (.venv-cinematic-<model>) built with uv, because the models need different
 # transformers versions and extras. The first element for a model builds it; the others wait on a lock.
 # Needs on the node: uv, network access to huggingface.co (and github.com for ebind), 1 GPU, and FFmpeg that
@@ -99,19 +106,59 @@ TASKS=(
     CameraBenchTranslationSingleTagProbe
 )
 
+# Tasks of the gap runs (see GAP_TABLE). MVEB tasks GVE-7B can run: those with video and text only, no audio.
+MVEB_VIDEO_TEXT_TASKS=(ActivityNetCaptionsT2VRetrieval MSVDT2VRetrieval EgoSchemaVideoCentricQA BreakfastClassification HMDB51ZeroShot)
+# mteb.get_benchmark("MIEB(lite)"), 51 tasks
+MIEB_LITE_TASKS=(
+    Country211 DTD EuroSAT GTSRB OxfordPets PatchCamelyon RESISC45 SUN397 ImageNetDog15Clustering
+    TinyImageNetClustering CIFAR100ZeroShot Country211ZeroShot FER2013ZeroShot FGVCAircraftZeroShot
+    Food101ZeroShot OxfordPetsZeroShot StanfordCarsZeroShot BLINKIT2IMultiChoice CVBenchCount
+    CVBenchRelation CVBenchDepth CVBenchDistance AROCocoOrder AROFlickrOrder AROVisualAttribution
+    AROVisualRelation Winoground ImageCoDe STS13VisualSTS STS15VisualSTS VisualSTS17Multilingual
+    VisualSTS-b-Multilingual CIRRIT2IRetrieval CUB200I2IRetrieval Fashion200kI2TRetrieval
+    HatefulMemesI2TRetrieval InfoSeekIT2TRetrieval NIGHTSI2IRetrieval OVENIT2TRetrieval RP2kI2IRetrieval
+    VidoreDocVQARetrieval VidoreInfoVQARetrieval VidoreTabfquadRetrieval VidoreTatdqaRetrieval
+    VidoreShiftProjectRetrieval VidoreSyntheticDocQAAIRetrieval VisualNewsI2TRetrieval VQA2IT2TRetrieval
+    WebQAT2ITRetrieval WITT2IRetrieval XM3600T2IRetrieval
+)
+# model index (MODELS above) | name of the task array
+GAP_TABLE=(
+    "17|MVEB_VIDEO_TEXT_TASKS"
+    "17|MIEB_LITE_TASKS"
+    "0|MIEB_LITE_TASKS"
+    "1|MIEB_LITE_TASKS"
+    "16|MIEB_LITE_TASKS"
+    "10|MIEB_LITE_TASKS"
+)
+
 # ebind is not on PyPI, so it is installed from the commit its model card was written for.
 EBIND_REQUIREMENT="ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71"
 
-N_TASKS=${#TASKS[@]}
-MODEL_INDEX=$((SLURM_ARRAY_TASK_ID / N_TASKS))
-TASK_INDEX=$((SLURM_ARRAY_TASK_ID % N_TASKS))
-if (( MODEL_INDEX >= ${#MODELS[@]} )); then
-    echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#MODELS[@]} models x ${N_TASKS} tasks" >&2
-    exit 1
+if [[ "${GAP_RUNS:-0}" == "1" ]]; then
+    # flat list of (model index, task) over GAP_TABLE; the array element picks one entry
+    GAP_PAIRS=()
+    for entry in "${GAP_TABLE[@]}"; do
+        IFS='|' read -r gap_model gap_list <<< "${entry}"
+        gap_ref="${gap_list}[@]"
+        for gap_task in "${!gap_ref}"; do GAP_PAIRS+=("${gap_model}|${gap_task}"); done
+    done
+    if (( SLURM_ARRAY_TASK_ID >= ${#GAP_PAIRS[@]} )); then
+        echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#GAP_PAIRS[@]} gap runs" >&2
+        exit 1
+    fi
+    IFS='|' read -r MODEL_INDEX TASK <<< "${GAP_PAIRS[${SLURM_ARRAY_TASK_ID}]}"
+else
+    N_TASKS=${#TASKS[@]}
+    MODEL_INDEX=$((SLURM_ARRAY_TASK_ID / N_TASKS))
+    TASK_INDEX=$((SLURM_ARRAY_TASK_ID % N_TASKS))
+    if (( MODEL_INDEX >= ${#MODELS[@]} )); then
+        echo "array index ${SLURM_ARRAY_TASK_ID} is beyond the ${#MODELS[@]} models x ${N_TASKS} tasks" >&2
+        exit 1
+    fi
+    TASK="${TASKS[${TASK_INDEX}]}"
 fi
 
 IFS='|' read -r MODEL MODEL_KEY MODEL_EXTRAS MODEL_BATCH <<< "${MODELS[${MODEL_INDEX}]}"
-TASK="${TASKS[${TASK_INDEX}]}"
 REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
