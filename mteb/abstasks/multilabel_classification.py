@@ -16,6 +16,7 @@ from typing_extensions import override
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.classification_metrics import hamming_score
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 
 from .abstask import _multilabel_subsampling
@@ -122,10 +123,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         )
         scores = []
         # Bootstrap sample indices from training set for each experiment
+        train_labels = fast_column_to_list(train_split, self.label_column_name)
         train_samples = []
         for _ in range(self.n_experiments):
             sample_indices, _ = self._undersample_data_indices(
-                train_split[self.label_column_name], self.samples_per_label, None
+                train_labels, self.samples_per_label, None
             )
             train_samples.append(sample_indices)
         # Encode all unique sentences at the indices
@@ -192,7 +194,9 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                 **encode_kwargs,
             )
         binarizer = MultiLabelBinarizer()
-        y_test = binarizer.fit_transform(test_dataset[self.label_column_name])
+        y_test = binarizer.fit_transform(
+            fast_column_to_list(test_dataset, self.label_column_name)
+        )
 
         all_predictions = []
         with timer(
@@ -212,7 +216,9 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                     X_train = np.stack(
                         [unique_train_embeddings[idx] for idx in sample_indices]
                     )
-                    y_train = train_split.select(sample_indices)[self.label_column_name]
+                    y_train = fast_column_to_list(
+                        train_split.select(sample_indices), self.label_column_name
+                    )
                     y_train = binarizer.transform(y_train)
                     y_pred, current_classifier = _evaluate_classifier(
                         X_train, y_train, X_test, self.evaluator_model
@@ -286,9 +292,20 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             idxs = list(np.arange(len(y)))
         self.np_rng.shuffle(idxs)
         label_counter: dict[int, int] = defaultdict(int)
+        # stop once every label's quota is filled
+        satisfied_labels: set[int] = set()
+        remaining = len(set(itertools.chain.from_iterable(y)))
         for i in idxs:
             if any((label_counter[label] < samples_per_label) for label in y[i]):
                 sample_indices.append(i)
                 for label in y[i]:
                     label_counter[label] += 1
+                    if (
+                        label_counter[label] >= samples_per_label
+                        and label not in satisfied_labels
+                    ):
+                        satisfied_labels.add(label)
+                        remaining -= 1
+                if remaining == 0:
+                    break
         return sample_indices, idxs
