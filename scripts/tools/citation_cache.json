@@ -3911,6 +3911,16 @@
                 "note": ""
             }
         },
+        "liberatori_convis-bench_2025||2509.19245|convis-bench: estimating video similarity through semantic concepts|2025": {
+            "stored_at": 1796929160.7269917,
+            "value": {
+                "verdict": "OK",
+                "found_title": "ConViS-Bench: Estimating Video Similarity Through Semantic Concepts",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "licari_legal_2023|10.1145/3594536.3595177||legal holding extraction from italian case documents using italian-legal-bert text summarization|2023": {
             "stored_at": 1796920703.1250134,
             "value": {
