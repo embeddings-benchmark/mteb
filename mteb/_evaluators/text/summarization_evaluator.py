@@ -213,6 +213,7 @@ class SummarizationEvaluator(Evaluator):
                     (len(set(human_scores)) == 1)
                     or (len(set(dot_pred_scores)) == 1)
                     or (len(set(cosine_pred_scores)) == 1)
+                    or (len(set(sim_scores)) == 1)
                 ):
                     logger.info(f"Skipping sample {i} due to equal scores")
                     continue

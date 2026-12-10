@@ -578,6 +578,11 @@ def euclidean_sim(a: Array, b: Array) -> Array:
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
 
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
+
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=2.0), a, b
     )
@@ -615,6 +620,11 @@ def manhattan_sim(a: Array, b: Array) -> Array:
 
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
+
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
 
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=1.0), a, b
