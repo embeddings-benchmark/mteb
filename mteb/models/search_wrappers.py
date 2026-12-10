@@ -280,7 +280,6 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             candidate_embeddings: Array | list[Any]
             if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
                 docs = torch.as_tensor(all_doc_embeddings)
-                # `index_select`, unlike `docs[doc_indices]`, supports sparse tensors
                 candidate_embeddings = docs.index_select(
                     0, torch.tensor(doc_indices, device=docs.device)
                 )
