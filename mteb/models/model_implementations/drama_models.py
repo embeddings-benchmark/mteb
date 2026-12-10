@@ -10,7 +10,7 @@ from mteb.types import PromptType
 
 from .e5_instruct import E5_MISTRAL_TRAINING_DATA
 
-DRAMA_CITATION = """@article{ma2025drama,
+DRAMA_CITATION = """@article{ma_drama_2025,
   title={DRAMA: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers},
   author={Ma, Xueguang and Lin, Xi Victoria and Oguz, Barlas and Lin, Jimmy and Yih, Wen-tau and Chen, Xilun},
   journal={arXiv preprint arXiv:2502.18460},
