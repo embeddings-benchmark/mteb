@@ -27,11 +27,12 @@ class _ReciprocalPairScorer:
     runtime and disabled if it doesn't hold.
     """
 
-    MAX_CACHED_ELEMENTS = 20_000_000  # cap on matrices kept pending a reverse pair
+    MAX_CACHED_ELEMENTS = 20_000_000  # cap on the total size of matrices kept pending a reverse pair
 
     def __init__(self, model: EncoderProtocol) -> None:
         self.model = model
         self._cache: dict[frozenset[str], tuple[str, torch.Tensor]] = {}
+        self._cached_elements = 0  # sum of n_elements over everything in `_cache`
         self._reuse_transpose: bool | None = None
 
     def score(
@@ -41,11 +42,15 @@ class _ReciprocalPairScorer:
         cached = self._cache.pop(cache_key, None)
         if cached is not None:
             cached_key1, matrix = cached
+            self._cached_elements -= matrix.numel()
             return _top1_from_matrix(matrix if cached_key1 == key1 else matrix.T)
 
         query_embeddings, corpus_embeddings = embeddings[key1], embeddings[key2]
         n_elements = len(query_embeddings) * len(corpus_embeddings)
-        if self._reuse_transpose is False or n_elements > self.MAX_CACHED_ELEMENTS:
+        if (
+            self._reuse_transpose is False
+            or self._cached_elements + n_elements > self.MAX_CACHED_ELEMENTS
+        ):
             return BitextMiningEvaluator._similarity_search(
                 query_embeddings, corpus_embeddings, self.model
             )
@@ -61,6 +66,7 @@ class _ReciprocalPairScorer:
             )
         if self._reuse_transpose:
             self._cache[cache_key] = (key1, matrix)
+            self._cached_elements += n_elements
         return _top1_from_matrix(matrix)
 
     def _check_transpose_safe(
@@ -224,9 +230,10 @@ class BitextMiningEvaluator(Evaluator):
                         take_new, chunk_idx, cast("torch.Tensor", best_idx)
                     )
 
-            # Guaranteed set: the corpus-chunk loop above always runs at least once.
-            best_scores_list = cast("torch.Tensor", best_scores).detach().cpu().tolist()
-            best_idx_list = cast("torch.Tensor", best_idx).detach().cpu().tolist()
+            best_scores = cast("torch.Tensor", best_scores)
+            best_idx = cast("torch.Tensor", best_idx)
+            best_scores_list = best_scores.detach().cpu().tolist()
+            best_idx_list = best_idx.detach().cpu().tolist()
             for offset, (corpus_id, score) in enumerate(
                 zip(best_idx_list, best_scores_list, strict=True)
             ):
