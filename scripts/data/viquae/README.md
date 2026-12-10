@@ -44,24 +44,34 @@ Wikipedia text it contains.
    contains the answer. 9 questions have no such passage and are dropped. As a
    check, 99.95% of the kept relevant passages contain a normalized answer
    alias in their text.
-4. **Corpus.** The full KB has 11.9M passages, too many for an image + text
-   benchmark. The corpus keeps
-   - every passage of the 936 gold articles (62,304 passages). The passages of
-     the gold article that do not contain the answer are the hardest
-     negatives: they share the title and the image of the relevant ones;
+4. **Candidate pool** (`select`). The full KB has 11.9M passages, too many
+   for an image + text benchmark. The pool keeps
+   - every passage of the 936 gold articles (62,304 passages);
    - hard negatives from other articles: for every query, up to 20 of the top
      passages of the authors' DPR+CLIP cross-modal test run, skipping passages
      of gold articles, passages that appear in any official qrels (they
      contain an answer string and could be false negatives) and passages of
-     articles without an image (19,660 passages, 17.7 per query on average).
+     articles without an image (19,660 passages).
+5. **Corpus** (`write`, `cap_corpus`). The pool (81,964 passages, 11 GB) is
+   capped deterministically to
+   - every passage relevant to a kept query (13,326);
+   - up to 8 other passages of each gold article, sampled with a fixed seed
+     (6,383). They share the title and the image of the relevant passages,
+     so they are the hardest negatives;
+   - up to 8 hard negatives per query, the first ones of the DPR+CLIP run in
+     the pool (8,221). This equals running `select` with 8 instead of 20.
    The corpus is shuffled with a fixed seed.
-5. **Images.** Article images are extracted from the split archive of all KB
+6. **Images.** Article images are extracted from the split archive of all KB
    images (about 113 GB, streamed and never stored), question photos from the
    question image archive. JPEG, PNG and WebP RGB files keep their bytes,
-   anything else (and any PNG with text chunks or an ICC profile) is converted to RGB PNG (transparency on white).
-6. **Leak checks on images.** A query is dropped when its photo is the gold
+   anything else (and any PNG with text chunks or an ICC profile) is converted
+   to RGB PNG (transparency on white). Images with a side above 2048 pixels
+   would be downscaled (none in the final build).
+7. **Leak checks on images.** A query is dropped when its photo is the gold
    article's image: same Commons file name, same bytes, or an average hash
    (16x16) within 10 bits.
+8. **Decode check** (`verify`). Every stored image is opened with Pillow's
+   default limits: 1,217 query and 27,930 corpus images, 0 failures.
 
 ## Result
 
@@ -72,8 +82,9 @@ Wikipedia text it contains.
 | Dropped: no official relevant passage in the entity article | 9 |
 | Dropped: query photo near duplicate of the article image | 11 |
 | Queries | 1,217 |
-| Corpus passages | 81,964 (62,304 from the 936 gold articles, 19,660 hard negatives) |
-| Distinct articles (and images) in the corpus | 8,834 (8,769 images) |
+| Candidate pool | 81,964 (62,304 from the 936 gold articles, 19,660 hard negatives) |
+| Corpus passages | 27,930 (13,326 relevant, 6,383 gold article negatives, 8,221 hard negatives) |
+| Distinct articles (and images) in the corpus | 5,572 (5,540 images) |
 | Qrels (all score 1) | 14,290, 11.7 per query on average |
 
 No query photo is the same Commons file as, or byte identical to, its
@@ -82,7 +93,8 @@ matters for some Commons PNGs whose text chunks or ICC profiles are several MB,
 which Pillow refuses to open with its default limits.
 
 Every corpus row carries the bytes of its article image, so an image is
-stored once per passage and the dataset is about 11 GB.
+stored once per passage. The dataset is about 2.2 GB (corpus 2.1 GB,
+queries 96 MB).
 
 ## Usage
 
@@ -90,11 +102,11 @@ The build needs about 15 GB of disk, so it ran on a Modal CPU container
 (`results/viquae/modal/build.py` in the contribution worktree, not part of the
 repository):
 
-    uv run python scripts/data/viquae/create_data.py --work=work/viquae --out=work/viquae/ViQuAEIT2ITRetrieval
+    uv run python scripts/data/viquae/create_data.py --work=work/viquae --out=work/viquae/ViQuAEIT2ITRetrieval --stages=select,images,write,verify
 
 Statistics and upload, loading the folder through the task:
 
     task = mteb.get_task("ViQuAEIT2ITRetrieval")
     task.metadata.dataset = {"path": "work/viquae/ViQuAEIT2ITRetrieval", "revision": "main"}
     task.calculate_descriptive_statistics(overwrite_results=True)
-    task.push_dataset_to_hub("mteb/ViQuAEIT2ITRetrieval")
+    task.push_dataset_to_hub("omkar-334/ViQuAEIT2ITRetrieval")

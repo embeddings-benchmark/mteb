@@ -9,19 +9,22 @@ Stages (each one caches its output in --work, so a rerun resumes):
            queries, the corpus passages and the qrels. Writes selection.json.
   images   stream the KB image archive (about 113 GB, never stored) and the
            question image archive, and keep only the files that are needed.
-  write    write the queries, corpus and qrels configs as parquet.
+  write    cap the corpus (see `cap_corpus`), re-encode the images that need
+           it and write the queries, corpus and qrels configs as parquet.
+  verify   open every stored image with Pillow's default limits and count
+           the failures (must be 0).
 
 The full build needs about 15 GB of disk and 24 GB of RAM, and was run on a
 Modal CPU container:
 
-  uv run python scripts/data/viquae/create_data.py --work /data/work --out /data/ViQuAEIT2ITRetrieval
+  uv run python scripts/data/viquae/create_data.py --work=/data/work --out=/data/ViQuAEIT2ITRetrieval --stages=select,images,write,verify
 
 Upload (not done by this script):
 
   task = mteb.get_task("ViQuAEIT2ITRetrieval")
   task.metadata.dataset = {"path": "/data/ViQuAEIT2ITRetrieval", "revision": "main"}
   task.calculate_descriptive_statistics(overwrite_results=True)
-  task.push_dataset_to_hub("mteb/ViQuAEIT2ITRetrieval")
+  task.push_dataset_to_hub("omkar-334/ViQuAEIT2ITRetrieval")
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ import io
 import json
 import random
 import re
+import shutil
 import subprocess
 import tarfile
 import time
@@ -62,6 +66,9 @@ KB_FILES = [
 SEP = " [SEP] "
 SPLIT = "test"
 SEED = 0
+# Images whose longest side is larger are downscaled (a few Commons files have
+# more than 100M pixels, above Pillow's decompression bomb limit).
+MAX_SIDE = 2048
 
 LOCAL_CONFIGS = """---
 configs:
@@ -238,7 +245,7 @@ def select(args, work: Path) -> dict:
         n = 0
         for pid, _ in ranked:
             pid = int(pid)
-            if n >= args.negatives_per_query:
+            if n >= args.pool_negatives_per_query:
                 break
             if pid in gold_ids:
                 continue
@@ -277,7 +284,7 @@ def select(args, work: Path) -> dict:
         "n_entities": len(gold_titles),
         "n_gold_article_passages": len(gold_ids),
         "n_negative_passages": len(negatives),
-        "negatives_per_query": args.negatives_per_query,
+        "pool_negatives_per_query": args.pool_negatives_per_query,
         "mean_negatives_found_per_query": sum(neg_per_query) / len(neg_per_query),
         "n_corpus": len(corpus),
         "n_corpus_articles": len({d["title"] for d in corpus}),
@@ -379,6 +386,7 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
     # Some Commons PNGs carry text chunks or ICC profiles of several MB, which
     # Pillow refuses to open by default. Read them here, never keep such bytes.
     PngImagePlugin.MAX_TEXT_CHUNK = PngImagePlugin.MAX_TEXT_MEMORY = 1 << 30
+    PILImage.MAX_IMAGE_PIXELS = None  # large images are downscaled below
     raw = path.read_bytes()
     try:
         with PILImage.open(io.BytesIO(raw)) as im:
@@ -389,11 +397,13 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
             has_text = fmt == "PNG" and (
                 bool(getattr(im, "text", None)) or "icc_profile" in im.info
             )
+            big = max(im.size) > MAX_SIDE
             if (
                 fmt in {"JPEG", "PNG", "WEBP"}
                 and mode == "RGB"
                 and frames == 1
                 and not has_text
+                and not big
             ):
                 return {"bytes": raw, "path": None}, "kept"
             im.seek(0)
@@ -404,11 +414,19 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
                 rgb.paste(frame, mask=frame.getchannel("A"))
             else:
                 rgb = frame.convert("RGB")
+            if big:
+                rgb.thumbnail((MAX_SIDE, MAX_SIDE), PILImage.Resampling.LANCZOS)
     except Exception as e:  # noqa: BLE001
         return None, f"undecodable: {type(e).__name__}"
     buf = io.BytesIO()
-    rgb.save(buf, format="PNG", optimize=True)  # no metadata is written
-    return {"bytes": buf.getvalue(), "path": None}, "converted"
+    # Pillow writes `info["icc_profile"]` back by default, so drop all metadata:
+    # no text chunks, ICC profile or EXIF in the stored files.
+    rgb.info = {}
+    if fmt == "JPEG":
+        rgb.save(buf, format="JPEG", quality=90)
+    else:
+        rgb.save(buf, format="PNG", optimize=True)
+    return {"bytes": buf.getvalue(), "path": None}, "resized" if big else "converted"
 
 
 def ahash(data: bytes) -> int:
@@ -420,7 +438,71 @@ def ahash(data: bytes) -> int:
     return sum(1 << i for i, p in enumerate(px) if p > mean)
 
 
-def write(selection: dict, work: Path, out: Path, near_dup: int) -> dict:
+def cap_corpus(
+    selection: dict,
+    corpus: list[dict],
+    queries: list[tuple[dict, list[str]]],
+    work: Path,
+    gold_negatives: int,
+    negatives_per_query: int,
+) -> tuple[list[dict], dict]:
+    """Cap the candidate pool of `select` to a corpus of a manageable size.
+
+    Keeps every passage relevant to a kept query, up to `gold_negatives`
+    random non relevant passages of each gold article (seeded) and, for every
+    kept query, the first `negatives_per_query` passages of the DPR+CLIP run
+    that are in the pool and not from a gold article. The pool holds the first
+    `--pool-negatives-per-query` such passages, so this is the same as running
+    `select` with the smaller number.
+    """
+    by_id = {d["id"]: d for d in corpus}
+    relevant = {p for _, rel in queries for p in rel}
+    gold_titles = {by_id[p]["title"] for p in relevant}
+    pool_gold_titles = {
+        by_id[str(p)]["title"]
+        for rel in selection["qrels"].values()
+        for p in rel
+        if str(p) in by_id
+    }
+    keep = set(relevant)
+    others: dict[str, list[str]] = defaultdict(list)
+    for d in corpus:
+        if d["title"] in gold_titles and d["id"] not in relevant:
+            others[d["title"]].append(d["id"])
+    rng = random.Random(SEED)
+    n_gold_neg = 0
+    for title in sorted(others):
+        ids = sorted(others[title], key=int)
+        picked = rng.sample(ids, min(gold_negatives, len(ids)))
+        keep.update(picked)
+        n_gold_neg += len(picked)
+    run = json.loads((work / "dpr_clip_test_run.json").read_text())
+    hard = set()
+    for q, _ in queries:
+        n = 0
+        for pid, _ in sorted(run[q["id"]].items(), key=lambda kv: -kv[1]):
+            if n >= negatives_per_query:
+                break
+            if pid not in by_id or by_id[pid]["title"] in pool_gold_titles:
+                continue
+            hard.add(pid)
+            n += 1
+    keep |= hard
+    capped = [d for d in corpus if d["id"] in keep]
+    stats = {
+        "pool_corpus": len(corpus),
+        "gold_negatives_per_article": gold_negatives,
+        "negatives_per_query": negatives_per_query,
+        "n_relevant_passages": len(relevant),
+        "n_gold_article_negatives": n_gold_neg,
+        "n_hard_negatives": len(hard - relevant),
+        "n_corpus": len(capped),
+        "n_corpus_articles": len({d["title"] for d in capped}),
+    }
+    return capped, stats
+
+
+def write(selection: dict, work: Path, out: Path, args) -> dict:
     from datasets import Dataset, Features, Image, Value
 
     status: Counter = Counter()
@@ -467,11 +549,22 @@ def write(selection: dict, work: Path, out: Path, near_dup: int) -> dict:
             if (key, id(data)) not in hashes:
                 hashes[(key, id(data))] = ahash(data)
         dist = bin(hashes[("q", id(qb))] ^ hashes[("c", id(cb))]).count("1")
-        if dist <= near_dup:
+        if dist <= args.near_dup:
             drops["query image near duplicate of article image"] += 1
             continue
         queries.append((q, rel))
+    corpus, cap_stats = cap_corpus(
+        selection,
+        corpus,
+        queries,
+        work,
+        args.gold_negatives_per_article,
+        args.negatives_per_query,
+    )
+    log(json.dumps(cap_stats, indent=2))
 
+    for config in ("queries", "corpus", "qrels"):  # no stale shards of a rerun
+        shutil.rmtree(out / config, ignore_errors=True)
     qfeat = Features({"id": Value("string"), "image": Image(), "text": Value("string")})
     cfeat = Features({"id": Value("string"), "image": Image(), "text": Value("string")})
     (out / "queries").mkdir(parents=True, exist_ok=True)
@@ -518,21 +611,82 @@ def write(selection: dict, work: Path, out: Path, near_dup: int) -> dict:
     ).to_parquet(out / "qrels" / f"{SPLIT}-00000-of-00001.parquet")
     (out / "README.md").write_text(LOCAL_CONFIGS)
     stats = {
+        "cap": cap_stats,
         "image_status": dict(status),
         "write_drops": dict(drops),
         "n_queries": len(queries),
         "n_corpus": len(corpus),
+        "n_corpus_images": len({d["image"] for d in corpus}),
         "n_qrels": sum(len(r) for _, r in queries),
     }
     log(json.dumps(stats, indent=2))
     return stats
 
 
+def verify(out: Path) -> dict:
+    """Decode every stored image with Pillow's default limits."""
+    import warnings
+
+    import pyarrow.parquet as pq
+    from PIL import Image as PILImage
+    from PIL import ImageFile, PngImagePlugin
+
+    # Stages run in their own process, but make sure the defaults apply.
+    PngImagePlugin.MAX_TEXT_CHUNK = ImageFile.SAFEBLOCK
+    PngImagePlugin.MAX_TEXT_MEMORY = 64 * ImageFile.SAFEBLOCK
+    PILImage.MAX_IMAGE_PIXELS = int(1024 * 1024 * 1024 // 4 // 3)
+    warnings.simplefilter("error", PILImage.DecompressionBombWarning)
+    result: dict = {}
+    for config in ("queries", "corpus"):
+        counts: Counter = Counter()
+        errors: Counter = Counter()
+        for path in sorted((out / config).glob("*.parquet")):
+            col = pq.read_table(path, columns=["image"])["image"]
+            for cell in col.to_pylist():
+                try:
+                    with PILImage.open(io.BytesIO(cell["bytes"])) as im:
+                        im.load()
+                        counts[f"{im.format} {im.mode}"] += 1
+                        # Some Pillow versions accept large iCCP or text chunks
+                        # that others refuse, so any such PNG is a failure.
+                        if im.format == "PNG" and (
+                            "icc_profile" in im.info or getattr(im, "text", None)
+                        ):
+                            raise ValueError("PNG with ICC profile or text chunks")
+                except Exception as e:  # noqa: BLE001
+                    errors[f"{type(e).__name__}: {str(e)[:80]}"] += 1
+        result[config] = {
+            "n_images": sum(counts.values()) + sum(errors.values()),
+            "n_failures": sum(errors.values()),
+            "formats": dict(counts),
+            "errors": dict(errors),
+        }
+        log(config, json.dumps(result[config]))
+    return result
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", maxsplit=1)[0])
     ap.add_argument("--work", default="work/viquae")
     ap.add_argument("--out", default="work/viquae/ViQuAEIT2ITRetrieval")
-    ap.add_argument("--negatives-per-query", type=int, default=20)
+    ap.add_argument(
+        "--pool-negatives-per-query",
+        type=int,
+        default=20,
+        help="hard negatives per query collected by select",
+    )
+    ap.add_argument(
+        "--negatives-per-query",
+        type=int,
+        default=8,
+        help="hard negatives per query kept by write",
+    )
+    ap.add_argument(
+        "--gold-negatives-per-article",
+        type=int,
+        default=8,
+        help="non relevant passages of each gold article kept by write",
+    )
     ap.add_argument("--near-dup", type=int, default=10, help="max aHash distance")
     ap.add_argument("--stages", default="select,images,write")
     args = ap.parse_args()
@@ -554,8 +708,13 @@ def main() -> None:
             len(report["images"]["kb_images_missing"]),
         )
     if "write" in stages:
-        report["write"] = write(selection, work, out, args.near_dup)
-    (work / "build_report.json").write_text(json.dumps(report, indent=2))
+        report["write"] = write(selection, work, out, args)
+    if "verify" in stages:
+        report["verify"] = verify(out)
+    old = work / "build_report.json"
+    if old.exists():  # keep the results of stages that did not run now
+        report = {**json.loads(old.read_text()), **report}
+    old.write_text(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

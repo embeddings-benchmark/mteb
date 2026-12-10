@@ -14,13 +14,14 @@ class ViQuAEIT2ITRetrieval(AbsTaskRetrieval):
             "each with the main image of its article. Relevant passages are the "
             "passages of the entity's article that contain the answer, taken from "
             "the official qrels of the authors. The corpus is a subsample of the "
-            "11.9M passages of the knowledge base: every passage of the articles of "
-            "the test entities, plus hard negatives from the authors' DPR+CLIP run."
+            "11.9M passages of the knowledge base: every relevant passage, up to 8 "
+            "other passages of each entity article, and up to 8 hard negatives per "
+            "query from the authors' DPR+CLIP run."
         ),
         reference="https://doi.org/10.1145/3477495.3531753",
         dataset={
-            "path": "mteb/ViQuAEIT2ITRetrieval",
-            "revision": "main",
+            "path": "omkar-334/ViQuAEIT2ITRetrieval",
+            "revision": "main",  # TODO: pin the commit hash after the upload
         },
         type="Any2AnyRetrieval",
         category="it2it",
