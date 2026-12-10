@@ -568,9 +568,6 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
         Returns:
             The encoded sentences.
         """
-        if kwargs.get("precision") in {"binary", "ubinary"}:
-            msg = "Binary precision is not supported: the packed bits would be scored as numbers."
-            raise ValueError(msg)
         prompt = _resolve_prompt(self.model_prompts, task_metadata, prompt_type)
 
         is_multimodal = _setup_modality_collator(

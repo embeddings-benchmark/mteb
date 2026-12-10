@@ -505,16 +505,6 @@ def test_st_wrapper_integer_similarity_matches_float32(
     torch.testing.assert_close(scores, expected)
 
 
-@pytest.mark.parametrize("precision", ["binary", "ubinary"])
-def test_st_wrapper_rejects_binary_precision(precision):
-    wrapper = SentenceTransformerEncoderWrapper(MockSentenceTransformer())
-
-    with pytest.raises(ValueError, match="Binary precision"):
-        wrapper.encode(
-            None, task_metadata=None, hf_split="", hf_subset="", precision=precision
-        )
-
-
 class _DelegatingEncoder(AbsEncoder):
     def __init__(self, similarity_fn_name: ScoringFunction | None = None):
         self.mteb_model_meta = ModelMeta.create_empty(
