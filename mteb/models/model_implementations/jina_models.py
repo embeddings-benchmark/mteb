@@ -1132,6 +1132,16 @@ jina_embeddings_v5_text_nano = ModelMeta(
 )
 
 
+_V5_OMNI_CITATION = """@misc{honicke_jina-embeddings-v5-omni_2026,
+      title={jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers},
+      author={Florian Hönicke and Michael Günther and Andreas Koukounas and Mohammad Kalim Akram and Saba Sturua and Han Xiao},
+      year={2026},
+      eprint={2605.08384},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2605.08384},
+}"""
+
 jina_embeddings_v5_omni_small = ModelMeta(
     loader=JinaV5OmniWrapper,
     loader_kwargs=dict(
@@ -1173,15 +1183,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-small",
-    citation="""@misc{akram_jina-embeddings-v5-text_2026,
-      title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
-      author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
-      year={2026},
-      eprint={2602.15547},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2602.15547},
-}""",
+    citation=_V5_OMNI_CITATION,
     extra_requirements_groups=["peft"],
 )
 
@@ -1227,15 +1229,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-nano",
-    citation="""@misc{akram_jina-embeddings-v5-text_2026,
-      title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
-      author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
-      year={2026},
-      eprint={2602.15547},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2602.15547},
-}""",
+    citation=_V5_OMNI_CITATION,
     extra_requirements_groups=["peft"],
 )
 
@@ -1248,16 +1242,6 @@ _V51_OMNI_LOADER_KWARGS = dict(
     max_samples=30 * 16000,
     model_prompts=_OMNI_V5_1_MODEL_PROMPTS,
 )
-
-_V5_OMNI_CITATION = """@misc{honicke_jina-embeddings-v5-omni_2026,
-      title={jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers},
-      author={Florian Hönicke and Michael Günther and Andreas Koukounas and Mohammad Kalim Akram and Saba Sturua and Han Xiao},
-      year={2026},
-      eprint={2605.08384},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2605.08384},
-}"""
 
 jina_embeddings_v51_omni_small = ModelMeta(
     loader=JinaV5OmniWrapper,
