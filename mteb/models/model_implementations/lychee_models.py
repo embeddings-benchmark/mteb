@@ -22,10 +22,6 @@ LYCHEE_CITATION = """@inproceedings{zhang_phased_2025,
   url={https://openreview.net/forum?id=NC6G1KCxlt}
 }"""
 
-LYCHEE_DEFAULT_INSTRUCTION = (
-    "Given a web search query, retrieve relevant passages that answer the query"
-)
-
 # Source: Table 5 of the paper (https://openreview.net/pdf?id=NC6G1KCxlt).
 # Shared by the embedding and the reranking model.
 lychee_training_data = {
@@ -68,13 +64,17 @@ class LycheeRerankerWrapper(Qwen3RerankerWrapper):
     setup of the paper.
     """
 
+    default_instruction = (
+        "Given a web search query, retrieve relevant passages that answer the query"
+    )
+
     def __init__(self, model_name_or_path: str, **kwargs: Any):
         super().__init__(model_name_or_path, **kwargs)
         self.suffix = "<|im_end|>\n<|im_start|>assistant\n"
         self.suffix_tokens = self.tokenizer.encode(
             self.suffix, add_special_tokens=False
         )
-        self._task_instruction = LYCHEE_DEFAULT_INSTRUCTION
+        self._task_instruction = self.default_instruction
 
     def format_instruction(  # type: ignore[override]
         self, instruction: str | None, query: str, doc: str
@@ -83,12 +83,12 @@ class LycheeRerankerWrapper(Qwen3RerankerWrapper):
             instruction = self._task_instruction
         return f"<Instruct>: {instruction}\n<Query>: {query}\n<Document>: {doc}"
 
-    @staticmethod
-    def _get_task_instruction(task_metadata: TaskMetadata) -> str:
+    @classmethod
+    def _get_task_instruction(cls, task_metadata: TaskMetadata) -> str:
         prompt = task_metadata.prompt
         if isinstance(prompt, dict):
             prompt = prompt.get("query")
-        return prompt or LYCHEE_DEFAULT_INSTRUCTION
+        return prompt or cls.default_instruction
 
     def predict(
         self,
@@ -161,7 +161,7 @@ lychee_rerank = ModelMeta(
     n_parameters=1543298048,
     n_embedding_parameters=232957440,
     memory_usage_mb=2944,
-    embed_dim=1536,
+    embed_dim=None,
     max_tokens=32768,
     license="apache-2.0",
     reference="https://huggingface.co/vec-ai/lychee-rerank",
