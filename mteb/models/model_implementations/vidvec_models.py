@@ -283,7 +283,7 @@ class VidVecWrapper(AbsEncoder):
 
 
 VIDVEC_CITATION = r"""
-@inproceedings{tzachor2026vidvec,
+@inproceedings{tzachor_vidvec_2026,
   author = {Tzachor, Issar and Samuel, Dvir and Ben-Ari, Rami},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   title = {VidVec: Unlocking Video MLLM Embeddings for Video-Text Retrieval},
