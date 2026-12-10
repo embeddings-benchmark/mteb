@@ -722,6 +722,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "UrbanSound8KA2TRetrieval",
         "UrbanSound8KT2ARetrieval",
         "VABBRetrieval",
+        "ViQuAEIT2ITRetrieval",  # a few ViQuAE questions repeat with different entity photos, so the queries are distinct image + text pairs
         "VQA2IT2TRetrieval",
         # Vidore3*Reranking.v2: corpus is shared across the 6 language subsets, and some pages have no extracted text
         "Vidore3ComputerScienceBGEm3Reranking.v2",
@@ -973,6 +974,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
         "SugarCrepe",
+        "ViQuAEIT2ITRetrieval",  # passages of one Wikipedia article share its image; some ViQuAE questions reuse the same entity photo
         "VQA2IT2TRetrieval",
         # Vidore3*Reranking.v2: corpus is shared across the 6 language subsets
         "Vidore3ComputerScienceBGEm3Reranking.v2",
