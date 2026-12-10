@@ -21,6 +21,9 @@
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
 #   OVERWRITE_STRATEGY=always sbatch --array=16,37 scripts/run_cinematic_tasks_slurm.sh   # redo pairs whose task changed
 #
+# GAP_RUNS=2 instead runs the MVEB(video, v1) and MVEB(text, video, v1) tasks that have no result on the results repo's main
+# (checked per model): 151 elements, --array=0-150. 0 BidirLM (Panda70M only), 1-25 Cosmos, 26-50 VideoPrism,
+# 51-75 InternVideo2, 76-100 ViCLIP, 101-125 GVE-7B, 126-150 LanguageBind_Video_FT (25 tasks each).
 # Gap runs (MVEB and MIEB(lite) tasks that the CinematicBench paper needs for its ranking comparison):
 #   GAP_RUNS=1 sbatch --array=0-259%12 scripts/run_cinematic_tasks_slurm.sh
 # Element index then counts through GAP_TABLE below (model, task list) instead of MODELS x TASKS:
@@ -121,7 +124,27 @@ MIEB_LITE_TASKS=(
     VidoreShiftProjectRetrieval VidoreSyntheticDocQAAIRetrieval VisualNewsI2TRetrieval VQA2IT2TRetrieval
     WebQAT2ITRetrieval WITT2IRetrieval XM3600T2IRetrieval
 )
-# model index (MODELS above) | name of the task array
+# the 9 MVEB(video) and 19 MVEB(text, video) tasks without duplicates (25)
+MVEB_VIDEO_AND_TEXT_VIDEO_TASKS=(
+    AVMemeVideoClassification BreakfastClassification HMDB51Classification Kinetics600V MELDVideoClassification
+    WorldSenseVideoClassification HumanAnimalCartoonVPairClassification MusicAVQAVPairClassification
+    RAVDESSAVVPairClassification AVMemeExamT2VRetrieval ActivityNetCaptionsT2VRetrieval AudioCapsAVT2VRetrieval
+    DiDeMoV2TRetrieval MSVDV2TRetrieval Panda70MT2VRetrieval VALOR32KT2VRetrieval VATEXT2VRetrieval
+    OmniVideoBenchVideoCentricQA Kinetics700V VGGSoundV RAVDESSVideoClustering Kinetics400ZeroShot MELDVideoZeroShot
+    UCF101VideoZeroShotClassification WorldSenseVideoZeroShot
+)
+BIDIRLM_MISSING_TASKS=(Panda70MT2VRetrieval)
+# GAP_RUNS=2: model index | task array
+GAP_TABLE_MVEB=(
+    "6|BIDIRLM_MISSING_TASKS"
+    "11|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+    "12|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+    "14|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+    "15|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+    "17|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+    "18|MVEB_VIDEO_AND_TEXT_VIDEO_TASKS"
+)
+# GAP_RUNS=1: model index (MODELS above) | name of the task array
 GAP_TABLE=(
     "17|MVEB_VIDEO_TEXT_TASKS"
     "17|MIEB_LITE_TASKS"
@@ -134,9 +157,10 @@ GAP_TABLE=(
 # ebind is not on PyPI, so it is installed from the commit its model card was written for.
 EBIND_REQUIREMENT="ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71"
 
-if [[ "${GAP_RUNS:-0}" == "1" ]]; then
-    # flat list of (model index, task) over GAP_TABLE; the array element picks one entry
+if [[ "${GAP_RUNS:-0}" != "0" ]]; then
+    # flat list of (model index, task) over the gap table; the array element picks one entry
     GAP_PAIRS=()
+    [[ "${GAP_RUNS}" == "2" ]] && GAP_TABLE=("${GAP_TABLE_MVEB[@]}")
     for entry in "${GAP_TABLE[@]}"; do
         IFS='|' read -r gap_model gap_list <<< "${entry}"
         gap_ref="${gap_list}[@]"
