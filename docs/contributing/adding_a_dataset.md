@@ -169,8 +169,8 @@ Once we have decided on task, we can implement them as follows:
     task = MyClusteringTask()
     task.load_data()
 
-    print(task.dataset["test"][0])  # check one of the samples:
-    # {'sentences': 'Le sens concret et le sens abstrait', 'labels': 4}
+    print(task.dataset["test"][3])  # check one of the samples:
+    # {'sentences': 'Charles Darwin', 'labels': 6}
 
     # ensure that we can evaluate the model on the task
     mdl = mteb.get_model("mteb/baseline-random-encoder")
