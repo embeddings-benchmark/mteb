@@ -1237,6 +1237,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
         num_frames: int | None = None,
         target_sampling_rate: int | None = None,
         max_samples: int | None = None,
+        embed_dim: int | None = None,
         **kwargs: Any,
     ) -> None:
         """Wrapper for MultiVectorEncoder models.
@@ -1255,6 +1256,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             num_frames: If set, use fixed-sample mode instead of FPS-based (multimodal inputs only).
             target_sampling_rate: Sampling rate to resample audio to (multimodal inputs only). Defaults to 16000 when an audio/video collator is applied.
             max_samples: Maximum number of audio samples to keep (multimodal inputs only).
+            embed_dim: Output embedding dimension, passed to the MultiVectorEncoder as `truncate_dim`.
             **kwargs: Additional arguments to pass to the MultiVectorEncoder model.
         """
         import sentence_transformers
@@ -1279,6 +1281,9 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             self.token_pooling = _load_token_pooling(
                 token_pooling, token_pooling_args or {}
             )
+
+        if embed_dim is not None:
+            kwargs["truncate_dim"] = embed_dim
 
         if isinstance(model, str):
             self.model = MultiVectorEncoder(

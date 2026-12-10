@@ -59,3 +59,39 @@ def test_multi_vector_encoder_model_reranking_e2e(
 
     result = results[0]
     assert result.scores["test"][0]["ndcg_at_1"] == 0.5
+
+
+def test_multi_vector_wrapper_maps_embed_dim_to_truncate_dim(monkeypatch):
+    """`embed_dim` (added by `ModelMeta.load_model`) must reach the encoder as `truncate_dim`."""
+    _skip_if_multi_vector_unsupported()
+    received: dict = {}
+
+    class FakeEncoder:
+        # Mirrors the real signature: no **kwargs, so an unknown `embed_dim` raises TypeError.
+        prompts: dict = {}
+
+        def __init__(
+            self,
+            model_name_or_path=None,
+            *,
+            revision=None,
+            device=None,
+            truncate_dim=None,
+        ):
+            received.update(
+                model_name_or_path=model_name_or_path,
+                revision=revision,
+                device=device,
+                truncate_dim=truncate_dim,
+            )
+
+    monkeypatch.setattr(sentence_transformers, "MultiVectorEncoder", FakeEncoder)
+
+    MultiVectorWrapper("some/model", embed_dim=128)
+    assert received["truncate_dim"] == 128
+
+    MultiVectorWrapper("some/model", truncate_dim=64)
+    assert received["truncate_dim"] == 64
+
+    MultiVectorWrapper("some/model")
+    assert received["truncate_dim"] is None
