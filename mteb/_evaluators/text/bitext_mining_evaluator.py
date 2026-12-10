@@ -49,6 +49,8 @@ class _ReciprocalPairScorer:
 
         query_embeddings, corpus_embeddings = embeddings[key1], embeddings[key2]
         n_elements = len(query_embeddings) * len(corpus_embeddings)
+        # Cap total pending size, not just this matrix: pairs grouped by first
+        # language can queue up many forward matrices before their reverse.
         if (
             self._reuse_transpose is False
             or self._cached_elements + n_elements > self.MAX_CACHED_ELEMENTS
@@ -232,6 +234,7 @@ class BitextMiningEvaluator(Evaluator):
                         take_new, chunk_idx, cast("torch.Tensor", best_idx)
                     )
 
+            # Guaranteed to be a torch.Tensor since the corpus-chunk loop above always runs at least once.
             best_scores = cast("torch.Tensor", best_scores)
             best_idx = cast("torch.Tensor", best_idx)
             best_scores_list = best_scores.detach().cpu().tolist()

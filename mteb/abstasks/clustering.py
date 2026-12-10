@@ -12,6 +12,7 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics.cluster import adjusted_mutual_info_score, v_measure_score
 
 from mteb._create_dataloaders import create_dataloader
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.types import HFSubset
 from mteb.types.statistics import ClusteringFastDescriptiveStatistics
@@ -240,7 +241,7 @@ class AbsTaskClustering(AbsTask):
             )
 
         labels = []
-        for label in downsampled_dataset[self.label_column_name]:
+        for label in fast_column_to_list(downsampled_dataset, self.label_column_name):
             if not isinstance(label, list):
                 label = [label]  # noqa: PLW2901
             labels.append(label)
