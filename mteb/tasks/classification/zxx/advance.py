@@ -22,7 +22,7 @@ class ADVANCEImageAudioClassification(AbsTaskClassification):
         category="ia2c",
         modalities=["image", "audio"],
         eval_splits=["test"],
-        eval_langs=["eng-Latn"],
+        eval_langs=["zxx-Zxxx"],
         main_score="accuracy",
         date=("2020-01-01", "2020-08-23"),
         domains=["AudioScene", "Scene"],
