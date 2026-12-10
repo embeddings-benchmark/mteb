@@ -23,11 +23,7 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
 
     metadata = TaskMetadata(
         name="SugarCrepe",
-        description=(
-            "Compositionality Evaluation of images to their captions. "
-            "In this version, a tie between the gold and negative caption "
-            "is credited to the gold caption."
-        ),
+        description="Compositionality Evaluation of images to their captions.",
         reference="https://proceedings.neurips.cc/paper_files/paper/2023/hash/63461de0b4cb760fc498e85b18a7fe81-Abstract-Datasets_and_Benchmarks.html",
         dataset={
             "path": "mteb/SUGARCREPE_fmt",
@@ -75,8 +71,10 @@ class SugarCrepeV2(AbsTaskImageTextPairClassification):
             "name": "SugarCrepe.v2",
             "description": (
                 "Compositionality evaluation of images and captions. "
-                "The gold caption must score strictly higher than the negative "
-                "caption, as in the original SugarCrepe evaluation."
+                "The previous version credited ties to the gold caption. "
+                "Version 2 counts a prediction as correct only if the gold "
+                "caption scores strictly higher than the negative caption, "
+                "as in the original SugarCrepe evaluation."
             ),
             "adapted_from": ["SugarCrepe"],
             "superseded_by": None,

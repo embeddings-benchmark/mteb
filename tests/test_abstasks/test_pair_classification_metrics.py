@@ -1,7 +1,26 @@
 import numpy as np
 import pytest
 
-from mteb.mocks.mock_tasks import MockPairClassificationTask
+from mteb.mocks.mock_tasks import (
+    MockImageTextPairClassificationTask,
+    MockPairClassificationTask,
+)
+
+
+@pytest.mark.parametrize(
+    ("negative_similarity", "legacy_accuracy", "strict_accuracy"),
+    [(1.0, 1.0, 0.0), (0.0, 1.0, 1.0), (2.0, 0.0, 0.0)],
+)
+def test_image_text_pair_classification_ties(
+    negative_similarity: float, legacy_accuracy: float, strict_accuracy: float
+) -> None:
+    torch = pytest.importorskip("torch")
+    task = MockImageTextPairClassificationTask()
+    scores = [torch.tensor([[1.0, negative_similarity]])]
+
+    assert task._compute_metrics(scores, 1, 2)["text_acc"] == legacy_accuracy
+    task._require_unique_winner = True
+    assert task._compute_metrics(scores, 1, 2)["text_acc"] == strict_accuracy
 
 
 @pytest.mark.parametrize("high_score_more_similar", [True, False])
