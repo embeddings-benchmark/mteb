@@ -2501,6 +2501,16 @@
                 "note": ""
             }
         },
+        "han_where_2026||2609.16391|where post-training quantization breaks text embedders: a measured map across four embedder families|2026": {
+            "stored_at": 1796928745.4848034,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Where Post-Training Quantization Breaks Text Embedders: A Measured Map Across Four Embedder Families",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "harwath_deep_2015|||deep multimodal semantic embeddings for speech and images|2015": {
             "stored_at": 1796920948.4034219,
             "value": {
