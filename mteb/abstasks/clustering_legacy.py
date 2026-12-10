@@ -210,21 +210,19 @@ class AbsTaskClusteringLegacy(AbsTask):
         labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
-            col_inputs = {modality: fast_column_to_list(ds, self.input_column_name)}
+            col_inputs = {modality: ds[self.input_column_name]}
             labels = fast_column_to_list(ds, self.label_column_name)
         elif compute_overall:
             col_inputs = {modality: []}
             labels = []
             for subset in self.metadata.eval_langs:
                 ds = self.dataset[subset][split]
-                col_inputs[modality].extend(
-                    fast_column_to_list(ds, self.input_column_name)
-                )
+                col_inputs[modality].extend(ds[self.input_column_name])
                 labels.extend(fast_column_to_list(ds, self.label_column_name))
         else:
             # monolingual tasks store a DatasetDict keyed by split directly
             ds = cast("Dataset", self.dataset[split])
-            col_inputs = {modality: fast_column_to_list(ds, self.input_column_name)}
+            col_inputs = {modality: ds[self.input_column_name]}
             labels = fast_column_to_list(ds, self.label_column_name)
 
         # Flatten nested lists (e.g. grouped sentence clusters)

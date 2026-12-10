@@ -106,9 +106,7 @@ class AbsTaskZeroShotClassification(AbsTask):
         labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
-            col_inputs = {
-                mod: fast_column_to_list(ds, col) for mod, col in col_map.items()
-            }
+            col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = fast_column_to_list(ds, self.label_column_name)
         elif compute_overall:
             col_inputs = {mod: [] for mod in col_map}
@@ -116,14 +114,12 @@ class AbsTaskZeroShotClassification(AbsTask):
             for subset in self.metadata.eval_langs:
                 ds = self.dataset[subset][split]
                 for mod, col in col_map.items():
-                    col_inputs[mod].extend(fast_column_to_list(ds, col))
+                    col_inputs[mod].extend(ds[col])
                 labels.extend(fast_column_to_list(ds, self.label_column_name))
         else:
             # monolingual tasks store a DatasetDict keyed by split directly
             ds = cast("Dataset", self.dataset[split])
-            col_inputs = {
-                mod: fast_column_to_list(ds, col) for mod, col in col_map.items()
-            }
+            col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = fast_column_to_list(ds, self.label_column_name)
 
         modality_stats = calculate_single_input_modality_statistics(
