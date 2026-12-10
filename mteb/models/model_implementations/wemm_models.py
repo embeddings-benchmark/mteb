@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any, cast
 
+from mteb._log_once import LogOnce
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
@@ -12,6 +14,9 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
+
+logger = logging.getLogger(__name__)
+log_once = LogOnce(logger)
 
 
 class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
@@ -106,6 +111,82 @@ class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
         return cast("Array", np.concatenate(all_embeddings, axis=0))
 
 
+class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
+    """SentenceTransformer encoder wrapper for WeChat WeMM-Embedding-Omni models.
+
+    The checkpoint's processor takes the instruction as a separate `instruction` field, audio as a
+    `(waveform, sampling_rate)` tuple, and video as frames with their timestamps.
+    """
+
+    def encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Any,
+    ) -> Array:
+        import numpy as np
+        from torchvision.transforms.functional import to_pil_image
+
+        from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
+
+        _setup_modality_collator(
+            inputs,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
+        instruction = self.get_task_instruction(task_metadata, prompt_type)
+
+        all_embeddings = []
+        for batch in inputs:
+            batch_size = len(next(iter(batch.values())))
+            rows = []
+            for i in range(batch_size):
+                row: dict[str, Any] = {}
+                if batch.get("text") and batch["text"][i] is not None:
+                    row["text"] = batch["text"][i]
+                if batch.get("image") and batch["image"][i] is not None:
+                    row["image"] = batch["image"][i]
+                if batch.get("video") and batch["video"][i] is not None:
+                    metadata = batch["video_metadata"][i]
+                    row["video"] = {
+                        "frames": [
+                            to_pil_image(
+                                f.permute(2, 0, 1)
+                                if f.ndim == 3 and f.shape[-1] == 3
+                                else f
+                            )
+                            for f in batch["video"][i].cpu()
+                        ],
+                        # the checkpoint's timestamp policy: source frame index / source fps
+                        "frame_timestamps": [
+                            index / metadata["fps"]
+                            for index in metadata["frames_indices"]
+                        ],
+                        "sample_fps": self.fps,
+                    }
+                    if batch.get("audio") and batch["audio"][i] is not None:
+                        # joint audio-video needs the original container file, which mteb does not keep
+                        log_once.warning(
+                            "WeMM-Embedding-Omni encodes video frames without their audio track."
+                        )
+                elif batch.get("audio") and batch["audio"][i] is not None:
+                    audio = batch["audio"][i]
+                    row["audio"] = (audio["array"], audio["sampling_rate"])
+                if instruction:
+                    row["instruction"] = instruction
+                rows.append(row)
+            all_embeddings.append(self.model.encode(rows, **kwargs))
+
+        return cast("Array", np.concatenate(all_embeddings, axis=0))
+
+
 # --- Private module-level constants ---
 
 _WEMM_CITATION = """@article{zhou_wemm-embedding_2026,
@@ -117,6 +198,24 @@ _WEMM_CITATION = """@article{zhou_wemm-embedding_2026,
       primaryClass={cs.CV},
       url={https://arxiv.org/abs/2608.24053},
 }"""
+
+_WEMM_OMNI_CITATION = """@techreport{zhou_wemm-embedding-omni_2026,
+      title={WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales},
+      author={Junjie Zhou and Ke Mei and Lei Li and Tianyi Wang and Qijie Wei and Guanyou He and Jinjing Huang and Chen Ling and Rihong Qiu and Feng Lin and Fengyun Rao and Jing Lyu},
+      institution={WeChat Vision, Tencent},
+      year={2026},
+      eprint={2612.15097},
+      archivePrefix={arXiv},
+      url={https://arxiv.org/abs/2612.15097},
+}"""
+
+_WEMM_OMNI_LOADER_KWARGS = dict(
+    trust_remote_code=True,
+    # the checkpoint samples video at 1 fps, up to 64 frames
+    # https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/aa20360939990e711569a70294d68fe2ddef4094/config.json
+    fps=1.0,
+    max_frames=64,
+)
 
 _WEMM_LOADER_KWARGS = dict(
     trust_remote_code=True,
@@ -203,6 +302,143 @@ wemm_embedding_9b = ModelMeta(
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     citation=_WEMM_CITATION,
+    public_training_code="https://github.com/Tencent/WeMM-Embedding",
+    public_training_data=None,
+    training_datasets=None,
+    extra_requirements_groups=["wemm"],
+)
+
+wemm_embedding_omni_0_9b = ModelMeta(
+    loader=WeMMOmniEncoderWrapper,
+    loader_kwargs=_WEMM_OMNI_LOADER_KWARGS,
+    name="tencent/WeMM-Embedding-Omni-0.9B",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=["zho-Hans", "eng-Latn"],
+    open_weights=True,
+    revision="aa20360939990e711569a70294d68fe2ddef4094",
+    release_date="2026-12-07",
+    n_parameters=960_586_049,
+    n_embedding_parameters=254_031_872,
+    memory_usage_mb=1832,
+    max_tokens=32768,
+    embed_dim=[64, 128, 256, 512, 1024],
+    license="apache-2.0",
+    reference="https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    citation=_WEMM_OMNI_CITATION,
+    public_training_code="https://github.com/Tencent/WeMM-Embedding",
+    public_training_data=None,
+    training_datasets=None,
+    extra_requirements_groups=["wemm"],
+)
+
+wemm_embedding_omni_3b = ModelMeta(
+    loader=WeMMOmniEncoderWrapper,
+    loader_kwargs=_WEMM_OMNI_LOADER_KWARGS,
+    name="tencent/WeMM-Embedding-Omni-3B",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=["zho-Hans", "eng-Latn"],
+    open_weights=True,
+    revision="436b9ecf636d7813ec31f216c235c418269eee51",
+    release_date="2026-12-07",
+    n_parameters=3_283_128_649,
+    n_embedding_parameters=508_063_744,
+    memory_usage_mb=6262,
+    max_tokens=32768,
+    embed_dim=[64, 128, 256, 512, 1024, 2048],
+    license="apache-2.0",
+    reference="https://huggingface.co/tencent/WeMM-Embedding-Omni-3B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    citation=_WEMM_OMNI_CITATION,
+    public_training_code="https://github.com/Tencent/WeMM-Embedding",
+    public_training_data=None,
+    training_datasets=None,
+    extra_requirements_groups=["wemm"],
+)
+
+wemm_embedding_omni_5b = ModelMeta(
+    loader=WeMMOmniEncoderWrapper,
+    loader_kwargs=_WEMM_OMNI_LOADER_KWARGS,
+    name="tencent/WeMM-Embedding-Omni-5B",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=["zho-Hans", "eng-Latn"],
+    open_weights=True,
+    revision="2c9dcd54df5ceb9dfa7a078d45a990a6bd95efc4",
+    release_date="2026-12-07",
+    n_parameters=5_611_130_377,
+    n_embedding_parameters=635_079_680,
+    memory_usage_mb=10702,
+    max_tokens=32768,
+    embed_dim=[64, 128, 256, 512, 1024, 2560],
+    license="apache-2.0",
+    reference="https://huggingface.co/tencent/WeMM-Embedding-Omni-5B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    citation=_WEMM_OMNI_CITATION,
+    public_training_code="https://github.com/Tencent/WeMM-Embedding",
+    public_training_data=None,
+    training_datasets=None,
+    extra_requirements_groups=["wemm"],
+)
+
+wemm_embedding_omni_9b = ModelMeta(
+    loader=WeMMOmniEncoderWrapper,
+    loader_kwargs=_WEMM_OMNI_LOADER_KWARGS,
+    name="tencent/WeMM-Embedding-Omni-9B",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=["zho-Hans", "eng-Latn"],
+    open_weights=True,
+    revision="b9a50bdfe95ef1e6cc39d56ab868a476ff1bcbde",
+    release_date="2026-12-07",
+    n_parameters=9_470_493_433,
+    n_embedding_parameters=1_016_127_488,
+    memory_usage_mb=18064,
+    max_tokens=32768,
+    embed_dim=[64, 128, 256, 512, 1024, 2048, 4096],
+    license="apache-2.0",
+    reference="https://huggingface.co/tencent/WeMM-Embedding-Omni-9B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    citation=_WEMM_OMNI_CITATION,
+    public_training_code="https://github.com/Tencent/WeMM-Embedding",
+    public_training_data=None,
+    training_datasets=None,
+    extra_requirements_groups=["wemm"],
+)
+
+wemm_embedding_omni_35b_a3b = ModelMeta(
+    loader=WeMMOmniEncoderWrapper,
+    loader_kwargs=_WEMM_OMNI_LOADER_KWARGS,
+    name="tencent/WeMM-Embedding-Omni-35B-A3B",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=["zho-Hans", "eng-Latn"],
+    open_weights=True,
+    revision="cc7a823eade190c8d8d53ae2d02b4bec5ef3a339",
+    release_date="2026-12-07",
+    n_parameters=35_668_509_560,
+    n_embedding_parameters=508_063_744,
+    # 8 of 256 routed experts per token in each of the 40 layers
+    n_active_parameters_override=3_954_824_056,
+    memory_usage_mb=68032,
+    max_tokens=32768,
+    embed_dim=[64, 128, 256, 512, 1024, 2048],
+    license="apache-2.0",
+    reference="https://huggingface.co/tencent/WeMM-Embedding-Omni-35B-A3B",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    citation=_WEMM_OMNI_CITATION,
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
