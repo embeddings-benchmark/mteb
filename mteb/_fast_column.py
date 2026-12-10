@@ -13,4 +13,5 @@ def fast_column_to_list(dataset: Dataset, column_name: str) -> list[Any]:
 
     Don't use this for image/audio/video (multimodal) columns.
     """
-    return cast("list[Any]", dataset.select_columns([column_name])[:][column_name])
+    values = dataset.select_columns([column_name])[:][column_name]
+    return cast("list[Any]", values)

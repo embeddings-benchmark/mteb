@@ -216,8 +216,9 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                     X_train = np.stack(
                         [unique_train_embeddings[idx] for idx in sample_indices]
                     )
+                    sampled_train_split = train_split.select(sample_indices)
                     y_train = fast_column_to_list(
-                        train_split.select(sample_indices), self.label_column_name
+                        sampled_train_split, self.label_column_name
                     )
                     y_train = binarizer.transform(y_train)
                     y_pred, current_classifier = _evaluate_classifier(
