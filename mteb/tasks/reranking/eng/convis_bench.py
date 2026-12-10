@@ -22,8 +22,7 @@ class ConViSBenchVT2VReranking(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2509.19245",
         dataset={
             "path": "omkar334/ConViS-Bench-MTEB",
-            # TODO: replace with the commit hash of the upload of the paper sets.
-            "revision": "TODO",
+            "revision": "471a47998dd0391e261c32c33d471fe7f4b41921",
         },
         type="Any2AnyReranking",
         category="vt2v",
