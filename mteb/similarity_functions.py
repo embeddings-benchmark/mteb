@@ -55,27 +55,13 @@ def _convert_to_tensor(a: Array, dtype: torch.dtype | None = None) -> torch.Tens
     return a
 
 
-def _upcast_low_precision(a: Array, *, include_integers: bool = False) -> Array:
-    """Promote sub-float32 floats and optionally integer and boolean embeddings to float32.
-
-    Upcast floats before delegating to scorers that may collapse nearby scores into ties.
-    Integer promotion is opt-in because some model-provided scorers interpret integer
-    embeddings as packed bits.
-    """
+def _upcast_low_precision(a: Array) -> Array:
+    """Upcast integer and low-precision arrays to float32, keeping float64 and passing lists through."""
     import numpy as np
     import torch
 
-    if isinstance(a, torch.Tensor):
-        is_float = torch.is_floating_point(a)
-        if (is_float and torch.finfo(a.dtype).bits < 32) or (
-            include_integers and not (is_float or a.is_complex() or a.is_quantized)
-        ):
-            return a.to(torch.float32)
-    elif isinstance(a, np.ndarray):
-        if (np.issubdtype(a.dtype, np.floating) and a.dtype.itemsize < 4) or (
-            include_integers and a.dtype.kind in {"b", "i", "u"}
-        ):
-            return a.astype(np.float32)
+    if isinstance(a, (np.ndarray, torch.Tensor)):
+        return _convert_to_tensor(torch.as_tensor(a))
     return a
 
 
