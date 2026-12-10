@@ -199,6 +199,32 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     return result_heaps
 
 
+def _make_sparse_row_selector(
+    embeddings: Array | list[Any],
+) -> Callable[[list[int]], torch.Tensor] | None:
+    """Return a row selector for sparse torch tensors without densifying the corpus."""
+    import torch
+
+    if not (
+        isinstance(embeddings, torch.Tensor) and embeddings.layout != torch.strided
+    ):
+        return None
+
+    orig_layout = embeddings.layout
+    coo = (
+        embeddings if embeddings.is_sparse else embeddings.to_sparse_coo()
+    ).coalesce()
+
+    def _select(indices: list[int]) -> torch.Tensor:
+        idx_tensor = torch.tensor(indices, dtype=torch.long, device=coo.device)
+        selected = torch.index_select(coo, 0, idx_tensor)
+        if orig_layout == torch.sparse_coo:
+            return selected
+        return selected.to_sparse(layout=orig_layout)
+
+    return _select
+
+
 def rerank_top_ranked_documents(  # noqa: PLR0913
     *,
     task_corpus: CorpusDatasetType,
@@ -263,6 +289,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             **encode_kwargs,
         )
 
+    select_sparse_docs = _make_sparse_row_selector(all_doc_embeddings)
+    select_sparse_query = _make_sparse_row_selector(query_embeddings)
+
     with timer("Computing similarity", split=hf_split, subset=hf_subset):
         for q_idx, qid in tqdm(
             query_idx_to_id.items(),
@@ -278,7 +307,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
 
             doc_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
             candidate_embeddings: Array | list[Any]
-            if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
+            if select_sparse_docs is not None:
+                candidate_embeddings = select_sparse_docs(doc_indices)
+            elif isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
                 candidate_embeddings = torch.as_tensor(all_doc_embeddings[doc_indices])
             else:
                 # Ragged (variable-length) multi-vector embeddings: a plain list of per-document
@@ -286,16 +317,21 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 candidate_embeddings = [all_doc_embeddings[idx] for idx in doc_indices]
 
             # Ensure the query embedding is scored as a batch of one.
-            query_embedding = torch.as_tensor(query_embeddings[q_idx]).unsqueeze(0)
+            if select_sparse_query is not None:
+                query_embedding = select_sparse_query([q_idx])
+            else:
+                query_embedding = torch.as_tensor(query_embeddings[q_idx]).unsqueeze(0)
 
             scores = torch.as_tensor(
                 similarity_fn(query_embedding, candidate_embeddings)
             )
+            if scores.layout != torch.strided:
+                scores = scores.to_dense()
 
-            is_nan = torch.isnan(scores)
-            if is_nan.sum() > 0:
+            nan_count = torch.isnan(scores).sum()
+            if nan_count > 0:
                 raise ValueError(
-                    f"NaN values detected in the similarity scores: {is_nan.sum()}"
+                    f"NaN values detected in the similarity scores: {nan_count}"
                 )
 
             scores_top_k_values, scores_top_k_idx = torch.topk(
