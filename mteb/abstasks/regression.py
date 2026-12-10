@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 import datasets
 import numpy as np
@@ -11,6 +11,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from mteb._evaluators.sklearn_evaluator import SklearnEvaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.abstasks._statistics_calculation import (
     calculate_score_statistics,
     calculate_single_input_modality_statistics,
@@ -80,13 +81,19 @@ class AbsTaskRegression(AbsTaskClassification):
     n_experiments: int = 10
     n_samples: int = 2048
 
-    def _undersample_data(
-        self, dataset: Dataset, experiment_num: int, idxs: list[int] | None = None
-    ) -> tuple[Dataset, list[int], list[int]]:
-        if self.n_samples >= len(dataset):
-            return dataset, [], list(range(len(dataset)))
-        # Tag rows with their original position so we can recover indices after subsampling.
-        indexed = dataset.add_column("__idx__", list(range(len(dataset))))
+    def _undersample_indices(
+        self,
+        labels: list[Any],
+        idxs: list[int] | None = None,
+        experiment_num: int = 0,
+    ) -> tuple[list[int], list[int]]:
+        if self.n_samples >= len(labels):
+            return [], list(range(len(labels)))
+        # Build a lightweight index+label table so stratified_subsampling runs
+        # without copying text/image columns while selecting identical indices.
+        indexed = datasets.Dataset.from_dict(
+            {"__idx__": list(range(len(labels))), self.label_column_name: labels}
+        )
         subsampled = self.stratified_subsampling(
             datasets.DatasetDict({"train": indexed}),
             seed=self.seed + experiment_num,
@@ -94,8 +101,18 @@ class AbsTaskRegression(AbsTaskClassification):
             label=self.label_column_name,
             n_samples=self.n_samples,
         )["train"]
-        selected_idx = subsampled["__idx__"]
-        return subsampled.remove_columns(["__idx__"]), [], selected_idx
+        return [], fast_column_to_list(subsampled, "__idx__")
+
+    def _undersample_data(
+        self, dataset: Dataset, experiment_num: int, idxs: list[int] | None = None
+    ) -> tuple[Dataset, list[int], list[int]]:
+        if self.n_samples >= len(dataset):
+            return dataset, [], list(range(len(dataset)))
+        labels = fast_column_to_list(dataset, self.label_column_name)
+        idxs, selected_idx = self._undersample_indices(
+            labels, idxs, experiment_num=experiment_num
+        )
+        return dataset.select(selected_idx), idxs, selected_idx
 
     def _calculate_scores(  # type: ignore[override]  # noqa: PLR6301
         self,
