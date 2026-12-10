@@ -466,11 +466,11 @@ def test_search_extra_documents_for_dropped_results(
     assert all(top_k == max(task.k_values) + extra for top_k in searched_top_k)
 
 
-class _SkipsQ1:
-    """A custom search model that returns nothing at all for q1."""
+class _FixedResultsSearch:
+    """A custom search model that returns the given results."""
 
-    def __init__(self) -> None:
-        self.output = {"q0": {"d0": 1.0, "x": 0.5}}
+    def __init__(self, output: dict[str, dict[str, float]]) -> None:
+        self.output = output
 
     def index(self, **kwargs: Any) -> None:
         pass
@@ -493,7 +493,7 @@ def test_query_left_out_by_the_model_raises() -> None:
     )
 
     with pytest.raises(ValueError, match="1 of 2 queries have no entry"):
-        evaluator(_SkipsQ1(), encode_kwargs={})
+        evaluator(_FixedResultsSearch({"q0": {"d0": 1.0}}))
 
     complete = {"q0": {"d0": 1.0}, "q1": {}}
-    assert evaluator._check_missing_queries(complete) == complete
+    assert evaluator(_FixedResultsSearch(complete)) == complete

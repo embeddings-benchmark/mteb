@@ -125,13 +125,7 @@ class RetrievalEvaluator(Evaluator):
     def _check_missing_queries(
         self, results: RetrievalOutputType
     ) -> RetrievalOutputType:
-        """Raise if the model returned nothing for a searched query.
-
-        pytrec_eval, like trec_eval without -c, leaves a query that is missing from the
-        run out of every average, and so does `mrr`, so a model that leaves a query out
-        would score higher than one that returns a wrong or empty ranking for it.
-        Return an empty dict for a query with no results instead.
-        """
+        """Raise if a query has no entry, as it would be left out of the averaged metrics."""
         missing_query_ids = [qid for qid in self.queries["id"] if qid not in results]
         if missing_query_ids:
             raise ValueError(
