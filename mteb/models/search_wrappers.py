@@ -212,7 +212,9 @@ def _make_sparse_row_selector(
 
     orig_layout = embeddings.layout
     coo = (
-        embeddings if embeddings.is_sparse else embeddings.to_sparse_coo()
+        embeddings
+        if embeddings.is_sparse
+        else embeddings.to_sparse(layout=torch.sparse_coo)
     ).coalesce()
 
     def _select(indices: list[int]) -> torch.Tensor:
