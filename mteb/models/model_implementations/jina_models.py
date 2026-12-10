@@ -852,6 +852,32 @@ _OMNI_MODEL_PROMPTS = {
     "ImageClustering": "text-matching",
 }
 
+_OMNI_V5_1_MODEL_PROMPTS = {
+    "Retrieval": "retrieval",
+    "Clustering": "clustering",
+    "Classification": "classification",
+    "STS": "text-matching",
+    "PairClassification": "text-matching",
+    "BitextMining": "text-matching",
+    "MultilabelClassification": "classification",
+    "Reranking": "retrieval",
+    "Summarization": "text-matching",
+    "InstructionReranking": "retrieval",
+    "ImageClassification": "classification",
+    "ZeroShotClassification": "retrieval",
+    "AudioClassification": "retrieval",
+    "AudioZeroshotClassification": "text-matching",
+    "AudioMultilabelClassification": "retrieval",
+    "AudioReranking": "clustering",
+    "VideoClassification": "classification",
+    "VideoZeroshotClassification": "text-matching",
+    "VideoClustering": "classification",
+    "Compositionality": "text-matching",
+    "VisionCentricQA": "clustering",
+    "AudioPairClassification": "text-matching",
+    "ImageClustering": "classification",
+}
+
 
 def _video_frames_to_channels_last(
     video: Any,  # noqa: ANN401 -- any frame container; only tensors are permuted, others pass through
@@ -1220,7 +1246,7 @@ _V51_OMNI_LOADER_KWARGS = dict(
     num_frames=32,
     target_sampling_rate=16000,
     max_samples=30 * 16000,
-    model_prompts=_OMNI_MODEL_PROMPTS,
+    model_prompts=_OMNI_V5_1_MODEL_PROMPTS,
 )
 
 _V5_OMNI_CITATION = """@misc{honicke_jina-embeddings-v5-omni_2026,
