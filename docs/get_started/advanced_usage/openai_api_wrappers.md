@@ -105,7 +105,7 @@ This is useful for:
 
 ## Multimodal inputs
 
-All three wrappers accept image, audio, and video content alongside text, by sending it to vLLM's Chat Embeddings/Pooling APIs (a `messages` field, following the [vLLM pooling examples](https://docs.vllm.ai/en/latest/examples/pooling/)) or, for reranking, as `{"content": [...]}` blocks on `/v1/rerank`. This requires a vLLM server started with a model that actually supports that modality — for example:
+All three wrappers accept image, audio, and video content alongside text, by sending it to vLLM's Chat Embeddings/Pooling APIs (a `messages` field, following the [vLLM pooling examples](https://docs.vllm.ai/en/latest/examples/pooling/embed/)) or, for reranking, as `{"content": [...]}` blocks on `/v1/rerank`. This requires a vLLM server started with a model that actually supports that modality — for example:
 
 ```bash
 # Multimodal embeddings
