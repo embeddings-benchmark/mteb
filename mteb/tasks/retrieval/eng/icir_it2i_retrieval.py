@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Any
 
 import numpy as np
 
@@ -62,7 +61,7 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{psomas2025instancelevel,
+@inproceedings{psomas_instance-level_2025,
   author = {Psomas, Bill and Retsinas, George and Efthymiadis, Nikos and Filntisis, Panagiotis and Avrithis, Yannis and Maragos, Petros and Chum, Ondrej and Tolias, Giorgos},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
   title = {Instance-Level Composed Image Retrieval},
@@ -74,16 +73,9 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
         },
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        # Rank every candidate of the query's gallery, so that the average precision sees every positive.
-        max_gallery = 0
-        for subset in self.dataset.values():
-            for split in subset.values():
-                if split.get("top_ranked"):
-                    max_gallery = max(
-                        max_gallery, *(len(v) for v in split["top_ranked"].values())
-                    )
-        self._top_k = max(self._top_k, max_gallery)
+    # The largest instance database holds 10,088 images. Ranking that many candidates keeps every query's whole
+    # database in the results, so that the average precision sees every positive.
+    k_values = (1, 3, 5, 10, 20, 100, 1000, 10088)
 
     def task_specific_scores(  # noqa: PLR6301
         self,
