@@ -11,16 +11,19 @@ class ConViSBenchVT2VReranking(AbsTaskRetrieval):
             "Concept conditioned video to video reranking on ConViS-Bench. A "
             "query is an anchor clip plus the name of a concept (main action, "
             "main subjects, main objects or location). The candidates are the "
-            "three to nine clips that people compared with the anchor, and the "
-            "relevant ones are those rated most similar to the anchor in that "
-            "concept (mean of about six ratings on a 1 to 5 scale, within 0.25 "
-            "of the best candidate). 752 queries over 194 anchors. The clips "
-            "come from FineVideo and all ratings come from people."
+            "four clips of the paper's candidate set for that anchor, for the "
+            "54 sets where all four have released human ratings. The relevant "
+            "candidate is the one with the highest mean rating for that concept "
+            "(about six ratings on a 1 to 5 scale, exact ties all relevant). "
+            "The paper's rankings are not released, so relevance is derived from "
+            "the pair ratings and scores are not comparable with the paper. 216 "
+            "queries over 54 anchors. The clips come from FineVideo."
         ),
         reference="https://arxiv.org/abs/2509.19245",
         dataset={
             "path": "omkar334/ConViS-Bench-MTEB",
-            "revision": "73d3bfef751455c58b18e65224783ae8d738ba50",
+            # TODO: replace with the commit hash of the upload of the paper sets.
+            "revision": "TODO",
         },
         type="Any2AnyReranking",
         category="vt2v",

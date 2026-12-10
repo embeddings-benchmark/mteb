@@ -6,19 +6,30 @@ clips. For every pair, about six people rated on a 1 to 5 scale how similar the
 two clips are in five concepts. The source file `ConVIS.jsonl` gives the mean
 rating of every concept for every pair.
 
-A query is one anchor clip plus one concept name. Its candidates are all the
-clips the anchor was rated against, and the relevant ones are the candidates
-people rated most similar to the anchor in that concept.
+Section 5.3 of the paper ranks four candidate clips per anchor for 133 anchors.
+The authors' code repository lists these sets in
+`human_annotations/to_be_ranked.json`, but not the final rankings. This script
+uses those sets, and derives the relevant candidates from the released pair
+ratings. A query is one anchor clip plus one concept name, its candidates are
+the clips of the paper's set, and the relevant ones are the candidates with the
+highest mean rating in that concept (all of them on a tie, as in the paper's
+metric script, which counts any top ranked candidate as a hit).
 
-The default invocation downloads only the annotation file and prints the
+Of the 133 sets, 54 have a released rating for all four candidates, and 79 for
+three of them. `--sets=full` (the default, the shipped task) keeps the 54 full
+sets. `--sets=rated` keeps all 133 sets and drops the unrated candidate.
+
+The default invocation downloads only the annotation files and prints the
 construction statistics:
 
     uv run --no-sync python scripts/data/convis_bench/create_data.py
 
-Packaging needs the 1.3 GB of source clips and `ffmpeg` on the path:
+Packaging needs the 1.3 GB of source clips and `ffmpeg` on the path. It writes
+the Hub layout (one folder of parquet files per config and a README) to
+`--save-dir`, ready for `huggingface-cli upload`:
 
     uv run --no-sync python scripts/data/convis_bench/create_data.py \
-        --work-dir=/path/with/4GB/free --media --push --repo-id=USER/ConViS-Bench-MTEB
+        --work-dir=/path/with/4GB/free --media --save-dir=/path/to/out
 
 Every run writes `queries.jsonl`, `videos.jsonl` and `summary.json` to `--log-dir`.
 """
@@ -31,7 +42,8 @@ import json
 import statistics
 import subprocess
 import time
-from collections import Counter, defaultdict
+import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -41,6 +53,13 @@ SOURCE_REVISION = "8fa5ed88078134095103ac43461922697e8a1079"
 ANNOTATION_FILE = "ConVIS.jsonl"
 EXPECTED_PAIRS = 610
 EXPECTED_VIDEOS = 543
+# The candidate sets of section 5.3, from the authors' code repository.
+SETS_REPO = "benedettaliberatori/convisbench"
+SETS_REVISION = "b8fa4ef6982d550a0d082f59785a434477619279"
+SETS_FILE = "human_annotations/to_be_ranked.json"
+SETS_SHA256 = "5a725ef0c9c96f36c4450a69b6e6f9294a3f13220f7fcae688066bf7a216298f"
+EXPECTED_SETS = 133
+SET_SIZE = 4
 
 # Order of actions is left out, as in section 5.3 of the paper: annotators did
 # not agree on orderings of it across sets of videos.
@@ -51,16 +70,11 @@ CONCEPTS = {
     "Location": "location",
 }
 ALL_CONCEPTS = (*CONCEPTS, "OrderOfActions")
-# An anchor needs this many rated partners, so that a query has a real choice.
-MIN_CANDIDATES = 3
-# Candidates within this distance of the best mean rating count as tied with it.
-# One rater moving one step changes a mean of four to eight ratings by 0.125 to
-# 0.25, so smaller gaps do not separate two candidates.
-TIE_TOLERANCE = 0.25
 
 VIDEO_HEIGHT = 240
 VIDEO_CRF = 23
 AUDIO_BITRATE = "64k"
+SHARD_BYTES = 450 * 1024 * 1024
 
 
 def video_id(path: str) -> str:
@@ -88,27 +102,47 @@ def load_pairs(path: Path) -> list[dict[str, Any]]:
     return pairs
 
 
-def build_queries(pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Derive one query per anchor and concept from the pair scores."""
-    partners: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
-    for pair in pairs:
-        first, second = video_id(pair["video1"]), video_id(pair["video2"])
-        partners[first][second] = pair
-        partners[second][first] = pair
+def load_sets(path: Path) -> dict[str, list[str]]:
+    """Read and validate the paper's anchors and their four candidates."""
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SETS_SHA256:
+        raise ValueError(f"Unexpected content in {path}")
+    sets = {
+        video_id(anchor): [video_id(doc) for doc in candidates]
+        for anchor, candidates in json.loads(raw).items()
+    }
+    if len(sets) != EXPECTED_SETS:
+        raise ValueError(f"Expected {EXPECTED_SETS} sets, found {len(sets)}")
+    for anchor, candidates in sets.items():
+        if len(set(candidates)) != SET_SIZE or anchor in candidates:
+            raise ValueError(f"Bad candidate set for {anchor}")
+    return sets
 
+
+def build_queries(
+    pairs: list[dict[str, Any]], sets: dict[str, list[str]], keep: str
+) -> list[dict[str, Any]]:
+    """Derive one query per paper anchor and concept from the pair ratings."""
+    rating = {
+        frozenset((video_id(pair["video1"]), video_id(pair["video2"]))): pair
+        for pair in pairs
+    }
     queries = []
-    for anchor in sorted(partners):
-        rated = partners[anchor]
-        if len(rated) < MIN_CANDIDATES:
+    for anchor in sorted(sets):
+        rated = {
+            doc: rating[frozenset((anchor, doc))]
+            for doc in sets[anchor]
+            if frozenset((anchor, doc)) in rating
+        }
+        if keep == "full" and len(rated) < SET_SIZE:
             continue
         relevant = {}
         for concept in CONCEPTS:
             best = max(pair[concept] for pair in rated.values())
             relevant[concept] = sorted(
-                candidate
-                for candidate, pair in rated.items()
-                if best - pair[concept] <= TIE_TOLERANCE
+                doc for doc, pair in rated.items() if pair[concept] == best
             )
+        # A query where every candidate ties has nothing to rank.
         kept = [concept for concept in CONCEPTS if len(relevant[concept]) < len(rated)]
         for concept in kept:
             query_id = f"{anchor}-{concept}"
@@ -128,6 +162,7 @@ def build_queries(pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "candidates": candidates,
                     "scores": [round(rated[doc][concept], 4) for doc in candidates],
                     "relevant": relevant[concept],
+                    "paper_candidates": sets[anchor],
                     # Another concept of this anchor picks none of the same clips,
                     # so the answer cannot be found without reading the concept.
                     "concept_contrast": any(
@@ -141,25 +176,32 @@ def build_queries(pairs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def summarize(
-    pairs: list[dict[str, Any]], queries: list[dict[str, Any]]
+    pairs: list[dict[str, Any]],
+    sets: dict[str, list[str]],
+    queries: list[dict[str, Any]],
+    keep: str,
 ) -> dict[str, Any]:
     """Count what was built and what a random ranking would score."""
-    degree = Counter()
-    for pair in pairs:
-        degree[video_id(pair["video1"])] += 1
-        degree[video_id(pair["video2"])] += 1
+    rated = {
+        frozenset((video_id(pair["video1"]), video_id(pair["video2"])))
+        for pair in pairs
+    }
+    rated_per_set = Counter(
+        sum(frozenset((anchor, doc)) in rated for doc in docs)
+        for anchor, docs in sets.items()
+    )
     chance = [len(query["relevant"]) / len(query["candidates"]) for query in queries]
     contrast = [query for query in queries if query["concept_contrast"]]
+    anchors = {query["anchor"] for query in queries}
     return {
         "source_pairs": len(pairs),
-        "source_videos": len(degree),
-        "partners_per_video": dict(sorted(Counter(degree.values()).items())),
-        "anchors": len({query["anchor"] for query in queries}),
+        "paper_sets": len(sets),
+        "paper_sets_by_rated_candidates": dict(sorted(rated_per_set.items())),
+        "sets": keep,
+        "anchors": len(anchors),
         "queries": len(queries),
         "queries_per_concept": dict(Counter(query["concept"] for query in queries)),
-        "queries_dropped_all_tied": 4
-        * sum(count >= MIN_CANDIDATES for count in degree.values())
-        - len(queries),
+        "queries_dropped_all_tied": 4 * len(anchors) - len(queries),
         "corpus_videos": len({doc for query in queries for doc in query["candidates"]}),
         "candidates_per_query": dict(
             sorted(Counter(len(query["candidates"]) for query in queries).items())
@@ -175,8 +217,6 @@ def summarize(
             ),
             5,
         ),
-        "min_candidates": MIN_CANDIDATES,
-        "tie_tolerance": TIE_TOLERANCE,
     }
 
 
@@ -322,6 +362,7 @@ def as_datasets(
                 "concept": [query["concept"] for query in queries],
                 "candidate-ids": [query["candidates"] for query in queries],
                 "candidate-scores": [query["scores"] for query in queries],
+                "paper-candidate-ids": [query["paper_candidates"] for query in queries],
                 "concept_contrast": [query["concept_contrast"] for query in queries],
             },
             features=Features(
@@ -331,6 +372,7 @@ def as_datasets(
                     "concept": string,
                     "candidate-ids": Sequence(string),
                     "candidate-scores": Sequence(Value("float64")),
+                    "paper-candidate-ids": Sequence(string),
                     "concept_contrast": Value("bool"),
                 }
             ),
@@ -349,6 +391,12 @@ def as_datasets(
             ]
         ),
     }
+
+
+SETS_DOC = {
+    "full": "Keep the sets where all four candidates have a released rating against the anchor.",
+    "rated": "Keep every set and drop the candidates without a released rating against the anchor.",
+}
 
 
 def dataset_card(summary: dict[str, Any]) -> str:
@@ -391,9 +439,13 @@ Concept conditioned video to video reranking, built from
 paper [ConViS-Bench: Estimating Video Similarity Through Semantic Concepts](https://arxiv.org/abs/2509.19245).
 
 A query is an anchor clip plus the name of a concept (`main action`,
-`main subjects`, `main objects` or `location`). The candidates are the clips
-that people compared with the anchor. A candidate is relevant when people rated
-it the most similar to the anchor in that concept.
+`main subjects`, `main objects` or `location`). The candidates are the clips of
+the paper's candidate set for that anchor. A candidate is relevant when people
+rated it the most similar to the anchor in that concept.
+
+The relevant candidates are derived from the released pair ratings. The paper's
+own rankings are not released, so scores on this dataset are not comparable
+with Table 4 of the paper.
 
 ## Source and licence
 
@@ -405,14 +457,15 @@ CC BY-NC 4.0 licence. Nothing here is generated.
 
 ## Construction
 
-The paper evaluates retrieval on 133 anchors with four candidates each and
-ground truth rankings from three extra annotators. Those rankings are not
-released, so the task is derived again from the released pair scores.
+Section 5.3 of the paper evaluates retrieval on 133 anchors with four
+candidates each. The sets are listed in `{SETS_FILE}` of the authors' code
+repository ([{SETS_REPO}](https://github.com/{SETS_REPO}), commit
+`{SETS_REVISION}`). The final rankings of the paper are not released.
 
-1. Read the {summary["source_pairs"]} rated pairs over {summary["source_videos"]} clips from `ConVIS.jsonl`.
-2. An anchor is every clip rated against at least {summary["min_candidates"]} other clips ({summary["anchors"]} clips). Its candidates are all those clips.
+1. Read the {summary["source_pairs"]} rated pairs from `ConVIS.jsonl` and the {summary["paper_sets"]} candidate sets. Rated candidates per set: {summary["paper_sets_by_rated_candidates"]}.
+2. {SETS_DOC[summary["sets"]]}
 3. One query per anchor and concept. Order of actions is left out, as in the paper.
-4. A candidate is relevant when its mean rating is within {summary["tie_tolerance"]} of the best candidate of that query. Queries where every candidate is relevant are dropped ({summary["queries_dropped_all_tied"]} queries).
+4. A candidate is relevant when its mean rating for the concept is the highest of the set. On an exact tie all tied candidates are relevant, as in the paper's metric script. Queries where every candidate ties are dropped ({summary["queries_dropped_all_tied"]} queries).
 5. The candidate order in `top_ranked` follows a hash of the ids.
 6. Clips are re-encoded from 360 px to {VIDEO_HEIGHT} px height (H.264, CRF {VIDEO_CRF}, original frame rate and length, AAC mono audio at {AUDIO_BITRATE}). Every file was decoded with `torchcodec` after encoding.
 
@@ -432,14 +485,14 @@ released, so the task is derived again from the released pair scores.
 - `queries`: `id` (`<anchor>-<concept>`), `text` (the concept name), `video` (the anchor clip).
 - `qrels`: the relevant candidates, score 1.
 - `top_ranked`: the candidates of every query.
-- `query_metadata`: anchor, concept, the mean rating of every candidate, and `concept_contrast`.
+- `query_metadata`: anchor, concept, the mean rating of every candidate, the paper's four candidates, and `concept_contrast`.
 - `pairs`: the source ratings of every pair that involves an anchor, with all five concepts and the free text tags.
 
 ## Caveats
 
 - Small: {summary["queries"]} queries over {summary["anchors"]} anchors. The four queries of one anchor share their video and candidates.
-- The ratings of the concepts are correlated. A ranking by the mean rating over the four concepts, which ignores the concept name, already puts a relevant clip first for most queries. `concept_contrast` marks the {summary["concept_contrast_queries"]} queries for which another concept of the same anchor has no relevant clip in common, where the concept name must be used.
-- The ground truth is a mean of about six ratings, so close candidates are noisy.
+- The ratings of the concepts are correlated. `concept_contrast` marks the {summary["concept_contrast_queries"]} queries for which another concept of the same anchor has no relevant clip in common, where the concept name must be used.
+- The ground truth is a mean of about six ratings, so close candidates are noisy. The paper had three more annotators validate its rankings, this dataset does not.
 - The relevance is relative. The best candidate of a query may still be rated as not very similar.
 - The clips keep their audio track. The concepts are visual and the task is scored on the video.
 
@@ -456,24 +509,54 @@ released, so the task is derived again from the released pair scores.
 """
 
 
-def push(datasets: dict[str, Any], summary: dict[str, Any], repo_id: str) -> str:
-    """Push every config and the card to a public dataset repository."""
+def save(datasets: dict[str, Any], summary: dict[str, Any], out_dir: Path) -> None:
+    """Write the Hub layout: `<config>/test-*.parquet` with the videos embedded, and the card."""
+    from datasets import Video
+    from datasets.table import embed_table_storage
+
+    for config, dataset in datasets.items():
+        target = out_dir / config
+        target.mkdir(parents=True, exist_ok=True)
+        shards = max(1, -(-dataset.data.nbytes // SHARD_BYTES))
+        if "video" in dataset.column_names:
+            paths = dataset.cast_column("video", Video(decode=False))["video"]
+            sizes = sum(Path(video["path"]).stat().st_size for video in paths)
+            shards = max(1, -(-sizes // SHARD_BYTES))
+        for index in range(shards):
+            shard = dataset.shard(num_shards=shards, index=index, contiguous=True)
+            shard = shard.with_format("arrow").map(embed_table_storage, batched=True)
+            shard.with_format(None).to_parquet(
+                target / f"test-{index:05d}-of-{shards:05d}.parquet"
+            )
+    (out_dir / "README.md").write_text(dataset_card(summary))
+
+
+def push(
+    datasets: dict[str, Any], summary: dict[str, Any], repo_id: str, revision: str
+) -> str:
+    """Push every config and the card to a branch of a public dataset repository."""
     from huggingface_hub import HfApi
 
     api = HfApi()
     api.create_repo(repo_id, repo_type="dataset", private=False, exist_ok=True)
+    api.create_branch(repo_id, branch=revision, repo_type="dataset", exist_ok=True)
     for config, dataset in datasets.items():
         dataset.push_to_hub(
-            repo_id, config_name=config, split="test", commit_message=f"Add {config}"
+            repo_id,
+            config_name=config,
+            split="test",
+            revision=revision,
+            commit_message=f"Add {config}",
         )
     api.upload_file(
         path_or_fileobj=dataset_card(summary).encode(),
         path_in_repo="README.md",
         repo_id=repo_id,
         repo_type="dataset",
+        revision=revision,
         commit_message="Add dataset card",
     )
-    return api.dataset_info(repo_id).sha
+    return api.dataset_info(repo_id, revision=revision).sha
 
 
 def main() -> None:
@@ -487,14 +570,30 @@ def main() -> None:
     )
     parser.add_argument("--media", action="store_true", help="Re-encode the clips")
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--sets",
+        choices=("full", "rated"),
+        default="full",
+        help="full: the 54 paper sets with four rated candidates. "
+        "rated: all 133 paper sets, unrated candidates dropped",
+    )
+    parser.add_argument(
+        "--sets-file",
+        type=Path,
+        help=f"Local copy of {SETS_FILE}, otherwise downloaded at {SETS_REVISION}",
+    )
+    parser.add_argument("--save-dir", type=Path, help="Write the Hub layout here")
     parser.add_argument("--push", action="store_true")
     parser.add_argument("--repo-id", help="Target Hub dataset")
+    parser.add_argument("--revision", default="main", help="Target Hub branch")
     parser.add_argument(
         "--log-dir", type=Path, default=Path("results/convis_bench/create_data")
     )
     args = parser.parse_args()
     if args.push and not (args.repo_id and args.media):
         parser.error("--push requires --repo-id and --media")
+    if args.save_dir and not args.media:
+        parser.error("--save-dir requires --media")
 
     started = time.time()
     source_dir = args.source_dir
@@ -510,14 +609,24 @@ def main() -> None:
                 allow_patterns=None if args.media else [ANNOTATION_FILE],
             )
         )
+    sets_path = args.sets_file
+    if sets_path is None:
+        sets_path = args.work_dir / "to_be_ranked.json"
+        sets_path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(
+            f"https://raw.githubusercontent.com/{SETS_REPO}/{SETS_REVISION}/{SETS_FILE}",
+            sets_path,
+        )
     annotation_path = source_dir / ANNOTATION_FILE
     pairs = load_pairs(annotation_path)
-    queries = build_queries(pairs)
-    summary = summarize(pairs, queries)
+    sets = load_sets(sets_path)
+    queries = build_queries(pairs, sets, args.sets)
+    summary = summarize(pairs, sets, queries, args.sets)
     summary |= {
         "source_dataset": SOURCE_DATASET,
         "source_revision": SOURCE_REVISION,
         "annotation_sha256": hashlib.sha256(annotation_path.read_bytes()).hexdigest(),
+        "sets_source": f"{SETS_REPO}@{SETS_REVISION}/{SETS_FILE}",
         "parameters": {key: str(value) for key, value in vars(args).items()},
     }
 
@@ -556,10 +665,15 @@ def main() -> None:
             "height": VIDEO_HEIGHT,
             "crf": VIDEO_CRF,
         }
-        if args.push:
+        if args.save_dir or args.push:
             datasets = as_datasets(queries, pairs, video_dir)
+        if args.save_dir:
+            save(datasets, summary, args.save_dir)
+        if args.push:
             summary["hub_repo"] = args.repo_id
-            summary["hub_revision"] = push(datasets, summary, args.repo_id)
+            summary["hub_revision"] = push(
+                datasets, summary, args.repo_id, args.revision
+            )
 
     summary["elapsed_seconds"] = round(time.time() - started, 1)
     (args.log_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
