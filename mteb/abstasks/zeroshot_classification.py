@@ -8,6 +8,7 @@ from datasets import Dataset
 from sklearn import metrics
 
 from mteb._evaluators import ZeroShotClassificationEvaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.types.statistics import ZeroShotClassificationDescriptiveStatistics
 
@@ -106,7 +107,7 @@ class AbsTaskZeroShotClassification(AbsTask):
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
-            labels = ds[self.label_column_name]
+            labels = fast_column_to_list(ds, self.label_column_name)
         elif compute_overall:
             col_inputs = {mod: [] for mod in col_map}
             labels = []
@@ -114,12 +115,12 @@ class AbsTaskZeroShotClassification(AbsTask):
                 ds = self.dataset[subset][split]
                 for mod, col in col_map.items():
                     col_inputs[mod].extend(ds[col])
-                labels.extend(ds[self.label_column_name])
+                labels.extend(fast_column_to_list(ds, self.label_column_name))
         else:
             # monolingual tasks store a DatasetDict keyed by split directly
             ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
-            labels = ds[self.label_column_name]
+            labels = fast_column_to_list(ds, self.label_column_name)
 
         modality_stats = calculate_single_input_modality_statistics(
             col_inputs,
@@ -183,7 +184,7 @@ class AbsTaskZeroShotClassification(AbsTask):
 
         return self._calculate_scores(
             self._normalize_labels(
-                data_split[self.label_column_name],
+                fast_column_to_list(data_split, self.label_column_name),
                 candidate_labels,
             ),
             probs,
@@ -231,6 +232,9 @@ class AbsTaskZeroShotClassification(AbsTask):
         labels: list[int],
         probs: Array,
     ) -> ZeroShotClassificationMetrics:
+        if not isinstance(probs, np.ndarray):
+            # sklearn needs numpy
+            probs = probs.float().cpu().numpy()
         predictions = probs.argmax(1)
         scores = ZeroShotClassificationMetrics(
             accuracy=metrics.accuracy_score(labels, predictions),

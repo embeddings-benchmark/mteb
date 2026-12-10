@@ -9,6 +9,7 @@ from scipy.optimize import linear_sum_assignment
 from sklearn import metrics
 
 from mteb._evaluators import ClusteringEvaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.types.statistics import ClusteringDescriptiveStatistics
 
@@ -116,7 +117,7 @@ class AbsTaskClusteringLegacy(AbsTask):
                 clusters_assignment = evaluator(model, encode_kwargs=encode_kwargs)
                 clusters.append(clusters_assignment)
                 set_metrics = self._compute_metrics(
-                    clustering_dataset[self.label_column_name],
+                    fast_column_to_list(clustering_dataset, self.label_column_name),
                     clusters_assignment,
                     v_measure_only=True,
                 )
@@ -165,7 +166,7 @@ class AbsTaskClusteringLegacy(AbsTask):
             )
 
         return self._compute_metrics(
-            data_split[self.label_column_name],
+            fast_column_to_list(data_split, self.label_column_name),
             evaluate_clusters,
         )
 
@@ -210,19 +211,19 @@ class AbsTaskClusteringLegacy(AbsTask):
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {modality: ds[self.input_column_name]}
-            labels = ds[self.label_column_name]
+            labels = fast_column_to_list(ds, self.label_column_name)
         elif compute_overall:
             col_inputs = {modality: []}
             labels = []
             for subset in self.metadata.eval_langs:
                 ds = self.dataset[subset][split]
                 col_inputs[modality].extend(ds[self.input_column_name])
-                labels.extend(ds[self.label_column_name])
+                labels.extend(fast_column_to_list(ds, self.label_column_name))
         else:
             # monolingual tasks store a DatasetDict keyed by split directly
             ds = cast("Dataset", self.dataset[split])
             col_inputs = {modality: ds[self.input_column_name]}
-            labels = ds[self.label_column_name]
+            labels = fast_column_to_list(ds, self.label_column_name)
 
         # Flatten nested lists (e.g. grouped sentence clusters)
         if col_inputs[modality] and isinstance(col_inputs[modality][0], list):

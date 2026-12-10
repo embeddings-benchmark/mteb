@@ -127,8 +127,8 @@ Once we have decided on task, we can implement them as follows:
 
 === "Clustering"
 
-    For our classification task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
-    along four main categories. It contains three splits "headlines", "articles" and "summaries", here we will look at the headlines only.
+    For our clustering task we use the [AlloProf](https://huggingface.co/datasets/mteb/AlloProfClusteringS2S.v2) dataset of French
+    educational resources, where the titles of the resources are clustered by subject.
 
     The clustering task performs multiple experiments to get a more consistent estimate and reports the average. Here we set it to 10 experiments
     using 1000 samples, but typically you would set it higher. Using the default is also a reasonable idea.
@@ -143,14 +143,14 @@ Once we have decided on task, we can implement them as follows:
     class MyClusteringTask(AbsTaskClustering):
         metadata = mteb.TaskMetadata(  # minimal metadata
             name="MyClusteringTask",
-            description="A dummy clustering task on swedish news articles",
+            description="A dummy clustering task on French educational resources",
             main_score="v_measure",
-            eval_langs=["swe-Latn"],
-            eval_splits=["headlines"],  # just use the headlines split for evaluation
+            eval_langs=["fra-Latn"],
+            eval_splits=["test"],
             type="Clustering",
             dataset={
-                "path": "mteb/SwednClusteringP2P",
-                "revision": "f8dbf10ec231cc25e9f63454d5cd2d90af95e5f8",
+                "path": "mteb/AlloProfClusteringS2S.v2",
+                "revision": "c802b993cf2a8dcaeadb6f9cc8ccd364e251feaa",
             },
         )
 
@@ -169,14 +169,14 @@ Once we have decided on task, we can implement them as follows:
     task = MyClusteringTask()
     task.load_data()
 
-    print(task.dataset["headlines"][0])  # check one of the samples:
-    # {'sentences': 'Ryssland kritiserar utökade Irak-sanktioner', 'labels': 'domestic news'}
+    print(task.dataset["test"][3])  # check one of the samples:
+    # {'sentences': 'Charles Darwin', 'labels': 6}
 
     # ensure that we can evaluate the model on the task
     mdl = mteb.get_model("mteb/baseline-random-encoder")
     results = mteb.evaluate(mdl, task)
     print(results[0].get_score())  # print the v_measure score of the random baseline
-    # 0.006444026234557669
+    # 0.253484514457549
     ```
 
 
@@ -535,7 +535,7 @@ Once we have decided on task, we can implement them as follows:
 To run a task locally you do not necessarily need to fill out all the fields in the `TaskMetadata`, but if you want to include the dataset in
 `mteb` we require that all fields are filled out. This is to ensure that we have enough information about the dataset to be able to include it in the benchmark and to make it easier for users to understand the dataset and its characteristics.
 
-If you are making a PR, feel free to leave fields and `None` if you are unsure about how to fill. You can always ask about it during the PR.
+If you are making a PR, feel free to leave fields as `None` if you are unsure about how to fill. You can always ask about it during the PR.
 
 Here is an example of how to fill out the `TaskMetadata` for the poem sentiment classification dataset, we implemented above and which is also
 available within `mteb` as `PoemSentimentClassification.v2`, for more details about the fields see the [TaskMetadata documentation](../api/task.md#metadata).
@@ -565,8 +565,8 @@ TaskMetadata(
     license="cc-by-4.0",
     annotations_creators="human-annotated",
     dialect=[
-        "eng-Latn-US",
-        "en-Latn-GB",
+        "en-US",
+        "en-GB",
     ],  # dialects is often unknown if so just use []
     sample_creation="found",  # the text was not created for the purpose of the dataset, but rather found and annotated
     adapted_from=[
@@ -640,6 +640,18 @@ version and setting `superseded_by` on the older classes.
 
 That way the fix keeps its own identity, and results on the old and the new version remain distinguishable.
 
+
+### Common review issues
+
+??? tip "Check these before you open a PR"
+
+    - **License**: Check the license at the original source of the data and make sure it permits redistribution. The license of a dataset doesn't always cover the underlying data, e.g. FineWeb's ODC-BY covers the collection, not the web pages in it.
+    - **Quality**: Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. Our tests catch only some of these.
+    - **Novelty**: Check that `mteb` doesn't already have a task built on the same data.
+    - **Format**: Upload the data already in the [`mteb` format](#pushing-the-dataset-to-the-hub), so `load_data` and `dataset_transform` aren't needed. If you converted or sampled it, include the script and say how many rows were dropped and why.
+    - **Evaluation**: Don't override evaluation methods or add model-specific code to a task. If a task needs new evaluation behaviour, open an issue first.
+    - **Existing tasks**: Don't change the data or scoring of an existing task or benchmark, as this breaks reproducibility. Add a [new version](#improving-or-cleaning-a-task) instead.
+    - **Metadata**: Fill the fields as described in [`TaskMetadata`][mteb.TaskMetadata], and run `make format-citation-keys format-citations` after adding a citation.
 
 ### Submit a Pull Request
 
