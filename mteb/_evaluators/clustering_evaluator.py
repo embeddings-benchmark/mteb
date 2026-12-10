@@ -30,7 +30,7 @@ class ClusteringEvaluator(Evaluator):
         self.hf_subset = hf_subset
         self.timer = timer
 
-    def __call__(  # type: ignore[override]
+    def __call__(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self,
         embeddings: Array,
         labels: list[int],

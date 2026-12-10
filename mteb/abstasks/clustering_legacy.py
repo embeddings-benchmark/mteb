@@ -95,6 +95,7 @@ class AbsTaskClusteringLegacy(AbsTask):
         )
         is_text = self.metadata.modalities == ["text"]
         inputs = data_split
+        sentences: list[str] = []
         if is_text:
             # cluster sets share sentences, so each unique sentence is encoded only once
             sentences = list(
