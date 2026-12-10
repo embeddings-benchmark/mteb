@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import heapq
 import logging
+import operator
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +28,18 @@ logger = logging.getLogger(__name__)
 _DEFAULT_ABSTENTION_RATES = np.linspace(0, 1, 11)[:-1]
 
 
+def _top_hits_per_query(
+    results: Mapping[str, Mapping[str, float]], k_max: int
+) -> dict[str, list[tuple[str, float]]]:
+    """Top-k_max (doc_id, score) pairs per query, tie-broken like pytrec_eval: score, then doc id, descending (#5092)."""
+    return {
+        query_id: heapq.nlargest(
+            k_max, doc_scores.items(), key=operator.itemgetter(1, 0)
+        )
+        for query_id, doc_scores in results.items()
+    }
+
+
 def mrr(
     qrels: RelevantDocumentsType,
     results: Mapping[str, Mapping[str, float]],
@@ -33,14 +47,8 @@ def mrr(
 ) -> dict[str, list[float]]:
     mrr_metrics = defaultdict(list)
 
-    k_max, top_hits = max(k_values), {}
-
-    for query_id, doc_scores in results.items():
-        # tie-break by doc id descending to match pytrec_eval; a score-only sort is
-        # stable, so tied docs kept dict insertion order and leaked into the rank (#5092)
-        top_hits[query_id] = sorted(
-            doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    k_max = max(k_values)
+    top_hits = _top_hits_per_query(results, k_max)
 
     for query_id in top_hits:
         query_relevant_docs = {
@@ -64,11 +72,9 @@ def recall_cap(
     capped_recall: dict[str, list[float | None]] = defaultdict(list)
 
     k_max = max(k_values)
+    top_hits_by_query = _top_hits_per_query(results, k_max)
 
-    for query_id, doc_scores in results.items():
-        top_hits = sorted(
-            doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    for query_id, top_hits in top_hits_by_query.items():
         query_relevant_docs = [
             doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0
         ]
@@ -97,11 +103,9 @@ def hole(
             annotated_corpus.add(doc_id)
 
     k_max = max(k_values)
+    top_hits_by_query = _top_hits_per_query(results, k_max)
 
-    for _, scores in results.items():
-        top_hits = sorted(
-            scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    for top_hits in top_hits_by_query.values():
         for k in k_values:
             hole_docs = [
                 row[0] for row in top_hits[0:k] if row[0] not in annotated_corpus
@@ -117,15 +121,11 @@ def top_k_accuracy(
 ) -> dict[str, list[float]]:
     top_k_acc = defaultdict(list)
 
-    k_max, top_hits = max(k_values), {}
-
-    for query_id, doc_scores in results.items():
-        top_hits[query_id] = [
-            item[0]
-            for item in sorted(
-                doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-            )[0:k_max]
-        ]
+    k_max = max(k_values)
+    top_hits = {
+        query_id: [item[0] for item in hits]
+        for query_id, hits in _top_hits_per_query(results, k_max).items()
+    }
 
     for query_id in top_hits:
         query_relevant_docs = {

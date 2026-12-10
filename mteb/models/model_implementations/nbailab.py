@@ -71,3 +71,27 @@ nb_bert_base = ModelMeta(
     public_training_data="https://huggingface.co/NbAiLab/nb-bert-base#training-data",
     training_datasets=set(),
 )
+
+borealis_embed_212m = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="NbAiLab/borealis-embed-212m",
+    model_type=["dense"],
+    languages=["nob-Latn", "nno-Latn", "swe-Latn", "dan-Latn", "eng-Latn"],
+    open_weights=True,
+    revision="2ae20a7ca72bbfaf526d9b1b371c6b326ccfc7f2",
+    release_date="2026-09-04",
+    n_parameters=211_589_376,
+    n_embedding_parameters=98_304_000,
+    memory_usage_mb=807,
+    embed_dim=768,
+    license="https://huggingface.co/NbAiLab/borealis-embed-212m/blob/main/LICENSE",
+    max_tokens=8192,
+    reference="https://huggingface.co/NbAiLab/borealis-embed-212m",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=False,
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=set(),
+    extra_requirements_groups=["transformers-v5"],
+)

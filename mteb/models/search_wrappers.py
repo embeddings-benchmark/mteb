@@ -285,7 +285,10 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             doc_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
             candidate_embeddings: Array | list[Any]
             if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
-                candidate_embeddings = torch.as_tensor(all_doc_embeddings[doc_indices])
+                docs = torch.as_tensor(all_doc_embeddings)
+                candidate_embeddings = docs.index_select(
+                    0, torch.tensor(doc_indices, device=docs.device)
+                )
             else:
                 # Ragged (variable-length) multi-vector embeddings: a plain list of per-document
                 # tensors, which doesn't support fancy indexing with a list of indices.
@@ -298,10 +301,10 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 similarity_fn(query_embedding, candidate_embeddings)
             )
 
-            is_nan = torch.isnan(scores)
-            if is_nan.sum() > 0:
+            is_nan = torch.isnan(scores).sum()
+            if is_nan > 0:
                 raise ValueError(
-                    f"NaN values detected in the similarity scores: {is_nan.sum()}"
+                    f"NaN values detected in the similarity scores: {is_nan}"
                 )
 
             scores_top_k_values, scores_top_k_idx = torch.topk(

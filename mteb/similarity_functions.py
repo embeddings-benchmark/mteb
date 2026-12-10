@@ -43,35 +43,25 @@ def _use_torch_compile() -> bool:
 def _convert_to_tensor(a: Array, dtype: torch.dtype | None = None) -> torch.Tensor:
     import torch
 
-    dtype = torch.float32 if dtype is None else dtype
-
     if not isinstance(a, torch.Tensor):
-        a = torch.tensor(a, dtype=dtype)
-    elif torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-        a = a.to(
-            torch.float32
-        )  # upcast sub-float32 floats (fp8/float16/bfloat16) to break ties
+        return torch.tensor(a, dtype=torch.float32 if dtype is None else dtype)
+    if dtype is not None:
+        return a.to(dtype)
+    if not a.is_complex() and (
+        not a.is_floating_point() or torch.finfo(a.dtype).bits < 32
+    ):
+        # Promote before arithmetic to avoid integer overflow and low-precision ties.
+        return a.to(torch.float32)
     return a
 
 
 def _upcast_low_precision(a: Array) -> Array:
-    """Upcast sub-float32 float embeddings to float32 and return any other input unchanged.
-
-    Used before handing embeddings to a model's own `similarity` (e.g. sentence-transformers < 6),
-    which scores in the input dtype and so collapses nearby scores into ties.
-    """
+    """Upcast integer and low-precision arrays to float32, keeping float64 and passing lists through."""
     import numpy as np
     import torch
 
-    if isinstance(a, torch.Tensor):
-        if torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-            return a.to(torch.float32)
-    elif (
-        isinstance(a, np.ndarray)
-        and np.issubdtype(a.dtype, np.floating)
-        and a.dtype.itemsize < 4
-    ):
-        return a.astype(np.float32)
+    if isinstance(a, (np.ndarray, torch.Tensor)):
+        return _convert_to_tensor(torch.as_tensor(a))
     return a
 
 

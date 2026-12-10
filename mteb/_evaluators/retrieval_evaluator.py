@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import heapq
 import logging
+import operator
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -144,11 +146,15 @@ class RetrievalEvaluator(Evaluator):
             )
         if ignore_identical_ids or skip_first_result:
             max_k = max(k_values)
+            # +1 so skip_first_result still leaves max_k results after dropping one
+            n_keep = max_k + 1 if skip_first_result else max_k
             for qid, rels in results.items():
                 if ignore_identical_ids:
                     rels.pop(qid, None)
-                # Same tie-break as trec_eval: score, then document id, descending.
-                ranked = sorted(rels.items(), key=lambda x: (x[1], x[0]), reverse=True)
+                # tie-break like trec_eval: score, then doc id, descending
+                ranked = heapq.nlargest(
+                    n_keep, rels.items(), key=operator.itemgetter(1, 0)
+                )
                 if skip_first_result:
                     ranked = ranked[1:]
                 results[qid] = dict(ranked[:max_k])
