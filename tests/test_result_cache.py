@@ -1018,19 +1018,197 @@ def test_submit_results_experiments_only(tmp_path: Path):
         assert expected in committed, f"{expected} not found in commit"
 
 
-def _save_sts_result(cache: ResultCache, model_meta: ModelMeta) -> None:
+def _save_sts_result(
+    cache: ResultCache,
+    model_meta: ModelMeta,
+    *,
+    score: float = 0.5,
+    task_name: str = "STS12",
+) -> None:
     task_result = TaskResult(
         dataset_revision="rev",
-        task_name="STS12",
+        task_name=task_name,
         mteb_version="2.0.0",
         evaluation_time=1.0,
         scores={
             "test": [
-                {"main_score": 0.5, "hf_subset": "default", "languages": ["eng-Latn"]}
+                {"main_score": score, "hf_subset": "default", "languages": ["eng-Latn"]}
             ]
         },
     )
     cache.save_to_cache(task_result, model_meta)
+
+
+@pytest.fixture
+def overlapping_result_cache(tmp_path: Path) -> ResultCache:
+    cache = ResultCache(cache_path=tmp_path)
+    remote = ResultCache(cache_path=cache.remote_repo_path)
+    model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, model, score=0.9)
+    _save_sts_result(remote, model, score=0.5)
+    return cache
+
+
+def test_overlapping_cache_paths_prefer_local(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    cache = overlapping_result_cache
+    local = cache.get_task_result_path("STS12", "org/model", "rev")
+
+    assert cache.get_cache_paths(include_remote=False) == [local]
+    assert cache.get_cache_paths(include_remote=True) == [local]
+
+
+def test_overlapping_cache_results_prefer_local(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    (model_result,) = overlapping_result_cache.load_results().model_results
+
+    assert [(task.task_name, task.get_score()) for task in model_result] == [
+        ("STS12", 0.9)
+    ]
+
+
+@pytest.mark.parametrize("as_model_result", [False, True], ids=["benchmark", "model"])
+def test_overlapping_cache_dataframe_keeps_local_score(
+    overlapping_result_cache: ResultCache, as_model_result: bool
+) -> None:
+    results = overlapping_result_cache.load_results()
+    result = results.model_results[0] if as_model_result else results
+    df = result.to_dataframe(format="long", include_model_revision=True)
+
+    assert df[["task_name", "score"]].to_dict("records") == [
+        {"task_name": "STS12", "score": 0.9}
+    ]
+
+
+def test_overlapping_cache_wide_scores_keep_local_score(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    (model_result,) = overlapping_result_cache.load_results().model_results
+
+    assert model_result._get_scores(output_format="wide") == {"STS12": 0.9}
+
+
+@_skip_if_datasets_too_old
+def test_overlapping_cache_dataset_export_keeps_one_row(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    results = overlapping_result_cache.load_results()
+    dataset = results._to_dataset(include_model_revision=True)
+
+    assert dataset.to_dict()["score"] == [0.9]
+
+
+@pytest.mark.parametrize("complete", [False, True], ids=["missing-task", "complete"])
+def test_overlapping_cache_benchmark_scores(
+    overlapping_result_cache: ResultCache, complete: bool
+) -> None:
+    cache = overlapping_result_cache
+    if complete:
+        remote = ResultCache(cache_path=cache.remote_repo_path)
+        model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+        _save_sts_result(remote, model, task_name="STS13", score=0.7)
+    benchmark = mteb.Benchmark(name="test", tasks=mteb.get_tasks(["STS12", "STS13"]))
+    (model_result,) = cache.load_results(tasks=benchmark).model_results
+
+    if complete:
+        assert benchmark._get_model_score(model_result)["Mean(Task)"] == pytest.approx(
+            0.8
+        )
+    else:
+        with pytest.raises(ValueError, match="scores of benchmark are missing"):
+            benchmark._get_model_score(model_result)
+
+
+def test_overlapping_cache_paths_filter_metadata_before_deduplication(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    cache = overlapping_result_cache
+    local = cache.get_task_result_path("STS12", "org/model", "rev")
+    remote = cache.get_task_result_path("STS12", "org/model", "rev", remote=True)
+    (local.parent / "model_meta.json").unlink()
+
+    assert cache.get_cache_paths(require_model_meta=True) == [remote]
+    (model_result,) = cache.load_results(require_model_meta=True).model_results
+    assert [task.get_score() for task in model_result] == [0.5]
+    assert cache.get_cache_paths(require_model_meta=False) == [local]
+
+
+def test_overlapping_cache_keeps_distinct_experiments(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    cache = overlapping_result_cache
+    remote = ResultCache(cache_path=cache.remote_repo_path)
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    other_experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "other"}}
+    )
+    _save_sts_result(cache, experiment, score=0.7)
+    _save_sts_result(remote, experiment, score=0.6)
+    _save_sts_result(remote, other_experiment, score=0.4)
+
+    base_path = cache.get_task_result_path("STS12", "org/model", "rev")
+    assert cache.get_cache_paths(
+        load_experiments=LoadExperimentEnum.NO_EXPERIMENTS
+    ) == [base_path]
+    assert set(
+        cache.get_cache_paths(load_experiments=LoadExperimentEnum.MATCH_NAME)
+    ) == {
+        base_path,
+        cache.get_task_result_path("STS12", experiment),
+        cache.get_task_result_path("STS12", other_experiment, remote=True),
+    }
+
+    results = cache.load_results(load_experiments=LoadExperimentEnum.MATCH_NAME)
+
+    assert {
+        model.experiment_name: [task.get_score() for task in model] for model in results
+    } == {None: [0.9], "a_test": [0.7], "a_other": [0.4]}
+
+
+def test_overlapping_cache_results_deduplicate_renamed_tasks(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path)
+    remote = ResultCache(cache_path=cache.remote_repo_path)
+    model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    remote_result = TaskResult(
+        dataset_revision="rev",
+        task_name="EightTagsClustering",
+        mteb_version="2.0.0",
+        evaluation_time=1.0,
+        scores={
+            "test": [
+                {"main_score": 0.5, "hf_subset": "default", "languages": ["pol-Latn"]}
+            ]
+        },
+    )
+    remote.save_to_cache(remote_result, model)
+
+    local_path = cache.get_task_result_path("8TagsClustering", model)
+    local_path.parent.mkdir(parents=True)
+    remote_path = remote.get_task_result_path("EightTagsClustering", model)
+    shutil.copyfile(
+        remote_path.parent / "model_meta.json", local_path.parent / "model_meta.json"
+    )
+    local_path.write_text(
+        json.dumps(
+            {
+                "mteb_dataset_name": "8TagsClustering",
+                "mteb_version": "1.10.0",
+                "dataset_revision": "rev",
+                "test": {"main_score": 0.9},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    (model_result,) = cache.load_results(validate_and_filter=True).model_results
+
+    assert [(task.task_name, task.get_score()) for task in model_result] == [
+        ("EightTagsClustering", 0.9)
+    ]
 
 
 def test_normalize_models_finds_model_whose_name_has_spaces(tmp_path: Path):

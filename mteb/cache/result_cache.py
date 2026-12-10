@@ -860,8 +860,8 @@ class ResultCache:
             models: A list of model names or ModelMeta objects to filter the paths.
             tasks: A list of task names to filter the paths.
             require_model_meta: If True, only return paths that have a model_meta.json file.
-            include_remote: If True, include remote results in the returned paths.
-            load_experiments: If True, include experiments in the returned paths.
+            include_remote: If True, include remote results. Local paths take precedence for matching relative paths.
+            load_experiments: Controls which experiment paths to include.
 
         Returns:
             A list of paths in the cache directory.
@@ -934,7 +934,14 @@ class ResultCache:
             cache_paths = [
                 p for p in cache_paths if (p.parent / "model_meta.json").exists()
             ]
-        return cache_paths
+        if not include_remote:
+            return cache_paths
+
+        paths_by_relative_path: dict[tuple[str, ...], Path] = {}
+        for path in cache_paths:
+            root = results_path if path.is_relative_to(results_path) else remote_path
+            paths_by_relative_path.setdefault(path.relative_to(root).parts, path)
+        return list(paths_by_relative_path.values())
 
     def get_models(
         self,
@@ -1501,12 +1508,12 @@ class ResultCache:
                 If None it will load the results for all tasks.
             require_model_meta: If True it will ignore results that do not have a model_meta.json file. If false it attempt to
                 extract the model name and revision from the path.
-            include_remote: If True, it will include results from the remote repository.
+            include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
-            load_experiments: If True, it will also load results from experiment folders.
-            experiment_kwargs: If specified, it will only load results from experiments with the specified kwargs. Only used if load_experiments is True.
+            load_experiments: Controls which experiment results to include.
+            experiment_kwargs: If specified, only load results from experiments with the specified kwargs.
 
         Returns:
             A BenchmarkResults object containing the results for the specified models and tasks.
@@ -1574,7 +1581,9 @@ class ResultCache:
             include_remote=include_remote,
             load_experiments=load_experiments,
         )
-        models_results = defaultdict(list)
+        models_results: dict[
+            tuple[ModelName, Revision, str | None], dict[str, TaskResult]
+        ] = defaultdict(dict)
 
         task_names: dict[str, AbsTask | None] = {}
         if tasks is not None:
@@ -1631,7 +1640,7 @@ class ResultCache:
                 continue
 
             key = (model_name, revision, experiment_name)
-            models_results[key].append(task_result)
+            models_results[key].setdefault(task_result.task_name, task_result)
             model_metas.setdefault(key, model_meta)
 
         # create BenchmarkResults object
@@ -1639,7 +1648,7 @@ class ResultCache:
             ModelResult(
                 model_name=model_name,
                 model_revision=revision,
-                task_results=task_results,
+                task_results=list(task_results.values()),
                 experiment_name=experiment_name,
                 model_meta=model_metas.get((model_name, revision, experiment_name)),
             )
