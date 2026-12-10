@@ -96,8 +96,13 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
             ]
             ap = _icir_average_precision(positive_ranks, len(positives))
             per_instance[query_id.split(_INSTANCE_SEPARATOR)[0]].append(ap)
-        instance_maps = [float(np.mean(aps)) for aps in per_instance.values()]
+        # As in the official code: mmAP is the mean over instances of each instance's mean AP, and minmAP is the
+        # mean over instances of each instance's lowest query AP.
         return {
-            "icir_macro_map": float(np.mean(instance_maps)),
-            "icir_min_instance_map": float(np.min(instance_maps)),
+            "icir_macro_map": float(
+                np.mean([np.mean(aps) for aps in per_instance.values()])
+            ),
+            "icir_minmap": float(
+                np.mean([np.min(aps) for aps in per_instance.values()])
+            ),
         }
