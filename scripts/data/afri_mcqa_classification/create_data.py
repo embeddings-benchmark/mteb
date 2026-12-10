@@ -10,15 +10,16 @@ audio+image classification task at all.
 The official `dev` split becomes the training split the evaluator fits on and the official
 `test` split is evaluated, so no test material is used for training.
 
-Rows are kept only when both the photograph and the recording are present, and only when
-the entry carries a single category; roughly 13% of entries are tagged with several
-categories at once and cannot act as a single label. Category strings are casefolded
-before mapping because the source writes some of them in two different cases.
+Rows are kept only when both the photograph and the recording are present, the image is
+not a uniform black/white placeholder, and the entry carries a single category; roughly
+13% of entries are tagged with several categories at once and cannot act as a single
+label. Category strings are casefolded before mapping because the source writes some of
+them in two different cases.
 
-A photograph carries several questions and each is kept as its own example. Identical
-recordings are dropped, and a photograph appearing in the test split is dropped from train
-because the label is a property of the photograph and the official dev and test splits
-overlap heavily.
+A photograph can carry several questions, but only one question is retained per
+photograph in each split so that images are unique. Identical recordings are also dropped,
+and a photograph appearing in the test split is dropped from train because the label is a
+property of the photograph and the official dev and test splits overlap heavily.
 
 Examples:
   # Build the reshaped tables locally.
@@ -38,10 +39,11 @@ from pathlib import Path
 
 from datasets import Audio, Dataset, Image, load_dataset
 from huggingface_hub import HfApi
+from PIL import Image as PILImage
 
 _SOURCE_REPO = "Atnafu/Afri-MCQA"
 _SOURCE_REV = "8b8c53df57b0c2cf9d9798c53515ba1dd14df669"
-_TARGET = "Wissam42/AfriMCQA-category-classification"
+_TARGET = "mteb/AfriMCQA-category-classification"
 _LICENSE = "cc-by-nc-4.0"
 
 _LANGS = {
@@ -101,6 +103,15 @@ _KEEP = [
 ]
 
 
+def _is_black_or_white_image(image_bytes: bytes) -> bool:
+    """Return whether image bytes decode to a uniform black or white image."""
+    with PILImage.open(io.BytesIO(image_bytes)) as image:
+        extrema = image.convert("RGB").getextrema()
+    return all(band == (0, 0) for band in extrema) or all(
+        band == (255, 255) for band in extrema
+    )
+
+
 def _prepare(config: str, split: str):
     ds = load_dataset(
         _SOURCE_REPO, config, revision=_SOURCE_REV, split=split
@@ -118,7 +129,7 @@ def _prepare(config: str, split: str):
             if r["native_audio_question"]
             else None
         )
-        ok.append(bool(ib) and bool(ab))
+        ok.append(bool(ib) and bool(ab) and not _is_black_or_white_image(ib))
         img_hash.append(hashlib.md5(ib).hexdigest() if ib else None)
         aud_hash.append(hashlib.md5(ab).hexdigest() if ab else None)
 
@@ -148,30 +159,38 @@ def stage_build(work: Path) -> dict:
         "train": _prepare("all_dev", "dev"),
     }
 
+    # Keep every eligible test photograph out of train across all languages, not just
+    # within the same language subset. The same source image can occur in multiple
+    # language configs, and otherwise it could leak its category across subsets.
+    test_ds, test_ok, test_labels, test_img_hash, _ = prepared["test"]
+    test_images = {
+        test_img_hash[i]
+        for i, lang in enumerate(test_ds["Language"])
+        if lang in _LANGS and test_ok[i] and test_labels[i] is not None
+    }
+
     counts: dict[str, dict[str, int]] = {}
     for name, code in _LANGS.items():
         counts[code] = {}
-        test_images: set[str] = set()
         for split, (ds, ok, labels, img_hash, aud_hash) in prepared.items():
             langs = ds["Language"]
-            # A photograph carries several questions and each is a separate example, so
-            # repeated photographs are kept. Identical recordings are not: they would
-            # make the same example appear twice. A photograph in the test split is
-            # dropped from train, since the label is a property of the photograph and
-            # the official dev and test splits overlap heavily.
+            # Keep one deterministic question per image in each language/split. Multiple
+            # questions for the same image violate MTEB's image-uniqueness quality check
+            # and can overweight that image's category. Also drop identical recordings
+            # within a split, and keep images that occur in any test language out of
+            # train because the label is a property of the image and the official splits
+            # overlap heavily.
             seen_img, seen_aud, rows = set(), set(), []
             for i, lg in enumerate(langs):
                 if lg != name or not ok[i] or labels[i] is None:
                     continue
-                if aud_hash[i] in seen_aud:
+                if img_hash[i] in seen_img or aud_hash[i] in seen_aud:
                     continue
                 if split == "train" and img_hash[i] in test_images:
                     continue
                 seen_img.add(img_hash[i])
                 seen_aud.add(aud_hash[i])
                 rows.append(i)
-            if split == "test":
-                test_images = set(seen_img)
             if not rows:
                 continue
             sub = ds.select_columns(

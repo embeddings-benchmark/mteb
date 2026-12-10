@@ -35,7 +35,7 @@ class AfriMCQACategoryClassification(AbsTaskClassification):
         reference="https://arxiv.org/abs/2601.05699",
         dataset={
             "path": "mteb/AfriMCQA-category-classification",
-            "revision": "59011879416e31ccd11fb480816135e4eb593ec2",
+            "revision": "c9dd08991b593acfc002ecbf69a7540b4db90f63",
         },
         type="ImageClassification",
         category="ia2c",
