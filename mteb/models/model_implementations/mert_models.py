@@ -2,32 +2,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tqdm.auto import tqdm
-
 from mteb.models import ModelMeta
-from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.modality_collators import (
-    AudioCollator,
-    seconds_to_samples,
-    single_clip_dataloader,
-)
+from mteb.models.model_implementations.wav2vec2_models import Wav2Vec2AudioWrapper
 
 if TYPE_CHECKING:
     import torch
-    from torch.utils.data import DataLoader
-
-    from mteb import TaskMetadata
-    from mteb.types import Array, BatchedInput, PromptType
-    from mteb.types._encoder_io import AudioInput
+    from transformers import BatchFeature
 
 
-class MERTWrapper(AbsEncoder):
+class MERTWrapper(Wav2Vec2AudioWrapper):
     """Audio-only MERT music encoders (v1 and v2), mean pooled over time.
 
-    v1 is a HuBERT-style model with a group-norm conv feature encoder, so clips
-    are encoded one at a time (padding changes the embeddings). v2 encodes
-    each distinct length separately inside its forward pass and returns a
-    frame mask, so batching does not change the embeddings.
+    Reuses the wav2vec2 batching and pooling; only model loading and the
+    hidden state readout differ. v1 is a HuBERT-style model with a group-norm
+    conv feature encoder, so clips are encoded one at a time (padding changes
+    the embeddings). v2 encodes each distinct length separately inside its
+    forward pass and returns a frame mask, so batching does not change the
+    embeddings.
     """
 
     def __init__(
@@ -66,8 +57,7 @@ class MERTWrapper(AbsEncoder):
             self.min_samples = self.model.config.minimum_input_samples
             self.per_clip = False
         else:
-            # receptive field of the conv feature encoder
-            self.min_samples = 400
+            # receptive field of the conv feature encoder (class default, 400)
             self.per_clip = self.model.config.feat_extract_norm != "layer"
             # the v1 remote code overrides HubertModel.forward, which skips the
             # hidden state capture of transformers 5, so record block outputs
@@ -84,78 +74,30 @@ class MERTWrapper(AbsEncoder):
     ) -> None:
         self._block_outputs.append(output[0] if isinstance(output, tuple) else output)
 
-    def get_audio_embeddings(
-        self,
-        inputs: DataLoader[AudioInput],
-        show_progress_bar: bool = True,
-        **kwargs: Any,
-    ) -> Array:
-        import torch
-
-        inputs.collate_fn = AudioCollator(
-            target_sampling_rate=self.sampling_rate,
-            max_samples=seconds_to_samples(
-                self.max_audio_length_seconds, self.sampling_rate
-            ),
-            min_samples=self.min_samples,
+    def _hidden_states_and_mask(
+        self, feature_inputs: BatchFeature
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        use_last = self.hidden_layer == -1
+        if not self.is_v2:
+            self._block_outputs.clear()
+        outputs = self.model(
+            feature_inputs.input_values,
+            attention_mask=feature_inputs.attention_mask,
+            output_hidden_states=self.is_v2 and not use_last,
         )
-        if self.per_clip:
-            inputs = single_clip_dataloader(
-                inputs,
-                "group-norm feature encoder: padding changes the embeddings",
+        if use_last:
+            hidden = outputs.last_hidden_state
+        elif self.is_v2:
+            hidden = outputs.hidden_states[self.hidden_layer]
+        else:
+            hidden = self._block_outputs[self.hidden_layer]
+        if self.is_v2:
+            mask = outputs.feature_attention_mask
+        else:
+            mask = self.model._get_feature_vector_attention_mask(
+                hidden.shape[1], feature_inputs.attention_mask
             )
-
-        all_embeddings = []
-        for batch in tqdm(inputs, disable=not show_progress_bar):
-            audio_arrays = [audio["array"] for audio in batch["audio"]]
-            feature_inputs = self.feature_extractor(
-                audio_arrays,
-                sampling_rate=self.sampling_rate,
-                return_tensors="pt",
-                padding="longest",
-                return_attention_mask=True,
-            ).to(self.device)
-
-            use_last = self.hidden_layer == -1
-            with torch.no_grad():
-                if not self.is_v2:
-                    self._block_outputs.clear()
-                outputs = self.model(
-                    feature_inputs.input_values,
-                    attention_mask=feature_inputs.attention_mask,
-                    output_hidden_states=self.is_v2 and not use_last,
-                )
-                if use_last:
-                    hidden = outputs.last_hidden_state
-                elif self.is_v2:
-                    hidden = outputs.hidden_states[self.hidden_layer]
-                else:
-                    hidden = self._block_outputs[self.hidden_layer]
-                if self.is_v2:
-                    mask = outputs.feature_attention_mask
-                else:
-                    mask = self.model._get_feature_vector_attention_mask(
-                        hidden.shape[1], feature_inputs.attention_mask
-                    )
-                mask = mask.unsqueeze(-1).to(hidden.dtype)
-                embeddings = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
-            all_embeddings.append(embeddings.float().cpu())
-
-        return torch.cat(all_embeddings, dim=0).numpy()
-
-    def encode(
-        self,
-        inputs: DataLoader[BatchedInput],
-        *,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        prompt_type: PromptType | None = None,
-        **kwargs: Any,
-    ) -> Array:
-        if "audio" not in inputs.dataset.features:
-            raise ValueError("MERTWrapper only supports audio inputs.")
-        return self.get_audio_embeddings(inputs, **kwargs)
+        return hidden, mask.to(hidden.dtype)
 
 
 MERT_V1_CITATION = r"""
