@@ -3671,7 +3671,7 @@
                 "note": ""
             }
         },
-        "li2024mert||2306.00107|{mert}: acoustic music understanding model with large-scale self-supervised training|2024": {
+        "li_mert_2024||2306.00107|{mert}: acoustic music understanding model with large-scale self-supervised training|2024": {
             "stored_at": 1796765538.036303,
             "value": {
                 "verdict": "OK",
@@ -8021,7 +8021,7 @@
                 "note": ""
             }
         },
-        "yuan2026yue2||2609.33757|{yue2}: unifying symbolic and audio music generation at frontier quality|2026": {
+        "yuan_yue2_2026||2609.33757|{yue2}: unifying symbolic and audio music generation at frontier quality|2026": {
             "stored_at": 1796765537.2498062,
             "value": {
                 "verdict": "OK",

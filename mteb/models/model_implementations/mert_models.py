@@ -159,7 +159,7 @@ class MERTWrapper(AbsEncoder):
 
 
 MERT_V1_CITATION = r"""
-@inproceedings{li2024mert,
+@inproceedings{li_mert_2024,
   author = {Li, Yizhi and Yuan, Ruibin and Zhang, Ge and Ma, Yinghao and Chen, Xingran and Yin, Hanzhi and Xiao, Chenghao and Lin, Chenghua and Ragni, Anton and Benetos, Emmanouil and Gyenge, Norbert and Dannenberg, Roger and Liu, Ruibo and Chen, Wenhu and Xia, Gus and Shi, Yemin and Huang, Wenhao and Wang, Zili and Guo, Yike and Fu, Jie},
   booktitle = {International Conference on Learning Representations},
   eprint = {2306.00107},
@@ -170,7 +170,7 @@ MERT_V1_CITATION = r"""
 """
 
 MERT_V2_CITATION = r"""
-@article{yuan2026yue2,
+@article{yuan_yue2_2026,
   author = {Yuan, Ruibin and Pan, Jiahao and Jiang, Junyan and Wu, Zhiyue and Zhou, Ziya and Sun, Jiankai and Li, Yizhi and Zhang, Ge and Gu, Yicheng and Tian, Zeyue and Dai, Junyu and Lin, Hanfeng and Li, Kai and Wu, Shangda and Liu, Xuanjie and Wang, Jiaming and Liu, Zihan and Wang, Yue and Ma, Yinghao and Yin, Hanzhi and Chen, Kangrui and Zhang, Xinyue and Ma, Ziyang and Liao, Mengqi and Zhao, Hejia and Huang, Guowei and Yan, Chao and Ke, Lei and Yu, Jianwei and Liu, Bei and Guo, Joe and Xue, Liumeng and Xia, Gus and Xue, Wei and Guo, Yike},
   eprint = {2609.33757},
   journal = {arXiv preprint arXiv:2609.33757},
