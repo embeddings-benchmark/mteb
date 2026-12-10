@@ -1213,6 +1213,92 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     extra_requirements_groups=["peft"],
 )
 
+_V51_OMNI_LOADER_KWARGS = dict(
+    trust_remote_code=True,
+    # EVAL_VIDEO_NUM_FRAMES=32 in custom_st.py; audio_config.max_source_positions=1500 frames at 50 Hz = 30 s
+    fps=None,
+    num_frames=32,
+    target_sampling_rate=16000,
+    max_samples=30 * 16000,
+    model_prompts=_OMNI_MODEL_PROMPTS,
+)
+
+_V5_OMNI_CITATION = """@misc{honicke_jina-embeddings-v5-omni_2026,
+      title={jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers},
+      author={Florian Hönicke and Michael Günther and Andreas Koukounas and Mohammad Kalim Akram and Saba Sturua and Han Xiao},
+      year={2026},
+      eprint={2605.08384},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2605.08384},
+}"""
+
+jina_embeddings_v51_omni_small = ModelMeta(
+    loader=JinaV5OmniWrapper,
+    loader_kwargs=_V51_OMNI_LOADER_KWARGS,
+    name="jinaai/jina-embeddings-v5.1-omni-small",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=multilingual_langs,
+    open_weights=True,
+    revision="885eee8e57ca4c8658a890be38088dc3ced635e4",
+    release_date=None,  # TODO: official release date
+    n_parameters=1626268672,
+    n_embedding_parameters=155312128,
+    memory_usage_mb=3102,
+    max_tokens=32768,
+    embed_dim=[32, 64, 128, 256, 512, 768, 1024],
+    license="cc-by-nc-4.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "safetensors",
+    ],
+    use_instructions=True,
+    reference="https://huggingface.co/jinaai/jina-embeddings-v5.1-omni-small",
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    adapted_from="jinaai/jina-embeddings-v5-omni-small",
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft"],
+)
+
+jina_embeddings_v51_omni_nano = ModelMeta(
+    loader=JinaV5OmniWrapper,
+    loader_kwargs=_V51_OMNI_LOADER_KWARGS,
+    name="jinaai/jina-embeddings-v5.1-omni-nano",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=multilingual_langs,
+    open_weights=True,
+    revision="5a7c4e45f779fb42a58ca9b10d4c28001024014a",
+    release_date=None,  # TODO: official release date
+    n_parameters=985984512,
+    n_embedding_parameters=98503680,
+    memory_usage_mb=1881,
+    max_tokens=8192,
+    embed_dim=[32, 64, 128, 256, 512, 768],
+    license="cc-by-nc-4.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "safetensors",
+    ],
+    use_instructions=True,
+    reference="https://huggingface.co/jinaai/jina-embeddings-v5.1-omni-nano",
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    adapted_from="jinaai/jina-embeddings-v5-omni-nano",
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft"],
+)
+
 jina_reranker_v3 = ModelMeta(
     loader=JinaRerankerV3Wrapper,
     loader_kwargs=dict(
