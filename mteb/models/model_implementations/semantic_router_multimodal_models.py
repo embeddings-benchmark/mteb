@@ -342,6 +342,8 @@ class SemanticRouterMultiModalEmbedWrapper(AbsEncoder):
     # https://huggingface.co/openai/whisper-medium/blob/main/preprocessor_config.json
     max_audio_seconds = 30.0
 
+    embed_dim: int | None = None
+
     def __init__(self, device: str | None = None) -> None:
         import torch
 
@@ -457,6 +459,9 @@ class SemanticRouterMultiModalEmbedWrapper(AbsEncoder):
                 for part in parts[1:]:
                     fused += part
                 fused = F.normalize(fused, p=2, dim=-1)
+                if self.embed_dim:
+                    # Matryoshka truncation, then re-normalize
+                    fused = F.normalize(fused[:, : self.embed_dim], p=2, dim=-1)
                 all_embeddings.append(fused)
             return torch.cat(all_embeddings, dim=0).float().cpu()
 
@@ -469,12 +474,14 @@ class SemanticRouterMultiModalEmbedSmallWrapper(SemanticRouterMultiModalEmbedWra
         model_name: str,
         revision: str | None = None,
         device: str | None = None,
+        embed_dim: int | None = None,
         **kwargs: Any,
     ) -> None:
         from huggingface_hub import hf_hub_download
 
         super().__init__(device=device)
         self.model_name = model_name
+        self.embed_dim = embed_dim
 
         checkpoint_path = hf_hub_download(
             repo_id=model_name,
