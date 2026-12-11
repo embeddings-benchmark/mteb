@@ -530,12 +530,19 @@ def test_wrapper_mock_tasks(task: AbsTask, model: EncoderProtocol, tmp_path: Pat
 
 
 @pytest.mark.parametrize("precache", [False, True], ids=["full-miss", "partial-hit"])
-def test_image_text_pair_classification_cache(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, precache: bool
-):
+def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
+    class RecordingModel(DummyModel):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self.encoded_rows: list[int] = []
+
+        def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
+            self.encoded_rows.append(len(inputs.dataset))
+            return super().encode(inputs, **kwargs)
+
     task = MockImageTextPairClassificationTask()
     task.load_data()
-    model = DummyModel("image_text_test_model", revision=None)
+    model = RecordingModel("image_text_test_model", revision=None)
 
     def evaluate(model: EncoderProtocol, run: str):
         prediction_folder = tmp_path / run
@@ -548,26 +555,22 @@ def test_image_text_pair_classification_cache(
         return result.scores, predictions["default"]["test"]
 
     expected = evaluate(model, "uncached")
-    encode = Mock(wraps=model.encode)
-    monkeypatch.setattr(model, "encode", encode)
     cached_model = CachedEmbeddingWrapper(model, tmp_path / "embeddings")
     try:
         if precache:
-            with monkeypatch.context() as patch:
-                patch.setitem(task.dataset, "test", task.dataset["test"].select([1]))
-                mteb.evaluate(cached_model, task, cache=None)
-            encode.reset_mock()
+            subset_task = MockImageTextPairClassificationTask()
+            subset_task.load_data()
+            subset_task.dataset["test"] = subset_task.dataset["test"].select([1])
+            mteb.evaluate(cached_model, subset_task, cache=None)
 
+        model.encoded_rows.clear()
         assert evaluate(cached_model, "first") == expected
         expected_rows = 1 if precache else 2
-        assert [len(call.args[0].dataset) for call in encode.call_args_list] == [
-            expected_rows,
-            expected_rows,
-        ]
+        assert model.encoded_rows == [expected_rows, expected_rows]
 
-        encode.reset_mock()
+        model.encoded_rows.clear()
         assert evaluate(cached_model, "full-hit") == expected
-        encode.assert_not_called()
+        assert model.encoded_rows == []
     finally:
         cached_model.close()
 
