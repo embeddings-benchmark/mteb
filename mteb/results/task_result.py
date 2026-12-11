@@ -1033,8 +1033,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         dataset_id = task_metadata.dataset["path"]
         dataset_revision = task_metadata.dataset["revision"]
         eval_results = []
-        evaluated_splits = set(self.scores.keys())
-        evaluated_subsets = set()
+        evaluated_pairs = set()
 
         notes = f"Obtained using MTEB v{self.mteb_version}"
         source = HFEvalResultSource(
@@ -1060,12 +1059,14 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                         notes=notes,
                     )
                 )
-                evaluated_subsets.add(subset_name)
+                evaluated_pairs.add((split, subset_name))
 
-        if len(evaluated_splits) == len(task_metadata.eval_splits) and len(
-            evaluated_subsets
-        ) == len(task_metadata.hf_subsets):
-            # overall score
+        expected_pairs = {
+            (split, subset)
+            for split in task_metadata.eval_splits
+            for subset in task_metadata.hf_subsets
+        }
+        if evaluated_pairs == expected_pairs:
             eval_results.append(
                 HFEvalResult(
                     dataset=HFEvalResultDataset(
