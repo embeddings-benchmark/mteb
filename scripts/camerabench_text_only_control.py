@@ -75,16 +75,32 @@ def main() -> None:
         "n_queries": len(qids),
         "chance": chance,
         "accuracy_constant_video": acc,
+        # both directions of every axis count equally (the task's main score)
+        "balanced_accuracy_constant_video": task.balanced_accuracy(
+            {q: picks[q] == gold[q] for q in qids}
+        ),
     }
 
     real_file = Path(args.swap_folder) / name / "real" / f"{TASK}_predictions.json"
-    if real_file.exists():
-        real = top1(json.loads(real_file.read_text())["default"]["test"])
+    real = (
+        top1(json.loads(real_file.read_text())["default"]["test"])
+        if real_file.exists()
+        else None
+    )
+    if real is not None and set(real) != set(qids):
+        summary["note"] = (
+            f"{real_file} is from a different version of the task (other query ids); ignored"
+        )
+        real = None
+    if real is not None:
         right_real = np.array([real[q] == gold[q] for q in qids])
         right_const = np.array([picks[q] == gold[q] for q in qids])
         summary.update(
             {
                 "accuracy_real_video": float(right_real.mean()),
+                "balanced_accuracy_real_video": task.balanced_accuracy(
+                    {q: real[q] == gold[q] for q in qids}
+                ),
                 "same_pick_real_vs_constant": float(
                     np.mean([real[q] == picks[q] for q in qids])
                 ),
@@ -93,8 +109,10 @@ def main() -> None:
                 "real_wrong_constant_right": int((~right_real & right_const).sum()),
             }
         )
-    else:
-        summary["note"] = f"no real-video predictions at {real_file}; only the constant-video accuracy is reported"
+    elif "note" not in summary:
+        summary["note"] = (
+            f"no real-video predictions at {real_file}; only the constant-video accuracy is reported"
+        )
 
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
