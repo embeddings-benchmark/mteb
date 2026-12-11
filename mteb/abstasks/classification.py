@@ -240,8 +240,10 @@ class AbsTaskClassification(AbsTask):
         train_labels = fast_column_to_list(train_split, self.label_column_name)
         sim_idxs = None
         all_selected_idxs: list[list[int]] = []
-        for _ in range(self.n_experiments):
-            sim_idxs, selected_idx = self._undersample_indices(train_labels, sim_idxs)
+        for i in range(self.n_experiments):
+            sim_idxs, selected_idx = self._undersample_indices(
+                train_labels, sim_idxs, experiment_num=i
+            )
             all_selected_idxs.append(selected_idx)
 
         union_idxs = sorted(set().union(*all_selected_idxs))
@@ -498,13 +500,17 @@ class AbsTaskClassification(AbsTask):
         return scores
 
     def _undersample_indices(
-        self, labels: list[Any], idxs: list[int] | None = None
+        self,
+        labels: list[Any],
+        idxs: list[int] | None = None,
+        experiment_num: int = 0,
     ) -> tuple[list[int], list[int]]:
         """Compute undersampled indices, without materializing a new Dataset.
 
         Args:
             labels: Label value for each row, in dataset order.
             idxs: Optional indices to shuffle and sample from.
+            experiment_num: Experiment number, used by subclasses that seed per experiment.
 
         Returns:
             Tuple of the shuffled indices used for sampling, and the selected indices.
@@ -548,7 +554,9 @@ class AbsTaskClassification(AbsTask):
             - Selected indexes
         """
         labels = fast_column_to_list(dataset, self.label_column_name)
-        idxs, sampled_idxs = self._undersample_indices(labels, idxs)
+        idxs, sampled_idxs = self._undersample_indices(
+            labels, idxs, experiment_num=experiment_num
+        )
         return dataset.select(sampled_idxs), idxs, sampled_idxs
 
     def _load_statistics_col_inputs_and_hashes(
