@@ -8,7 +8,10 @@ import numpy as np
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from mteb.models.sentence_transformer_wrapper import (
+    SentenceTransformerEncoderWrapper,
+    SparseEncoderWrapper,
+)
 
 from .bekko_static_models import bekko_static_embedding_v1
 from .bge_models import bge_training_data
@@ -570,6 +573,36 @@ blink_8m = ModelMeta(
     citation=MODEL2VEC_CITATION,
 )
 
+shimmer = ModelMeta(
+    loader=SparseEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    name="minishlab/shimmer",
+    model_type=["sparse"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="5340bba846fb05cd1f1b8f027f2659f5fdbf2f06",
+    release_date="2026-12-01",
+    # The weights are a 30,000 x 30,000 sparse matrix of token codes with 76,292 stored values.
+    n_parameters=76_292,
+    n_embedding_parameters=76_292,
+    memory_usage_mb=1,
+    max_tokens=2048,
+    embed_dim=30_000,
+    license="mit",
+    similarity_fn_name=ScoringFunction.DOT_PRODUCT,
+    framework=["NumPy", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/minishlab/shimmer",
+    use_instructions=False,
+    adapted_from="minishlab/blink-8M",
+    superseded_by=None,
+    # The token codes are built from the blink-8M embeddings, so blink-8M's training data is inherited.
+    training_datasets=_BLINK_TRAINING_DATASETS,
+    public_training_code=None,
+    public_training_data=None,
+    citation=MODEL2VEC_CITATION,
+    extra_requirements_groups=["model2vec"],
+)
+
 _BLINK_MULTILINGUAL_64M_LANGUAGES = [
     "afr-Latn",
     "amh-Ethi",
@@ -720,6 +753,36 @@ blink_multilingual_64m = ModelMeta(
     public_training_code=None,
     public_training_data="https://huggingface.co/datasets/hotchpotch/bekko-embedding-v1-unsupervised",
     citation=MODEL2VEC_CITATION,
+)
+
+shimmer_multilingual = ModelMeta(
+    loader=SparseEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    name="minishlab/shimmer-multilingual",
+    model_type=["sparse"],
+    languages=_BLINK_MULTILINGUAL_64M_LANGUAGES,
+    open_weights=True,
+    revision="0d2f5d5c8001f6f7e6ac66c7c803b0b0a19d9d3d",
+    release_date="2026-12-08",
+    # The weights are a 250,000 x 250,000 sparse matrix of token codes with 3,020,282 stored values.
+    n_parameters=3_020_282,
+    n_embedding_parameters=3_020_282,
+    memory_usage_mb=26,
+    max_tokens=2048,
+    embed_dim=250_000,
+    license="mit",
+    similarity_fn_name=ScoringFunction.DOT_PRODUCT,
+    framework=["NumPy", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/minishlab/shimmer-multilingual",
+    use_instructions=False,
+    adapted_from="minishlab/blink-multilingual-64M",
+    superseded_by=None,
+    # The token codes are built from the blink-multilingual-64M embeddings, so its training data is inherited.
+    training_datasets=blink_multilingual_64m.training_datasets,
+    public_training_code=None,
+    public_training_data="https://huggingface.co/datasets/hotchpotch/bekko-embedding-v1-unsupervised",
+    citation=MODEL2VEC_CITATION,
+    extra_requirements_groups=["model2vec"],
 )
 
 pubmed_bert_100k = ModelMeta(
