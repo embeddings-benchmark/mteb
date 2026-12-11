@@ -221,6 +221,8 @@ class OmniDebertaWrapper(SentenceTransformerEncoderWrapper):
         self.model.encode = encode_as_text
 
 
+# Text path only (shared trunk, text expert and word embeddings), as MTEB(eng) runs it;
+# the image and audio experts add 152.6M (300M), 77.0M (170M) and 39.2M (100M) parameters.
 _COMMON = dict(
     loader=OmniDebertaWrapper,
     loader_kwargs=dict(model_prompts=OMNI_DEBERTA_PROMPTS),
@@ -245,9 +247,8 @@ _COMMON = dict(
 omni_deberta_300m_embedder = ModelMeta(
     name="knowledgator/OmniDeBERTa-300M-A115M-Embedder",
     revision="fa5405e55b6d1e8c573df9c1e0edbd40b5da57b6",
-    n_parameters=300_387_776,
-    n_active_parameters_override=115_000_000,
-    memory_usage_mb=1146,
+    n_parameters=147_778_560,
+    memory_usage_mb=564,
     reference="https://huggingface.co/knowledgator/OmniDeBERTa-300M-A115M-Embedder",
     **_COMMON,
 )
@@ -255,9 +256,8 @@ omni_deberta_300m_embedder = ModelMeta(
 omni_deberta_170m_embedder = ModelMeta(
     name="knowledgator/OmniDeBERTa-170M-A60M-Embedder",
     revision="b6ae7ed51451f52cef6136f57a69a348fe1ffe9b",
-    n_parameters=168_101_312,
-    n_active_parameters_override=58_000_000,
-    memory_usage_mb=641,
+    n_parameters=91_075_584,
+    memory_usage_mb=347,
     reference="https://huggingface.co/knowledgator/OmniDeBERTa-170M-A60M-Embedder",
     **_COMMON,
 )
@@ -265,9 +265,8 @@ omni_deberta_170m_embedder = ModelMeta(
 omni_deberta_100m_embedder = ModelMeta(
     name="knowledgator/OmniDeBERTa-100M-A30M-Embedder",
     revision="0df373b042907923adb8574310d908aeaac7cc6b",
-    n_parameters=101_958_080,
-    n_active_parameters_override=30_000_000,
-    memory_usage_mb=389,
+    n_parameters=62_724_096,
+    memory_usage_mb=239,
     reference="https://huggingface.co/knowledgator/OmniDeBERTa-100M-A30M-Embedder",
     **_COMMON,
 )
@@ -275,9 +274,8 @@ omni_deberta_100m_embedder = ModelMeta(
 omni_deberta_300m_base = ModelMeta(
     name="knowledgator/OmniDeBERTa-300M-A115M-Base",
     revision="967f6e9868485f53d7bfdb12bc5224a840fcacd1",
-    n_parameters=300_387_776,
-    n_active_parameters_override=115_000_000,
-    memory_usage_mb=1146,
+    n_parameters=147_778_560,
+    memory_usage_mb=564,
     reference="https://huggingface.co/knowledgator/OmniDeBERTa-300M-A115M-Base",
     **_COMMON,
 )
