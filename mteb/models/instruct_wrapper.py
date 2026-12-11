@@ -141,8 +141,8 @@ class InstructSentenceTransformerModel(AbsEncoder):
     """Instruction wrapper for Sentence Transformer models.
 
     Supports both text-only and multimodal (text + image + audio + video) inputs.
-    When the input dataset exposes image/audio/video features, the encode method
-    builds per-sample modality dicts and applies the appropriate collator.
+    When the input dataset exposes supported image/audio/video features, the encode
+    method builds per-sample modality dicts and applies the appropriate collator.
     """
 
     def __init__(  # noqa: PLR0913
@@ -301,11 +301,17 @@ class InstructSentenceTransformerModel(AbsEncoder):
             )
 
         features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
-        has_video = "video" in features
-        has_audio = "audio" in features
-        is_multimodal = has_video or has_audio or "image" in features
+        supported_modalities = getattr(self.mteb_model_meta, "modalities", None) or (
+            "text",
+            "image",
+            "audio",
+            "video",
+        )
+        input_modalities = set(features).intersection(supported_modalities)
+        if not input_modalities:
+            raise ValueError("The dataset has no modality supported by the model.")
 
-        if has_video:
+        if "video" in input_modalities:
             from mteb.models.modality_collators import VideoCollator
 
             inputs.collate_fn = VideoCollator(
@@ -315,8 +321,9 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 num_frames=self.num_frames,
                 max_samples=self.max_samples,
                 min_frames=self.min_frames,
+                process_audio="audio" in input_modalities,
             )
-        elif has_audio:
+        elif "audio" in input_modalities:
             from mteb.models.modality_collators import AudioCollator
 
             inputs.collate_fn = AudioCollator(
@@ -324,11 +331,12 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 max_samples=self.max_samples,
             )
 
-        if is_multimodal:
-            _modality_keys = {"text", "image", "audio", "video"}
+        if input_modalities != {"text"}:
             all_embeddings = []
             for batch in tqdm(inputs, desc="Building multimodal embeddings"):
-                modality_batch = {k: v for k, v in batch.items() if k in _modality_keys}
+                modality_batch = {
+                    k: v for k, v in batch.items() if k in input_modalities
+                }
                 if "video" in modality_batch:
                     # sentence-transformers' video format, which passes the frames'
                     # timing to the processor

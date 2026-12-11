@@ -1,11 +1,18 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
+from unittest.mock import Mock, call
 
+import numpy as np
 import pytest
+import sentence_transformers
 from torch.utils.data import DataLoader
 
 from mteb._create_dataloaders import _custom_collate_fn
+from mteb.mocks.mock_tasks import MockRetrievalTask
+from mteb.models import ModelMeta
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.modality_collators import (
     AudioCollator,
     FramesCollator,
@@ -14,6 +21,7 @@ from mteb.models.modality_collators import (
     seconds_to_samples,
     single_clip_dataloader,
 )
+from mteb.types import PromptType
 
 
 class _StubDecoder:
@@ -139,3 +147,162 @@ def test_video_collator_skips_missing_modalities() -> None:
     assert batch["audio"][0] is None
     assert batch["video"][1] is None
     assert batch["video_metadata"][1] is None
+
+
+class _ModalityRows(list[dict[str, Any]]):
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        super().__init__(rows)
+        self.features = rows[0].keys()
+
+
+@pytest.fixture
+def instruct_encoder(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[InstructSentenceTransformerModel, Mock]:
+    encode = Mock(side_effect=lambda inputs, **kwargs: np.ones((len(inputs), 1)))
+    mock_model = SimpleNamespace(encode=encode)
+    monkeypatch.setattr(
+        sentence_transformers, "SentenceTransformer", Mock(return_value=mock_model)
+    )
+    wrapper = InstructSentenceTransformerModel(
+        "unused",
+        revision="unused",
+        instruction_template="Instruct: {instruction}",
+        prompts_dict={"query": "Find matching documents"},
+        num_frames=2,
+    )
+    return wrapper, encode
+
+
+@pytest.fixture
+def resample_audio(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    resample = Mock(side_effect=lambda row, **kwargs: np.asarray(row["audio"]["array"]))
+    monkeypatch.setattr(AudioCollator, "resample_audio", staticmethod(resample))
+    return resample
+
+
+def _instruct_encode(
+    model: InstructSentenceTransformerModel, loader: DataLoader
+) -> np.ndarray:
+    return model.encode(
+        loader,
+        task_metadata=MockRetrievalTask.metadata,
+        hf_split="test",
+        hf_subset="default",
+        prompt_type=PromptType.query,
+    )
+
+
+_ENCODE_PROMPT = "Instruct: Find matching documents"
+_VIDEO_INPUT = {
+    "array": [0, 3],
+    "video_metadata": {
+        "fps": 4.0,
+        "total_num_frames": 4,
+        "duration": 1.0,
+        "frames_indices": [0, 3],
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("modality", "value"),
+    [
+        pytest.param("image", "image-placeholder", id="image"),
+        pytest.param("audio", {"array": [0.0], "sampling_rate": 16_000}, id="audio"),
+        pytest.param("video", _StubDecoder(4, seconds=1.0), id="video"),
+    ],
+)
+def test_instruct_text_encoder_ignores_unsupported_modality(
+    instruct_encoder, resample_audio, modality, value
+) -> None:
+    model, encode = instruct_encoder
+    model.mteb_model_meta = ModelMeta.create_empty({"modalities": ["text"]})
+    texts = ["first", "second"]
+    loader = DataLoader(
+        _ModalityRows([{"text": text, modality: value} for text in texts]),
+        batch_size=1,
+        collate_fn=_custom_collate_fn,
+    )
+
+    embeddings = _instruct_encode(model, loader)
+
+    encode.assert_called_once_with(texts, prompt=_ENCODE_PROMPT)
+    assert loader.collate_fn is _custom_collate_fn
+    resample_audio.assert_not_called()
+    assert embeddings.shape == (2, 1)
+
+
+@pytest.mark.parametrize(
+    "with_text", [False, True], ids=["video-audio", "video-audio-text"]
+)
+def test_instruct_video_encoder_ignores_unsupported_audio(
+    instruct_encoder, resample_audio, with_text
+) -> None:
+    model, encode = instruct_encoder
+    model.mteb_model_meta = ModelMeta.create_empty(
+        {"modalities": ["image", "text", "video"]}
+    )
+    rows, expected_calls = [], []
+    for text in ["first", "second"]:
+        text_fields = {"text": text} if with_text else {}
+        rows.append(
+            {
+                "audio": {"array": [0.0], "sampling_rate": 16_000},
+                "video": _StubDecoder(4, seconds=1.0),
+                **text_fields,
+            }
+        )
+        expected_calls.append(
+            call([{"video": _VIDEO_INPUT, **text_fields}], prompt=_ENCODE_PROMPT)
+        )
+    loader = DataLoader(
+        _ModalityRows(rows), batch_size=1, collate_fn=_custom_collate_fn
+    )
+
+    embeddings = _instruct_encode(model, loader)
+
+    assert encode.call_args_list == expected_calls
+    resample_audio.assert_not_called()
+    assert embeddings.shape == (2, 1)
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        pytest.param(
+            ModelMeta.create_empty({"modalities": ["text", "image", "audio", "video"]}),
+            id="omni",
+        ),
+        pytest.param(None, id="no-metadata"),
+        pytest.param(SimpleNamespace(), id="no-modalities-attribute"),
+        pytest.param(SimpleNamespace(modalities=None), id="unset-modalities"),
+    ],
+)
+def test_instruct_encoder_preserves_supported_modalities(
+    instruct_encoder, resample_audio, metadata
+) -> None:
+    model, encode = instruct_encoder
+    model.mteb_model_meta = metadata
+    row = {
+        "text": "caption",
+        "image": "image-placeholder",
+        "audio": {"array": [0.5], "sampling_rate": 16_000},
+        "video": _StubDecoder(4, seconds=1.0),
+        "id": "sample",
+    }
+    loader = DataLoader(_ModalityRows([row]), collate_fn=_custom_collate_fn)
+
+    embeddings = _instruct_encode(model, loader)
+
+    encode.assert_called_once()
+    (sample,) = encode.call_args.args[0]
+    assert encode.call_args.kwargs == {"prompt": _ENCODE_PROMPT}
+    assert sample == {
+        "text": "caption",
+        "image": "image-placeholder",
+        "audio": {"array": np.array([0.5]), "sampling_rate": 16_000},
+        "video": _VIDEO_INPUT,
+    }
+    resample_audio.assert_called_once()
+    assert embeddings.shape == (1, 1)
