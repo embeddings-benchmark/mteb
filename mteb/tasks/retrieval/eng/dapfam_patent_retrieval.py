@@ -93,6 +93,7 @@ class _DAPFAMMixin:
             "corpus",
             split=self.metadata.eval_splits[0],
             revision=self.metadata.dataset["revision"],
+            columns=["relevant_id", *self.corpus_fields],
         )
         ds_q = load_dataset(
             self.metadata.dataset["path"],
