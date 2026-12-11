@@ -996,12 +996,22 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
                 ]
                 batch_inputs.append(parts[0] if len(parts) == 1 else tuple(parts))
 
-            embeddings = self.model.encode(
-                batch_inputs,
-                task=task,
-                prompt=prompt,
-                **kwargs,
-            )
+            if prompt and all(isinstance(x, str) for x in batch_inputs):
+                # custom_st's patched encode fetches any text that starts with http(s)://
+                embeddings = self.model[0].model.encode(
+                    batch_inputs,
+                    task=task,
+                    prompt_name="query" if prompt == "Query: " else "document",
+                    truncate_dim=self.model.truncate_dim,
+                    max_length=self.model[0].max_seq_length,
+                )
+            else:
+                embeddings = self.model.encode(
+                    batch_inputs,
+                    task=task,
+                    prompt=prompt,
+                    **kwargs,
+                )
             if isinstance(embeddings, torch.Tensor):
                 embeddings = embeddings.cpu().detach().float()
             all_embeddings.append(embeddings)
