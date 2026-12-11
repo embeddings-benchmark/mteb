@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
+    _capture_scoring_device,
     _concatenate_ragged_batches,
     _encode_batches,
     _load_token_pooling,
@@ -98,6 +99,8 @@ class FridaV2(AbsEncoder):
             device=device,
             **kwargs,
         )
+        # Captured now: a multi-process pool later moves the model to the CPU
+        self._scoring_device = _capture_scoring_device(self.model)
         self._mteb_model_meta: ModelMeta | None
 
     @property
@@ -199,7 +202,7 @@ class FridaV2(AbsEncoder):
         return _multi_vector_similarity(
             embeddings1,
             embeddings2,
-            device=self.model.device,
+            device=self._scoring_device,
             score_function=maxsim,
         )
 
@@ -209,7 +212,7 @@ class FridaV2(AbsEncoder):
             return super().similarity_pairwise(embeddings1, embeddings2)
         from sentence_transformers.util import maxsim_pairwise
 
-        return maxsim_pairwise(embeddings1, embeddings2, device=self.model.device)
+        return maxsim_pairwise(embeddings1, embeddings2, device=self._scoring_device)
 
 
 frida_v2 = ModelMeta(
