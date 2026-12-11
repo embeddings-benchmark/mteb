@@ -1049,16 +1049,6 @@ def overlapping_result_cache(tmp_path: Path) -> ResultCache:
     return cache
 
 
-def test_overlapping_cache_paths_prefer_local(
-    overlapping_result_cache: ResultCache,
-) -> None:
-    cache = overlapping_result_cache
-    local = cache.get_task_result_path("STS12", "org/model", "rev")
-
-    assert cache.get_cache_paths(include_remote=False) == [local]
-    assert cache.get_cache_paths(include_remote=True) == [local]
-
-
 def test_overlapping_cache_results_prefer_local(
     overlapping_result_cache: ResultCache,
 ) -> None:
@@ -1080,93 +1070,6 @@ def test_overlapping_cache_dataframe_keeps_local_score(
     assert df[["task_name", "score"]].to_dict("records") == [
         {"task_name": "STS12", "score": 0.9}
     ]
-
-
-def test_overlapping_cache_wide_scores_keep_local_score(
-    overlapping_result_cache: ResultCache,
-) -> None:
-    (model_result,) = overlapping_result_cache.load_results().model_results
-
-    assert model_result._get_scores(output_format="wide") == {"STS12": 0.9}
-
-
-@_skip_if_datasets_too_old
-def test_overlapping_cache_dataset_export_keeps_one_row(
-    overlapping_result_cache: ResultCache,
-) -> None:
-    results = overlapping_result_cache.load_results()
-    dataset = results._to_dataset(include_model_revision=True)
-
-    assert dataset.to_dict()["score"] == [0.9]
-
-
-@pytest.mark.parametrize("complete", [False, True], ids=["missing-task", "complete"])
-def test_overlapping_cache_benchmark_scores(
-    overlapping_result_cache: ResultCache, complete: bool
-) -> None:
-    cache = overlapping_result_cache
-    if complete:
-        remote = ResultCache(cache_path=cache.remote_repo_path)
-        model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
-        _save_sts_result(remote, model, task_name="STS13", score=0.7)
-    benchmark = mteb.Benchmark(name="test", tasks=mteb.get_tasks(["STS12", "STS13"]))
-    (model_result,) = cache.load_results(tasks=benchmark).model_results
-
-    if complete:
-        assert benchmark._get_model_score(model_result)["Mean(Task)"] == pytest.approx(
-            0.8
-        )
-    else:
-        with pytest.raises(ValueError, match="scores of benchmark are missing"):
-            benchmark._get_model_score(model_result)
-
-
-def test_overlapping_cache_paths_filter_metadata_before_deduplication(
-    overlapping_result_cache: ResultCache,
-) -> None:
-    cache = overlapping_result_cache
-    local = cache.get_task_result_path("STS12", "org/model", "rev")
-    remote = cache.get_task_result_path("STS12", "org/model", "rev", remote=True)
-    (local.parent / "model_meta.json").unlink()
-
-    assert cache.get_cache_paths(require_model_meta=True) == [remote]
-    (model_result,) = cache.load_results(require_model_meta=True).model_results
-    assert [task.get_score() for task in model_result] == [0.5]
-    assert cache.get_cache_paths(require_model_meta=False) == [local]
-
-
-def test_overlapping_cache_keeps_distinct_experiments(
-    overlapping_result_cache: ResultCache,
-) -> None:
-    cache = overlapping_result_cache
-    remote = ResultCache(cache_path=cache.remote_repo_path)
-    experiment = ModelMeta.create_empty(
-        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
-    )
-    other_experiment = ModelMeta.create_empty(
-        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "other"}}
-    )
-    _save_sts_result(cache, experiment, score=0.7)
-    _save_sts_result(remote, experiment, score=0.6)
-    _save_sts_result(remote, other_experiment, score=0.4)
-
-    base_path = cache.get_task_result_path("STS12", "org/model", "rev")
-    assert cache.get_cache_paths(
-        load_experiments=LoadExperimentEnum.NO_EXPERIMENTS
-    ) == [base_path]
-    assert set(
-        cache.get_cache_paths(load_experiments=LoadExperimentEnum.MATCH_NAME)
-    ) == {
-        base_path,
-        cache.get_task_result_path("STS12", experiment),
-        cache.get_task_result_path("STS12", other_experiment, remote=True),
-    }
-
-    results = cache.load_results(load_experiments=LoadExperimentEnum.MATCH_NAME)
-
-    assert {
-        model.experiment_name: [task.get_score() for task in model] for model in results
-    } == {None: [0.9], "a_test": [0.7], "a_other": [0.4]}
 
 
 def test_overlapping_cache_results_deduplicate_renamed_tasks(tmp_path: Path) -> None:

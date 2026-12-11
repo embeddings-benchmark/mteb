@@ -860,8 +860,8 @@ class ResultCache:
             models: A list of model names or ModelMeta objects to filter the paths.
             tasks: A list of task names to filter the paths.
             require_model_meta: If True, only return paths that have a model_meta.json file.
-            include_remote: If True, include remote results. Local paths take precedence for matching relative paths.
-            load_experiments: Controls which experiment paths to include.
+            include_remote: If True, include remote results in the returned paths.
+            load_experiments: If True, include experiments in the returned paths.
 
         Returns:
             A list of paths in the cache directory.
@@ -934,14 +934,7 @@ class ResultCache:
             cache_paths = [
                 p for p in cache_paths if (p.parent / "model_meta.json").exists()
             ]
-        if not include_remote:
-            return cache_paths
-
-        paths_by_relative_path: dict[tuple[str, ...], Path] = {}
-        for path in cache_paths:
-            root = results_path if path.is_relative_to(results_path) else remote_path
-            paths_by_relative_path.setdefault(path.relative_to(root).parts, path)
-        return list(paths_by_relative_path.values())
+        return cache_paths
 
     def get_models(
         self,
@@ -1512,8 +1505,8 @@ class ResultCache:
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
-            load_experiments: Controls which experiment results to include.
-            experiment_kwargs: If specified, only load results from experiments with the specified kwargs.
+            load_experiments: If True, it will also load results from experiment folders.
+            experiment_kwargs: If specified, it will only load results from experiments with the specified kwargs. Only used if load_experiments is True.
 
         Returns:
             A BenchmarkResults object containing the results for the specified models and tasks.
