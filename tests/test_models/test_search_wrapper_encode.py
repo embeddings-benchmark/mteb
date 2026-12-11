@@ -178,3 +178,13 @@ def test_modality_filter_wrapper():
             hf_subset="default",
             prompt_type=PromptType.document,
         )
+
+
+def test_modality_filter_wrapper_rejects_unsupported_model_modality():
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    model.mteb_model_meta = model.mteb_model_meta.model_copy(
+        update={"modalities": ["text"]}
+    )
+
+    with pytest.raises(ValueError, match="Unsupported modalities.*image"):
+        ModalityFilterWrapper(model, modalities=["image"])

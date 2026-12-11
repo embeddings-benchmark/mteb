@@ -67,6 +67,18 @@ class ModalityFilterWrapper:
             "query_modalities", query_modalities
         )
         self.modalities = _normalize_modalities("modalities", modalities)
+        supported_modalities = set(model.mteb_model_meta.modalities)
+        selected_modalities = set().union(
+            self.corpus_modalities or (),
+            self.query_modalities or (),
+            self.modalities or (),
+        )
+        unsupported_modalities = selected_modalities - supported_modalities
+        if supported_modalities and unsupported_modalities:
+            raise ValueError(
+                f"Unsupported modalities: {sorted(unsupported_modalities)}; "
+                f"model supports {sorted(supported_modalities)}."
+            )
         if not any(
             selection is not None
             for selection in (
