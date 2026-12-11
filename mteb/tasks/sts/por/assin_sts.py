@@ -13,7 +13,7 @@ class AssinSTS(AbsTaskSTS):
             "pair of sentences is annotated with a relatedness score on a "
             "1 (no similarity) to 5 (paraphrase) Likert scale by human experts."
         ),
-        reference="https://aclanthology.org/2020.lrec-1.319/",
+        reference="https://huggingface.co/datasets/nilc-nlp/assin",
         dataset={
             "path": "MTEB-BR/AssinSTS",
             "revision": "8215a4634017a35f623df8ad18cea319f6a74f34",
@@ -27,7 +27,7 @@ class AssinSTS(AbsTaskSTS):
         date=("2016-01-01", "2016-12-31"),
         domains=["News", "Web", "Written"],
         task_subtypes=[],
-        license="cc-by-4.0",
+        license="not specified",
         annotations_creators="expert-annotated",
         dialect=["pt-BR"],
         sample_creation="created",

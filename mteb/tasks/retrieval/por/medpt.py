@@ -29,7 +29,7 @@ class MedPTRetrieval(AbsTaskRetrieval):
         date=("2024-01-01", "2024-12-31"),
         domains=["Medical", "Written"],
         task_subtypes=["Question answering"],
-        license="cc-by-4.0",
+        license="not specified",
         annotations_creators="expert-annotated",
         dialect=["pt-BR"],
         sample_creation="created",

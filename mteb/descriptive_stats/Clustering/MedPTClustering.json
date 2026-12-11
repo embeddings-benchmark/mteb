@@ -2,11 +2,11 @@
     "test": {
         "num_samples": 600,
         "text_statistics": {
-            "total_text_length": 105592,
+            "total_text_length": 100241,
             "min_text_length": 28,
-            "average_text_length": 175.98666666666668,
+            "average_text_length": 167.06833333333333,
             "max_text_length": 990,
-            "unique_texts": 598
+            "unique_texts": 597
         },
         "image_statistics": null,
         "audio_statistics": null,
@@ -29,6 +29,9 @@
                 "Neurologista": {
                     "count": 50
                 },
+                "Nutricionista": {
+                    "count": 50
+                },
                 "Oftalmologista": {
                     "count": 50
                 },
@@ -42,9 +45,6 @@
                     "count": 50
                 },
                 "Psic\u00f3logo": {
-                    "count": 50
-                },
-                "Psic\u00f3logo, Psicanalista": {
                     "count": 50
                 },
                 "Psiquiatra": {

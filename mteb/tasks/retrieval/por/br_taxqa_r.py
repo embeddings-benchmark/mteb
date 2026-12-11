@@ -3,14 +3,16 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class BRTaxQAR(AbsTaskRetrieval):
-    """BR-TaxQA-R — Brazilian Portuguese tax-law retrieval, 715 queries / 478 docs."""
+    """BR-TaxQA-R — Brazilian Portuguese tax-law retrieval, 598 queries / 478 docs."""
 
     metadata = TaskMetadata(
         name="BRTaxQAR",
         description=(
-            "BR-TaxQA-R: Brazilian Portuguese tax-law information retrieval. 715 "
+            "BR-TaxQA-R: Brazilian Portuguese tax-law information retrieval. 598 "
             "questions about Brazilian tax law paired with 478 legal documents "
-            "(Leis, Decretos, Instruções Normativas, etc.). Relevance judgments "
+            "(Leis, Decretos, Instruções Normativas, etc.); these are the 598 of "
+            "the 715 source questions that cite at least one document in the "
+            "corpus. Relevance judgments "
             "are derived from the explicit legal citations in each answer: "
             "primary references (score 2) and embedded references mentioned "
             "within the answer text (score 1). Complements JurisTCU's "

@@ -14,7 +14,7 @@ class AssinRTE(AbsTaskPairClassification):
             "is entailed by the premise. Labels binarized as {None: 0, "
             "Entailment+Paraphrase: 1} following Assin2RTE convention."
         ),
-        reference="https://aclanthology.org/2020.lrec-1.319/",  # ASSIN follow-up survey
+        reference="https://huggingface.co/datasets/nilc-nlp/assin",
         dataset={
             "path": "MTEB-BR/AssinRTE",
             "revision": "ae4452c01f94260a77a6c6a2fe09c6ff41d19ddd",
@@ -28,7 +28,7 @@ class AssinRTE(AbsTaskPairClassification):
         date=("2016-01-01", "2016-12-31"),
         domains=["News", "Web", "Written"],
         task_subtypes=["Textual Entailment"],
-        license="cc-by-4.0",
+        license="not specified",
         annotations_creators="expert-annotated",
         dialect=["pt-BR"],
         sample_creation="created",

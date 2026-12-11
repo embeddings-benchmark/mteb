@@ -3,22 +3,22 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class MedPTClustering(AbsTaskClustering):
-    """MedPT medical-specialty clustering. 12 specialties × ~50 questions."""
+    """MedPT medical-specialty clustering. 12 single specialties x 50 questions."""
 
     metadata = TaskMetadata(
         name="MedPTClustering",
         description=(
-            "Cluster Brazilian Portuguese medical questions by specialty. Uses "
-            "the 12 largest specialties from AKCIT/MedPT (e.g., Cardiologista, "
-            "Ortopedista, Ginecologista, etc.), 50 questions sampled per "
-            "specialty (~600 total). Replaces CSTNewsClustering which degenerated "
-            "to v_measure=1.0 for every model. Tests embedding discrimination "
-            "across PT-BR medical vocabulary."
+            "Cluster Brazilian Portuguese medical questions by the specialty of "
+            "the professional who answered them. Uses the 12 most frequent "
+            "single specialties in AKCIT/MedPT (e.g., Ginecologista, Ortopedista "
+            "- traumatologista, Psiquiatra; answers from professionals listing "
+            "several specialties are excluded), with 50 questions sampled per "
+            "specialty (600 in total)."
         ),
         reference="https://huggingface.co/datasets/AKCIT/MedPT",
         dataset={
             "path": "MTEB-BR/MedPTClustering",
-            "revision": "230d08b2cdf8fe8447fc65b2aa8aa6b13b1776dc",
+            "revision": "5c0c9474bf7f63e72c909aad38e4bd65bbb46e16",
         },
         type="Clustering",
         category="t2c",
@@ -29,7 +29,7 @@ class MedPTClustering(AbsTaskClustering):
         date=("2024-01-01", "2024-12-31"),
         domains=["Medical", "Written"],
         task_subtypes=["Topic classification"],
-        license="cc-by-4.0",
+        license="not specified",
         annotations_creators="expert-annotated",
         dialect=["pt-BR"],
         sample_creation="created",
