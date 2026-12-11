@@ -17,7 +17,7 @@ import json
 import mteb
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 
-tasks = mteb.get_tasks(exclude_superseded=False, exclude_private=False)
+tasks = mteb.get_tasks(exclude_superseded=False, exclude_private=False, exclude_beta=False)
 print(json.dumps([
     (task.metadata.dataset["path"], task.metadata.dataset["revision"])
     for task in tasks
