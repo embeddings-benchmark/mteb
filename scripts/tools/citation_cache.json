@@ -3431,6 +3431,16 @@
                 "note": ""
             }
         },
+        "kumar_mmau-pro_2025||2508.13992|mmau-pro: a challenging and comprehensive benchmark for holistic evaluation of audio general intelligence|2025": {
+            "stored_at": 1796253535.643556,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "kummervold_operationalizing_2021|||operationalizing a national digital library: the case for a {n}orwegian transformer model|2021": {
             "stored_at": 1794304423.333722,
             "value": {
