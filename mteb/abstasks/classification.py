@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import numpy as np
 from datasets import Dataset, DatasetDict
@@ -10,15 +10,14 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
-    f1_score,
-    precision_score,
-    recall_score,
+    precision_recall_fscore_support,
 )
 from sklearn.model_selection import KFold
 
 from mteb._content_hashes import compute_modality_hashes
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.sklearn_evaluator import SklearnEvaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.timing import TimingStack
 from mteb.types.statistics import ClassificationDescriptiveStatistics
@@ -100,7 +99,7 @@ class AbsTaskClassification(AbsTask):
         input_column_name: Name of the column(s) containing the input data. Default is "text".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
-            (see https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io).
+            (see [mteb.types._encoder_io][mteb.types._encoder_io]).
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
         is_cross_validation: Is task cross validation
         n_splits: Number of splits for cross-validation
@@ -158,7 +157,7 @@ class AbsTaskClassification(AbsTask):
             self.evaluator_model = self.evaluator_model.set_params(
                 random_state=self.seed
             )
-        scores = {}
+        scores: dict[HFSubset, ScoresDict] = {}
         hf_subsets = self.hf_subsets
         if subsets_to_run is not None:
             hf_subsets = [s for s in hf_subsets if s in subsets_to_run]
@@ -171,7 +170,8 @@ class AbsTaskClassification(AbsTask):
             )
 
             if hf_subset not in self.dataset and hf_subset == "default":
-                ds = self.dataset
+                # monolingual tasks store their splits directly, without a subset level
+                ds = cast("DatasetDict", self.dataset)  # ty: ignore[disjoint-cast]
             else:
                 ds = self.dataset[hf_subset]
 
@@ -214,7 +214,7 @@ class AbsTaskClassification(AbsTask):
             )
             self._add_main_score(scores[hf_subset])
 
-        return scores  # type: ignore[return-value]
+        return scores
 
     def _evaluate_subset(  # noqa: PLR0914
         self,
@@ -228,7 +228,8 @@ class AbsTaskClassification(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> FullClassificationMetrics:
+    ) -> FullClassificationMetrics:  # ty: ignore[incompatible-method-override]
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
@@ -236,10 +237,13 @@ class AbsTaskClassification(AbsTask):
         eval_split = data_split[hf_split]
 
         # Simulate all undersamplings to collect exactly which training indices each experiment needs.
+        train_labels = fast_column_to_list(train_split, self.label_column_name)
         sim_idxs = None
         all_selected_idxs: list[list[int]] = []
         for i in range(self.n_experiments):
-            _, sim_idxs, selected_idx = self._undersample_data(train_split, i, sim_idxs)
+            sim_idxs, selected_idx = self._undersample_indices(
+                train_labels, sim_idxs, experiment_num=i
+            )
             all_selected_idxs.append(selected_idx)
 
         union_idxs = sorted(set().union(*all_selected_idxs))
@@ -267,6 +271,7 @@ class AbsTaskClassification(AbsTask):
                 **encode_kwargs,
             )
         idx_to_pos = {orig: pos for pos, orig in enumerate(union_idxs)}
+        eval_labels = fast_column_to_list(eval_split, self.label_column_name)
 
         dataloader_test = create_dataloader(
             eval_split,
@@ -309,6 +314,7 @@ class AbsTaskClassification(AbsTask):
                         train_embeddings,
                         test_embeddings,
                         timer=timer,
+                        y_test=eval_labels,
                     )
 
                 if prediction_folder:
@@ -339,6 +345,7 @@ class AbsTaskClassification(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> FullClassificationMetrics:
+        self._reset_rng()
         if self.train_split != hf_split:
             raise ValueError(
                 f"Performing {self.n_splits}-fold cross validation, but the dataset has a train (`{self.train_split}`) and test split (`{hf_split}`)! Set `is_cross_validation` to False, and retry."
@@ -422,6 +429,7 @@ class AbsTaskClassification(AbsTask):
         train_embeddings: Array,
         test_embeddings: Array,
         timer: TimingStack,
+        y_test: list[Any] | None = None,
     ) -> tuple[ClassificationMetrics, list[float]]:
         evaluator = self.evaluator(
             train_split,
@@ -431,7 +439,9 @@ class AbsTaskClassification(AbsTask):
             timer=timer,
         )
         y_pred = evaluator(train_embeddings, test_embeddings)
-        y_test = eval_split[self.label_column_name]
+        if y_test is None:
+            # callers that reuse the same eval_split across experiments should pass this in instead
+            y_test = fast_column_to_list(eval_split, self.label_column_name)
         return self._calculate_scores(y_test, y_pred), y_pred.tolist()
 
     def _calculate_avg_scores(
@@ -441,13 +451,13 @@ class AbsTaskClassification(AbsTask):
             # ap will be none for non binary classification tasks
             k: (
                 float(np.mean(values))
-                if (values := [s[k] for s in scores if s[k] is not None])  # type: ignore[literal-required]
+                if (values := [s[k] for s in scores if s[k] is not None])  # type: ignore[literal-required]  # ty: ignore[non-literal-typed-dict-key]
                 else np.nan
             )
             for k in scores[0]
         }
         logger.info(f"Running {self.metadata.name} - Finished.")
-        return FullClassificationMetrics(  # type: ignore[no-any-return]
+        return FullClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
             scores_per_experiment=scores,
             **avg_scores,  # type: ignore[typeddict-item]
         )
@@ -457,14 +467,20 @@ class AbsTaskClassification(AbsTask):
         y_test: NDArray[np.integer] | list[int],
         y_pred: NDArray[np.integer | np.floating] | list[int],
     ) -> ClassificationMetrics:
+        precision_macro, recall_macro, f1_macro, _ = precision_recall_fscore_support(
+            y_test, y_pred, average="macro"
+        )
+        precision_weighted, recall_weighted, f1_weighted, _ = (
+            precision_recall_fscore_support(y_test, y_pred, average="weighted")
+        )
         scores = ClassificationMetrics(
             accuracy=accuracy_score(y_test, y_pred),
-            f1=f1_score(y_test, y_pred, average="macro"),
-            f1_weighted=f1_score(y_test, y_pred, average="weighted"),
-            precision=precision_score(y_test, y_pred, average="macro"),
-            precision_weighted=precision_score(y_test, y_pred, average="weighted"),
-            recall=recall_score(y_test, y_pred, average="macro"),
-            recall_weighted=recall_score(y_test, y_pred, average="weighted"),
+            f1=f1_macro,
+            f1_weighted=f1_weighted,
+            precision=precision_macro,
+            precision_weighted=precision_weighted,
+            recall=recall_macro,
+            recall_weighted=recall_weighted,
             ap=None,
             ap_weighted=None,
         )
@@ -483,6 +499,44 @@ class AbsTaskClassification(AbsTask):
             )
         return scores
 
+    def _undersample_indices(
+        self,
+        labels: list[Any],
+        idxs: list[int] | None = None,
+        experiment_num: int = 0,
+    ) -> tuple[list[int], list[int]]:
+        """Compute undersampled indices, without materializing a new Dataset.
+
+        Args:
+            labels: Label value for each row, in dataset order.
+            idxs: Optional indices to shuffle and sample from.
+            experiment_num: Experiment number, used by subclasses that seed per experiment.
+
+        Returns:
+            Tuple of the shuffled indices used for sampling, and the selected indices.
+        """
+        if idxs is None:
+            idxs = list(range(len(labels)))
+
+        # using RandomState for backward compatibility with `v1`
+        rng_state = np.random.RandomState(self.seed)
+        rng_state.shuffle(idxs)
+
+        label_counter: dict[str, int] = defaultdict(int)
+        sampled_idxs = []
+        # stop once every label's quota is filled
+        target = len(set(labels)) * self.samples_per_label
+
+        for i in idxs:
+            label = labels[i]
+            if label_counter[label] < self.samples_per_label:
+                sampled_idxs.append(i)
+                label_counter[label] += 1
+                if len(sampled_idxs) == target:
+                    break
+
+        return idxs, sampled_idxs
+
     def _undersample_data(
         self, dataset: Dataset, experiment_num: int, idxs: list[int] | None = None
     ) -> tuple[Dataset, list[int], list[int]]:
@@ -499,23 +553,10 @@ class AbsTaskClassification(AbsTask):
             - The shuffled indices used for sampling.
             - Selected indexes
         """
-        if idxs is None:
-            idxs = list(range(len(dataset)))
-
-        # using RandomState for backward compatibility with `v1`
-        rng_state = np.random.RandomState(self.seed)
-        rng_state.shuffle(idxs)
-
-        label_counter: dict[str, int] = defaultdict(int)
-        sampled_idxs = []
-        labels = dataset[self.label_column_name]
-
-        for i in idxs:
-            label = labels[i]
-            if label_counter[label] < self.samples_per_label:
-                sampled_idxs.append(i)
-                label_counter[label] += 1
-
+        labels = fast_column_to_list(dataset, self.label_column_name)
+        idxs, sampled_idxs = self._undersample_indices(
+            labels, idxs, experiment_num=experiment_num
+        )
         return dataset.select(sampled_idxs), idxs, sampled_idxs
 
     def _load_statistics_col_inputs_and_hashes(
@@ -532,6 +573,9 @@ class AbsTaskClassification(AbsTask):
         else:
             col_map = {col: col for col in self.input_column_name}
 
+        col_inputs: dict[Modalities, list[Any]]
+        label: list[Any]
+        train_inputs: dict[Modalities, list[Any]] | None
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
@@ -561,17 +605,15 @@ class AbsTaskClassification(AbsTask):
                             self.dataset[subset][self.train_split][col]
                         )
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             label = ds[self.label_column_name]
-            train_inputs = (
-                {
-                    mod: self.dataset[self.train_split][col]
-                    for mod, col in col_map.items()
-                }
-                if split != self.train_split
-                else None
-            )
+            if split != self.train_split:
+                train_ds = cast("Dataset", self.dataset[self.train_split])
+                train_inputs = {mod: train_ds[col] for mod, col in col_map.items()}
+            else:
+                train_inputs = None
 
         # Compute hashes once; reuse for both statistics (uniqueness counts) and
         # train/test intersection — avoids decoding expensive media (e.g. video frames) twice.

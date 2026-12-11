@@ -43,35 +43,25 @@ def _use_torch_compile() -> bool:
 def _convert_to_tensor(a: Array, dtype: torch.dtype | None = None) -> torch.Tensor:
     import torch
 
-    dtype = torch.float32 if dtype is None else dtype
-
     if not isinstance(a, torch.Tensor):
-        a = torch.tensor(a, dtype=dtype)
-    elif torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-        a = a.to(
-            torch.float32
-        )  # upcast sub-float32 floats (fp8/float16/bfloat16) to break ties
+        return torch.tensor(a, dtype=torch.float32 if dtype is None else dtype)
+    if dtype is not None:
+        return a.to(dtype)
+    if not a.is_complex() and (
+        not a.is_floating_point() or torch.finfo(a.dtype).bits < 32
+    ):
+        # Promote before arithmetic to avoid integer overflow and low-precision ties.
+        return a.to(torch.float32)
     return a
 
 
 def _upcast_low_precision(a: Array) -> Array:
-    """Upcast sub-float32 float embeddings to float32 and return any other input unchanged.
-
-    Used before handing embeddings to a model's own `similarity` (e.g. sentence-transformers < 6),
-    which scores in the input dtype and so collapses nearby scores into ties.
-    """
+    """Upcast integer and low-precision arrays to float32, keeping float64 and passing lists through."""
     import numpy as np
     import torch
 
-    if isinstance(a, torch.Tensor):
-        if torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-            return a.to(torch.float32)
-    elif (
-        isinstance(a, np.ndarray)
-        and np.issubdtype(a.dtype, np.floating)
-        and a.dtype.itemsize < 4
-    ):
-        return a.astype(np.float32)
+    if isinstance(a, (np.ndarray, torch.Tensor)):
+        return _convert_to_tensor(torch.as_tensor(a))
     return a
 
 
@@ -339,7 +329,7 @@ def _sum_of_token_maxima(
         positions = torch.arange(scores.size(-1), device=scores.device)
         is_padding = positions[None, :] >= document_lengths.to(scores.device)[:, None]
         scores.masked_fill_(is_padding[None, :, None, :], float("-inf"))
-    return scores.max(axis=-1).values.sum(axis=-1)  # type: ignore[call-overload,no-any-return]
+    return scores.max(dim=-1).values.sum(dim=-1)
 
 
 def _max_sim_ragged_core(
@@ -513,7 +503,7 @@ def pairwise_max_sim(
             document_embedding,
         )
 
-        scores.append(query_document_score.max(axis=-1).values.sum())  # type: ignore[call-overload]
+        scores.append(query_document_score.max(dim=-1).values.sum())
 
     return torch.stack(scores, dim=0)
 
@@ -588,6 +578,11 @@ def euclidean_sim(a: Array, b: Array) -> Array:
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
 
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
+
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=2.0), a, b
     )
@@ -625,6 +620,11 @@ def manhattan_sim(a: Array, b: Array) -> Array:
 
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
+
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
 
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=1.0), a, b

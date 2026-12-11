@@ -9,6 +9,7 @@ from .biovita import (
 )
 from .built_bench_reranking import BuiltBenchReranking
 from .colder_reranking import ColDeRReranking
+from .convis_bench import ConViSBenchVT2VReranking
 from .ecommerce_product_relevance_reranking import ERESSReranking
 from .fs_dnoisy18k_audio_reranking import FSDnoisy18kAudioReranking
 from .hume_core17_instruction_reranking import HUMECore17InstructionReranking
@@ -16,6 +17,7 @@ from .hume_news21_instruction_reranking import HUMENews21InstructionReranking
 from .hume_robust04_instruction_reranking import HUMERobust04InstructionReranking
 from .loc_bench_reranking import LocBenchReranking
 from .mind_small_reranking import MindSmallReranking
+from .mmau_pro import MMAUProAT2TReranking, MMAUProMiniAT2TReranking
 from .multi_swe_bench_reranking import MultiSWEbenchReranking
 from .nev_ir import NevIR
 from .sci_docs_reranking import SciDocsReranking
@@ -49,12 +51,15 @@ __all__ = [
     "BioVITAT2IReranking",
     "BuiltBenchReranking",
     "ColDeRReranking",
+    "ConViSBenchVT2VReranking",
     "ERESSReranking",
     "FSDnoisy18kAudioReranking",
     "HUMECore17InstructionReranking",
     "HUMENews21InstructionReranking",
     "HUMERobust04InstructionReranking",
     "LocBenchReranking",
+    "MMAUProAT2TReranking",
+    "MMAUProMiniAT2TReranking",
     "MindSmallReranking",
     "MultiSWEbenchReranking",
     "NevIR",

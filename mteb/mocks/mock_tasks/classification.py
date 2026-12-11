@@ -124,6 +124,44 @@ class MockClassificationTask(AbsTaskClassification):
         self.data_loaded = True
 
 
+class MockLargeClassificationTask(AbsTaskClassification):
+    """Classification mock task with a train split larger than `samples_per_label * n_labels`.
+
+    `MockClassificationTask`'s own train split (2 rows, 1 per label) never exceeds the
+    undersampling cap, so it never reaches the undersampling code; this one does: its 200 rows
+    over 2 labels are capped at `2 * samples_per_label`.
+    """
+
+    metadata = TaskMetadata(
+        type="Classification",
+        name="MockLargeClassificationTask",
+        main_score="accuracy",
+        **general_args,
+    )
+
+    n_experiments: int = 2
+    samples_per_label: int = 3
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = DatasetDict(
+            {
+                "train": Dataset.from_dict(
+                    {
+                        "text": [f"train {i}" for i in range(200)],
+                        "label": [i % 2 for i in range(200)],
+                    }
+                ),
+                "test": Dataset.from_dict(
+                    {
+                        "text": [f"test {i}" for i in range(10)],
+                        "label": [i % 2 for i in range(10)],
+                    }
+                ),
+            }
+        )
+        self.data_loaded = True
+
+
 class MockMultilingualClassificationTask(AbsTaskClassification):
     classifier = LogisticRegression(max_iter=10)
 

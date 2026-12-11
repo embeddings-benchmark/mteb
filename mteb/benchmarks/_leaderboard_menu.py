@@ -36,7 +36,7 @@ GP_BENCHMARK_ENTRIES = [
         description="",
         open=False,
         benchmarks=mteb.get_benchmarks(
-            ["MTEB(Multilingual, v2)", "MTEB(eng, v2)", "HUME(v1)"]
+            ["MTEB(Multilingual, v2.2)", "MTEB(eng, v2)", "HUME(v1)"]
         )
         + [
             MenuEntry(
@@ -87,7 +87,7 @@ GP_BENCHMARK_ENTRIES = [
                     [
                         "MTEB(Europe, v1)",
                         "MTEB(Indic, v1)",
-                        "MTEB(Scandinavian, v1)",
+                        "MTEB(Scandinavian, v1.1)",
                         "MTEB(cmn, v1)",
                         "MTEB(deu, v1)",
                         "MTEB(fra, v1)",
@@ -203,7 +203,7 @@ HOME_BENCHMARK_ENTRIES = [
                 "MTEB(deu, v1)",
                 "MTEB(fra, v1)",
                 "MTEB(Europe, v1)",
-                "MTEB(Scandinavian, v1)",
+                "MTEB(Scandinavian, v1.1)",
                 "JMTEB(v2)",
                 "MTEB(kor, v2)",
                 "MTEB(nld, v1)",

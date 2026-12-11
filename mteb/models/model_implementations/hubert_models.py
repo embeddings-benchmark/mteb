@@ -42,7 +42,9 @@ class HubertWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # HuBERT uses the same feature extractor as Wav2Vec2
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = HubertModel.from_pretrained(model_name, revision=revision).to(
             self.device
         )
@@ -164,7 +166,7 @@ hubert_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@article{hsu2021hubertselfsupervisedspeechrepresentation,
+@article{hsu_hubert_2021,
   author = {Hsu, Wei-Ning and Bolte, Benjamin and Tsai, Yao-Hung Hubert and Lakhotia, Kushal and Salakhutdinov, Ruslan and Mohamed, Abdelrahman},
   doi = {10.1109/taslp.2021.3122291},
   issn = {2329-9304},
@@ -203,7 +205,7 @@ hubert_large_ft = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@article{hsu2021hubertselfsupervisedspeechrepresentation,
+@article{hsu_hubert_2021,
   author = {Hsu, Wei-Ning and Bolte, Benjamin and Tsai, Yao-Hung Hubert and Lakhotia, Kushal and Salakhutdinov, Ruslan and Mohamed, Abdelrahman},
   doi = {10.1109/taslp.2021.3122291},
   issn = {2329-9304},

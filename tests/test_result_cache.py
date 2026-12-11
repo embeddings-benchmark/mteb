@@ -1,5 +1,6 @@
 """Test cases for the ResultCache class in the mteb.cache module."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,12 +14,14 @@ import mteb
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
+    _prepare_pr_body,
     _remote_model_dir,
 )
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -323,6 +326,32 @@ def test_cache_validate_and_filter_without_tasks():
         models=[model], tasks=task_names, validate_and_filter=True
     )
     assert all_tasks.to_dataframe().equals(by_name.to_dataframe())
+
+
+@_skip_if_datasets_too_old
+def test_experiment_with_empty_kwargs_is_the_default_run(tmp_path: Path):
+    """Historical folders like `experiments/model_kwargs_{}` aren't separate runs."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = mteb.ResultCache(tmp_path)
+    tasks = [MockRetrievalTask(), MockMultilingualClusteringTask()]
+    mteb.evaluate(model, tasks, cache=cache)
+
+    # move one result into an experiment folder with only empty kwargs
+    result_file = next(tmp_path.rglob(f"{tasks[1].metadata.name}.json"))
+    revision_dir = result_file.parent
+    experiment_dir = revision_dir / "experiments" / "model_kwargs_{}"
+    experiment_dir.mkdir(parents=True)
+    result_file.rename(experiment_dir / result_file.name)
+    meta = json.loads((revision_dir / "model_meta.json").read_text())
+    meta["experiment_kwargs"] = {"model_kwargs": {}}
+    (experiment_dir / "model_meta.json").write_text(json.dumps(meta))
+
+    results = cache.load_results(load_experiments=LoadExperimentEnum.MATCH_NAME)
+    assert {r.experiment_name for r in results.model_results} == {None}
+
+    df = results._to_results_df()
+    assert set(df["_experiment_id"]) == {""}
+    assert set(df["task_name"]) == {t.metadata.name for t in tasks}
 
 
 def test_load_experiment_results(tmp_path: Path):
@@ -1033,18 +1062,89 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
 
 
-@pytest.mark.parametrize(
-    ("method", "name"),
-    [
-        ("get_cache_paths", "models"),
-        ("get_cache_paths", "tasks"),
-        ("get_models", "tasks"),
-        ("get_task_names", "models"),
-        ("load_results", "models"),
-    ],
-)
-def test_result_cache_rejects_single_string(tmp_path: Path, method: str, name: str):
-    """A single string would be read as a sequence of characters and match nothing."""
-    cache = ResultCache(cache_path=tmp_path)
-    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
-        getattr(cache, method)(**{name: "STS12"})
+def _save_base_and_experiment_results(cache: ResultCache) -> None:
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, base)
+    _save_sts_result(cache, experiment)
+
+
+@pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
+@pytest.mark.parametrize("as_model_meta", [False, True])
+def test_submit_results_with_experiments(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    load_experiments: LoadExperimentEnum,
+    as_model_meta: bool,
+):
+    if as_model_meta:
+        # a ModelMeta with default kwargs only matches the experiments by name
+        models = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+        includes_experiment = load_experiments is LoadExperimentEnum.MATCH_NAME
+    else:
+        models = None
+        includes_experiment = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models, create_pr=False, load_experiments=load_experiments
+        )
+
+    committed = _committed_files(remote_path)
+    commit_message = subprocess.run(
+        ["git", "log", "-1", "--format=%B"],
+        cwd=remote_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "org__model/rev/STS12.json" in committed
+    if includes_experiment:
+        assert result["result_count"] == 2
+        assert "org__model/rev/experiments/a_test/STS12.json" in committed
+        assert "(experiment: a_test)" in commit_message
+        assert "not included in this submission" not in caplog.text
+    else:
+        assert result["result_count"] == 1
+        assert "experiments/a_test" not in committed
+        assert "1 experiment(s) with results that are not included" in caplog.text
+
+
+def test_submit_results_no_warning_when_experiments_are_in_remote(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    experiment_dir = Path("org__model", "rev", "experiments", "a_test")
+    shutil.copytree(
+        cache.cache_path / "results" / experiment_dir,
+        cache.remote_results_path / experiment_dir,
+    )
+    _commit_all(remote_path, "Add experiment results")
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        cache.submit_results(models=["org/model"], create_pr=False)
+
+    assert "not included in this submission" not in caplog.text
+
+
+def test_pr_title_and_body_include_experiment_name():
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    models = [base, experiment]
+
+    body = _prepare_pr_body(models, {m: [Path("STS12.json")] for m in models})
+
+    assert "- **org/model** (revision: `rev`): 1 results" in body
+    assert (
+        '- **org/model** (revision: `rev`, experiment: `a_test`, kwargs: `{"a": "test"}`): 1 results'
+        in body
+    )

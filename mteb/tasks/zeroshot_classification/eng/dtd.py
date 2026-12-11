@@ -1,17 +1,18 @@
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class DTDZeroShotClassification(AbsTaskZeroShotClassification):
+class DTDZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="DTDZeroShot",
         description="Describable Textures Dataset in 47 categories.",
         reference="https://www.robots.ox.ac.uk/~vgg/data/dtd/",
         dataset={
-            "path": "mteb/dtd",
-            "revision": "96726183040de9e64a590d08eaac8de940dfcbdf",
+            "path": "mteb/DTDZeroShot",
+            "revision": "aaf3e0deb5f3797cdf5a1b5446b352bfa8497dd3",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -30,7 +31,7 @@ class DTDZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{cimpoi14describing,
+@inproceedings{cimpoi_describing_2014,
   author = {M. Cimpoi and S. Maji and I. Kokkinos and S. Mohamed and and A. Vedaldi},
   booktitle = {Proceedings of the {IEEE} Conf. on Computer Vision and Pattern Recognition ({CVPR})},
   title = {Describing Textures in the Wild},
@@ -38,9 +39,3 @@ class DTDZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    def get_candidate_labels(self) -> list[str]:
-        return [
-            f"a photo of {name} texture."
-            for name in self.dataset["test"].features[self.label_column_name].names
-        ]
