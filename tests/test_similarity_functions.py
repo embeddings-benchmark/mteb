@@ -559,3 +559,13 @@ def test_abs_encoder_distance_similarity_fn(
 
     torch.testing.assert_close(matrix, torch.tensor(expected_matrix))
     torch.testing.assert_close(pairwise, torch.tensor(expected_pairwise))
+
+
+@pytest.mark.parametrize("fn", [cos_sim, dot_score, euclidean_sim, manhattan_sim])
+def test_similarity_accepts_1d_vectors(fn):
+    a = torch.tensor([2.0, 0.0])
+    b = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
+
+    torch.testing.assert_close(fn(a, b), fn(a[None], b))
+    torch.testing.assert_close(fn(b, a), fn(b, a[None]))
+    torch.testing.assert_close(fn(a, b[0]), fn(a[None], b[:1]))
