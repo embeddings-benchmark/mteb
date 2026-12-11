@@ -196,9 +196,10 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                 target_sampling_rate=self.target_sampling_rate,
                 max_samples=self.max_samples,
             )
-        # the authors' evaluation code instructs queries only
+        maeb_instructions = _WEMM_OMNI_MAEB_INSTRUCTIONS.get(task_metadata.name)
+        # elsewhere the authors' evaluation code instructs queries only
         # https://github.com/Tencent/WeMM-Embedding/tree/main/mmeb_v3_eval
-        instruction = (
+        default_instruction = (
             None
             if prompt_type == PromptType.document
             else self.get_task_instruction(task_metadata, prompt_type)
@@ -207,11 +208,12 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
         # the processor raises instead of truncating past max_tokens; leave room for the instruction and template
         max_text_tokens = int(cast("float", self.mteb_model_meta.max_tokens)) - 1024
 
-        show_progress_bar = kwargs.get("show_progress_bar", True)
         batch_kwargs = {**kwargs, "show_progress_bar": False}
         all_embeddings = []
         for batch in tqdm(
-            inputs, desc="Encoding batches", disable=not show_progress_bar
+            inputs,
+            desc="Encoding batches",
+            disable=not kwargs.get("show_progress_bar", True),
         ):
             batch_size = len(next(iter(batch.values())))
             rows = []
@@ -251,7 +253,20 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                 elif batch.get("audio") and batch["audio"][i] is not None:
                     audio = batch["audio"][i]
                     row["audio"] = (audio["array"], audio["sampling_rate"])
-                if instruction:
+                instruction = default_instruction
+                if maeb_instructions is not None:
+                    side = (
+                        prompt_type.value
+                        if prompt_type is not None
+                        and prompt_type.value in maeb_instructions
+                        else ("audio" if "audio" in row else "text")
+                    )
+                    instruction = maeb_instructions[side]
+                if instruction and "audio" in row and "text" not in row:
+                    # the authors put the instruction after the audio
+                    # https://github.com/Tencent/WeMM-Embedding/issues/19
+                    row["text"] = instruction
+                elif instruction:
                     row["instruction"] = instruction
                 rows.append(row)
             all_embeddings.append(self.model.encode(rows, **batch_kwargs))
@@ -280,6 +295,113 @@ _WEMM_OMNI_CITATION = """@techreport{zhou_wemm-embedding-omni_2026,
       archivePrefix={arXiv},
       url={https://arxiv.org/abs/2612.15097},
 }"""
+
+# The authors' MAEB instructions, by task and side; retrieval and reranking instruct both queries and documents
+# https://github.com/Tencent/WeMM-Embedding/issues/19
+_WEMM_OMNI_MAEB_INSTRUCTIONS: dict[str, dict[str, str]] = {
+    "ClothoT2ARetrieval": {
+        "query": "Retrieve audio recordings whose sounds match this description.",
+        "document": "Represent the audible sound events and acoustic scene in this audio.",
+    },
+    "MACST2ARetrieval": {
+        "query": "Retrieve audio recordings whose sounds match this description.",
+        "document": "Represent the audible sound events and acoustic scene in this audio.",
+    },
+    "UrbanSound8KT2ARetrieval": {
+        "query": "Retrieve audio recordings whose sounds match this description.",
+        "document": "Represent the audible sound events and acoustic scene in this audio.",
+    },
+    "CommonVoiceMini21T2ARetrieval": {
+        "query": "Retrieve speech recordings that match the words in this transcription.",
+        "document": "Represent the words spoken in this audio.",
+    },
+    "FleursT2ARetrieval": {
+        "query": "Retrieve speech recordings that match the words in this transcription.",
+        "document": "Represent the words spoken in this audio.",
+    },
+    "GigaSpeechT2ARetrieval": {
+        "query": "Retrieve speech recordings that match the words in this transcription.",
+        "document": "Represent the words spoken in this audio.",
+    },
+    "SpokenSQuADT2ARetrieval": {
+        "query": "Retrieve spoken passages that answer this question.",
+        "document": "Represent the meaning of this spoken passage for answering questions.",
+    },
+    "JamAltArtistA2ARetrieval": {
+        "query": "Retrieve songs performed by the same artist as this audio clip.",
+        "document": "Represent the performing artist characteristics of this song audio.",
+    },
+    "JamAltLyricA2TRetrieval": {
+        "query": "Retrieve the lyrics sung in this song audio.",
+        "document": "Represent the words of these song lyrics.",
+    },
+    "GTZANAudioReranking": {
+        "query": "Retrieve music clips with the same musical genre as this audio.",
+        "document": "Represent the musical genre of this audio.",
+    },
+    "BeijingOpera": {
+        "audio": "Represent the percussion instrument sounds in this Beijing opera audio.",
+    },
+    "BirdCLEF": {
+        "audio": "Represent the species-specific animal vocalizations in this audio.",
+    },
+    "CREMA_D": {
+        "audio": "Represent the emotion expressed by the speaker in this audio.",
+    },
+    "CommonLanguageAgeDetection": {
+        "audio": "Represent the speaker's age-related vocal characteristics in this audio.",
+    },
+    "GTZANGenre": {
+        "audio": "Represent the musical genre of this audio.",
+    },
+    "IEMOCAPGender": {
+        "audio": "Represent the speaker's gender-related vocal characteristics in this audio.",
+    },
+    "MInDS14": {
+        "audio": "Represent the intent expressed in this spoken request.",
+    },
+    "MridinghamTonic": {
+        "audio": "Represent the tonic pitch of the mridangam percussion in this audio.",
+    },
+    "SIBFLEURS": {
+        "audio": "Represent the topic discussed in this speech.",
+    },
+    "VoxCelebSA": {
+        "audio": "Represent the sentiment expressed in this speech.",
+    },
+    "VoxPopuliLanguageID": {
+        "audio": "Represent the language spoken in this audio.",
+    },
+    "CREMA_DClustering": {
+        "audio": "Represent the emotion expressed by the speaker in this audio.",
+    },
+    "VehicleSoundClustering": {
+        "audio": "Represent the type of vehicle producing the sounds in this audio.",
+    },
+    "VoxPopuliGenderClustering": {
+        "audio": "Represent the speaker's gender-related vocal characteristics in this audio.",
+    },
+    "CREMADPairClassification": {
+        "audio": "Represent the emotion expressed by the speaker to compare emotions across speech recordings.",
+    },
+    "NMSQAPairClassification": {
+        "audio": "Represent the meaning of this speech to assess whether a spoken answer is relevant to a spoken question.",
+    },
+    "VoxPopuliAccentPairClassification": {
+        "audio": "Represent the speaker's regional English accent to compare accents across speech recordings.",
+    },
+    "RavdessZeroshot": {
+        "audio": "Represent the vocal emotion in this speech to match an emotion description.",
+        "text": "Represent the vocal emotion described by this text.",
+    },
+    "SpeechCommandsZeroshotv0.02": {
+        "audio": "Represent the spoken command or background sound in this audio to match a category description.",
+        "text": "Represent the spoken command or background sound category described by this text.",
+    },
+    "FSD2019Kaggle": {
+        "audio": "Represent all audible sound events in this audio.",
+    },
+}
 
 _WEMM_OMNI_LOADER_KWARGS = dict(
     trust_remote_code=True,
