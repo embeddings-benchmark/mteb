@@ -8,6 +8,8 @@ import warnings
 from collections import Counter
 from typing import Any, cast
 
+import pytest
+
 from mteb.abstasks import AbsTask
 from mteb.abstasks.image.image_text_pair_classification import (
     AbsTaskImageTextPairClassification,
@@ -1776,37 +1778,29 @@ def test_dataset_quality() -> None:
         raise AssertionError("\n".join([str(e) for e in errors]))
 
 
-def test_image_text_candidate_counts() -> None:
-    candidate_columns = {"text_statistics": 2, "image_statistics": 1}
-    text_stats = {
-        "unique_texts": 3,
-        "min_text_length": 12,
-        "max_text_length": 18,
-        "average_text_length": 15,
-    }
+@pytest.mark.parametrize(
+    ("unique_texts", "expected_check_ids"),
+    [(3, []), (5, ["impossible_unique_count:text_statistics"])],
+)
+def test_image_text_candidate_counts(
+    unique_texts: int, expected_check_ids: list[str]
+) -> None:
     split_stats = cast(
         "SplitDescriptiveStatistics",
         {
             "num_samples": 2,
-            "text_statistics": text_stats,
-            "image_statistics": {
-                "unique_images": 1,
-                "min_image_width": 64,
-                "min_image_height": 64,
+            "text_statistics": {
+                "unique_texts": unique_texts,
+                "min_text_length": 12,
+                "max_text_length": 18,
+                "average_text_length": 15,
             },
         },
     )
-    assert not _split_quality(
-        "task", "test", split_stats, candidate_columns=candidate_columns
-    )
-
-    text_stats["unique_texts"] = 5
     findings = _split_quality(
-        "task", "test", split_stats, candidate_columns=candidate_columns
+        "task", "test", split_stats, candidate_columns={"text_statistics": 2}
     )
-    assert [check_id for check_id, _ in findings] == [
-        "impossible_unique_count:text_statistics"
-    ]
+    assert [check_id for check_id, _ in findings] == expected_check_ids
 
 
 def test_black_or_white_checks_are_warnings() -> None:
