@@ -14,8 +14,12 @@
 #               23 siglip-so400m-patch14-384   (image-text models from the MIEB(Multilingual) Pareto front. They take no video:
 #               run only the seven image tasks for them, TASK_INDEX 8-12, 17 and 18, and expect the other tasks to fail)
 #
+#               24 UME-R1-2B   25 UME-R1-7B   26 OmniEmbed-v0.1   (image, video, text: all 23 tasks)
+#               27 xclip-base-patch32   28 xclip-base-patch16   29 xclip-large-patch14   (video and text only: run the
+#               16 video tasks, TASK_INDEX 0-7, 13-16 and 19-22, and expect the image tasks to fail)
+#
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (552 jobs, 12 at a time)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (690 jobs, 12 at a time)
 #   sbatch --array=0-22 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=23,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
@@ -43,7 +47,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-551%12
+#SBATCH --array=0-689%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -81,6 +85,14 @@ MODELS=(
     "google/siglip-large-patch16-256|image-clip|siglip|32"
     "google/siglip-large-patch16-384|image-clip|siglip|32"
     "google/siglip-so400m-patch14-384|image-clip|siglip|32"
+    # UME-R1 (generates a reasoning trace before embedding, so slow: small batches), OmniEmbed (Qwen2.5-Omni based)
+    "zhibinlan/UME-R1-2B|ume-r1|qwen-vl|4"
+    "zhibinlan/UME-R1-7B|ume-r1|qwen-vl|2"
+    "Tevatron/OmniEmbed-v0.1|omni-embed-v01|multimodal-sbert,peft|2"
+    # X-CLIP: plain transformers, so it reuses the transformers 4 venv (same extras string, no rebuild)
+    "microsoft/xclip-base-patch32|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|16"
+    "microsoft/xclip-base-patch16|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|16"
+    "microsoft/xclip-large-patch14|video-tf4x|cosmos-embed1,viclip,internvideo2,peft|8"
 )
 
 TASKS=(
