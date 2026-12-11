@@ -14,8 +14,7 @@ the embedding model.
 
 from __future__ import annotations
 
-import math
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
@@ -37,75 +36,6 @@ VIDVEC_TEXT_PROMPT = "Summarize above sentence in one word: "
 VIDVEC_EMB_TOKEN = "<emb>"  # noqa: S105
 VIDVEC_FPS = 2
 VIDVEC_MAX_FRAMES = 180
-
-
-def _ffmpeg_fps_indices(
-    num_frames: int, source_fps: float, fps: float, max_frames: int
-) -> list[int]:
-    """Frames VideoLLaMA3's processor keeps: ffmpeg's ``fps`` filter, then a uniform cap of ``max_frames``.
-
-    The processor decodes with ``ffmpeg -vf fps=<fps>:round=down`` (``processing_videollama3.py``), which keeps the
-    last source frame of every ``1/fps`` second slot and emits only the slots that end by the end of the stream;
-    above ``max_frames`` it keeps ``np.linspace(0, n - 1, max_frames, dtype=int)`` of them. Checked against
-    ffmpeg's output frame for frame on MSR-VTT, MSVD and DiDeMo clips.
-    """
-    import numpy as np
-
-    step = source_fps / fps
-    n_slots = max(1, int(num_frames / step + 1e-6))
-    indices = [
-        min(num_frames - 1, math.ceil((k + 1) * step) - 1) for k in range(n_slots)
-    ]
-    if len(indices) > max_frames:
-        indices = [
-            indices[j] for j in np.linspace(0, len(indices) - 1, max_frames, dtype=int)
-        ]
-    return indices
-
-
-class _VidVecFramesCollator(FramesCollator):
-    """Samples frames as the checkpoint's own video loader does (see ``_ffmpeg_fps_indices``)."""
-
-    def __init__(self, *, fps: float, max_frames: int) -> None:
-        super().__init__(fps=fps, max_frames=max_frames, min_frames=1)
-
-    def __call__(self, inputs: list[dict[str, Any]]) -> BatchedInput:
-        for row in inputs:
-            video = row["video"]
-            meta = video.metadata
-            source_fps = meta.average_fps
-            if not source_fps or not meta.num_frames:
-                # no frame rate to sample by: fall back to mteb's sampler
-                row["video"], row["video_metadata"] = self.resample_video(
-                    video, fps=self.fps, max_frames=self.max_frames, min_frames=1
-                )
-                continue
-            # container frame counts can include trailing frames that do not decode, which ffmpeg skips too;
-            # drop them one at a time, as FramesCollator.resample_video does
-            n = meta.num_frames
-            while True:
-                indices = _ffmpeg_fps_indices(n, source_fps, self.fps, self.max_frames)
-                try:
-                    frames = video.get_frames_at(indices).data
-                    break
-                except RuntimeError as e:
-                    undecodable = any(
-                        msg in str(e)
-                        for msg in ("no more frames", "Invalid data found")
-                    )
-                    if not undecodable or n <= 1:
-                        raise
-                    n -= 1
-            row["video"] = frames
-            row["video_metadata"] = {
-                "fps": source_fps,
-                "total_num_frames": n,
-                "duration": meta.end_stream_seconds,
-                "frames_indices": indices,
-            }
-        return cast(
-            "BatchedInput", {key: [row[key] for row in inputs] for key in inputs[0]}
-        )
 
 
 def _emb_turn() -> dict[str, Any]:
@@ -166,11 +96,8 @@ class VidVecWrapper(AbsEncoder):
         """
         source_fps = metadata["fps"] or float(self.fps)
         frame_list = [frame.numpy() for frame in frames]
-        # the processor's timestamp of a frame is the start of its 1/fps slot
-        timestamps = [
-            math.floor(i * self.fps / source_fps) / self.fps
-            for i in metadata["frames_indices"]
-        ]
+        # each frame's time in the source clip, as the processor's own frame loader (load_video_from_ids) reports it
+        timestamps = [i / source_fps for i in metadata["frames_indices"]]
         video = {
             "type": "video",
             "video": frame_list,
@@ -258,8 +185,8 @@ class VidVecWrapper(AbsEncoder):
         all_embeddings: list[torch.Tensor] = []
         with torch.inference_mode():
             if has_video:
-                inputs.collate_fn = _VidVecFramesCollator(
-                    fps=self.fps, max_frames=self.max_frames
+                inputs.collate_fn = FramesCollator(
+                    fps=self.fps, max_frames=self.max_frames, min_frames=1
                 )
                 inputs = single_clip_dataloader(
                     inputs,
@@ -291,6 +218,24 @@ VIDVEC_CITATION = r"""
 }
 """
 
+VIDEOLLAMA3_TRAINING_DATASETS = {
+    "ActivityNetCaptionsT2VRetrieval",
+    "ActivityNetCaptionsV2TRetrieval",
+    "YouCook2T2VRetrieval",
+    "YouCook2V2TRetrieval",
+    "YouCook2A2VRetrieval",
+    "YouCook2V2ARetrieval",
+    "YouCook2AT2VRetrieval",
+    "YouCook2T2VARetrieval",
+    "YouCook2VA2TRetrieval",
+    "YouCook2VT2ARetrieval",
+    "Kinetics400V",
+    "Kinetics400VA",
+    "Kinetics400ZeroShot",
+    "Kinetics400VAZeroShot",
+    "LLaVAIT2TRetrieval",
+}
+
 vidvec_7b = ModelMeta(
     loader=VidVecWrapper,
     name="iyttor/VidVec-7B",
@@ -310,14 +255,19 @@ vidvec_7b = ModelMeta(
     reference="https://huggingface.co/iyttor/VidVec-7B",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
-    # LoRA trained on VideoUFO caption pairs only (text, no videos)
-    training_datasets=set(),
+    # The LoRA saw only VideoUFO captions (text). These are the mteb tasks built from data in the base
+    # VideoLLaMA3-7B video-centric fine-tuning mixture (VideoLLaMA3 paper, arXiv 2501.13106, Table 4):
+    # ActivityNet and YouCook2 (streaming video and temporal grounding), Kinetics-400 (ShareGemini-k400 captions)
+    # and LLaVA-SFT-665K (which contains the LLaVA-Instruct-150K conversations of LLaVAIT2TRetrieval).
+    training_datasets=VIDEOLLAMA3_TRAINING_DATASETS,
     adapted_from="DAMO-NLP-SG/VideoLLaMA3-7B",
     modalities=["video", "text"],
     model_type=["dense"],
     citation=VIDVEC_CITATION,
-    # the remote code needs transformers==4.46.3 plus decord and ffmpeg-python (and the ffmpeg binary), which
-    # mteb does not ship; see https://huggingface.co/iyttor/VidVec-7B#requirements. Install flash-attn as well:
-    # without it the vision encoder attends over all frames of a clip with a dense mask, which needs over 24 GB.
-    extra_requirements_groups=["video", "transformers-v4"],
+    # The model card pins transformers==4.46.3: the remote code fails to import on 4.57 (VideoInput moved out of
+    # transformers.image_utils). 4.47.1 gives bitwise identical embeddings, so this reuses the nemotron-rerank extra
+    # (transformers==4.47.1) rather than adding another transformers pin to [tool.uv] conflicts. The vidvec extra
+    # holds the libraries the processor imports; it also needs the ffmpeg binary. Install flash-attn as well:
+    # without it the vision encoder attends over all frames of a clip with a dense mask (over 24 GB).
+    extra_requirements_groups=["video", "vidvec", "nemotron-rerank"],
 )

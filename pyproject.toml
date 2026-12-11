@@ -219,6 +219,8 @@ bidirlm-omni = ["librosa>=0.10.0"]
 # ViCLIP remote code; setuptools<81 for its `from pkg_resources import packaging`
 viclip = ["einops>=0.8.0", "timm>=1.0.15,<1.1.0", "ftfy>=6.0", "regex", "fvcore", "setuptools<81", "transformers<5"]
 hyper3-embed = ["sentence-transformers>=6.1.0", "transformers>=5.17.0,<6.0.0"]
+# VidVec (VideoLLaMA3 remote code) processor imports; the model pairs it with nemotron-rerank for transformers 4.47.1
+vidvec = ["decord>=0.6.0", "ffmpeg-python>=0.2.0", "opencv-python-headless>=4.0.0", "imageio>=2.0.0"]
 
 [dependency-groups]
 lint = [
