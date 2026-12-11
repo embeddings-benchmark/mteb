@@ -852,29 +852,17 @@ _OMNI_MODEL_PROMPTS = {
     "ImageClustering": "text-matching",
 }
 
+# v5.1 omni: only the MTEB types whose adapter differs from the
+# simplified_task_type default in _SIMPLIFIED_TO_JINA_TASK.
 _OMNI_V5_1_MODEL_PROMPTS = {
-    "Retrieval": "retrieval",
-    "Clustering": "clustering",
-    "Classification": "classification",
-    "STS": "text-matching",
-    "PairClassification": "text-matching",
-    "BitextMining": "text-matching",
-    "MultilabelClassification": "classification",
-    "Reranking": "retrieval",
-    "Summarization": "text-matching",
-    "InstructionReranking": "retrieval",
-    "ImageClassification": "classification",
     "ZeroShotClassification": "retrieval",
     "AudioClassification": "retrieval",
     "AudioZeroshotClassification": "text-matching",
     "AudioMultilabelClassification": "retrieval",
     "AudioReranking": "clustering",
-    "VideoClassification": "classification",
     "VideoZeroshotClassification": "text-matching",
     "VideoClustering": "classification",
-    "Compositionality": "text-matching",
     "VisionCentricQA": "clustering",
-    "AudioPairClassification": "text-matching",
     "ImageClustering": "classification",
 }
 
