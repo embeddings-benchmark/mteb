@@ -39,7 +39,7 @@ class FINDsumPairClassification(AbsTaskPairClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{liu-etal-2022-long,
+@inproceedings{liu_long_2022,
   address = {Abu Dhabi, United Arab Emirates},
   author = {Liu, Shuaiqi and Cao, Jiannong and Yang, Ruosong and Wen, Zhiyuan},
   booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2022},
