@@ -24,7 +24,6 @@ from .classification import AbsTaskClassification
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from datasets import Dataset
     from numpy.typing import NDArray
 
     from mteb._evaluators.sklearn_evaluator import SklearnModelProtocol
@@ -102,17 +101,6 @@ class AbsTaskRegression(AbsTaskClassification):
             n_samples=self.n_samples,
         )["train"]
         return [], fast_column_to_list(subsampled, "__idx__")
-
-    def _undersample_data(
-        self, dataset: Dataset, experiment_num: int, idxs: list[int] | None = None
-    ) -> tuple[Dataset, list[int], list[int]]:
-        if self.n_samples >= len(dataset):
-            return dataset, [], list(range(len(dataset)))
-        labels = fast_column_to_list(dataset, self.label_column_name)
-        idxs, selected_idx = self._undersample_indices(
-            labels, idxs, experiment_num=experiment_num
-        )
-        return dataset.select(selected_idx), idxs, selected_idx
 
     def _calculate_scores(  # type: ignore[override]  # noqa: PLR6301
         self,
