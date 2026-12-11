@@ -6551,6 +6551,16 @@
                 "note": ""
             }
         },
+        "su_one_2023|10.18653/v1/2023.findings-acl.71||one embedder, any task: instruction-finetuned text embeddings|2023": {
+            "stored_at": 1797013116.0800543,
+            "value": {
+                "verdict": "OK",
+                "found_title": "One Embedder, Any Task: Instruction-Finetuned Text Embeddings",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "submitters_arxiv_2024|10.34740/KAGGLE/DSV/7548853||arxiv dataset|2024": {
             "stored_at": 1796920750.3048604,
             "value": {
