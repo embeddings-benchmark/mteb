@@ -12,7 +12,7 @@ from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     import torch
     from torch.utils.data import DataLoader
@@ -28,6 +28,51 @@ from .colpali_models import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _to_pil_images(
+    images: Sequence[Any], device: str, *, convert_rgb: bool = False
+) -> list[Any]:
+    from PIL import Image
+
+    to_pil_image = None
+    pil_images = []
+    for image in images:
+        pil_image = image
+        if not isinstance(pil_image, Image.Image):
+            if to_pil_image is None:
+                from torchvision.transforms.functional import to_pil_image
+            pil_image = to_pil_image(pil_image.to(device))
+        if convert_rgb:
+            pil_image = pil_image.convert("RGB")
+        pil_images.append(pil_image)
+    return pil_images
+
+
+def _encode_colqwen_modalities(
+    modality_inputs: list[Mapping[str, torch.Tensor]],
+    forward: Callable[[dict[str, torch.Tensor]], torch.Tensor],
+    device: str,
+) -> list[torch.Tensor]:
+    import torch
+
+    modality_embeddings = []
+    for inputs in modality_inputs:
+        model_inputs = {key: value.to(device) for key, value in inputs.items()}
+        embeddings = forward(model_inputs).cpu().to(torch.float32)
+        if len(modality_inputs) == 1:
+            return list(embeddings)
+
+        # The processor pads each modality independently. Strip those positions
+        # before joining so a sample has padding only after its fused tokens.
+        masks = inputs["attention_mask"].cpu().bool()
+        modality_embeddings.append(
+            [embedding[mask] for embedding, mask in zip(embeddings, masks, strict=True)]
+        )
+
+    return [
+        torch.cat(tokens, dim=0) for tokens in zip(*modality_embeddings, strict=True)
+    ]
 
 
 class ColQwen2Wrapper(ColPaliEngineWrapper):
@@ -144,8 +189,6 @@ class ColQwen3_5Wrapper(AbsEncoder):  # noqa: N801
         **kwargs: Any,
     ) -> Array:
         import torch
-        import torchvision.transforms.functional as F
-        from PIL import Image
 
         contains_image = "image" in image_texts_pairs.dataset.features
         contains_text = "text" in image_texts_pairs.dataset.features
@@ -167,32 +210,24 @@ class ColQwen3_5Wrapper(AbsEncoder):  # noqa: N801
                 disable=not show_progress_bar,
                 desc=progress_desc,
             ):
-                if contains_image:
-                    imgs = [
-                        F.to_pil_image(b.to(self.device))
-                        if not isinstance(b, Image.Image)
-                        else b
-                        for b in batch["image"]
-                    ]
-                else:
-                    imgs = None
-                if contains_text:
-                    texts = batch["text"]
-                else:
-                    texts = None
-                if contains_both and len(imgs) != len(texts):
+                if contains_both and len(batch["image"]) != len(batch["text"]):
                     raise ValueError(
-                        f"The number of texts and images must have the same length, got {len(imgs)} and {len(texts)}"
+                        "The number of texts and images must have the same length"
                     )
 
+                modality_inputs = []
+                if contains_text:
+                    modality_inputs.append(
+                        self.processor.process_queries(batch["text"])
+                    )
                 if contains_image:
-                    imgs = [img.convert("RGB") for img in imgs]
-                    inputs = self.processor.process_images(imgs)
-                else:
-                    inputs = self.processor.process_queries(texts)
-                inputs = {k: v.to(self.device) for k, v in inputs.items()}
-                outs = self._encode_inputs(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
+                    imgs = _to_pil_images(batch["image"], self.device, convert_rgb=True)
+                    modality_inputs.append(self.processor.process_images(imgs))
+                all_embeds.extend(
+                    _encode_colqwen_modalities(
+                        modality_inputs, self._encode_inputs, self.device
+                    )
+                )
 
         padded = torch.nn.utils.rnn.pad_sequence(
             all_embeds, batch_first=True, padding_value=0
