@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -572,18 +571,14 @@ class Benchmark:
             benchmark_config.merge(existing_eval) if existing_eval else benchmark_config
         )
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(benchmark_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.benchmark_hf_repo,
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=benchmark_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.benchmark_hf_repo,
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(

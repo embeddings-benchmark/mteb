@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import logging
 import random
-import tempfile
 import time
 import warnings
 from abc import ABC, abstractmethod
@@ -821,7 +820,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         eval_file_name = "eval.yaml"
 
         existing_eval_path = _get_file_on_hub(
-            repo_id=self.metadata.dataset["name"],
+            repo_id=self.metadata.dataset["path"],
             file_name=eval_file_name,
             repo_type="dataset",
         )
@@ -836,18 +835,14 @@ class AbsTask(ABC):  # noqa: PLR0904
 
         task_config = self._create_task_hf_config(existing_eval)
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(task_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.metadata.dataset["name"],
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=task_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.metadata.dataset["path"],
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _create_task_hf_config(
         self, existing_eval: HFEvalMeta | None = None
