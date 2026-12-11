@@ -4111,6 +4111,16 @@
                 "note": ""
             }
         },
+        "liu_long_2022|||long text and multi-table summarization: dataset and method|2022": {
+            "stored_at": 1797015776.00722,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Long Text and Multi-Table Summarization: Dataset and Method",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "liu_nanovdr_2026|10.18653/2026.emnlp-main.71||nanovdr: distilling a 2b vision-language retriever into a 70m text-only encoder for visual document retrieval|2026": {
             "stored_at": 1796921558.7269864,
             "value": {
