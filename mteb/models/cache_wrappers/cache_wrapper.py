@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from datasets import Dataset
+    from numpy.typing import NDArray
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -140,7 +141,7 @@ class _CachedEncoderBase:
 
     @staticmethod
     def _combine(
-        cached_vectors: list[Array], new_vectors: Array | None, order: np.ndarray
+        cached_vectors: list[Array], new_vectors: Array | None, order: NDArray[np.intp]
     ) -> Array:
         """Combine the cached vectors and the newly encoded ones, in input order."""
         import torch
@@ -392,7 +393,7 @@ class CachedMultiVectorWrapper(MultiVectorSearchEncoderWrapper, _CachedEncoderBa
 
     @staticmethod
     def _combine(
-        cached_vectors: list[Array], new_vectors: Array | None, order: np.ndarray
+        cached_vectors: list[Array], new_vectors: Array | None, order: NDArray[np.intp]
     ) -> Array:
         """Combine the cached and newly encoded per-token embeddings into one list, in input order."""
         import torch

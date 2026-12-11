@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     import torch
+    from numpy.typing import NDArray
 
     from mteb.types import Array
 
@@ -42,7 +43,7 @@ class SparseCache(_RaggedCacheBase):
     @staticmethod
     def _nonzero_entries(
         vectors: Array, positions: list[int]
-    ) -> tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[NDArray[np.void], NDArray[np.intp]]:
         """Return the non-zero `(index, value)` entries of the requested rows, and their count per row."""
         import torch
 
@@ -68,9 +69,7 @@ class SparseCache(_RaggedCacheBase):
             values = dense[rows, columns]
             lengths = np.bincount(rows, minlength=len(positions))
 
-        entries = np.empty(len(columns), dtype=_ENTRY_DTYPE)
-        entries["index"] = columns
-        entries["value"] = values
+        entries = np.rec.fromarrays([columns, values], dtype=_ENTRY_DTYPE)
         return entries, lengths
 
     def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
@@ -99,11 +98,14 @@ class SparseCache(_RaggedCacheBase):
             entries, lengths = self._nonzero_entries(vectors, positions)
             self._append_items(hashes, entries, lengths)
 
-    def get_vector(self, item: dict[str, Any]) -> torch.Tensor | np.ndarray | None:
+    def get_vector(
+        self, item: dict[str, Any]
+    ) -> torch.Tensor | NDArray[np.float32] | None:
         """Retrieve the cached vector, as a sparse 1D tensor or a dense array."""
-        entries = self._read(item)
-        if entries is None or self.vector_dim is None:
+        stored = self._read(item)
+        if stored is None or self.vector_dim is None:
             return None
+        entries = cast("NDArray[np.void]", stored)
         indices = entries["index"].astype(np.int64)
         values = np.ascontiguousarray(entries["value"])
         if self.is_sparse:

@@ -10,7 +10,11 @@ import numpy as np
 from mteb._content_hashes import hash_item
 
 if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
     from mteb.types import Array
+
+    _Rows = NDArray[np.floating | np.integer | np.void]
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +54,7 @@ class _GrowableMemmap:
             self.path, dtype=self.dtype, mode=mode, shape=(n_rows, *self.row_shape)
         )
 
-    def append(self, rows: np.ndarray) -> int:
+    def append(self, rows: _Rows) -> int:
         """Append `rows` and return the index of the first one."""
         if self.row_shape is None:
             self.row_shape = rows.shape[1:]
@@ -70,7 +74,7 @@ class _GrowableMemmap:
         self.used = end
         return start
 
-    def read(self, start: int, end: int) -> np.ndarray:
+    def read(self, start: int, end: int) -> _Rows:
         """Return a copy of rows `[start, end)`."""
         if self.data is None:
             return np.empty((0, *(self.row_shape or ())), dtype=self.dtype)
@@ -128,7 +132,10 @@ class _RaggedCacheBase:
         return self._storage
 
     def _append_items(
-        self, item_hashes: list[str], rows: np.ndarray, lengths: Array
+        self,
+        item_hashes: list[str],
+        rows: _Rows,
+        lengths: Array,
     ) -> None:
         """Store `rows`, of which consecutive runs of `lengths` belong to each item."""
         start = self.storage.append(rows)
@@ -184,7 +191,7 @@ class _RaggedCacheBase:
             hashes.append(item_hash)
         return positions, hashes
 
-    def _read(self, item: dict[str, Any]) -> np.ndarray | None:
+    def _read(self, item: dict[str, Any]) -> _Rows | None:
         """Return the stored rows of `item`, or None if it isn't cached."""
         range_ = self.hash_to_range.get(hash_item(item))
         if range_ is None:
