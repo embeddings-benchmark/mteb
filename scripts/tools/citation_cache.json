@@ -3681,6 +3681,16 @@
                 "note": ""
             }
         },
+        "li_mert_2024||2306.00107|{mert}: acoustic music understanding model with large-scale self-supervised training|2024": {
+            "stored_at": 1796765538.036303,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MERT: Acoustic Music Understanding Model with Large-Scale Self-supervised Training",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "li_angle-optimized_2023||2309.12871|angle-optimized text embeddings|2023": {
             "stored_at": 1796921363.5424292,
             "value": {
@@ -8036,6 +8046,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "VisRAG: Vision-based Retrieval-augmented Generation on Multi-modality Documents",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "yuan_yue2_2026||2609.33757|{yue2}: unifying symbolic and audio music generation at frontier quality|2026": {
+            "stored_at": 1796765537.2498062,
+            "value": {
+                "verdict": "OK",
+                "found_title": "YuE2: Unifying Symbolic and Audio Music Generation at Frontier Quality",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
