@@ -27,7 +27,6 @@ class MERTWrapper(Wav2Vec2AudioWrapper):
         revision: str,
         device: str | None = None,
         max_audio_length_seconds: float | None = None,
-        hidden_layer: int = -1,
         **kwargs: Any,
     ):
         import torch
@@ -39,9 +38,6 @@ class MERTWrapper(Wav2Vec2AudioWrapper):
         self.model_name = model_name
         self.device = device
         self.max_audio_length_seconds = max_audio_length_seconds
-        # -1 (default) mean pools last_hidden_state; any other value indexes
-        # the outputs of the transformer blocks (0 is the first block)
-        self.hidden_layer = hidden_layer
 
         self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
             model_name, revision=revision
@@ -59,38 +55,15 @@ class MERTWrapper(Wav2Vec2AudioWrapper):
         else:
             # receptive field of the conv feature encoder (class default, 400)
             self.per_clip = self.model.config.feat_extract_norm != "layer"
-            # the v1 remote code overrides HubertModel.forward, which skips the
-            # hidden state capture of transformers 5, so record block outputs
-            self._block_outputs: list[torch.Tensor] = []
-            if hidden_layer != -1:
-                for layer in self.model.encoder.layers:
-                    layer.register_forward_hook(self._record_block)
-
-    def _record_block(
-        self,
-        module: torch.nn.Module,
-        args: tuple[torch.Tensor, ...],
-        output: torch.Tensor | tuple[torch.Tensor, ...],
-    ) -> None:
-        self._block_outputs.append(output[0] if isinstance(output, tuple) else output)
 
     def _hidden_states_and_mask(
         self, feature_inputs: BatchFeature
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        use_last = self.hidden_layer == -1
-        if not self.is_v2:
-            self._block_outputs.clear()
         outputs = self.model(
             feature_inputs.input_values,
             attention_mask=feature_inputs.attention_mask,
-            output_hidden_states=self.is_v2 and not use_last,
         )
-        if use_last:
-            hidden = outputs.last_hidden_state
-        elif self.is_v2:
-            hidden = outputs.hidden_states[self.hidden_layer]
-        else:
-            hidden = self._block_outputs[self.hidden_layer]
+        hidden = outputs.last_hidden_state
         if self.is_v2:
             mask = outputs.feature_attention_mask
         else:
@@ -132,8 +105,9 @@ _MERT_COMMON = dict(
     similarity_fn_name="cosine",
     framework=["PyTorch", "Transformers"],
     use_instructions=False,
-    # self-supervised pretraining on in-house music collections, no mteb datasets
-    training_datasets=set(),
+    # self-supervised pretraining on music mined from the internet; the papers and
+    # model cards do not list the sources, so overlap with mteb is unknown
+    training_datasets=None,
     modalities=["audio"],
 )
 
