@@ -36,7 +36,7 @@ class FactckBrClassification(AbsTaskClassification):
         dialect=["pt-BR"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{moreno2019factckbr,
+@inproceedings{moreno_factckbr_2019,
   title = {{FACTCK.BR}: a new dataset to study fake news},
   author = {Moreno, Jo{\~a}o and Bressan, Gra{\c{c}}a},
   booktitle = {Proceedings of the 25th Brazilian Symposium on Multimedia and the Web (WebMedia)},

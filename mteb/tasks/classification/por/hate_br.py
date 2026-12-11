@@ -36,7 +36,7 @@ class HateBR(AbsTaskClassification):
         dialect=["pt-BR"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{vargas-etal-2022-hatebr,
+@inproceedings{vargas_hatebr_2022,
   title = {{H}ate{BR}: A Large Expert Annotated Corpus of {B}razilian {I}nstagram Comments for Offensive Language and Hate Speech Detection},
   author = {Vargas, Francielle  and
       Carvalho, Isabelle  and

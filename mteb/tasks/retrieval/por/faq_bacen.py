@@ -33,7 +33,7 @@ class FaqBacenRetrieval(AbsTaskRetrieval):
         dialect=["pt-BR"],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{stekel2026mtebbr,
+@misc{stekel_mteb-br_2026,
   archiveprefix = {arXiv},
   author = {Stekel, Tardelli Ronan Coelho},
   eprint = {2607.04581},

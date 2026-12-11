@@ -33,7 +33,7 @@ class AssinRTE(AbsTaskPairClassification):
         dialect=["pt-BR"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{fonseca-etal-2016-assin,
+@inproceedings{fonseca_assin_2016,
   title = {{ASSIN}: {A}valia{\c{c}}{\~a}o de {S}imilaridade {S}em{\^a}ntica e {I}nfer{\^e}ncia {T}extual},
   author = {Fonseca, Erick  and
       Santos, Leandro  and

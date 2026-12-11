@@ -34,7 +34,7 @@ class InferBR(AbsTaskPairClassification):
         dialect=["pt-BR"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{bencke-etal-2024-inferbr,
+@inproceedings{bencke_inferbr_2024,
   title = {{I}nfer{BR}: A Natural Language Inference Dataset in {P}ortuguese},
   author = {Bencke, Luciana  and
               Pereira, Francielle Vasconcellos  and

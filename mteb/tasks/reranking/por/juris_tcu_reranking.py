@@ -35,7 +35,7 @@ class JurisTCUReranking(AbsTaskRetrieval):
         sample_creation="created",
         adapted_from=["JurisTCU"],
         bibtex_citation=r"""
-@article{juristcu2026,
+@article{fernandes_juristcu_2026,
   author = {Fernandes, Leandro Car{\'i}sio and
                  Ribeiro, Leandro dos Santos and
                  de Castro, Marcos Vin{\'i}cius Borela and

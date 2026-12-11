@@ -34,7 +34,7 @@ class MedPTRetrieval(AbsTaskRetrieval):
         dialect=["pt-BR"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{farber-etal-2026-medpt,
+@inproceedings{farber_medpt_2026,
   title = {{M}ed{PT}: A Massive Medical Question Answering Dataset for {B}razilian-{P}ortuguese Speakers},
   author = {Farber, Fernanda Bufon and Brito, Iago Alves and Dollis, Julia Soares and Ribeiro, Pedro Schindler Freire Brasil and Sousa, Rafael Teixeira and Galv{\~a}o Filho, Arlindo Rodrigues},
   booktitle = {Proceedings of the Fifteenth Language Resources and Evaluation Conference (LREC 2026)},

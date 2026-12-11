@@ -671,6 +671,16 @@
                 "note": ""
             }
         },
+        "bencke_inferbr_2024|||{i}nfer{br}: a natural language inference dataset in {p}ortuguese|2024": {
+            "stored_at": 1796970345.839621,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Bayesian Language: Uncertainty and Inference in Natural Language",
+                "source": "crossref:title",
+                "similarity": 0.38016528925619836,
+                "note": "no close title match found"
+            }
+        },
         "berdicevskis_superlim_2023|||superlim: a swedish language understanding evaluation benchmark|2023": {
             "stored_at": 1796921239.18924,
             "value": {
@@ -801,6 +811,16 @@
                 "note": ""
             }
         },
+        "brito_toxsyn-pt_2026|10.63317/3ne367tx8hvj|2506.10245|{t}ox{s}yn-{pt}: a synthetic fine-grained dataset of minority-targeted toxic language in {p}ortuguese|2026": {
+            "stored_at": 1796970286.555948,
+            "value": {
+                "verdict": "OK",
+                "found_title": "ToxSyn-PT: A Synthetic Fine-Grained Dataset of Minority-Targeted Toxic Language in Portuguese",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "broadbent_ebind_2025||2511.14229|{ebind}: a practical approach to space binding|2025": {
             "stored_at": 1796921429.440362,
             "value": {
@@ -829,6 +849,16 @@
                 "source": "crossref:title",
                 "similarity": 0.35,
                 "note": "no close title match found"
+            }
+        },
+        "bueno_quati_2024|||{q}uati: a {b}razilian {p}ortuguese information retrieval dataset from native speakers|2024": {
+            "stored_at": 1796970326.69488,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Quati: A Brazilian Portuguese Information Retrieval Dataset from Native Speakers",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "bugliarello_iglue_2022|||iglue: a benchmark for transfer learning across modalities, tasks, and languages|2022": {
@@ -1971,6 +2001,16 @@
                 "note": ""
             }
         },
+        "farber_medpt_2026|10.63317/5mrjjtbsf6rv|2511.11878|{m}ed{pt}: a massive medical question answering dataset for {b}razilian-{p}ortuguese speakers|2026": {
+            "stored_at": 1796970314.92399,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MedPT: A Massive Medical Question Answering Dataset for Brazilian-Portuguese Speakers",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "faysse_colpali_2025||2407.01449|colpali: efficient document retrieval with vision language models|2025": {
             "stored_at": 1796921115.441246,
             "value": {
@@ -2021,6 +2061,16 @@
                 "note": ""
             }
         },
+        "fernandes_juristcu_2026|10.1007/s10579-025-09881-w||{juristcu: a brazilian portuguese information retrieval dataset with query relevance judgments}|2026": {
+            "stored_at": 1796970289.529061,
+            "value": {
+                "verdict": "OK",
+                "found_title": "JurisTCU: a Brazilian Portuguese information retrieval dataset with query relevance judgments",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "fitzgerald_massive_2023|10.18653/v1/2023.acl-long.235||{massive}: a 1{m}-example multilingual natural language understanding dataset with 51 typologically-diverse languages|2023": {
             "stored_at": 1796920717.9754136,
             "value": {
@@ -2038,6 +2088,16 @@
                 "found_title": "Pronominalization and Discourse Coherence, Discourse Structure, and Pronoun Interpretation",
                 "source": "crossref:title",
                 "similarity": 0.4444444444444444,
+                "note": "no close title match found"
+            }
+        },
+        "fonseca_assin_2016|||{assin}: {a}valia{\\c{c}}{\\~a}o de {s}imilaridade {s}em{\\^a}ntica e {i}nfer{\\^e}ncia {t}extual|2016": {
+            "stored_at": 1796970333.248628,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Uso de Redes GSN Em Tarefas De Ordena\ufffd\ufffdo (Ranking) Aplicadas \ufffd Medida De Adimpl\ufffdncia De Clientes",
+                "source": "crossref:title",
+                "similarity": 0.3184713375796178,
                 "note": "no close title match found"
             }
         },
@@ -3047,6 +3107,16 @@
                 "verdict": "OK",
                 "found_title": "L3Cube-MahaSBERT and HindSBERT: Sentence BERT Models and Benchmarking BERT Sentence Representations for Hindi and Marathi",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "junior_br-taxqa-r_2025|10.1007/978-3-032-15987-8_14||{br-taxqa-r}: a dataset for question answering with references for {b}razilian personal income tax law, including case law|2025": {
+            "stored_at": 1796970347.705866,
+            "value": {
+                "verdict": "OK",
+                "found_title": "BR-TaxQA-R: A Dataset for\u00a0Question Answering with\u00a0References for\u00a0Brazilian Personal Income Tax Law, Including Case Law",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -4731,6 +4801,16 @@
                 "note": ""
             }
         },
+        "moreno_factckbr_2019|10.1145/3323503.3361698||{factck.br}: a new dataset to study fake news|2019": {
+            "stored_at": 1796970336.783437,
+            "value": {
+                "verdict": "TITLE_MISMATCH",
+                "found_title": "FACTCK.BR",
+                "source": "crossref:doi",
+                "similarity": 0.35294117647058826,
+                "note": "identifier resolves to a different title"
+            }
+        },
         "morris_contextual_2025||2410.02525|contextual document embeddings|2025": {
             "stored_at": 1796921588.5158312,
             "value": {
@@ -4789,6 +4869,16 @@
                 "source": "crossref:title",
                 "similarity": 0.42780748663101603,
                 "note": "no close title match found"
+            }
+        },
+        "muhammad_brighter_2025|10.18653/v1/2025.acl-long.436||{brighter}: {bri}dging the gap in human-annotated textual emotion recognition datasets for 28 languages|2025": {
+            "stored_at": 1796970320.420379,
+            "value": {
+                "verdict": "OK",
+                "found_title": "BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "muhammad_naijasenti_2022|10.63317/2anx3vqhsxdm||{n}aija{s}enti: a {n}igerian {t}witter sentiment corpus for multilingual sentiment analysis|2022": {
@@ -5461,6 +5551,16 @@
                 "note": "bib=p rib a n vs p\u0159ib\u00e1\u0148"
             }
         },
+        "ptstackoverflow|||portuguese stack overflow (pt.stackoverflow.com)|": {
+            "stored_at": 1796970306.132164,
+            "value": {
+                "verdict": "SKIPPED",
+                "found_title": "Documenta\u00e7\u00e3o automatizada de APIs com tutoriais gerados a partir do Stack Overflow",
+                "source": "crossref:title",
+                "similarity": 0.296875,
+                "note": "@misc with no identifier; not indexed"
+            }
+        },
         "pulikodan_vaani_2026||2603.28714|vaani: capturing the language landscape for an inclusive digital india|2026": {
             "stored_at": 1796921215.0152557,
             "value": {
@@ -5956,6 +6056,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Developing PUGG for Polish: A Modern Approach to KBQA, MRC, and IR Dataset Construction",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "sayama_faquad_2019|10.1109/BRACIS.2019.00084||{f}a{q}u{ad}: reading comprehension dataset in the domain of {b}razilian higher education|2019": {
+            "stored_at": 1796970353.1648798,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FaQuAD: Reading Comprehension Dataset in the Domain of Brazilian Higher Education",
                 "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
@@ -6477,6 +6587,16 @@
                 "verdict": "OK",
                 "found_title": "An overview of the European Union\u2019s highly multilingual parallel corpora",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "stekel_mteb-br_2026||2607.04581|{mteb-br}: a text embedding benchmark for {b}razilian {p}ortuguese|2026": {
+            "stored_at": 1796970289.852361,
+            "value": {
+                "verdict": "OK",
+                "found_title": "MTEB-BR: A Text Embedding Benchmark for Brazilian Portuguese",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -7046,6 +7166,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Exploring Fine-Grained Audiovisual Categorization with\u00a0the\u00a0SSW60 Dataset",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "vargas_hatebr_2022|||{h}ate{br}: a large expert annotated corpus of {b}razilian {i}nstagram comments for offensive language and hate speech detection|2022": {
+            "stored_at": 1796970310.121639,
+            "value": {
+                "verdict": "OK",
+                "found_title": "HateBR: A Large Expert Annotated Corpus of Brazilian Instagram Comments for Offensive Language and Hate Speech Detection",
                 "source": "crossref:title",
                 "similarity": 1.0,
                 "note": ""

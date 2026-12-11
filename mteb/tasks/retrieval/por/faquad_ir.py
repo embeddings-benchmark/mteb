@@ -35,7 +35,7 @@ class FaQuADIR(AbsTaskRetrieval):
         dialect=["pt-BR"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{sayama-etal-2019-faquad,
+@inproceedings{sayama_faquad_2019,
   author = {Sayama, H{\'e}lio Fonseca and Araujo, Anderson Vi{\c{c}}oso and Fernandes, Eraldo Rezende},
   booktitle = {2019 8th Brazilian Conference on Intelligent Systems (BRACIS)},
   title = {{F}a{Q}u{AD}: Reading Comprehension Dataset in the Domain of {B}razilian Higher Education},

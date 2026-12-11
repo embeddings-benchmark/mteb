@@ -35,7 +35,7 @@ class BRTaxQAR(AbsTaskRetrieval):
         dialect=["pt-BR"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{junior-etal-2025-brtaxqar,
+@inproceedings{junior_br-taxqa-r_2025,
   author = {J{\'u}nior, Juvenal Domingos and Faria, Augusto and de Oliveira, E. Seiti and de Brito, Erick and Teotonio, Matheus and Assump{\c{c}}{\~a}o, Andre and Carmo, Diedre and Lotufo, Roberto and Pereira, Jayr},
   booktitle = {Intelligent Systems, {BRACIS} 2025},
   doi = {10.1007/978-3-032-15987-8_14},

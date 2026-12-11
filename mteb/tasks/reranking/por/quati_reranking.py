@@ -35,7 +35,7 @@ class QuatiReranking(AbsTaskRetrieval):
         sample_creation="created",
         adapted_from=["Quati"],
         bibtex_citation=r"""
-@inproceedings{bueno-etal-2024-quati,
+@inproceedings{bueno_quati_2024,
   title = {{Q}uati: A {B}razilian {P}ortuguese Information Retrieval Dataset from Native Speakers},
   author = {Bueno, Mirelle and Maia Sanches, Eduardo and Lotufo, Roberto and Nogueira, Rodrigo},
   booktitle = {Proceedings of the 16th Symposium in Information and Human Language Technology (STIL 2024)},

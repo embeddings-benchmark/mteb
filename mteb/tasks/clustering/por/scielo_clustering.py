@@ -40,7 +40,7 @@ class SciELOClusteringP2P(AbsTaskClustering):
         sample_creation="found",
         adapted_from=None,
         bibtex_citation=r"""
-@misc{stekel2026mtebbr,
+@misc{stekel_mteb-br_2026,
   archiveprefix = {arXiv},
   author = {Stekel, Tardelli Ronan Coelho},
   eprint = {2607.04581},

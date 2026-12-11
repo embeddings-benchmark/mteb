@@ -94,5 +94,11 @@
     "zhang_character-level_2015": "UNVERIFIED",
     "zotova_multilingual_2020": "NOT_FOUND",
     "tulkens_model2vec_2024": "YEAR_MISMATCH",
-    "verma_rteb_2026": "NOT_FOUND"
+    "verma_rteb_2026": "NOT_FOUND",
+    "bencke_inferbr_2024": "NOT_FOUND",
+    "fonseca_assin_2016": "NOT_FOUND",
+    "ptstackoverflow": "SKIPPED",
+    "moreno_factckbr_2019": "TITLE_MISMATCH",
+    "faq_bacen": "UNVERIFIED",
+    "scielo_abstracts": "UNVERIFIED"
 }

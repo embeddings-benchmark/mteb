@@ -33,7 +33,7 @@ class ToxSynPT(AbsTaskClassification):
         dialect=["pt-BR"],
         sample_creation="LM-generated and verified",
         bibtex_citation=r"""
-@inproceedings{brito-etal-2026-toxsyn,
+@inproceedings{brito_toxsyn-pt_2026,
   title = {{T}ox{S}yn-{PT}: A Synthetic Fine-Grained Dataset of Minority-Targeted Toxic Language in {P}ortuguese},
   author = {Brito, Iago Alves and Dollis, Julia Soares and Farber, Fernanda Bufon and Fernandes, Diogo and Galv{\~a}o Filho, Arlindo R.},
   booktitle = {Proceedings of the Fifteenth Language Resources and Evaluation Conference (LREC 2026)},
