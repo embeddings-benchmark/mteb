@@ -326,6 +326,8 @@ class MultiVectorModel(PylateSearchEncoder):
             self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
         elif model_prompts:
             self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
+        else:
+            self.model_prompts = None
         self.base_index_dir = Path(index_dir) if index_dir else None
         self._index_name = index_name
         self._index_autodelete = index_autodelete
