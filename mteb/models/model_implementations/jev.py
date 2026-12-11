@@ -18,12 +18,13 @@ from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeVar, cast
 import numpy as np
 import requests
 
+from mteb.models.model_meta import ModelMeta
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
     from torch.utils.data import DataLoader
 
-    from mteb.models.model_meta import ModelMeta
     from mteb.types import Array, BatchedInput
 
 logger = logging.getLogger(__name__)
@@ -465,12 +466,17 @@ def _pair_order(slate: _Slate, shortlist: list[str], judge: _Judge) -> list[str]
 
 def _rows(inputs: DataLoader[BatchedInput]) -> Iterator[tuple[str, str, str]]:
     for batch in inputs:
-        # MTEB's retrieval wrapper supplies the original IDs and text fields.
+        # The retrieval wrapper supplies IDs. Plain text-pair loaders do not.
         row = cast("dict[str, list[str]]", batch)
         texts = row.get("body", row.get("query", row["text"]))
-        yield from zip(
-            row["id"], texts, row.get("title", [""] * len(texts)), strict=True
-        )
+        ids = row.get("id")
+        titles = row.get("title", [""] * len(texts))
+        if ids is None:
+            ids = [
+                _sha(json.dumps([title, text], ensure_ascii=False))
+                for title, text in zip(titles, texts, strict=True)
+            ]
+        yield from zip(ids, texts, titles, strict=True)
 
 
 class JevReranker:
@@ -544,3 +550,43 @@ class JevReranker:
         return np.asarray(
             [ranked[qid][doc_id] for qid, doc_id in positions], dtype=float
         )
+
+
+def jev_reranker_loader(
+    model_name: str,
+    revision: str | None = None,
+    *,
+    device: str | None = None,
+    max_retries: int = 0,
+    requests_per_second: int = 7,
+) -> JevReranker:
+    return JevReranker(
+        evidence_desk_jev,
+        max_retries=max_retries,
+        requests_per_second=requests_per_second,
+    )
+
+
+evidence_desk_jev = ModelMeta(
+    loader=jev_reranker_loader,
+    name="LuigiFischer.me/EvidenceDesk-JEV",
+    revision="jev113-reranker-v1",
+    release_date=None,
+    languages=["eng-Latn"],
+    model_type=["cross-encoder"],
+    modalities=["text"],
+    n_parameters=None,
+    memory_usage_mb=None,
+    max_tokens=None,
+    embed_dim=None,
+    license=None,
+    open_weights=False,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["API"],
+    reference="https://github.com/Futoro-Ai/smartfaqs-evidence-desk",
+    similarity_fn_name=None,
+    use_instructions=False,
+    training_datasets={"SciFact"},
+    output_dtypes=None,
+)
