@@ -32,8 +32,8 @@ You can change this setting in the model selection panel.
 in the benchmark. For visualizations that require the mean across all tasks, we only display models that have been run on all tasks in the benchmark.
 You can see existing results in the [results repository](https://github.com/embeddings-benchmark/results). This is also where new results are added via PR.
 - **Missing Metadata**: Currently, we only show models for which we have metadata in [mteb](https://github.com/embeddings-benchmark/mteb).
-You can follow this guide on how to add a [model](https://github.com/embeddings-benchmark/mteb/blob/main/docs/adding_a_model.md) and
-see existing implementations [here](https://github.com/embeddings-benchmark/mteb/tree/main/mteb/models).
+You can follow this guide on how to add a [model](https://embeddings-benchmark.github.io/mteb/contributing/adding_a_model/) and
+see existing implementations [here](https://github.com/embeddings-benchmark/mteb/tree/main/mteb/models/model_implementations).
 """
 
 

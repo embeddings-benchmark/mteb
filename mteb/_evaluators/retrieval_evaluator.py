@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import heapq
 import logging
+import operator
 import time
 from typing import TYPE_CHECKING, Any
 
 from mteb.models.search_wrappers import SearchCrossEncoderWrapper, SearchEncoderWrapper
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
+from mteb.types import PromptType
 
 from .evaluator import Evaluator
 from .retrieval_metrics import (
@@ -33,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalEvaluator(Evaluator):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         corpus: CorpusDatasetType,
         queries: QueryDatasetType,
@@ -45,6 +48,8 @@ class RetrievalEvaluator(Evaluator):
         top_ranked: TopRankedDocumentsType | None = None,
         qid: str | None = None,
         timer: TimingStack,
+        query_prompt_type: PromptType | None = PromptType.query,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -58,6 +63,8 @@ class RetrievalEvaluator(Evaluator):
         self.qid = qid
         self.top_k = top_k
         self.timer = timer
+        self.query_prompt_type = query_prompt_type
+        self.document_prompt_type = document_prompt_type
 
     def __call__(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self,
@@ -75,6 +82,7 @@ class RetrievalEvaluator(Evaluator):
             hf_subset=self.hf_subset,
             encode_kwargs=encode_kwargs,
             num_proc=num_proc,
+            document_prompt_type=self.document_prompt_type,
         )
         end_time = time.monotonic()
         encodes_corpus_during_search = isinstance(
@@ -98,6 +106,7 @@ class RetrievalEvaluator(Evaluator):
             encode_kwargs=encode_kwargs,
             top_ranked=self.top_ranked,
             num_proc=num_proc,
+            query_prompt_type=self.query_prompt_type,
         )
 
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
@@ -137,11 +146,15 @@ class RetrievalEvaluator(Evaluator):
             )
         if ignore_identical_ids or skip_first_result:
             max_k = max(k_values)
+            # +1 so skip_first_result still leaves max_k results after dropping one
+            n_keep = max_k + 1 if skip_first_result else max_k
             for qid, rels in results.items():
                 if ignore_identical_ids:
                     rels.pop(qid, None)
-                # Same tie-break as trec_eval: score, then document id, descending.
-                ranked = sorted(rels.items(), key=lambda x: (x[1], x[0]), reverse=True)
+                # tie-break like trec_eval: score, then doc id, descending
+                ranked = heapq.nlargest(
+                    n_keep, rels.items(), key=operator.itemgetter(1, 0)
+                )
                 if skip_first_result:
                     ranked = ranked[1:]
                 results[qid] = dict(ranked[:max_k])

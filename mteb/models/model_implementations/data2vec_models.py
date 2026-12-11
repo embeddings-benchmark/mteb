@@ -42,7 +42,9 @@ class Data2VecAudioWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # Data2Vec Audio also uses Wav2Vec2 feature extractor
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = Data2VecAudioModel.from_pretrained(
             model_name, revision=revision
         ).to(self.device)

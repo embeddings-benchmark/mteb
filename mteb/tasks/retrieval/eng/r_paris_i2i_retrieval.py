@@ -6,7 +6,7 @@ class RParisEasyI2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="RParisEasyI2IRetrieval",
         description="Retrieve photos of landmarks in Paris, UK.",
-        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Paris_and_CVPR_2018_paper.html",
+        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Oxford_and_CVPR_2018_paper.html",
         dataset={
             "path": "mteb/r-paris-easy-multi",
             "revision": "868eac192da81e6b8e478f4d30bdb8b4a24e871b",
@@ -41,7 +41,7 @@ class RParisMediumI2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="RParisMediumI2IRetrieval",
         description="Retrieve photos of landmarks in Paris, UK.",
-        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Paris_and_CVPR_2018_paper.html",
+        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Oxford_and_CVPR_2018_paper.html",
         dataset={
             "path": "mteb/r-paris-medium-multi",
             "revision": "43d85ffeec4bacbfc9e1fe047e1eaf61c36fd8d6",
@@ -76,7 +76,7 @@ class RParisHardI2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="RParisHardI2IRetrieval",
         description="Retrieve photos of landmarks in Paris, UK.",
-        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Paris_and_CVPR_2018_paper.html",
+        reference="https://openaccess.thecvf.com/content_cvpr_2018/html/Radenovic_Revisiting_Oxford_and_CVPR_2018_paper.html",
         dataset={
             "path": "mteb/r-paris-hard-multi",
             "revision": "8a96e2c66a1ad6d0035df60accba4838c9d4e79f",
