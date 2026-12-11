@@ -1137,7 +1137,7 @@ nlpai_lab__kure_v2 = ModelMeta(
         "eng-Latn",
     ],
     open_weights=True,
-    revision="cce9f539de457da36300adbe6245d24f878ca270",
+    revision="ff13f397c01e74eb5eb849b41ebd52c275fcb7c5",
     public_training_code=None,
     # Fine-tuned on lightonai/embeddings-fine-tuning, plus a subsample of
     # lightonai/embeddings-pre-training-curated.
