@@ -6711,6 +6711,16 @@
                 "note": ""
             }
         },
+        "team_skill-venus_2026||2611.38132|skill-venus: towards agent-oriented skill search|2026": {
+            "stored_at": 1796859471.3280463,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Skill-Venus: Towards Agent-Oriented Skill Search",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "teiletche_modernvbert_2025||2510.01149|modernvbert: towards smaller visual document retrievers|2025": {
             "stored_at": 1796921564.527734,
             "value": {
