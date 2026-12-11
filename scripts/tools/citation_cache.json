@@ -2091,16 +2091,6 @@
                 "note": "no close title match found"
             }
         },
-        "fonseca_assin_2016|||{assin}: {a}valia{\\c{c}}{\\~a}o de {s}imilaridade {s}em{\\^a}ntica e {i}nfer{\\^e}ncia {t}extual|2016": {
-            "stored_at": 1796970333.248628,
-            "value": {
-                "verdict": "NOT_FOUND",
-                "found_title": "Uso de Redes GSN Em Tarefas De Ordena\ufffd\ufffdo (Ranking) Aplicadas \ufffd Medida De Adimpl\ufffdncia De Clientes",
-                "source": "crossref:title",
-                "similarity": 0.3184713375796178,
-                "note": "no close title match found"
-            }
-        },
         "fonseca_fsd50k_2022|10.1109/TASLP.2021.3133208||fsd50k: an open dataset of human-labeled sound events|2022": {
             "stored_at": 1796920777.963272,
             "value": {
@@ -5549,16 +5539,6 @@
                 "source": "crossref:title",
                 "similarity": 0.9915966386554622,
                 "note": "bib=p rib a n vs p\u0159ib\u00e1\u0148"
-            }
-        },
-        "ptstackoverflow|||portuguese stack overflow (pt.stackoverflow.com)|": {
-            "stored_at": 1796970306.132164,
-            "value": {
-                "verdict": "SKIPPED",
-                "found_title": "Documenta\u00e7\u00e3o automatizada de APIs com tutoriais gerados a partir do Stack Overflow",
-                "source": "crossref:title",
-                "similarity": 0.296875,
-                "note": "@misc with no identifier; not indexed"
             }
         },
         "pulikodan_vaani_2026||2603.28714|vaani: capturing the language landscape for an inclusive digital india|2026": {

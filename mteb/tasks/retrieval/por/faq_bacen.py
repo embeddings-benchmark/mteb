@@ -43,11 +43,12 @@ class FaqBacenRetrieval(AbsTaskRetrieval):
   year = {2026},
 }
 
-@misc{faq_bacen,
+@misc{itauunibanco_faqbacen_2023,
   author = {{Ita\'u Unibanco}},
   howpublished = {HuggingFace dataset \texttt{Itau-Unibanco/FAQ\_BACEN}, sourced from the Banco Central do Brasil FAQ},
   title = {{FAQ\_BACEN} (Hugging Face dataset)},
   url = {https://huggingface.co/datasets/Itau-Unibanco/FAQ_BACEN},
+  year = {2023},
 }
 """,
     )

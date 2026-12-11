@@ -50,11 +50,12 @@ class SciELOClusteringP2P(AbsTaskClustering):
   year = {2026},
 }
 
-@misc{scielo_abstracts,
+@misc{scielo_scieloabstracts_2025,
   author = {{SciELO}},
   howpublished = {HuggingFace dataset \texttt{eduagarcia/scielo\_abstracts}, derived from the SciELO open-access scientific library},
   title = {scielo\_abstracts (Hugging Face dataset)},
   url = {https://huggingface.co/datasets/eduagarcia/scielo_abstracts},
+  year = {2025},
 }
 """,
     )

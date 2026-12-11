@@ -40,6 +40,7 @@ class AssinSTS(AbsTaskSTS):
       Alu{\'\i}sio, Sandra},
   booktitle = {Proceedings of the 12th International Conference on Computational Processing of the Portuguese Language},
   year = {2016},
+  url = {http://propor2016.di.fc.ul.pt/},
 }
 """,
     )
