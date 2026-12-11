@@ -206,7 +206,7 @@ seamless_m4t_medium = ModelMeta(
     superseded_by=None,  # Meta only released a large v2 checkpoint (no medium v2)
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
-    extra_requirements_groups=["seamless-m4t"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 seamless_m4t_large = ModelMeta(
@@ -235,7 +235,7 @@ seamless_m4t_large = ModelMeta(
     superseded_by="facebook/seamless-m4t-v2-large",
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
-    extra_requirements_groups=["seamless-m4t"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 seamless_m4t_v2_large = ModelMeta(
@@ -263,5 +263,5 @@ seamless_m4t_v2_large = ModelMeta(
     training_datasets=_SEAMLESS_TRAINING_DATASETS,
     modalities=["audio"],
     citation=_SEAMLESS_CITATION,
-    extra_requirements_groups=["seamless-m4t"],
+    extra_requirements_groups=["sentencepiece"],
 )

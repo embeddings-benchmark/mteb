@@ -4,8 +4,14 @@ import functools
 import importlib.metadata
 import importlib.util
 import logging
+import os
+import shutil
+import subprocess
+import sys
 from typing import TYPE_CHECKING
 
+from packaging.requirements import Requirement
+from packaging.version import InvalidVersion
 from typing_extensions import deprecated
 
 if TYPE_CHECKING:
@@ -49,17 +55,77 @@ def _extras_requirement(groups: Sequence[str]) -> str:
     return f"{_mteb_distribution().metadata['Name']}[{','.join(groups)}]"
 
 
-def _install_command(groups: Sequence[str] = ()) -> str:
-    """The command to install the given extras groups, or a full mteb installation if there are none.
+def _install_command(
+    groups: Sequence[str] = (), requirements: Sequence[str] = ()
+) -> str:
+    """The command to install the given extras groups and requirements, or a full mteb installation if there are none.
 
     A full installation means `mteb`, so on `mteb-core` it means switching. Both contain the same files, so
     `mteb-core` has to be uninstalled first, rather than leaving two distributions owning them.
     """
     if groups:
-        return f"pip install {_extras_requirement(groups)}"
+        # mteb is installed together with the requirements so that pip resolves its dependencies again, e.g. an older
+        # transformers also needs an older sentence-transformers
+        quoted_requirements = "".join(
+            f' "{requirement}"' for requirement in requirements
+        )
+        return f"pip install {_extras_requirement(groups)}{quoted_requirements}"
     if _mteb_distribution().metadata["Name"] == "mteb-core":
         return "pip uninstall -y mteb-core && pip install mteb"
     return "pip install mteb"
+
+
+def _auto_install_extras_enabled() -> bool:
+    """Whether mteb should try to install missing optional dependencies automatically.
+
+    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
+    """
+    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _install_extras(
+    model_name: str | None, groups: Sequence[str], requirements: Sequence[str] = ()
+) -> None:
+    """Install the given mteb extras groups and requirements using ``uv`` if available, else ``pip``.
+
+    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
+    to ``python -m pip install``.
+    """
+    targets = [_extras_requirement(groups), *requirements]
+    if shutil.which("uv") is not None:
+        command = ["uv", "pip", "install", *targets]
+    else:
+        command = [sys.executable, "-m", "pip", "install", *targets]
+
+    logger.info(
+        "Auto-installing missing dependencies for model %s: %s",
+        model_name,
+        " ".join(command),
+    )
+    subprocess.run(command, check=True)
+    # Ensure freshly installed distributions are visible to importlib.
+    importlib.invalidate_caches()
+
+
+def _unmet_requirement(req_str: str) -> str | None:
+    """Return the requirement, with the installed version if there is one, if it is not satisfied."""
+    req = Requirement(req_str)
+    try:
+        installed = importlib.metadata.version(req.name)
+    except importlib.metadata.PackageNotFoundError:
+        return req_str
+
+    try:
+        if req.specifier and not req.specifier.contains(installed, prereleases=True):
+            return f"{req_str} (installed: {installed})"
+    except InvalidVersion:
+        return f"{req_str} (installed: {installed})"
+    return None
 
 
 def _full_installation_message(what: str) -> str:

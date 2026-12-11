@@ -1410,7 +1410,7 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["jina", "flash_attention"],
+    extra_requirements_groups=["einops", "flash_attention", "jina"],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(

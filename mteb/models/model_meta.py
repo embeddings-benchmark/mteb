@@ -1,19 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
 import json
 import logging
-import os
-import shutil
-import subprocess
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import field
 from enum import Enum
 from functools import partial
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -32,7 +26,7 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import Requirement
-from packaging.version import InvalidVersion, Version
+from packaging.utils import canonicalize_name
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
@@ -42,15 +36,18 @@ from mteb._hf_integration.hf_hub_utils import (
     _repo_exists,
 )
 from mteb._requires_package import (
-    _extras_requirement,
+    _auto_install_extras_enabled,
     _full_installation_message,
     _install_command,
+    _install_extras,
     _mteb_distribution,
     _requires_full_installation,
+    _unmet_requirement,
 )
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
 from mteb.models.models_protocols import MTEBModels
+from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import (
     ISOLanguageScript,
     Licenses,
@@ -83,41 +80,6 @@ logger = logging.getLogger(__name__)
 
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
-
-
-def _auto_install_extras_enabled() -> bool:
-    """Whether mteb should try to install missing optional dependencies automatically.
-
-    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
-    """
-    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
-    """Install the given mteb extras groups using ``uv`` if available, else ``pip``.
-
-    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
-    to ``python -m pip install``.
-    """
-    target = _extras_requirement(groups)
-    if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", target]
-    else:
-        command = [sys.executable, "-m", "pip", "install", target]
-
-    logger.info(
-        "Auto-installing missing dependencies for model %s: %s",
-        model_name,
-        " ".join(command),
-    )
-    subprocess.run(command, check=True)
-    # Ensure freshly installed distributions are visible to importlib.
-    importlib.invalidate_caches()
 
 
 FRAMEWORKS = Literal[
@@ -247,6 +209,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
+            The versions of mteb's own dependencies that an extra needs are in `mteb/models/required_dependencies.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -584,16 +547,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         self._validate_extras_groups(groups)
 
-        missing_dependencies = self._missing_dependencies(groups)
+        # the extras' versions of mteb's own dependencies, which only the published package adds to the extras
+        requirements = [r for g in groups for r in REQUIRED_DEPENDENCIES.get(g, [])]
+        missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
-            _install_extras(self.name, groups)
-            missing_dependencies = self._missing_dependencies(groups)
+            _install_extras(self.name, groups, requirements)
+            missing_dependencies = self._missing_dependencies(groups, requirements)
 
         if missing_dependencies:
             raise ImportError(
                 f"Model {self.name} is missing required dependencies: "
                 + ", ".join(missing_dependencies)
-                + f".\nYou can install it with `{_install_command(groups)}`."
+                + f".\nYou can install it with `{_install_command(groups, requirements)}`."
                 + "\nAlternatively, set the environment variable "
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
@@ -632,8 +597,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
 
     @staticmethod
-    def _missing_dependencies(groups: Sequence[str]) -> list[str]:
-        """Return the requirement strings of the given groups that are not satisfied."""
+    def _missing_dependencies(
+        groups: Sequence[str], requirements: Sequence[str] = ()
+    ) -> list[str]:
+        """Return the requirement strings of the given groups and requirements that are not satisfied."""
         missing_dependencies = []
 
         mteb_requires = _mteb_distribution().requires
@@ -642,6 +609,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "Could not retrieve mteb package requirements. Make sure mteb is installed properly."
             )
 
+        # the published extras already contain the requirements, so check each one only once
+        checked = set()
         for req_str in mteb_requires:
             req = Requirement(req_str)
 
@@ -650,17 +619,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            try:
-                installed = importlib.metadata.version(req.name)
-            except PackageNotFoundError:
-                missing_dependencies.append(req_str)
-                continue
+            checked.add((canonicalize_name(req.name), req.specifier))
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
-            try:
-                if req.specifier and Version(installed) not in req.specifier:
-                    missing_dependencies.append(f"{req_str} (installed: {installed})")
-            except InvalidVersion:
-                missing_dependencies.append(f"{req_str} (installed: {installed})")
+        for req_str in requirements:
+            req = Requirement(req_str)
+            if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (canonicalize_name(req.name), req.specifier) in checked:
+                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
         return missing_dependencies
 

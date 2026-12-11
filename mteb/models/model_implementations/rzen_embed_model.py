@@ -426,5 +426,5 @@ rzen_embed = ModelMeta(
     public_training_data="https://huggingface.co/datasets/TIGER-Lab/MMEB-train, https://huggingface.co/datasets/intfloat/mmE5-synthetic",
     training_datasets=RZEN_TRAINING_DATA,
     citation=CITATION,
-    extra_requirements_groups=["qwen-vl"],
+    extra_requirements_groups=["qwen-vl-utils", "qwen-vl"],
 )

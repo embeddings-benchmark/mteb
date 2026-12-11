@@ -377,7 +377,7 @@ speecht5_asr = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 # TTS model - Optimized for Text-to-Speech tasks
@@ -418,7 +418,7 @@ speecht5_tts = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 # This model meta is for a multimodal model that combined from asr and tts.
@@ -459,5 +459,5 @@ speecht5_multimodal = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece"],
 )

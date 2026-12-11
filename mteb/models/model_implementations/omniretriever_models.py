@@ -417,7 +417,7 @@ omniretriever_7b = ModelMeta(
     model_type=["dense"],
     citation=_OMNIRETRIEVER_CITATION,
     # "audio" is appended automatically from `modalities`; "video" (torchcodec)
-    # is not, and "omniretriever" carries peft plus the transformers pin the
-    # WAVE-7B remote code needs.
-    extra_requirements_groups=["omniretriever", "video"],
+    # is not. The WAVE-7B remote code needs peft and the transformers version
+    # of "omniretriever".
+    extra_requirements_groups=["peft", "video", "omniretriever"],
 )

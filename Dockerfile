@@ -54,7 +54,7 @@ COPY --chown=user:user . /home/user/app
 # pyproject.toml of this image's copy of the checkout only, then we install
 # from the current dir as before.
 RUN pip install --user packaging \
- && python scripts/build_core_package.py --edit-pyproject \
+ && python scripts/tools/build_core_package.py --edit-pyproject \
  && pip install --user ".[api]"
 
 

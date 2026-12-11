@@ -164,7 +164,7 @@ dasheng_base = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops"],
 )
 
 dasheng_0_6b = ModelMeta(
@@ -196,7 +196,7 @@ dasheng_0_6b = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops"],
 )
 
 dasheng_1_2b = ModelMeta(
@@ -228,5 +228,5 @@ dasheng_1_2b = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops"],
 )

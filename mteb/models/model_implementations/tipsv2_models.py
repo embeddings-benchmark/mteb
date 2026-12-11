@@ -163,7 +163,7 @@ tipsv2_b14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 tipsv2_l14 = ModelMeta(
@@ -191,7 +191,7 @@ tipsv2_l14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 tipsv2_so400m14 = ModelMeta(
@@ -219,7 +219,7 @@ tipsv2_so400m14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece"],
 )
 
 tipsv2_g14 = ModelMeta(
@@ -247,5 +247,5 @@ tipsv2_g14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece"],
 )

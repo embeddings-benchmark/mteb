@@ -712,7 +712,7 @@ _COMMON_METADATA = dict(
     public_training_data=True,
     training_datasets=UEMBED_TRAINING_DATASETS,
     citation=UEMBED_CITATION,
-    extra_requirements_groups=["uembed"],
+    extra_requirements_groups=["qwen-vl-utils", "uembed"],
 )
 
 uembed_2b = ModelMeta(

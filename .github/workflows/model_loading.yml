@@ -6,6 +6,8 @@ on:
       - "mteb/models/**.py"
       - "pyproject.toml"
       - "uv.lock"
+      - "scripts/tools/build_package.py"
+      - "scripts/tools/check_required_dependencies.py"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,6 +29,9 @@ jobs:
 
       - name: Install dependencies
         run: make install-for-model-load-test
+
+      - name: Check that the published dependencies can be resolved
+        run: make check-dependencies
 
       - name: Run model load test
         run: make model-load-test BASE_BRANCH=${{ github.event.pull_request.base.ref }}

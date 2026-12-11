@@ -166,7 +166,7 @@ siglip_so400m_patch14_224 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -195,7 +195,7 @@ siglip_so400m_patch14_384 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -224,7 +224,7 @@ siglip_so400m_patch16_256_i18n = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -253,7 +253,7 @@ siglip_base_patch16_256_multilingual = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -282,7 +282,7 @@ siglip_base_patch16_256 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -311,7 +311,7 @@ siglip_base_patch16_512 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -340,7 +340,7 @@ siglip_base_patch16_384 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -369,7 +369,7 @@ siglip_base_patch16_224 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -398,7 +398,7 @@ siglip_large_patch16_256 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )
@@ -427,7 +427,7 @@ siglip_large_patch16_384 = ModelMeta(
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
     extra_requirements_groups=[
-        "siglip",
+        "sentencepiece",
         "image",
     ],
 )

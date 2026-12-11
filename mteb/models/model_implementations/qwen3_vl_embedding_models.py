@@ -202,7 +202,7 @@ qwen3_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["qwen-vl-utils", "multimodal-sbert"],
 )
 
 qwen3_vl_embedding_8b = ModelMeta(
@@ -228,7 +228,7 @@ qwen3_vl_embedding_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["qwen-vl-utils", "multimodal-sbert"],
 )
 
 
@@ -295,5 +295,5 @@ dna_vl_steer_2b = ModelMeta(
     # It contains no MTEB task data, so there is no leaderboard contamination.
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["qwen-vl-utils", "multimodal-sbert"],
 )

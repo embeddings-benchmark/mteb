@@ -28,7 +28,7 @@ install-core:
 	@echo "This rewrites pyproject.toml, so only run it in a throwaway checkout"
 	uv venv
 	uv pip install packaging
-	uv run --no-sync python scripts/build_core_package.py --edit-pyproject
+	uv run --no-sync python scripts/tools/build_core_package.py --edit-pyproject
 	uv pip install ".[api,leaderboard]" --group test
 
 test-core:
@@ -71,6 +71,11 @@ model-load-test:
 	@echo "--- 🚀 Running model load test ---"
 	uv run --no-sync python scripts/tools/extract_model_names.py $(BASE_BRANCH) --return_one_model_name_per_file
 	uv run --no-sync python tests/test_models/model_loading.py --model_name_file scripts/tools/model_names.txt
+
+.PHONY: check-dependencies
+check-dependencies:
+	@echo "--- 🔎 Checking that the dependencies of the published package can be resolved ---"
+	uv run --no-sync python scripts/tools/check_required_dependencies.py
 
 
 dataset-load-test:

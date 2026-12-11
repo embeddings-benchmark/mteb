@@ -473,7 +473,7 @@ jina_colbert_v2 = ModelMeta(
     doi = "10.18653/v1/2024.mrl-1.11",
     pages = "159--166",
 }""",
-    extra_requirements_groups=["pylate", "jina"],
+    extra_requirements_groups=["pylate", "einops", "jina"],
 )
 
 
