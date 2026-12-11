@@ -42,7 +42,9 @@ class HubertWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # HuBERT uses the same feature extractor as Wav2Vec2
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = HubertModel.from_pretrained(model_name, revision=revision).to(
             self.device
         )
@@ -65,8 +67,11 @@ class HubertWrapper(AbsEncoder):
         max_samples = seconds_to_samples(
             self.max_audio_length_seconds, self.sampling_rate
         )
+        # the conv feature encoder needs at least 400 samples (25 ms at 16 kHz)
         inputs.collate_fn = AudioCollator(
-            target_sampling_rate=self.sampling_rate, max_samples=max_samples
+            target_sampling_rate=self.sampling_rate,
+            max_samples=max_samples,
+            min_samples=400,
         )
         all_embeddings = []
 
@@ -161,14 +166,17 @@ hubert_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@misc{hsu2021hubertselfsupervisedspeechrepresentation,
-    title={HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units},
-    author={Wei-Ning Hsu and Benjamin Bolte and Yao-Hung Hubert Tsai and Kushal Lakhotia and Ruslan Salakhutdinov and Abdelrahman Mohamed},
-    year={2021},
-    eprint={2106.07447},
-    archivePrefix={arXiv},
-    primaryClass={cs.CL},
-    url={https://arxiv.org/abs/2106.07447},
+@article{hsu_hubert_2021,
+  author = {Hsu, Wei-Ning and Bolte, Benjamin and Tsai, Yao-Hung Hubert and Lakhotia, Kushal and Salakhutdinov, Ruslan and Mohamed, Abdelrahman},
+  doi = {10.1109/taslp.2021.3122291},
+  issn = {2329-9304},
+  journal = {IEEE/ACM Transactions on Audio, Speech, and Language Processing},
+  pages = {3451–3460},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  title = {HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units},
+  url = {https://doi.org/10.1109/taslp.2021.3122291},
+  volume = {29},
+  year = {2021},
 }""",
 )
 
@@ -197,13 +205,16 @@ hubert_large_ft = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@misc{hsu2021hubertselfsupervisedspeechrepresentation,
-    title={HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units},
-    author={Wei-Ning Hsu and Benjamin Bolte and Yao-Hung Hubert Tsai and Kushal Lakhotia and Ruslan Salakhutdinov and Abdelrahman Mohamed},
-    year={2021},
-    eprint={2106.07447},
-    archivePrefix={arXiv},
-    primaryClass={cs.CL},
-    url={https://arxiv.org/abs/2106.07447},
+@article{hsu_hubert_2021,
+  author = {Hsu, Wei-Ning and Bolte, Benjamin and Tsai, Yao-Hung Hubert and Lakhotia, Kushal and Salakhutdinov, Ruslan and Mohamed, Abdelrahman},
+  doi = {10.1109/taslp.2021.3122291},
+  issn = {2329-9304},
+  journal = {IEEE/ACM Transactions on Audio, Speech, and Language Processing},
+  pages = {3451–3460},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  title = {HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units},
+  url = {https://doi.org/10.1109/taslp.2021.3122291},
+  volume = {29},
+  year = {2021},
 }""",
 )

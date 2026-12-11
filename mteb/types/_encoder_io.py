@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 from mteb._helpful_enum import HelpfulStrEnum
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from typing import NotRequired
 
     import numpy.typing as npt
@@ -81,7 +82,20 @@ class TextInput(TypedDict):
     text: list[str]
 
 
-class CorpusInput(TextInput):
+# Corpus and query specific fields are kept in separate TypedDicts, so that `MultimodalInput` can combine them
+# without inheriting the `text` field from `TextInput` twice.
+class _CorpusFields(TypedDict):
+    title: list[str]
+    body: list[str]
+
+
+class _QueryFields(TypedDict):
+    query: list[str]
+    conversation: NotRequired[list[Conversation]]
+    instruction: NotRequired[list[str]]
+
+
+class CorpusInput(TextInput, _CorpusFields):
     """The input to the encoder for retrieval corpus.
 
     Attributes:
@@ -91,11 +105,8 @@ class CorpusInput(TextInput):
             list of lists of bodies.
     """
 
-    title: list[str]
-    body: list[str]
 
-
-class QueryInput(TextInput):
+class QueryInput(TextInput, _QueryFields):
     """The input to the encoder for queries.
 
     Attributes:
@@ -103,10 +114,6 @@ class QueryInput(TextInput):
         conversation: Optional. A list of conversations, each conversation is a list of messages.
         instruction: Optional. A list of instructions to encode.
     """
-
-    query: list[str]
-    conversation: NotRequired[list[Conversation]]
-    instruction: NotRequired[list[str]]
 
 
 class ImageInput(TypedDict):
@@ -143,18 +150,38 @@ class AudioInput(TypedDict):
     audio: list[AudioInputItem]
 
 
+class VideoMetadata(TypedDict):
+    """Timing of a video's sampled frames, in the format of transformers' ``VideoMetadata``.
+
+    https://github.com/huggingface/transformers/blob/9fb4b5a9458a83a0bb9d8ddb6d4443a7bd146a62/src/transformers/video_utils.py#L80
+
+    Attributes:
+        fps: Frame rate of the source video.
+        total_num_frames: Number of frames in the source video.
+        duration: Duration of the source video in seconds.
+        frames_indices: Indices of the sampled frames in the source video.
+    """
+
+    fps: float | None
+    total_num_frames: int
+    duration: float | None
+    frames_indices: Sequence[int]
+
+
 class VideoInput(TypedDict):
     """The input to the encoder for video frames. Audio is currently included in the AudioInput.
 
     Attributes:
         video: The video frames as Tensor.
+        video_metadata: The timing of the sampled frames.
     """
 
     video: torch.Tensor
+    video_metadata: VideoMetadata
 
 
-class MultimodalInput(  # type: ignore[misc]
-    TextInput, CorpusInput, QueryInput, ImageInput, AudioInput, VideoInput
+class MultimodalInput(
+    TextInput, _CorpusFields, _QueryFields, ImageInput, AudioInput, VideoInput
 ):
     """The input to the encoder for multimodal data."""
 

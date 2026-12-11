@@ -34,6 +34,7 @@ Each filter takes a task and returns a cleaned copy, leaving the task you passed
 - [`remove_by_text_length`][mteb.data_cleaning.remove_by_text_length] removes [texts that are empty, too short or too long](#removing-samples-by-size).
 - [`remove_by_image_size`][mteb.data_cleaning.remove_by_image_size], [`remove_by_audio_duration`][mteb.data_cleaning.remove_by_audio_duration] and [`remove_by_video_duration`][mteb.data_cleaning.remove_by_video_duration] do the same for [images, audio and video](#images-audio-and-video).
 - [`remove_train_leakage`][mteb.data_cleaning.remove_train_leakage] removes [evaluation samples that are also in train](#removing-train-leakage).
+- [`remove_conflicting_labels`][mteb.data_cleaning.remove_conflicting_labels] and [`remove_unlabeled`][mteb.data_cleaning.remove_unlabeled] remove [samples their label cannot score](#removing-samples-by-their-label).
 
 Filters can be chained, e.g. `remove_by_text_length(remove_duplicates(task), min_length=1)`.
 
@@ -168,6 +169,21 @@ print({split: len(data) for split, data in cleaned.dataset["en"].items()})
 
 A sample leaks when all of its content columns match a train sample's, whatever their labels, as the same text under another label leaks just as much. The `samples_in_train` of a task's [descriptive statistics](#spotting-the-issue) counts how much leaks, so you can see it before downloading the data.
 
+## Removing samples by their label
+
+A sample whose content appears under two labels has no answer a model could get right, and one with no label cannot be scored at all:
+
+```python
+from mteb.data_cleaning import remove_conflicting_labels, remove_unlabeled
+
+cleaned = remove_conflicting_labels(task)  # content carrying more than one label
+cleaned = remove_unlabeled(task)  # samples carrying no label
+```
+
+[`remove_conflicting_labels`][mteb.data_cleaning.remove_conflicting_labels] removes every occurrence of a content that carries more than one label in the split, as none of them can be told to be the correct one. A list of labels is read as a set, so the same labels in another order agree. For content that the train split labels differently, use [`remove_train_leakage`](#removing-train-leakage).
+
+[`remove_unlabeled`][mteb.data_cleaning.remove_unlabeled] removes the samples whose label is `None`, a `NaN`, an empty text or an empty list.
+
 ## Cleaning produces a new task
 
 A cleaned task is a different task, so it is given an id of its own rather than reusing the published one:
@@ -190,5 +206,5 @@ print(results[0].task_name)  # MassiveIntentClassification (remove_duplicates)
 
 !!! note
     As cleaning the dataset changes the score, we do not accept scores from modified datasets on the
-    [leaderboard](https://huggingface.co/spaces/mteb/leaderboard). We do however allow a cleaned version of a
+    [leaderboard](https://leaderboard.mteb.org/). We do however allow a cleaned version of a
     dataset to be [submitted to MTEB](../../contributing/adding_a_dataset.md#improving-or-cleaning-a-task).

@@ -40,6 +40,10 @@ length, valid frameworks, license, and degree of openness.
 :::mteb.models.MTEBModels
 
 
+## Hybrid Search
+
+:::mteb.HybridSearch
+
 ## Cache Wrappers
 
 :::mteb.models.CachedEmbeddingWrapper
@@ -54,6 +58,10 @@ length, valid frameworks, license, and degree of openness.
 ## Compression Wrapper
 
 :::mteb.models.CompressionWrapper
+
+## Video2Images Wrapper
+
+:::mteb.models.Video2ImagesWrapper
 
 
 ## Search Index Backends

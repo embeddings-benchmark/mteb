@@ -6,7 +6,7 @@ icon: lucide/bot
 
 ## Adding a model to the Leaderboard
 
-The MTEB Leaderboard is available [here](https://huggingface.co/spaces/mteb/leaderboard). To submit to it:
+The MTEB Leaderboard is available [here](https://leaderboard.mteb.org/). To submit to it:
 
 1. Add the [model meta](#adding-a-model-implementation) to `mteb`
 2. [Evaluate](../get_started/usage/get_started.md#evaluating-a-model) the desired model using `mteb` on the [benchmarks](../get_started/usage/selecting_tasks.md#selecting-a-benchmark)
@@ -52,9 +52,10 @@ Typically, it only requires that you fill in metadata about the model and add it
         public_training_data="https://huggingface.co/datasets/user-or-org/full-dataset",
         training_datasets={"MSMARCO"},  # if you trained on the MSMARCO training set
         output_dtypes=[
+            OutputDType.FLOAT32,
             OutputDType.INT8,
             OutputDType.BINARY,
-        ],  # Alternative output types supported by the model
+        ],
     )
     ```
 
@@ -85,11 +86,25 @@ You can generate it automatically by using:
     from mteb.models import ModelMeta
     from sentence_transformers import CrossEncoder
 
-    model = SentenceTransformer("Qwen/Qwen3-Reranker-0.6B", device="cpu")
+    model = CrossEncoder("Qwen/Qwen3-Reranker-0.6B", device="cpu")
     meta = ModelMeta.from_cross_encoder(model)
     print(meta.to_python())
     ```
 
+
+The generated metadata is a draft, see [`ModelMeta.from_hub`][mteb.models.model_meta.ModelMeta.from_hub] for what to check.
+
+### Matryoshka embeddings
+
+If the model supports Matryoshka embeddings, specify `embed_dim` as a list of dimensions:
+
+```python
+my_model = ModelMeta(
+    name="custom/my_model",
+    embed_dim=[128, 256, 512, 1024],
+    ...,
+)
+```
 
 ### Calculating the Memory Usage
 
@@ -120,17 +135,57 @@ model = ModelMeta(
 )
 ```
 
+For instruction models that use `InstructSentenceTransformerModel` (or another wrapper built on `AbsEncoder.get_instruction`), instructions defined in `prompts_dict` are selected in the following order by default:
+
+1. Task name prompt from `prompts_dict` (`PromptSource.CUSTOM_PROMPT`)
+2. Task type prompt from `prompts_dict` (`PromptSource.TASK_TYPE_PROMPT`)
+3. Prompt type (`"query"` or `"document"`) prompt from `prompts_dict` (`PromptSource.ENCODE_TYPE_PROMPT`)
+4. Prompt defined in the task metadata (`PromptSource.DEFAULT_TASK_PROMPT`)
+
+This means that generic task type or prompt type prompts override the prompt defined in the task.
+If you want the prompt from the task metadata to take priority over the generic prompts of the model, change the order with `prompt_priority`:
+
+```python
+from mteb.models.abs_encoder import PromptSource
+
+model = ModelMeta(
+    loader=InstructSentenceTransformerModel,
+    loader_kwargs=dict(
+        instruction_template="Instruct: {instruction}\nQuery: ",
+        prompts_dict={"query": "Given a query, retrieve relevant passages"},
+        prompt_priority=[
+            PromptSource.CUSTOM_PROMPT,
+            PromptSource.DEFAULT_TASK_PROMPT,
+            PromptSource.TASK_TYPE_PROMPT,
+            PromptSource.ENCODE_TYPE_PROMPT,
+        ],
+    ),
+    ...
+)
+```
+
 ### Using a custom Implementation
+
+Before writing your own, check whether an existing wrapper can run the model:
+
+- `SentenceTransformerEncoderWrapper` for Sentence Transformers models, or `InstructSentenceTransformerModel` for [instruction models](#adding-instruction-models).
+- `SparseEncoderWrapper` for Sentence Transformers `SparseEncoder` models.
+- `MultiVectorWrapper` for Sentence Transformers `MultiVectorEncoder` models.
+
+These are the most common ones. Many more are in the [model implementations](https://github.com/embeddings-benchmark/mteb/blob/main/mteb/models/model_implementations), so check how similar models are implemented there.
+
+Write a custom implementation only if none of these can run the model the way its authors do.
 
 If you need to use a custom implementation, you can specify the `loader` parameter in the [`ModelMeta`][mteb.models.model_meta.ModelMeta] class. It should implement one of the following protocols: [Encoder][mteb.models.EncoderProtocol], [CrossEncoder][mteb.models.CrossEncoderProtocol], or [Search][mteb.models.SearchProtocol].
 
 ??? example "Custom Model Implementation"
     ```python
+    from mteb.models.abs_encoder import AbsEncoder
     from mteb.types import PromptType, Array
     import numpy as np
 
 
-    class CustomModel:
+    class CustomModel(AbsEncoder):
         def __init__(self, model_name: str, revision: str, **kwargs):
             pass  # your initialization of model here
 
@@ -150,9 +205,9 @@ If you need to use a custom implementation, you can specify the `loader` paramet
                 documents = batch["text"]
                 # embed documents:
                 embed_dim = 100
-                embedding = np.zeros((len(documents), embed_dim))
+                arrays.append(np.zeros((len(documents), embed_dim)))
 
-            embeddings = np.concat(arrays)
+            embeddings = np.concatenate(arrays)
             return embeddings
     ```
 
@@ -169,7 +224,7 @@ your_model = ModelMeta(
 
 ### Loading dependencies only when needed
 
-`mteb` imports every model implementation to list models and read their metadata, for example in`mteb.get_model_metas()`, the leaderboard, or when loading results. To keep this fast, a model file should only load the packages it depends on (`torch`, `transformers`, `sentence_transformers` or any model-specific
+`mteb` imports every model implementation to list models and read their metadata, for example in `mteb.get_model_metas()`, the leaderboard, or when loading results. To keep this fast, a model file should only load the packages it depends on (`torch`, `transformers`, `sentence_transformers` or any model-specific
 package) when the model is actually used, not when the file is imported.
 
 This means nothing that runs at import time may use them: top-level imports, decorators, default arguments, base classes and values inside `ModelMeta(...)`. The patterns below cover the common cases.
@@ -282,7 +337,7 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
 
     # in the model meta specify the requirement group:
     voyage_model = ModelMeta(
-        model_name = "...",
+        name="...",
         extra_requirements_groups=["voyageai"],
         ...
     )
@@ -290,7 +345,7 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
 
 ### Local Model Verification using mock tasks
 
-Before submitting your model implementation in a Pull Request, you must verify that the model integrates correctly with the benchmarking pipeline using the local verification helper `mock_run`. Mock tasks run locally, execute very quickly, and do not download large datasets.
+If you want to quickly check that your model supports the tasks compatible with its modalities and protocols and integrates correctly with the benchmarking pipeline, you can use the local verification helper `mock_run`. Mock tasks run locally, execute very quickly, and do not download large datasets.
 
 To run the local verification:
 
@@ -326,11 +381,23 @@ To run the local verification:
     mteb mock-run -m your_model_name
     ```
 
-    This prints a results summary table to the terminal and saves the markdown file `mteb_mock_run_results.md` in the directory you ran the command from. Please commit the resulting file with your PR.
+    This prints a results summary table to the terminal and saves the markdown file `mteb_mock_run_results.md` in the directory you ran the command from.
+
+### Common review issues
+
+??? tip "Check these before you open a PR"
+
+    - **Availability**: The model must be public, as open weights or through a public API, and have a model card or equivalent that describes it.
+    - **Dependencies**: Keep them minimal. They must be installable from PyPI and declared as a [requirement group](#adding-model-dependencies), with minimum versions of `transformers` or `sentence-transformers` if needed.
+    - **Wrapper**: Reuse an existing wrapper where possible, see [Using a custom implementation](#using-a-custom-implementation).
+    - **Settings**: Use the authors' pooling, normalization, prompts, similarity function and maximum length, and explain any deviation in the PR. Don't tune settings per task.
+    - **Credentials**: Don't take them as loader arguments, as these are saved with the results.
+    - **Metadata**: Fill the fields as described in [`ModelMeta`][mteb.models.model_meta.ModelMeta].
+    - **Scores**: If the model has published scores, report yours next to them, with a task for each modality the model supports. If you change an existing model in a way that can change its scores, say so in the PR.
 
 ### Submitting your model as a PR
 
-When submitting you models as a PR, please copy and paste the following checklist into the pull request message:
+When submitting your model as a PR, please copy and paste the following checklist into the pull request message:
 
 ```markdown
 - [ ] I have filled out the ModelMeta object to the extent possible
@@ -340,20 +407,4 @@ When submitting you models as a PR, please copy and paste the following checklis
 - [ ] I have tested the implementation works on a representative set of tasks.
 - [ ] The model is public, i.e., is available either as an API or the weights are publicly available to download
 - [ ] I reproduced results from the original paper (if applicable) on at least one benchmark, and I am including the results in the PR description.
-```
-
-
-### Matryoshka embeddings
-
-To add support for matryoshka embeddings you can specify `embed_dim` as a list of dimensions.
-
-```python
-import mteb
-from mteb.models import ModelMeta
-
-my_model = ModelMeta(
-    name="custom/my_model",
-    ...,
-    embed_dim=[128, 256, 512, 1024],
-)
 ```

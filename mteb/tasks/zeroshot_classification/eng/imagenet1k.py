@@ -1,19 +1,18 @@
-from pathlib import Path
-
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class Imagenet1kZeroShotClassification(AbsTaskZeroShotClassification):
+class Imagenet1kZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="Imagenet1kZeroShot",
         description="ImageNet, a large-scale ontology of images built upon the backbone of the WordNet structure.",
         reference="https://ieeexplore.ieee.org/document/5206848",
         dataset={
-            "path": "mteb/wds_imagenet1k",
-            "revision": "b54c9af96641d8a2cba5d1144629c724de94ef76",
+            "path": "mteb/Imagenet1kZeroShot",
+            "revision": "be7e267c2064fa0358e50c6f2e27eb6779bce563",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -32,7 +31,7 @@ class Imagenet1kZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{deng2009imagenet,
+@inproceedings{deng_imagenet_2009,
   author = {Deng, Jia and Dong, Wei and Socher, Richard and Li, Li-Jia and Kai Li and Li Fei-Fei},
   booktitle = {2009 IEEE Conference on Computer Vision and Pattern Recognition},
   doi = {10.1109/CVPR.2009.5206848},
@@ -45,12 +44,3 @@ class Imagenet1kZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-    input_column_name: str = "jpg"
-    label_column_name: str = "cls"
-
-    def get_candidate_labels(self) -> list[str]:  # noqa: PLR6301
-        path = Path(__file__).parent / "templates" / "Imagenet1k_labels.txt"
-        with path.open(encoding="utf-8") as f:
-            labels = f.readlines()
-
-        return [f"a photo of {c}." for c in labels]

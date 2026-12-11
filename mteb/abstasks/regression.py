@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 import datasets
 import numpy as np
@@ -11,6 +11,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from mteb._evaluators.sklearn_evaluator import SklearnEvaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.abstasks._statistics_calculation import (
     calculate_score_statistics,
     calculate_single_input_modality_statistics,
@@ -23,7 +24,6 @@ from .classification import AbsTaskClassification
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from datasets import Dataset
     from numpy.typing import NDArray
 
     from mteb._evaluators.sklearn_evaluator import SklearnModelProtocol
@@ -74,19 +74,25 @@ class AbsTaskRegression(AbsTaskClassification):
 
     train_split: str = "train"
     label_column_name: str = "value"
-    input_column_name: str = "text"
+    input_column_name = "text"
     abstask_prompt = "Predict the value of the user passage."
 
     n_experiments: int = 10
     n_samples: int = 2048
 
-    def _undersample_data(
-        self, dataset: Dataset, experiment_num: int, idxs: list[int] | None = None
-    ) -> tuple[Dataset, list[int], list[int]]:
-        if self.n_samples >= len(dataset):
-            return dataset, [], list(range(len(dataset)))
-        # Tag rows with their original position so we can recover indices after subsampling.
-        indexed = dataset.add_column("__idx__", list(range(len(dataset))))
+    def _undersample_indices(
+        self,
+        labels: list[Any],
+        idxs: list[int] | None = None,
+        experiment_num: int = 0,
+    ) -> tuple[list[int], list[int]]:
+        if self.n_samples >= len(labels):
+            return [], list(range(len(labels)))
+        # Build a lightweight index+label table so stratified_subsampling runs
+        # without copying text/image columns while selecting identical indices.
+        indexed = datasets.Dataset.from_dict(
+            {"__idx__": list(range(len(labels))), self.label_column_name: labels}
+        )
         subsampled = self.stratified_subsampling(
             datasets.DatasetDict({"train": indexed}),
             seed=self.seed + experiment_num,
@@ -94,14 +100,13 @@ class AbsTaskRegression(AbsTaskClassification):
             label=self.label_column_name,
             n_samples=self.n_samples,
         )["train"]
-        selected_idx = subsampled["__idx__"]
-        return subsampled.remove_columns(["__idx__"]), [], selected_idx
+        return [], fast_column_to_list(subsampled, "__idx__")
 
     def _calculate_scores(  # type: ignore[override]  # noqa: PLR6301
         self,
         y_test: NDArray[np.floating] | list[float],
         y_pred: NDArray[np.floating] | list[float],
-    ) -> RegressionMetrics:
+    ) -> RegressionMetrics:  # ty: ignore[incompatible-method-override]
         mse = mean_squared_error(y_test, y_pred)
         return RegressionMetrics(
             mse=mse,
@@ -120,7 +125,7 @@ class AbsTaskRegression(AbsTaskClassification):
         label: str = "value",
         n_samples: int = 2048,
         n_bins: int = 10,
-    ) -> datasets.DatasetDict:
+    ) -> datasets.DatasetDict:  # ty: ignore[incompatible-method-override]
         """Subsamples the dataset with stratification by the supplied label, which is assumed to be a continuous value.
 
         The continuous values are bucketized into `n_bins` bins based on quantiles.
@@ -175,7 +180,7 @@ class AbsTaskRegression(AbsTaskClassification):
         hf_subset: str | None = None,
         compute_overall: bool = False,
         num_proc: int | None = None,
-    ) -> RegressionDescriptiveStatistics:
+    ) -> RegressionDescriptiveStatistics:  # ty: ignore[incompatible-method-override]
         col_inputs, values, test_hashes, train_hashes = (
             self._load_statistics_col_inputs_and_hashes(
                 split, hf_subset, compute_overall

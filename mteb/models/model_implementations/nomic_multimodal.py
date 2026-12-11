@@ -59,7 +59,9 @@ class BiQwen2_5Wrapper(AbsEncoder):  # noqa: N801
         )
         self.mdl.eval()
 
-        self.processor = BiQwen2_5_Processor.from_pretrained(model_name)
+        self.processor = BiQwen2_5_Processor.from_pretrained(
+            model_name, revision=revision
+        )
 
     def encode(
         self,
@@ -167,7 +169,6 @@ nomic_embed_multimodal_3b = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.BF16,
 )
 
 nomic_embed_multimodal_7b = ModelMeta(
@@ -197,5 +198,4 @@ nomic_embed_multimodal_7b = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.BF16,
 )

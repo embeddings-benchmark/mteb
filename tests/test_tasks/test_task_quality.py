@@ -121,7 +121,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ESCIReranking",
         "EcomRetrieval",
         "EmitClassification",
-        "EmotionAnalysisPlus",
         "FEVER",
         "FEVER-NL",
         "FEVER-VN",
@@ -153,7 +152,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HUMEToxicConversationsClassification",
         "HUMETweetSentimentExtractionClassification",
         "HatefulMemesI2TRetrieval",
+        "HatefulMemesI2TRetrieval.v2",
         "HatefulMemesT2IRetrieval",
+        "HatefulMemesT2IRetrieval.v2",
         "HeadlineClassification",
         "HebrewSentimentAnalysis",
         "HellaSwag",
@@ -168,7 +169,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "IWSLT2017BitextMining",
         "IconclassClassification",
         "ImageCoDe",
+        "ImageCoDe.v2",
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "IndicCrosslingualSTS",
         "IndicLangClassification",
         "IndicNLPNewsClassification",
@@ -188,6 +191,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "LibriTTST2ARetrieval",
         "LinceMTBitextMining",
         "LitSearchRetrieval",
+        "LitSearchRetrieval.v2",  # same corpus as v1
         "LivedoorNewsClustering",
         "LoTTE",
         "MELDAudioVideoZeroShot",
@@ -198,6 +202,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MKQARetrieval",
         "MLQuestions",
         "MMDocIRT2ITRetrieval",
+        "MMARAT2TReranking",  # original answer options include valid short answers such as counts and "Yes"/"No"
         "MMVUVideoCentricQA",
         "MMarcoRetrieval",
         "MMarcoRetrievalMultilingual",  # CJK languages (ja, zh) have short queries and some translations (id, vi) are truncated in the original source dataset
@@ -316,6 +321,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "STS22",
         "STSB",
         "STSBenchmarkMultilingualSTS",
+        # full repository snapshots include genuinely tiny files (empty __init__.py, py.typed, "{}" JSON fixtures)
+        "SWEBenchLiveRetrieval",
+        "SWEBenchPlusPlusRetrieval",
+        "SWEPolyBenchRetrieval",
         "SWEbenchCodeRetrieval",
         "SentimentDKSF",
         "SinhalaNewsClassification",
@@ -331,6 +340,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SwedishPatentCPCSubclassClassification",
         "SwedishSentimentClassification",
         "SwednClusteringS2S",
+        "SwingBenchRetrieval",  # repository snapshot with tiny files, as SWEBench*Retrieval above
         "SynPerChatbotRAGTopicsRetrieval",
         "SynPerChatbotTopicsRetrieval",
         "SynPerQARetrieval",
@@ -406,6 +416,12 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
+        "Vidore3EnergyNemotron35Embed8BReranking.v2",
+        "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
+        "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
+        "Vidore3HrNemotron35Embed8BReranking.v2",
+        "Vidore3IndustrialNemotron35Embed8BReranking.v2",
         "VisualNewsI2TRetrieval",
         "VisualNewsT2IRetrieval",
         "VizWizIT2TRetrieval",
@@ -441,6 +457,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
+        "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
+        "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
         "AfriHateClassification",
         "AfriSentiClassification",
         "AllegroReviews",
@@ -494,6 +513,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -512,7 +532,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "EmitClassification",
         "EmoVDBA2TRetrieval",
         "EmoVDBT2ARetrieval",
-        "EmotionAnalysisPlus",
         "EncyclopediaVQAIT2ITRetrieval",
         "EuroPIRQRetrieval",
         "FEVER",
@@ -557,6 +576,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MACSA2TRetrieval",
         "MACST2ARetrieval",
         "MAUDLegalBenchClassification",
+        "MIPRIT2ITRetrieval",  # the same question is asked about different photos; every (photo, question) pair is unique
         "MIRACLReranking",
         "MIRACLRetrieval",
         "MIRACLRetrievalHardNegatives",
@@ -566,6 +586,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringP2P",
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
+        "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
@@ -587,8 +608,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MedrxivClusteringS2S.v2",
         "MindSmallReranking",  # num_documents is a flattened per-query candidate pool; the same article legitimately appears across many queries
         "MintakaRetrieval",
+        "MoisesDBStemCategoryAT2ARetrieval",  # query text is the stem's category (11), paired with a different song mix
+        "MoisesDBStemInstrumentAT2ARetrieval",  # query text is the stem's instrument (38), paired with a different song mix
         "Moroco",
-        "MrTidyRetrieval",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
         "MultilingualNanoNFCorpusRetrieval",
@@ -642,7 +664,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SDSEyeProtectionClassification",
         "SDSGlovesClassification",
         "SIQA",
+        # each example keeps its own full repository snapshot, so files shared across snapshots repeat
+        "SWEBenchLiveRetrieval",
+        "SWEBenchPlusPlusRetrieval",
         "SWEPolyBenchRR",
+        "SWEPolyBenchRetrieval",
         "SWEbenchCodeRetrieval",
         "SWEbenchLiteRR",
         "SWEbenchMultilingualRR",
@@ -672,6 +698,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SwedishSentimentClassification",
         "SwednClusteringS2S",
         "SwednRetrieval",
+        "SwingBenchRetrieval",  # per-example repository snapshots, as SWEBench*Retrieval above
         "SwissJudgementClassification",
         "SyntecReranking",
         "SyntheticText2SQL",
@@ -794,7 +821,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "DutchGovernmentBiasClassification",
         "DutchNewsArticlesClassification",
         "EmitClassification",
-        "EmotionAnalysisPlus",
         "EmotionClassification",
         "EmotionVNClassification",
         "EstonianValenceClassification",
@@ -892,6 +918,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "TweetSentimentExtractionVNClassification",
         "UkrFormalityClassification",
         "VABBMultiLabelClassification",
+        "VABBMultiLabelClassification.v2",
         "VaccinChatNLClassification",
         "WRIMEClassification",
         "Waimai",
@@ -919,13 +946,16 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FER2013",  # documented to contain duplicate/near-duplicate images
         "FER2013ZeroShot",  # documented to contain duplicate/near-duplicate images
         "FORBI2IRetrieval",  # fingerprint corpus contains near-duplicate captures of the same print
+        "FORBI2IRetrieval.v2",  # same corpus as v1
         "FashionIQIT2IRetrieval",
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
+        "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VRetrieval",
@@ -1003,6 +1033,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "RUParaPhraserSTS",
         "SICK-R-VN",
         "SICKFr",
+        "StakeholderGrounding",  # statements recur across arrangements
         "STS12",
         "STS14",
         "STS22",
@@ -1023,6 +1054,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ClothoMomentRetrieval",  # same audio with different instruction
         "CLDAT2ARetrieval",
         "FSD2019Kaggle",
+        "FSD2019Kaggle.v2",
         "GTZANGenre",  # repeated short clips sampled from the same tracks
         "GTZANGenreClustering",  # repeated short clips sampled from the same tracks
         "Kinetics400VA",  # multiple clips can share the same soundtrack/source video
@@ -1050,6 +1082,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",
@@ -1137,6 +1170,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "AROVisualAttribution",  # correct + distractor attribution captions per example
         "AROVisualRelation",  # correct + distractor relation captions per example
         "ImageCoDe",  # multiple candidate images per example
+        "ImageCoDe.v2",  # multiple candidate images per example
         "SugarCrepe",  # correct + hard-negative captions per example
         "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
@@ -1146,12 +1180,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         # text rows scanned when the stats were computed.
         "BUCC",  # sentence2_statistics unique count is ~32x num_samples
         "MSMARCOv2",  # documents_text_statistics unique count is ~9x num_documents
-        "MrTidyRetrieval",  # documents_text_statistics unique count exceeds num_documents by ~13%
-        "MuPLeR-retrieval",  # both documents_ and queries_text_statistics exceed their counts
-        "R2MEDBioinformaticsRetrieval",
-        "R2MEDMedQADiagRetrieval",
-        "R2MEDMedicalSciencesRetrieval",
-        "R2MEDPMCTreatmentRetrieval",  # queries_text_statistics: 150 unique vs 5 queries
     ],
 }
 
