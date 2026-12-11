@@ -144,6 +144,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "GeoreviewClassification",
         "GerDaLIR",
         "GermanPoliticiansTwitterSentimentClassification",
+        "GlobeAudioAT2TReranking",  # original answer options include valid short answers such as counts
         "GreenNodeTableMarkdownRetrieval",
         "HALClusteringS2S",
         "HUMECore17InstructionReranking",
@@ -547,6 +548,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FrenkHrClassification",
         "GigaSpeechA2TRetrieval",
         "GigaSpeechT2ARetrieval",
+        "GlobeAudioAT2TReranking",  # generic questions such as "What can be heard in the background?" are asked about different clips
         "HebrewSentimentAnalysis",
         "HiFiTTSA2TRetrieval",
         "HiFiTTST2ARetrieval",
