@@ -18,6 +18,7 @@ from mteb._content_hashes import hash_item
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
+    MockImageTextPairClassificationTask,
     MockMultiChoiceTask,
     MockRerankingTask,
     MockRetrievalTask,
@@ -526,6 +527,49 @@ def test_wrapper_mock_tasks(task: AbsTask, model: EncoderProtocol, tmp_path: Pat
         cached_model.close()
 
     assert results[0].task_name == task.metadata.name
+
+
+@pytest.mark.parametrize("precache", [False, True], ids=["full-miss", "partial-hit"])
+def test_image_text_pair_classification_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, precache: bool
+):
+    task = MockImageTextPairClassificationTask()
+    task.load_data()
+    model = DummyModel("image_text_test_model", revision=None)
+
+    def evaluate(model: EncoderProtocol, run: str):
+        prediction_folder = tmp_path / run
+        [result] = mteb.evaluate(
+            model, task, cache=None, prediction_folder=prediction_folder
+        )
+        predictions = json.loads(
+            task._predictions_path(prediction_folder).read_text(encoding="utf-8")
+        )
+        return result.scores, predictions["default"]["test"]
+
+    expected = evaluate(model, "uncached")
+    encode = Mock(wraps=model.encode)
+    monkeypatch.setattr(model, "encode", encode)
+    cached_model = CachedEmbeddingWrapper(model, tmp_path / "embeddings")
+    try:
+        if precache:
+            with monkeypatch.context() as patch:
+                patch.setitem(task.dataset, "test", task.dataset["test"].select([1]))
+                mteb.evaluate(cached_model, task, cache=None)
+            encode.reset_mock()
+
+        assert evaluate(cached_model, "first") == expected
+        expected_rows = 1 if precache else 2
+        assert [len(call.args[0].dataset) for call in encode.call_args_list] == [
+            expected_rows,
+            expected_rows,
+        ]
+
+        encode.reset_mock()
+        assert evaluate(cached_model, "full-hit") == expected
+        encode.assert_not_called()
+    finally:
+        cached_model.close()
 
 
 def test_wrapper_caches_multimodal_items(tmp_path: Path):

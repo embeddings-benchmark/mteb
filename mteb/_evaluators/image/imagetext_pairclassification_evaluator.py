@@ -10,7 +10,7 @@ from mteb._create_dataloaders import (
 from mteb._evaluators.evaluator import Evaluator
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     import torch
     from datasets import Dataset
@@ -51,6 +51,9 @@ def _build_image_dataset(
             return {
                 "image": self.images[index],
             }
+
+        def select(self, indices: Iterable[int]) -> CustomImageDataset:
+            return CustomImageDataset([self.images[index] for index in indices])
 
         def __reduce__(self) -> tuple[Any, ...]:
             # rebuilt through `_build_image_dataset`, as a local class cannot be pickled into
