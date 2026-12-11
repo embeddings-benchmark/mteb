@@ -751,6 +751,16 @@
                 "note": ""
             }
         },
+        "bolya_perception_2025|10.52202/085713-2036||perception encoder: the best visual embeddings are not at the output of the network|2025": {
+            "stored_at": 1796670317.397643,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Perception Encoder: The best visual embeddings are not at the output of the network",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "bonab_cross-market_2021|10.1145/3459637.3482493||cross-market product recommendation|2021": {
             "stored_at": 1796921229.9689362,
             "value": {
