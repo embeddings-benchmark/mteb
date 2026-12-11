@@ -14,6 +14,8 @@ from mteb.mocks.mock_tasks import (
 def test_image_text_pair_classification_ties(
     negative_similarity: float, legacy_accuracy: float, strict_accuracy: float
 ) -> None:
+    import torch
+
     task = MockImageTextPairClassificationTask()
     scores = [torch.tensor([[1.0, negative_similarity]])]
 

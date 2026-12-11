@@ -5,9 +5,13 @@ These tests are not perfect, but should encourage contributors to re-examine the
 
 import math
 import warnings
+from collections import Counter
 from typing import Any, cast
 
 from mteb.abstasks import AbsTask
+from mteb.abstasks.image.image_text_pair_classification import (
+    AbsTaskImageTextPairClassification,
+)
 from mteb.get_tasks import get_tasks
 from mteb.types.statistics import (
     AudioStatistics,
@@ -930,10 +934,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
-        "AROCocoOrder",
-        "AROFlickrOrder",
-        "AROVisualAttribution",
-        "AROVisualRelation",
         "BioVITAA2IReranking",  # the species and genus subsets share one image index, so the cross-subset aggregate counts each image twice
         "BioVITAI2AReranking",
         "BioVITAI2TReranking",
@@ -971,7 +971,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
-        "SugarCrepe",
         "VQA2IT2TRetrieval",
         # Vidore3*Reranking.v2: corpus is shared across the 6 language subsets
         "Vidore3ComputerScienceBGEm3Reranking.v2",
@@ -1157,20 +1156,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "TwitterHjerneRetrieval",
     ],
     "impossible_unique_count": [
-        # ImageTextPairClassification / vision-language compositionality
-        # benchmarks: text_statistics/image_statistics is computed over
-        # several candidates (distractors/permutations) per example, so
-        # num_samples (example count) isn't the right denominator -- the
-        # stats format has no field for "candidates per example" to fix this
-        # properly, unlike Retrieval's num_documents/num_queries.
-        "AROCocoOrder",  # multiple caption-order permutations per example
-        "AROFlickrOrder",  # multiple caption-order permutations per example
-        "AROVisualAttribution",  # correct + distractor attribution captions per example
-        "AROVisualRelation",  # correct + distractor relation captions per example
-        "ImageCoDe",  # multiple candidate images per example
-        "ImageCoDe.v2",  # multiple candidate images per example
-        "SugarCrepe",  # correct + hard-negative captions per example
-        "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
         # corpus/query count by a large, non-integer-multiple factor, not
         # explained by any known per-example packing -- num_documents/
@@ -1497,6 +1482,8 @@ def _field_quality(
     field: str,
     stats: dict[str, Any],
     expected_count: int | None,
+    *,
+    check_duplicates: bool = True,
 ) -> list[tuple[str, str]]:
     unique_count: int | None = None
     modality: str | None = None
@@ -1525,7 +1512,8 @@ def _field_quality(
         errors = _label_or_score_field_quality(name, split, field, stats)
 
     if (
-        unique_count is not None
+        check_duplicates
+        and unique_count is not None
         and expected_count is not None
         and not _is_duplicate_check_exempt(field)
         and _is_duplicated(expected_count, unique_count)
@@ -1638,7 +1626,11 @@ def _audio_video_pair_quality(
 
 
 def _split_quality(
-    name: str, split: str, split_stats: SplitDescriptiveStatistics
+    name: str,
+    split: str,
+    split_stats: SplitDescriptiveStatistics,
+    *,
+    candidate_columns: dict[str, int] | None = None,
 ) -> list[tuple[str, str]]:
     """Runs all checks against a single split's statistics"""
     errors: list[tuple[str, str]] = []
@@ -1668,11 +1660,18 @@ def _split_quality(
 
     num_queries = cast("int | None", split_stats.get("num_queries"))
     num_documents = cast("int | None", split_stats.get("num_documents"))
+    candidate_columns = candidate_columns or {}
     for field, stats in _iter_stat_fields(split_stats):
         expected_count = _expected_unique_count(
             field, num_samples, num_queries, num_documents
         )
-        errors += _field_quality(name, split, field, stats, expected_count)
+        columns = candidate_columns.get(field)
+        if columns is not None and expected_count is not None:
+            expected_count *= columns
+        # Image-text examples can share individual candidates across rows.
+        errors += _field_quality(
+            name, split, field, stats, expected_count, check_duplicates=columns is None
+        )
 
     errors += _relevant_docs_integrity_quality(name, split, split_stats)
     errors += _audio_video_pair_quality(name, split, split_stats)
@@ -1697,9 +1696,19 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
     if desc_stats is None:
         return []
 
+    candidate_columns = (
+        Counter(
+            f"{modality}_statistics"
+            for modality in task._get_content_columns().values()
+        )
+        if isinstance(task, AbsTaskImageTextPairClassification)
+        else {}
+    )
     findings: list[tuple[str, str]] = []
     for split_name, split_stats in desc_stats.items():
-        findings += _split_quality(name, split_name, split_stats)
+        findings += _split_quality(
+            name, split_name, split_stats, candidate_columns=candidate_columns
+        )
 
         hf_subset_stats = split_stats.get("hf_subset_descriptive_stats")
         if not hf_subset_stats:
@@ -1708,7 +1717,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
         subsets_by_check: dict[str, list[str]] = {}
         for hf_subset, subset_stats in hf_subset_stats.items():
             for check_id, _ in _split_quality(
-                f"{name} [{hf_subset}]", split_name, subset_stats
+                f"{name} [{hf_subset}]",
+                split_name,
+                subset_stats,
+                candidate_columns=candidate_columns,
             ):
                 subsets_by_check.setdefault(check_id, []).append(hf_subset)
 
@@ -1762,6 +1774,39 @@ def test_dataset_quality() -> None:
 
     if errors:
         raise AssertionError("\n".join([str(e) for e in errors]))
+
+
+def test_image_text_candidate_counts() -> None:
+    candidate_columns = {"text_statistics": 2, "image_statistics": 1}
+    text_stats = {
+        "unique_texts": 3,
+        "min_text_length": 12,
+        "max_text_length": 18,
+        "average_text_length": 15,
+    }
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "num_samples": 2,
+            "text_statistics": text_stats,
+            "image_statistics": {
+                "unique_images": 1,
+                "min_image_width": 64,
+                "min_image_height": 64,
+            },
+        },
+    )
+    assert not _split_quality(
+        "task", "test", split_stats, candidate_columns=candidate_columns
+    )
+
+    text_stats["unique_texts"] = 5
+    findings = _split_quality(
+        "task", "test", split_stats, candidate_columns=candidate_columns
+    )
+    assert [check_id for check_id, _ in findings] == [
+        "impossible_unique_count:text_statistics"
+    ]
 
 
 def test_black_or_white_checks_are_warnings() -> None:
