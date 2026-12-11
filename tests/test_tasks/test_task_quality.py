@@ -513,6 +513,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -1081,6 +1082,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",

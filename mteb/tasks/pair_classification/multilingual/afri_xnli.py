@@ -13,7 +13,7 @@ class AfriXNLI(AbsTaskPairClassification):
             "Cross-lingual natural language inference dataset focusing on "
             "African languages."
         ),
-        reference="https://github.com/masakhane-io/afri-xnli",
+        reference="https://huggingface.co/datasets/masakhane/afrixnli",
         dataset={
             "path": "mteb/AfriXNLI",  # dataset on the HF hub
             "revision": "92cff70b5f9bd7991176a47ba4203344fa710cfd",

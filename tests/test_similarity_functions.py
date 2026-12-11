@@ -18,6 +18,7 @@ from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 from mteb.similarity_functions import (
+    _convert_to_tensor,
     _max_sim_ragged_core,
     _token_budget_chunks,
     cos_sim,
@@ -30,6 +31,7 @@ from mteb.similarity_functions import (
     pairwise_euclidean_sim,
     pairwise_manhattan_sim,
     pairwise_max_sim,
+    similarity,
 )
 from tests.mock_models import MockSentenceTransformer
 
@@ -105,6 +107,55 @@ def test_numpy_inputs_still_supported(fn, embeddings):
     a, b = embeddings
     scores = fn(a.numpy().astype(np.float32), b.numpy().astype(np.float32))
     assert torch.as_tensor(scores).dtype == torch.float32
+
+
+@pytest.mark.parametrize(
+    "fn",
+    [
+        cos_sim,
+        pairwise_cos_sim,
+        dot_score,
+        pairwise_dot_score,
+        euclidean_sim,
+        pairwise_euclidean_sim,
+        manhattan_sim,
+        pairwise_manhattan_sim,
+        max_sim,
+        pairwise_max_sim,
+        similarity,
+    ],
+)
+@pytest.mark.parametrize(
+    ("dtype", "value"),
+    [pytest.param(np.int8, -100, id="int8"), pytest.param(np.uint8, 200, id="uint8")],
+)
+def test_integer_tensor_scores_match_numpy_and_float32(fn, dtype, value, monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    # These values exceed the 8-bit range when multiplied or subtracted.
+    a = np.array([[value, 0, 9], [4, 18, 1]], dtype=dtype)
+    b = np.array([[64, 25, 100], [93, 3, 2]], dtype=dtype)
+    if fn in {max_sim, pairwise_max_sim}:
+        a, b = a[None, ...], b[None, ...]  # Batch of one multi-token embedding.
+
+    a_tensor, b_tensor = torch.from_numpy(a), torch.from_numpy(b)
+    expected = fn(a_tensor.float(), b_tensor.float())
+    torch.testing.assert_close(fn(a, b), expected, rtol=0, atol=0)
+    torch.testing.assert_close(fn(a_tensor, b_tensor), expected, rtol=0, atol=0)
+
+
+def test_convert_to_tensor_preserves_float64_by_default():
+    a = torch.tensor([[1.0 + 2**-30, 2.0]], dtype=torch.float64)
+
+    torch.testing.assert_close(_convert_to_tensor(a, dtype=None), a, rtol=0, atol=0)
+
+
+def test_convert_to_tensor_respects_explicit_dtype():
+    a = torch.tensor([127, -128], dtype=torch.int8)
+
+    torch.testing.assert_close(
+        _convert_to_tensor(a, dtype=torch.float64), a.double(), rtol=0, atol=0
+    )
 
 
 def _ragged(
@@ -421,6 +472,36 @@ def test_st_wrapper_similarity_pairwise_uses_model_similarity_fn(
 
     assert scores.dtype == torch.float32
     torch.testing.assert_close(scores, torch.tensor(expected))
+
+
+def test_st_wrapper_similarity_keeps_float64():
+    wrapper = SentenceTransformerEncoderWrapper(MockSentenceTransformer())
+    a = np.ones((2, 3), dtype=np.float64)
+
+    assert wrapper.similarity(a, a).dtype == torch.float64
+
+
+@pytest.mark.parametrize(
+    "similarity_fn_name", ["cosine", "dot", "euclidean", "manhattan"]
+)
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8])
+def test_st_wrapper_integer_similarity_matches_float32(similarity_fn_name, dtype):
+    st_model = MockSentenceTransformer()
+    st_model.similarity_fn_name = similarity_fn_name
+    wrapper = SentenceTransformerEncoderWrapper(st_model)
+    # values that overflow or underflow in 8 bits
+    a = np.array([[100, 10, 9], [4, 18, 1]], dtype=dtype)
+    b = np.array([[28, 20, 100], [93, 3, 0]], dtype=dtype)
+
+    a_float, b_float = a.astype(np.float32), b.astype(np.float32)
+
+    torch.testing.assert_close(
+        wrapper.similarity(a, b), st_model.similarity(a_float, b_float)
+    )
+    torch.testing.assert_close(
+        wrapper.similarity_pairwise(a, b),
+        st_model.similarity_pairwise(a_float, b_float),
+    )
 
 
 class _DelegatingEncoder(AbsEncoder):

@@ -1,17 +1,18 @@
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class FER2013ZeroShotClassification(AbsTaskZeroShotClassification):
+class FER2013ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="FER2013ZeroShot",
         description="Classifying facial emotions.",
         reference="https://arxiv.org/abs/1412.6572",
         dataset={
-            "path": "mteb/wds_fer2013",
-            "revision": "b8098161447ce06fe2c52fe243a8efe6e89ddfa3",
+            "path": "mteb/FER2013ZeroShot",
+            "revision": "df7f6fcf19a6ef2b79e7fb278e8b4c8f084ac516",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -41,9 +42,3 @@ class FER2013ZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-    input_column_name: str = "jpg"
-    label_column_name: str = "cls"
-
-    def get_candidate_labels(self) -> list[str]:  # noqa: PLR6301
-        labels = ["angry", "disgust", "fear", "happy", "neutral", "sad", "surprise"]
-        return [f"a photo of a {name} looking face." for name in labels]

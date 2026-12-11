@@ -12,7 +12,7 @@ description: >
 ---
 # MTEB Leaderboard: From a slow demo to feature-rich leaderboard
 
-*TL:DR*: We released a new version of the [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) that is miles faster, while improving filtering, model comparison, and transparency allows you to dig deep into which model is right for you.
+*TL:DR*: We released a new version of the [MTEB leaderboard](https://leaderboard.mteb.org/) that is miles faster, while improving filtering, model comparison, and transparency allows you to dig deep into which model is right for you.
 <!-- more -->
 
 
@@ -27,7 +27,7 @@ In this blog, we will go through some of the highlights, including design decisi
 
 ## It is fast!
 
-To address the elephant in the room, [the new leaderboard](https://huggingface.co/spaces/mteb/leaderboard) is miles faster than the previous benchmarks — we could go into details on this, but while it is important, you can find many blog posts on how to speed up a frontend, and if you want more proof, you can just go try it out — you can even explore the leaderboard and benchmarks from your phone!
+To address the elephant in the room, [the new leaderboard](https://leaderboard.mteb.org/) is miles faster than the previous benchmarks — we could go into details on this, but while it is important, you can find many blog posts on how to speed up a frontend, and if you want more proof, you can just go try it out — you can even explore the leaderboard and benchmarks from your phone!
 
 
 ## Encouraging Exploration and Customization
@@ -40,7 +40,7 @@ We have now made this much easier, with benchmark filters allowing you to filter
 
 ![benchmark-filters](https://cdn-uploads.huggingface.co/production/uploads/61af4544d691b3aadd1f62b6/e6KiWQbniNuuwjirN0eUh.png)
 
-You can also explore [models](https://mteb-leaderboard.hf.space/models), [tasks](https://mteb-leaderboard.hf.space/tasks) and their results.
+You can also explore [models](https://leaderboard.mteb.org/models), [tasks](https://leaderboard.mteb.org/tasks) and their results.
 
 ![grid-overview](https://cdn-uploads.huggingface.co/production/uploads/61af4544d691b3aadd1f62b6/6AUVXPQuG73gAl91ts2GL.png)
 
@@ -51,7 +51,7 @@ But what if that is not enough? That brings us to the next section.
 
 It should be easy to dig into the datasets used to evaluate our models, but many benchmarks make this hard, perhaps because they often contain errors [[6](https://arxiv.org/abs/2103.14749), [7](https://arxiv.org/abs/2511.16842), [8](https://aclanthology.org/2025.naacl-long.262/)]. However, if we want people to trust our tools, transparency is the key; the popularity of [bullshitbench](https://petergpt.github.io/bullshit-benchmark/viewer/index.v2.html) is an excellent example of this.
 
-In [the new leaderboard](https://huggingface.co/spaces/mteb/leaderboard), we enable this by allowing you to inspect a task and by integrating a viewer for the huggingface datasets, along with the results and task metadata.
+In [the new leaderboard](https://leaderboard.mteb.org/), we enable this by allowing you to inspect a task and by integrating a viewer for the huggingface datasets, along with the results and task metadata.
 
 ![figure-trained-on](https://cdn-uploads.huggingface.co/production/uploads/61af4544d691b3aadd1f62b6/CSatoGNoh2g9U_-BtYA9Q.png)
 

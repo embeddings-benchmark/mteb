@@ -9,6 +9,7 @@ from .biovita import (
 )
 from .built_bench_reranking import BuiltBenchReranking
 from .colder_reranking import ColDeRReranking
+from .convis_bench import ConViSBenchVT2VReranking
 from .ecommerce_product_relevance_reranking import ERESSReranking
 from .fs_dnoisy18k_audio_reranking import FSDnoisy18kAudioReranking
 from .hume_core17_instruction_reranking import HUMECore17InstructionReranking
@@ -49,6 +50,7 @@ __all__ = [
     "BioVITAT2IReranking",
     "BuiltBenchReranking",
     "ColDeRReranking",
+    "ConViSBenchVT2VReranking",
     "ERESSReranking",
     "FSDnoisy18kAudioReranking",
     "HUMECore17InstructionReranking",

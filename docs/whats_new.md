@@ -9,6 +9,15 @@ This section is an overview of releases for more information check out the autog
 
 ## New in v2.29
 
+### SweDN tasks removed: MTEB(Scandinavian, v1.1) and MTEB(Multilingual, v2.2)
+
+Following a takedown request from the rights holder, the SweDN tasks (SwednRetrieval, SwednClustering,
+SwednClusteringP2P and SwednClusteringS2S) can no longer be run: loading their data raises an error, while existing results can still be loaded.
+`MTEB(Scandinavian)` now points to v1.1 and `MTEB(Multilingual)` to v2.2, which are identical to their previous versions
+except that the SweDN tasks are removed. `MTEB(Scandinavian, v1.1)` additionally removes TwitterHjerneRetrieval due to low
+quality. The old versions remain listed as `MTEB(Scandinavian, v1)` and `MTEB(Multilingual, v2.1)`, but can no longer be
+run in full. The leaderboard now shows `MTEB(Multilingual, v2.2)`.
+
 ### MTEB(Multilingual, v2.1) and MTEB(Europe, v1.1)
 
 `MTEB(Multilingual)` and `MTEB(Europe)` now point to new minor versions without tasks that do not fit a
@@ -626,7 +635,7 @@ print(meta.to_dict())
 
 ### Support for custom search backends
 
-MTEB v2.3 adds support for custom search encoder [IndexEncoderSearchProtocol](https://embeddings-benchmark.github.io/mteb/api/model/?h=indexencodersearchprotocol#mteb.models.IndexEncoderSearchProtocol) and adds the [FaissSearchIndex](https://embeddings-benchmark.github.io/mteb/advanced_usage/retrieval_backend/?h=faisssearchindex).
+MTEB v2.3 adds support for custom search encoder [IndexEncoderSearchProtocol][mteb.models.search_encoder_index.search_backend_protocol.IndexEncoderSearchProtocol] and adds the [FaissSearchIndex][mteb.models.search_encoder_index.search_indexes.faiss_search_index.FaissSearchIndex].
 
 ```python
 import mteb

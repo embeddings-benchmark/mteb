@@ -6,7 +6,7 @@ class Touche2020PL(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Touche2020-PL",
         description="Touché Task 1: Argument Retrieval for Controversial Questions",
-        reference="https://webis.de/events/touche-20/shared-task-1.html",
+        reference="https://touche.webis.de/clef20/touche20-web/argument-retrieval-for-controversial-questions.html",
         dataset={
             "path": "mteb/Touche2020-PL",
             "revision": "ec535fbc3776cfc96d72ad0cb5e8f81e74b2fd4e",
