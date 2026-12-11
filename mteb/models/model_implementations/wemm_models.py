@@ -10,6 +10,8 @@ from mteb.models.sentence_transformer_wrapper import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -111,6 +113,50 @@ class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
         return cast("Array", np.concatenate(all_embeddings, axis=0))
 
 
+def _wemm_omni_video_collator(
+    *, target_sampling_rate: int, fps: float, max_frames: int
+) -> Callable[[list[dict[str, Any]]], BatchedInput]:
+    """Sample video frames the way the checkpoint's `media_loader._decode_video_torchcodec` does.
+
+    One frame per `1 / fps` seconds from the first frame, or `max_frames` evenly spaced frames when that is more.
+    https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/aa20360939990e711569a70294d68fe2ddef4094/media_loader.py#L232
+    """
+    from mteb.models.modality_collators import AudioCollator
+    from mteb.types._encoder_io import AudioInputItem
+
+    def collate(inputs: list[dict[str, Any]]) -> BatchedInput:
+        for row in inputs:
+            video = row.get("video")
+            if video is not None:
+                total = video.metadata.num_frames
+                source_fps = video.metadata.average_fps
+                indices = list(range(0, total, max(1, round(source_fps / fps))))
+                if len(indices) > max_frames:
+                    indices = [
+                        round(i * (total - 1) / (max_frames - 1))
+                        for i in range(max_frames)
+                    ]
+                row["video"] = video.get_frames_at(indices).data
+                row["video_metadata"] = {
+                    "fps": source_fps,
+                    "total_num_frames": total,
+                    "duration": video.metadata.end_stream_seconds,
+                    "frames_indices": indices,
+                }
+            if row.get("audio") is not None:
+                row["audio"] = AudioInputItem(
+                    array=AudioCollator.resample_audio(
+                        row, target_sampling_rate=target_sampling_rate
+                    ),
+                    sampling_rate=target_sampling_rate,
+                )
+        return cast(
+            "BatchedInput", {key: [row.get(key) for row in inputs] for key in inputs[0]}
+        )
+
+    return collate
+
+
 class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
     """SentenceTransformer encoder wrapper for WeChat WeMM-Embedding-Omni models.
 
@@ -130,27 +176,53 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
     ) -> Array:
         import numpy as np
         from torchvision.transforms.functional import to_pil_image
+        from tqdm.auto import tqdm
 
         from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
+        from mteb.types import PromptType
 
-        _setup_modality_collator(
-            inputs,
-            fps=self.fps,
-            max_frames=self.max_frames,
-            num_frames=self.num_frames,
-            target_sampling_rate=self.target_sampling_rate,
-            max_samples=self.max_samples,
+        if "video" in inputs.dataset.features:
+            inputs.collate_fn = _wemm_omni_video_collator(
+                target_sampling_rate=self.target_sampling_rate or 16000,
+                fps=self.fps,
+                max_frames=self.max_frames,
+            )
+        else:
+            _setup_modality_collator(
+                inputs,
+                fps=self.fps,
+                max_frames=self.max_frames,
+                num_frames=self.num_frames,
+                target_sampling_rate=self.target_sampling_rate,
+                max_samples=self.max_samples,
+            )
+        # the authors' evaluation code instructs queries only
+        # https://github.com/Tencent/WeMM-Embedding/tree/main/mmeb_v3_eval
+        instruction = (
+            None
+            if prompt_type == PromptType.document
+            else self.get_task_instruction(task_metadata, prompt_type)
         )
-        instruction = self.get_task_instruction(task_metadata, prompt_type)
+        tokenizer = self.model[0].tokenizer
+        # the processor raises instead of truncating past max_tokens; leave room for the instruction and template
+        max_text_tokens = int(cast("float", self.mteb_model_meta.max_tokens)) - 1024
 
+        show_progress_bar = kwargs.get("show_progress_bar", True)
+        batch_kwargs = {**kwargs, "show_progress_bar": False}
         all_embeddings = []
-        for batch in inputs:
+        for batch in tqdm(
+            inputs, desc="Encoding batches", disable=not show_progress_bar
+        ):
             batch_size = len(next(iter(batch.values())))
             rows = []
             for i in range(batch_size):
                 row: dict[str, Any] = {}
                 if batch.get("text") and batch["text"][i] is not None:
-                    row["text"] = batch["text"][i]
+                    text = batch["text"][i]
+                    token_ids = tokenizer(text, add_special_tokens=False)["input_ids"]
+                    if len(token_ids) > max_text_tokens:
+                        text = tokenizer.decode(token_ids[:max_text_tokens])
+                    row["text"] = text
                 if batch.get("image") and batch["image"][i] is not None:
                     row["image"] = batch["image"][i]
                 if batch.get("video") and batch["video"][i] is not None:
@@ -182,7 +254,7 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                 if instruction:
                     row["instruction"] = instruction
                 rows.append(row)
-            all_embeddings.append(self.model.encode(rows, **kwargs))
+            all_embeddings.append(self.model.encode(rows, **batch_kwargs))
 
         return cast("Array", np.concatenate(all_embeddings, axis=0))
 
