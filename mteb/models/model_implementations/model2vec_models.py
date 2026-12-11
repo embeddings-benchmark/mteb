@@ -755,6 +755,36 @@ blink_multilingual_64m = ModelMeta(
     citation=MODEL2VEC_CITATION,
 )
 
+shimmer_multilingual = ModelMeta(
+    loader=SparseEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    name="minishlab/shimmer-multilingual",
+    model_type=["sparse"],
+    languages=_BLINK_MULTILINGUAL_64M_LANGUAGES,
+    open_weights=True,
+    revision="0d2f5d5c8001f6f7e6ac66c7c803b0b0a19d9d3d",
+    release_date="2026-12-08",
+    # The weights are a 250,000 x 250,000 sparse matrix of token codes with 3,020,282 stored values.
+    n_parameters=3_020_282,
+    n_embedding_parameters=3_020_282,
+    memory_usage_mb=26,
+    max_tokens=2048,
+    embed_dim=250_000,
+    license="mit",
+    similarity_fn_name=ScoringFunction.DOT_PRODUCT,
+    framework=["NumPy", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/minishlab/shimmer-multilingual",
+    use_instructions=False,
+    adapted_from="minishlab/blink-multilingual-64M",
+    superseded_by=None,
+    # The token codes are built from the blink-multilingual-64M embeddings, so its training data is inherited.
+    training_datasets=blink_multilingual_64m.training_datasets,
+    public_training_code=None,
+    public_training_data="https://huggingface.co/datasets/hotchpotch/bekko-embedding-v1-unsupervised",
+    citation=MODEL2VEC_CITATION,
+    extra_requirements_groups=["model2vec"],
+)
+
 pubmed_bert_100k = ModelMeta(
     loader=Model2VecModel,
     name="NeuML/pubmedbert-base-embeddings-100K",
