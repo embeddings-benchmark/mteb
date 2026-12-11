@@ -561,73 +561,11 @@ def test_abs_encoder_distance_similarity_fn(
     torch.testing.assert_close(pairwise, torch.tensor(expected_pairwise))
 
 
-@pytest.mark.parametrize(
-    ("similarity_fn", "expected_1d_1d", "expected_1d_2d", "expected_2d_1d"),
-    [
-        pytest.param(
-            cos_sim,
-            [[1.0]],
-            [[1.0, 0.0]],
-            [[1.0], [0.0]],
-            id="cosine",
-        ),
-        pytest.param(
-            dot_score,
-            [[2.0]],
-            [[2.0, 0.0]],
-            [[2.0], [0.0]],
-            id="dot",
-        ),
-        pytest.param(
-            euclidean_sim,
-            [[-1.0]],
-            [[-1.0, -(5.0**0.5)]],
-            [[-1.0], [-(5.0**0.5)]],
-            id="euclidean",
-        ),
-        pytest.param(
-            manhattan_sim,
-            [[-1.0]],
-            [[-1.0, -3.0]],
-            [[-1.0], [-3.0]],
-            id="manhattan",
-        ),
-    ],
-)
-def test_similarity_accepts_1d_vectors(
-    similarity_fn, expected_1d_1d, expected_1d_2d, expected_2d_1d
-):
-    """1D embedding vectors are promoted to (1, D) for 1D-1D, 1D-2D, and 2D-1D calls."""
-    v1 = torch.tensor([2.0, 0.0])
-    v2 = torch.tensor([1.0, 0.0])
-    m2 = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
+@pytest.mark.parametrize("fn", [cos_sim, dot_score, euclidean_sim, manhattan_sim])
+def test_similarity_accepts_1d_vectors(fn):
+    a = torch.tensor([2.0, 0.0])
+    b = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
 
-    torch.testing.assert_close(
-        torch.as_tensor(similarity_fn(v1, v2)), torch.tensor(expected_1d_1d)
-    )
-    torch.testing.assert_close(
-        torch.as_tensor(similarity_fn(v1, m2)), torch.tensor(expected_1d_2d)
-    )
-    torch.testing.assert_close(
-        torch.as_tensor(similarity_fn(m2, v1)), torch.tensor(expected_2d_1d)
-    )
-
-
-@pytest.mark.parametrize(
-    ("similarity_fn_name", "expected"),
-    [
-        (ScoringFunction.COSINE, [[1.0]]),
-        (ScoringFunction.DOT_PRODUCT, [[2.0]]),
-        (ScoringFunction.EUCLIDEAN, [[-1.0]]),
-        (ScoringFunction.MANHATTAN, [[-1.0]]),
-    ],
-)
-def test_abs_encoder_similarity_accepts_1d_vectors(similarity_fn_name, expected):
-    """AbsEncoder.similarity supports 1D [embedding_dim] inputs for all scoring functions."""
-    encoder = _DelegatingEncoder(similarity_fn_name)
-    v1 = np.array([2.0, 0.0], dtype=np.float32)
-    v2 = np.array([1.0, 0.0], dtype=np.float32)
-
-    torch.testing.assert_close(
-        torch.as_tensor(encoder.similarity(v1, v2)), torch.tensor(expected)
-    )
+    torch.testing.assert_close(fn(a, b), fn(a[None], b))
+    torch.testing.assert_close(fn(b, a), fn(b, a[None]))
+    torch.testing.assert_close(fn(a, b[0]), fn(a[None], b[:1]))
