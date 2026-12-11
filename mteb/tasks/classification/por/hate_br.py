@@ -31,7 +31,7 @@ class HateBR(AbsTaskClassification):
         date=("2018-01-01", "2021-12-31"),
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="apache-2.0",
+        license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=["pt-BR"],
         sample_creation="found",
