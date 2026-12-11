@@ -148,7 +148,7 @@ class AbsEncoder(ABC):
             name and prompt_type is a valid prompt type.
 
         See the
-        [MTEB docs](https://github.com/embeddings-benchmark/mteb/blob/main/docs/usage/usage.md#running-sentencetransformer-model-with-prompts)
+        [MTEB docs](https://embeddings-benchmark.github.io/mteb/get_started/usage/running_the_evaluation/#running-sentencetransformer-model-with-prompts)
         for a complete description of the order or precedence for these keys when running an evaluation.
 
         Arguments:

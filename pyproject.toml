@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mteb"
-version = "2.28.1"
+version = "2.28.4"
 description = "Massive Text Embedding Benchmark"
 readme = "README.md"
 authors = [
@@ -125,7 +125,7 @@ vertexai = ["google-cloud-aiplatform==1.71.1"]
 google_genai = ["google-genai>=1.72.0"]
 octen = ["octen>=0.4.0"]
 llm2vec = ["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"]  # pins tokenizers 0.19 (PyO3 0.21), which cannot build for 3.15
-timm = ["timm>=1.0.15,<1.1.0"]
+timm = ["timm>=1.0.18,<1.1.0"]
 presonance-metric-vision = ["timm==1.0.22"]
 radio = ["timm>=1.0.15,<1.1.0", "einops>=0.8.0", "transformers>=4.57.0,<5.0.0"]
 clap2 = ["open_clip_torch>=4.2.1,<5", "torchaudio"]
@@ -313,7 +313,6 @@ namespaces = false
 "mteb.api" = ["static/*"]  # favicon served from /favicon.ico
 "mteb.abstasks" = ["dataset_card_template.md"]
 "mteb.benchmarks" = ["benchmark_card_template.md"]
-"mteb.tasks.zeroshot_classification.eng.templates" = ["*.txt"]
 
 [tool.ruff]
 target-version = "py311"
