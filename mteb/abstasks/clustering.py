@@ -52,8 +52,7 @@ def _evaluate_clustering_bootstrapped(
 
     The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done with replacement, so the same
     document can be drawn more than once. With `cluster_all_documents=True`, each of the `n_clusters` experiments clusters all
-    documents of the level once, in their order, with the k-means seed `seed + i` for experiment `i`, and `cluster_size` and
-    `rng_state` are not used.
+    documents of the level once in their order.
 
     Returns:
         A tuple containing:
