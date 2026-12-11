@@ -66,7 +66,9 @@ class CDEWrapper(SentenceTransformerEncoderWrapper):
         from transformers import AutoConfig
 
         super().__init__(model, *args, revision=revision, device=device, **kwargs)
-        model_config = AutoConfig.from_pretrained(model, trust_remote_code=True)
+        model_config = AutoConfig.from_pretrained(
+            model, revision=revision, trust_remote_code=True
+        )
         self.max_sentences = model_config.transductive_corpus_size
 
     def _create_embeddings_key(  # noqa: PLR6301

@@ -436,6 +436,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WinoGrande",
         "WisesightSentimentClassification",
         "WisesightSentimentClassification.v2",
+        "MMAUProMiniAT2TReranking",  # original options include counts, single words and note names
+        "MMAUProAT2TReranking",  # original options include counts, single words and note names
         "XModBenchAT2TReranking",
         "XModBenchIT2TReranking",
         "XGlueWPRReranking",
@@ -513,6 +515,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -769,6 +772,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
+        "MMAUProMiniAT2TReranking",  # short options and generic question wordings recur across distinct clips
+        "MMAUProAT2TReranking",  # short options and generic question wordings recur across distinct clips
         "XModBenchAT2IReranking",
         "XModBenchAT2TReranking",
         "XModBenchAT2VReranking",
@@ -1062,6 +1067,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Kinetics600VAZeroShot",
         "Kinetics700VA",
         "Kinetics700VAZeroShot",
+        "MMAUProMiniAT2TReranking",  # the source asks several distinct questions about some clips
+        "MMAUProAT2TReranking",  # the source asks several distinct questions about some clips
         "NSynth",  # repeated notes across instrument/pitch/velocity combinations
         "NSynthInstrumentFamilyClustering",  # same upstream duplicate notes as NSynth
         "SpeechCommands",  # many repeated recordings of the same short command word
@@ -1081,6 +1088,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",

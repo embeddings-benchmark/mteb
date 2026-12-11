@@ -92,7 +92,9 @@ def _aggregate_and_pivot(
         # Aggregate within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.
         df = (
-            df.groupby(columns + index_columns + ["task_name"], observed=True)
+            df.groupby(
+                columns + index_columns + ["task_name"], dropna=False, observed=True
+            )
             .agg(score=("score", aggregation_fn_pandas))
             .reset_index()
         )
@@ -100,15 +102,24 @@ def _aggregate_and_pivot(
     if output_format == "wide":
         # Not pivot_table: it drops rows and columns where every score is NaN,
         # which would remove partly evaluated models and tasks from the table.
-        return (
-            df.groupby(index_columns + columns, observed=True)["score"]  # noqa: PD010
+        result = (
+            df.groupby(index_columns + columns, dropna=False, observed=True)["score"]  # noqa: PD010
             .agg(aggregation_fn_pandas)
             .unstack(columns)
             .reset_index()
         )
+        if (
+            "model_revision" in columns
+            and result.columns.get_level_values("model_revision").hasnans
+        ):
+            # Rebuild the column index so tuple lookups can use None for a revision.
+            result.columns = pd.MultiIndex.from_frame(
+                result.columns.to_frame(index=False)
+            )
+        return result
     if output_format == "long":
         return (
-            df.groupby(columns + index_columns, observed=True)
+            df.groupby(columns + index_columns, dropna=False, observed=True)
             .agg(score=("score", aggregation_fn_pandas))
             .reset_index()
         )

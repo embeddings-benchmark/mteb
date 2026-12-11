@@ -15,7 +15,7 @@ class HebrewSentimentAnalysis(AbsTaskClassification):
             "the first three months of Rivlin’s presidency.2 While the president’s posts aimed at reconciling tensions and called for tolerance and empathy, "
             "the sentiment expressed in the comments to the president’s posts was polarized between citizens who warmly thanked the president, and citizens that fiercely critiqued his policy. "
         ),
-        reference="https://huggingface.co/datasets/hebrew_sentiment",
+        reference="https://huggingface.co/datasets/omilab/hebrew_sentiment",
         type="Classification",
         category="t2c",
         modalities=["text"],
@@ -61,7 +61,7 @@ class HebrewSentimentAnalysisV2(AbsTaskClassification):
             "the sentiment expressed in the comments to the president’s posts was polarized between citizens who warmly thanked the president, and citizens that fiercely critiqued his policy. "
             "This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)"
         ),
-        reference="https://huggingface.co/datasets/hebrew_sentiment",
+        reference="https://huggingface.co/datasets/omilab/hebrew_sentiment",
         type="Classification",
         category="t2c",
         modalities=["text"],
@@ -109,7 +109,7 @@ class HebrewSentimentAnalysisV3(AbsTaskClassification):
             "This version corrects texts (took pre-tokenized) [more details in this thread](https://huggingface.co/datasets/mteb/HebrewSentimentAnalysis/discussions/2). "
             "This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)"
         ),
-        reference="https://huggingface.co/datasets/hebrew_sentiment",
+        reference="https://huggingface.co/datasets/omilab/hebrew_sentiment",
         type="Classification",
         category="t2c",
         modalities=["text"],

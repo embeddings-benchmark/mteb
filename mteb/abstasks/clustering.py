@@ -12,6 +12,7 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics.cluster import adjusted_mutual_info_score, v_measure_score
 
 from mteb._create_dataloaders import create_dataloader
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.types import HFSubset
 from mteb.types.statistics import ClusteringFastDescriptiveStatistics
@@ -134,7 +135,7 @@ class AbsTaskClustering(AbsTask):
         input_column_name: Name of the column(s) containing the input sentences or data points. Default is "sentences".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
-            (see https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io).
+            (see [mteb.types._encoder_io][mteb.types._encoder_io]).
         label_column_name: Name of the column containing the true cluster labels.
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
     """
@@ -240,7 +241,7 @@ class AbsTaskClustering(AbsTask):
             )
 
         labels = []
-        for label in downsampled_dataset[self.label_column_name]:
+        for label in fast_column_to_list(downsampled_dataset, self.label_column_name):
             if not isinstance(label, list):
                 label = [label]  # noqa: PLW2901
             labels.append(label)

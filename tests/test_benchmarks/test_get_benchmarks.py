@@ -26,7 +26,7 @@ def test_get_benchmark(name):
             "MTEB(eng, v1)",
         ),
         ("MTEB(rus)", "MTEB(rus, v1)"),
-        ("MTEB(Scandinavian)", "MTEB(Scandinavian, v1)"),
+        ("MTEB(Scandinavian)", "MTEB(Scandinavian, v1.1)"),
     ],
 )
 def test_benchmark_aliases(alias, full_name):
