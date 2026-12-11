@@ -162,6 +162,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HiFiTTST2ARetrieval",
         "HindiDiscourseClassification",
         "HotpotQA-Fa",
+        "HumMusQAAT2TReranking",  # original notes, meters, and counts are valid short options
         "HumanConceptsClustering",  # single-word concept items (e.g. "Bat", "Cat") are intentionally short by design
         "IFIRFiQA",
         "IFIRFire",
@@ -1061,6 +1062,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FSD2019Kaggle.v2",
         "GTZANGenre",  # repeated short clips sampled from the same tracks
         "GTZANGenreClustering",  # repeated short clips sampled from the same tracks
+        "HumMusQAAT2TReranking",  # distinct listening questions share excerpt windows
         "Kinetics400VA",  # multiple clips can share the same soundtrack/source video
         "Kinetics400VAZeroShot",
         "Kinetics600VA",

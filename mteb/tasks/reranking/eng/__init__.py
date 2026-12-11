@@ -15,6 +15,7 @@ from .fs_dnoisy18k_audio_reranking import FSDnoisy18kAudioReranking
 from .hume_core17_instruction_reranking import HUMECore17InstructionReranking
 from .hume_news21_instruction_reranking import HUMENews21InstructionReranking
 from .hume_robust04_instruction_reranking import HUMERobust04InstructionReranking
+from .hummus_qa import HumMusQAAT2TReranking
 from .loc_bench_reranking import LocBenchReranking
 from .mind_small_reranking import MindSmallReranking
 from .mmau_pro import MMAUProAT2TReranking, MMAUProMiniAT2TReranking
@@ -57,6 +58,7 @@ __all__ = [
     "HUMECore17InstructionReranking",
     "HUMENews21InstructionReranking",
     "HUMERobust04InstructionReranking",
+    "HumMusQAAT2TReranking",
     "LocBenchReranking",
     "MMAUProAT2TReranking",
     "MMAUProMiniAT2TReranking",
