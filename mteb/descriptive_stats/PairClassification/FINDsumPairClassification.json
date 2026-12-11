@@ -1,0 +1,40 @@
+{
+    "test": {
+        "num_samples": 1996,
+        "unique_pairs": 1996,
+        "number_of_characters": 26919086,
+        "text1_statistics": {
+            "total_text_length": 23360340,
+            "min_text_length": 9146,
+            "average_text_length": 11703.577154308618,
+            "max_text_length": 12863,
+            "unique_texts": 998
+        },
+        "image1_statistics": null,
+        "audio1_statistics": null,
+        "text2_statistics": {
+            "total_text_length": 3558746,
+            "min_text_length": 680,
+            "average_text_length": 1782.938877755511,
+            "max_text_length": 2346,
+            "unique_texts": 998
+        },
+        "image2_statistics": null,
+        "audio2_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 2,
+            "labels": {
+                "0": {
+                    "count": 998
+                },
+                "1": {
+                    "count": 998
+                }
+            }
+        },
+        "hf_subset_descriptive_stats": {}
+    }
+}
