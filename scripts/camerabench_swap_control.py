@@ -31,11 +31,14 @@ TASK = "CameraBenchCaptionSwap"
 def top1(scores: dict[str, dict[str, float]]) -> dict[str, str]:
     # ties go to the highest doc id, as in mteb's own ranking; ids are shuffled positions, so this is neutral
     return {
-        q: max(docs.items(), key=lambda kv: (kv[1], kv[0]))[0] for q, docs in scores.items()
+        q: max(docs.items(), key=lambda kv: (kv[1], kv[0]))[0]
+        for q, docs in scores.items()
     }
 
 
-def run(model, task, folder: Path, batch_size: int, num_proc: int) -> dict[str, dict[str, float]]:
+def run(
+    model, task, folder: Path, batch_size: int, num_proc: int
+) -> dict[str, dict[str, float]]:
     mteb.evaluate(
         model,
         task,
@@ -81,6 +84,9 @@ def main() -> None:
     swapped = top1(run(model, task, out / "swapped", args.batch_size, args.num_proc))
 
     qids = list(gold)
+    # direction-balanced accuracy: both directions of every axis count equally (the task's main score)
+    bal_real = task.balanced_accuracy({q: real[q] == gold[q] for q in qids})
+    bal_swap = task.balanced_accuracy({q: swapped[q] == gold[q] for q in qids})
     acc_real = float(np.mean([real[q] == gold[q] for q in qids]))
     acc_swap = float(np.mean([swapped[q] == gold[q] for q in qids]))
     agree = float(np.mean([real[q] == swapped[q] for q in qids]))
@@ -91,6 +97,8 @@ def main() -> None:
         "chance": chance,
         "accuracy_real_video": acc_real,
         "accuracy_swapped_video": acc_swap,
+        "balanced_accuracy_real_video": bal_real,
+        "balanced_accuracy_swapped_video": bal_swap,
         "same_pick_real_vs_swapped": agree,
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
