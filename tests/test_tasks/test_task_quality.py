@@ -163,6 +163,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HindiDiscourseClassification",
         "HotpotQA-Fa",
         "HumanConceptsClustering",  # single-word concept items (e.g. "Bat", "Cat") are intentionally short by design
+        "HumanConceptsClustering.v2",
         "IFIRFiQA",
         "IFIRFire",
         "IN22ConvBitextMining",
@@ -552,6 +553,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HiFiTTST2ARetrieval",
         "HinDialectClassification",
         "HumanConceptsClustering",  # small, fixed vocabulary of concept words repeats across categories
+        "HumanConceptsClustering.v2",
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
