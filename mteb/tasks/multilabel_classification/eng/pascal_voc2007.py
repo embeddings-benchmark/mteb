@@ -10,7 +10,10 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class VOC2007Classification(AbsTaskMultilabelClassification):
     metadata = TaskMetadata(
         name="VOC2007",
-        description="Classifying bird images from 500 species.",
+        description=(
+            "Classifying images into the 20 object categories of the PASCAL Visual Object Classes "
+            "challenge."
+        ),
         reference="http://host.robots.ox.ac.uk/pascal/VOC/",
         dataset={
             "path": "mteb/VOC2007",
@@ -61,7 +64,11 @@ class VOC2007Classification(AbsTaskMultilabelClassification):
 class VOC2007ClassificationV2(AbsTaskMultilabelClassification):
     metadata = TaskMetadata(
         name="VOC2007.v2",
-        description="Classifying bird images from 500 species. This version scores at most 3000 rows of each evaluation split, sampled with iterative stratification over the labels.",
+        description=(
+            "Classifying images into the 20 object categories of the PASCAL Visual Object Classes challenge. "
+            "This version scores at most 3000 rows of each evaluation split, sampled with iterative "
+            "stratification over the labels."
+        ),
         reference="http://host.robots.ox.ac.uk/pascal/VOC/",
         dataset={
             "path": "mteb/VOC2007",
