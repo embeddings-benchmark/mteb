@@ -14,7 +14,7 @@
 #               23 siglip-so400m-patch14-384   (image-text models from the MIEB(Multilingual) Pareto front. They take no video:
 #               run only the seven image tasks for them, TASK_INDEX 8-12, 17 and 18, and expect the other tasks to fail)
 #
-#               24 UME-R1-2B   25 UME-R1-7B   26 OmniEmbed-v0.1   (image, video, text: all 23 tasks)
+#               24 UME-R1-2B   25 UME-R1-7B   26 OmniEmbed-v0.1   (image, video, text; for the video bench run the 16 video tasks only)
 #               27 xclip-base-patch32   28 xclip-base-patch16   29 xclip-large-patch14   (video and text only: run the
 #               16 video tasks, TASK_INDEX 0-7, 13-16 and 19-22, and expect the image tasks to fail)
 #
