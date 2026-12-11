@@ -6,7 +6,6 @@ from typing import Any
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import PromptType
 
 from .e5_instruct import E5_MISTRAL_TRAINING_DATA
 
@@ -57,36 +56,26 @@ DRAMA_TRAINING_DATA = E5_MISTRAL_TRAINING_DATA | {
     "T2Reranking",
 }
 
-DRAMA_PROMPTS = {
-    PromptType.query.value: "Query: ",
-    PromptType.document.value: "",
-}
-
 
 def _check_bidirectional_mask_support() -> None:
     """Fail loudly on transformers releases where DRAMA would silently run with causal attention.
 
-    The remote `DramaModel` makes Llama bidirectional by overriding `LlamaModel._update_causal_mask`. Newer
-    transformers releases build the mask with `masking_utils.create_causal_mask` instead and never call that
-    override; only releases whose `create_causal_mask` honours `config.is_causal` can be made bidirectional
-    without patching the model code.
+    The remote `DramaModel` makes Llama bidirectional by overriding `LlamaModel._update_causal_mask`. From 4.53
+    on, transformers builds the mask with `masking_utils.create_causal_mask` and never calls that override, and
+    `create_causal_mask` only honours `config.is_causal` from 5.2.0 on. Releases in between give causal attention
+    on every padded batch.
     """
-    import inspect
-
+    import transformers
+    from packaging.version import Version
     from transformers import LlamaModel
 
     if hasattr(LlamaModel, "_update_causal_mask"):
         return  # older transformers: the remote `_update_causal_mask` override is used
-    from transformers import masking_utils
-
-    if "is_causal" not in inspect.getsource(masking_utils.create_causal_mask):
-        import transformers
-
+    if Version(transformers.__version__).release < (5, 2):
         raise RuntimeError(
             f"transformers {transformers.__version__} builds a causal attention mask for DRAMA that cannot be "
-            "switched off, which changes its embeddings. Use a release whose `create_causal_mask` honours "
-            "`config.is_causal` (5.17 and later do) or an older one whose `LlamaModel` still calls "
-            "`_update_causal_mask`."
+            "switched off, which changes its embeddings. Use transformers 5.2.0 or later, or a release before "
+            "4.53 whose `LlamaModel` still calls `_update_causal_mask`."
         )
 
 
@@ -130,7 +119,7 @@ _DRAMA_COMMON = dict(
     framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     license="cc-by-nc-4.0",
     similarity_fn_name=ScoringFunction.COSINE,
-    use_instructions=False,
+    use_instructions=True,
     adapted_from="meta-llama/Llama-3.2-1B",
     superseded_by=None,
     public_training_code="https://github.com/facebookresearch/dpr-scale/tree/main/drama",
@@ -141,10 +130,10 @@ _DRAMA_COMMON = dict(
 
 drama_base = ModelMeta(
     name="facebook/drama-base",
-    # The repo's `AutoModel` entry is a factory (`DramaModelWrapper`) that recent transformers cannot load; it
-    # always returns the non-nested `DramaModel` (it checks for Python >= 3.15), so load that class directly.
+    # The repo's `AutoModel` entry is a factory (`DramaModelWrapper`, not a `PreTrainedModel`) that transformers 5
+    # cannot load. Depending on the Python, torch and transformers versions it returns the nested-tensor or the
+    # non-nested `DramaModel`, which share the same weights; load the non-nested class directly.
     loader_kwargs=dict(
-        model_prompts=DRAMA_PROMPTS,
         config_kwargs={
             "auto_map": {"AutoModel": "modeling_drama_non_nested.DramaModel"}
         },
@@ -162,7 +151,6 @@ drama_base = ModelMeta(
 
 drama_large = ModelMeta(
     name="facebook/drama-large",
-    loader_kwargs=dict(model_prompts=DRAMA_PROMPTS),
     revision="a4c3f6950b00a625740f517ee820977b89abfa84",
     release_date="2025-02-25",
     n_parameters=399_803_392,
@@ -176,7 +164,6 @@ drama_large = ModelMeta(
 
 drama_1b = ModelMeta(
     name="facebook/drama-1b",
-    loader_kwargs=dict(model_prompts=DRAMA_PROMPTS),
     revision="918eb7186281b467e8da9b0a30af72bda6847c02",
     release_date="2025-02-25",
     n_parameters=1_235_814_400,
