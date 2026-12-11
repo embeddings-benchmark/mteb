@@ -3897,6 +3897,15 @@ wheels = [
 ]
 
 [[package]]
+name = "deepmerge"
+version = "4.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/64/94/acf80bc1cbe186855567e286b62e3e813089aafac3921ffd16e07f70a443/deepmerge-4.0.1.tar.gz", hash = "sha256:202ddf31db72511b14999f3a80e2067c410ee56a32a2030316a9fe529b6d7438", size = 25904, upload-time = "2026-11-27T22:19:07.032Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/e4/692e0366d5987fec62c796facca4817fdf78be30a31fefed7f9439b71179/deepmerge-4.0.1-py3-none-any.whl", hash = "sha256:6da2dd853cc51abb3968436b22bc0e9e72783c563e8116157822f81a50092b00", size = 18537, upload-time = "2026-11-27T22:19:06.017Z" },
+]
+
+[[package]]
 name = "depyf"
 version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
@@ -9126,7 +9135,7 @@ wheels = [
 
 [[package]]
 name = "mteb"
-version = "2.28.4"
+version = "2.27.37"
 source = { editable = "." }
 default-groups = ["citations", "docs", "lint", "test", "typing"]
 dependencies = [
@@ -9264,9 +9273,6 @@ embedding-nandi = [
 ]
 embeddinggemma = [
     { name = "transformers", version = "5.24.1", source = { registry = "https://pypi.org/simple" } },
-]
-evidence-desk = [
-    { name = "smartfaqs-evidence-desk-scifact", marker = "python_full_version >= '3.12'" },
 ]
 evie = [
     { name = "colpali-engine", marker = "python_full_version < '3.15'" },
@@ -9870,7 +9876,6 @@ requires-dist = [
     { name = "sentencepiece", marker = "extra == 'visrag-ret'", specifier = ">=0.1.99" },
     { name = "setuptools", marker = "extra == 'imagebind'", specifier = "<81" },
     { name = "setuptools", marker = "extra == 'viclip'", specifier = "<81" },
-    { name = "smartfaqs-evidence-desk-scifact", marker = "python_full_version >= '3.12' and extra == 'evidence-desk'", specifier = "==0.1.0" },
     { name = "soundfile", marker = "extra == 'fusion-embedding'", specifier = ">=0.13.1" },
     { name = "soundfile", marker = "extra == 'imagebind'", specifier = ">=0.13.1" },
     { name = "soundfile", marker = "extra == 'msclap'", specifier = ">=0.13.1" },
@@ -9965,7 +9970,7 @@ requires-dist = [
     { name = "xformers", marker = "extra == 'arctic-embed-m-v2'", specifier = ">=0.0.29" },
     { name = "xformers", marker = "extra == 'xformers'", specifier = ">=0.0.29" },
 ]
-provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "jina", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "omniretriever", "colvec1-1", "neomme", "topk-embed", "openai", "model2vec", "pylate", "colnanovdr", "pplx-embed-v2", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "arctic-embed-m-v2", "blip2", "voyageai", "voyage-v", "cohere", "chopper", "evidence-desk", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "nomic", "ark", "colpali-engine", "evie", "netraembed", "embedding-nandi", "dasheng", "colqwen3", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "nemotron-colembed-vl-v2", "nemotron-3-5-vl", "llama-nemotron-embed-vl-1b-v2", "nemotron-3-embed", "multimodal-sbert", "opencv", "openembed", "omni-embed-nemotron", "faiss-cpu", "eager-embed", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "moca", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "e5-v", "nvembed", "nemotron-rerank", "modernbert", "sparse-encoder", "cosmos-embed1", "siglip", "tipsv2", "ps3", "qwen-vl", "wemm", "uembed", "videoprism", "qwen-omni-utils", "embeddinggemma", "languagebind", "gme", "imagebind", "speecht5", "seamless-m4t", "audio-flamingo-3", "bidirlm-omni", "viclip", "hyper3-embed"]
+provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "jina", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "omniretriever", "colvec1-1", "neomme", "topk-embed", "openai", "model2vec", "pylate", "colnanovdr", "pplx-embed-v2", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "arctic-embed-m-v2", "blip2", "voyageai", "voyage-v", "cohere", "chopper", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "nomic", "ark", "colpali-engine", "evie", "netraembed", "embedding-nandi", "dasheng", "colqwen3", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "nemotron-colembed-vl-v2", "nemotron-3-5-vl", "llama-nemotron-embed-vl-1b-v2", "nemotron-3-embed", "multimodal-sbert", "opencv", "openembed", "omni-embed-nemotron", "faiss-cpu", "eager-embed", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "moca", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "e5-v", "nvembed", "nemotron-rerank", "modernbert", "sparse-encoder", "cosmos-embed1", "siglip", "tipsv2", "ps3", "qwen-vl", "wemm", "uembed", "videoprism", "qwen-omni-utils", "embeddinggemma", "languagebind", "gme", "imagebind", "speecht5", "seamless-m4t", "audio-flamingo-3", "bidirlm-omni", "viclip", "hyper3-embed"]
 
 [package.metadata.requires-dev]
 citations = [
@@ -10013,13 +10018,13 @@ dev = [
     { name = "types-tqdm", specifier = ">=4.67.0.20250809" },
     { name = "types-xlrd", specifier = ">=2.0.0.20251020" },
     { name = "typos", specifier = ">1" },
-    { name = "zensical", specifier = "==0.1.5" },
+    { name = "zensical", specifier = "==0.0.68" },
 ]
 docs = [
     { name = "mkdocstrings-python", specifier = ">=1.18.2" },
     { name = "pymdown-extensions", specifier = "<13" },
     { name = "tabulate", specifier = ">=0.9.0" },
-    { name = "zensical", specifier = "==0.1.5" },
+    { name = "zensical", specifier = "==0.0.68" },
 ]
 lint = [
     { name = "bibtexparser", specifier = ">=2.0.0,<3.0.0" },
@@ -24622,17 +24627,6 @@ http = [
 ]
 
 [[package]]
-name = "smartfaqs-evidence-desk-scifact"
-version = "0.1.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "mteb" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/bd/6d/4c44eb71aae08f6e29d6d664420a478bba162c73aaedb77cb03796c3c92b/smartfaqs_evidence_desk_scifact-0.1.0-py3-none-any.whl", hash = "sha256:eba7160603a1589ca5db996855ba621d7b6d629132e2d3cf11931bfa2a6670f8", size = 1604014, upload-time = "2026-12-10T22:55:05.457Z" },
-]
-
-[[package]]
 name = "smmap"
 version = "5.0.3"
 source = { registry = "https://pypi.org/simple" }
@@ -30919,10 +30913,11 @@ wheels = [
 
 [[package]]
 name = "zensical"
-version = "0.1.5"
+version = "0.0.68"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
+    { name = "deepmerge" },
     { name = "jinja2" },
     { name = "markdown" },
     { name = "pathspec" },
@@ -30930,27 +30925,17 @@ dependencies = [
     { name = "pymdown-extensions" },
     { name = "pyyaml" },
     { name = "tomli" },
-    { name = "zensical-ui" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a1/77/2c4eb3244aabfd4643c80f099f47e0fee0864a22d143fa4bf87ea5bb3197/zensical-0.1.5.tar.gz", hash = "sha256:0b4e8a95f07e97bc15a8a869027f0fb493f7f8cb4f40737bd619ffe30f0226c2", size = 557370, upload-time = "2026-12-02T19:44:04.032Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/f2/a0e5616a7cb325242f4b5b4c86aed54ce23ea8bd9e9802e15a97c0f7b80b/zensical-0.0.68.tar.gz", hash = "sha256:2acf102837eabae9a375106ee729f99c0ac0d36255c00fdcdd64dcf41409965c", size = 4307488, upload-time = "2026-10-05T15:41:38.952Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7e/e9/f685679a6c9a4679d455c8a737305ec7d48c0b4d531a661cf1b4eeadd573/zensical-0.1.5-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ec6e5bd33d5cadfecaec7fb31aa3b4a4033c8f8cb5f298ac4fd3eb49c4841133", size = 9039576, upload-time = "2026-12-02T19:43:47.167Z" },
-    { url = "https://files.pythonhosted.org/packages/f7/b9/4fe8d4a685e25c9248337daa1edfae7ae6c26fa215e5c6030835b825c91f/zensical-0.1.5-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:64a9edcaa5a044875d72a42963c81f6dc0ae3806cacb424a4234f2ef17492227", size = 8529191, upload-time = "2026-12-02T19:43:49.733Z" },
-    { url = "https://files.pythonhosted.org/packages/06/86/3b711eef5ccd1ce89bc515d02be09123232c8c84d8aeb823b2b9c00d352f/zensical-0.1.5-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:ddebabd31d11111cefe105703c151c5585274737c7b45f0ec7cd0b3495023cd0", size = 8997451, upload-time = "2026-12-02T19:43:51.758Z" },
-    { url = "https://files.pythonhosted.org/packages/36/d2/58c5c454b7b2ffcc5a8e7f503af694d4dbd9e6437af14632fd2f61963866/zensical-0.1.5-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c3caf5893bdf28b61821073153989279e01f13bcbf59cdbb4d78bf7aa73409b1", size = 9508852, upload-time = "2026-12-02T19:43:54.063Z" },
-    { url = "https://files.pythonhosted.org/packages/28/f4/5c90280cb972c63ac643448576ea838cfbbef4cde8bf2de4a2c546215b65/zensical-0.1.5-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:56aa674c0c5cc25f9dd4bd0038a26b74986b18d011fe4c45aa5445f9263f5c1d", size = 9173064, upload-time = "2026-12-02T19:43:56.299Z" },
-    { url = "https://files.pythonhosted.org/packages/82/74/d5308bff17270bb4bcc5e75e72a261f6a123c2330fd0b4c85dbc90949f6a/zensical-0.1.5-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:1645373b53c423519b24832c4b7d1bdbdc91c8cb2382b985d3f385f3adad2e8a", size = 9784538, upload-time = "2026-12-02T19:43:58.192Z" },
-    { url = "https://files.pythonhosted.org/packages/a6/64/9cafb8dcb19d8d5a0768b85e83aabe33953306ff464d067254667047971d/zensical-0.1.5-cp311-abi3-win_amd64.whl", hash = "sha256:4fbb07bd34fa95d0f7ec5e013307618f6ba218676dccce60f16e3f466df25688", size = 9723778, upload-time = "2026-12-02T19:44:00.19Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/f2/7b32f3e9d4900a746899560c5c14973a539463f942c85725a4447b007c07/zensical-0.1.5-cp311-abi3-win_arm64.whl", hash = "sha256:b4fb2008e31b055cbfb072abac1ee5803ed421ab9d1841c73fdb6a9058818b37", size = 9096754, upload-time = "2026-12-02T19:44:02.229Z" },
-]
-
-[[package]]
-name = "zensical-ui"
-version = "0.0.44"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/94/9e/7c128e546265461b059ceb3edc86d6871b526757c75eb0cee4e9626fec1f/zensical_ui-0.0.44.tar.gz", hash = "sha256:7c47d4f02b5ac6aedbd0ea0b9591012e13519448df75d5e009af2ea0e60567f2", size = 4081024, upload-time = "2026-11-27T15:33:31.231Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/8f/07fab10b6a18e9da5ce55df807a82ab34c1523394fd9df3892869378f3ef/zensical_ui-0.0.44-py3-none-any.whl", hash = "sha256:d3f15987042c1b9930df85418a1400c52a3bec96e310e35d42e4f9e69ffd8b9b", size = 10087156, upload-time = "2026-11-27T15:33:28.726Z" },
+    { url = "https://files.pythonhosted.org/packages/00/93/86a85b421dd27cad4414f3a8775c3cd72676f2d6df0816e059a9acd87337/zensical-0.0.68-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:61fe8425f22a36dfd34962811f651c0a69faaf39e38518c90f55c09b381974df", size = 18070895, upload-time = "2026-10-05T15:41:14.36Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/80/a4ff13b5ba86dd4498d7b210e5137abbeb924d318297536b2c7a89514ebf/zensical-0.0.68-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:5b40756883e6ebe6638f91fffde6146a894731d52aee965d514202b7648be671", size = 17603220, upload-time = "2026-10-05T15:41:17.573Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/21/c60fdb42ed358b509a2f688a34cc1ee462272b2ebbf8c94f71d824b77c8e/zensical-0.0.68-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c21a3d5e06e7c9c7761fbd7c9322cd6a69c4ea6d26db98e8110ac7bfdb70c921", size = 18110355, upload-time = "2026-10-05T15:41:20.528Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/67/b2f1d61b312ffd9f8f37754f931a089967f75c929e3b0dcc2947f2692bd3/zensical-0.0.68-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:09cb5caf676375d1586e1d6d114e9b6812e0f153120a477246b80b1478243b0e", size = 18586515, upload-time = "2026-10-05T15:41:25.698Z" },
+    { url = "https://files.pythonhosted.org/packages/04/02/552b3c461514ae53379b34f79adae303cfc08745614b2abe7667085b9014/zensical-0.0.68-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:ac5015e27c17e8ab02c83b36858c56808dde7891a50c70a9498dbc3edd882874", size = 18276394, upload-time = "2026-10-05T15:41:28.365Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/8a/76245b9a2053c2466662a3891730d081a8c9349cc67bc147ec394bc6cd9a/zensical-0.0.68-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:d24a7caf0c14e5e3fb4ff1521ee5836c7fbf7767f59d3ecf2d9c01fd69ccfc2c", size = 18844257, upload-time = "2026-10-05T15:41:31.294Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/0d/84beca8c541326c4b0541f9f863f90a918cd3a57d02cd95701cfc6f2c8cd/zensical-0.0.68-cp311-abi3-win_amd64.whl", hash = "sha256:cc2cfdaa046fd56f0f38684c069078615564e3dab1688aba54ae71681b3a0270", size = 18716085, upload-time = "2026-10-05T15:41:34.14Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/c8/ea991131b0fb72eaf46679f7b38c9c2285d584bfd5e3e138b868f509d44a/zensical-0.0.68-cp311-abi3-win_arm64.whl", hash = "sha256:f47a396ca7a7c60eefd5bb090f8974c94918937c7f7f41c316ecefd51eeec876", size = 18137272, upload-time = "2026-10-05T15:41:36.68Z" },
 ]
 
 [[package]]
