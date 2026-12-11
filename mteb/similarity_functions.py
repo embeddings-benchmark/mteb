@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 from math import isqrt
 from typing import TYPE_CHECKING, Any, cast
 
@@ -62,6 +63,20 @@ def _upcast_low_precision(a: Array) -> Array:
 
     if isinstance(a, (np.ndarray, torch.Tensor)):
         return _convert_to_tensor(torch.as_tensor(a))
+    return a
+
+
+def _to_numpy_compatible(a: Array) -> Array:
+    """Upcast tensors whose dtype numpy can't represent (e.g. bfloat16) to float32, for scoring with scikit-learn."""
+    # a tensor means torch is already imported; don't import it for numpy inputs (mteb-core has no torch)
+    torch = sys.modules.get("torch")
+    if (
+        torch is not None
+        and isinstance(a, torch.Tensor)
+        and a.is_floating_point()
+        and a.dtype not in {torch.float16, torch.float32, torch.float64}
+    ):
+        return cast("Array", a.float())
     return a
 
 

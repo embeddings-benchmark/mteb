@@ -14,6 +14,7 @@ from sklearn.metrics.cluster import adjusted_mutual_info_score, v_measure_score
 from mteb._create_dataloaders import create_dataloader
 from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 from mteb.types import HFSubset
 from mteb.types.statistics import ClusteringFastDescriptiveStatistics
 
@@ -87,7 +88,7 @@ def _evaluate_clustering_bootstrapped(
             [level_label != -1 for level_label in np_level_labels]
         )  # Could be level_labels != -1 but fails with FutureWarning: elementwise comparison failed
         np_level_labels = np_level_labels[valid_idx]
-        level_embeddings = embeddings[valid_idx]
+        level_embeddings = _to_numpy_compatible(embeddings)[valid_idx]
         clustering_model = MiniBatchKMeans(
             n_clusters=np.unique(np_level_labels).size,
             batch_size=kmean_batch_size,
