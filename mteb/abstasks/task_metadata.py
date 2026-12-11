@@ -4,10 +4,12 @@ import json
 import logging
 import re
 from collections.abc import Sequence
+from enum import Enum
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
+    Final,
     Literal,
     Required,
     cast,
@@ -120,6 +122,7 @@ TaskSubtype = Literal[
     "Song Lyrics Retrieval",
     "Natural Sound Retrieval",
     "Music Caption Retrieval",
+    "Music Stem Retrieval",
     "Speech Transcription Retrieval",
     "Emotional Speech Retrieval",
     "Environment Sound Retrieval",
@@ -159,7 +162,6 @@ TaskDomain = Literal[
     "E-commerce",
     "AudioScene",
     "Speech",
-    "Spoken",
     "Music",
     "Bioacoustics",
     "Sport",
@@ -283,6 +285,7 @@ TaskCategory = Literal[
     "it2v",
     "v2i",
     "it2c",
+    "ia2c",
 ]
 """The category of the task.
 
@@ -333,6 +336,7 @@ TaskCategory = Literal[
 45. it2v: image+text to video
 46. v2i: video to image
 47. it2c: image+text to category
+48. ia2c: image+audio to category
 """
 
 _MODALITY_CODES: dict[str, str] = {
@@ -358,7 +362,7 @@ AnnotatorType = Literal[
 
 PromptDict = TypedDict(  # type: ignore[misc]
     "PromptDict",
-    {prompt_type.value: str for prompt_type in PromptType},
+    {prompt_type.value: str for prompt_type in PromptType},  # ty: ignore[invalid-argument-type]
     total=False,
 )
 """A dictionary containing the prompt used for the task.
@@ -435,6 +439,15 @@ class MetadataDatasetDict(TypedDict, total=False):
     trust_remote_code: bool
 
 
+class CitationStatus(Enum):
+    """Status of a task citation that has not been checked."""
+
+    UNSPECIFIED = -1
+
+
+NoBibtexSpecified: Final = CitationStatus.UNSPECIFIED
+
+
 class TaskMetadata(BaseModel):
     """Metadata for a task.
 
@@ -463,10 +476,10 @@ class TaskMetadata(BaseModel):
         sample_creation: The method of text creation. Includes "found", "created", "machine-translated", "machine-translated and verified", and
             "machine-translated and localized".
         prompt: The prompt used for the task. Can be a string or a dictionary containing the query and passage prompts.
-        bibtex_citation: The BibTeX citation for the dataset. Should be an empty string if no citation is available. As non-existing citations can
-            cause authors citing the work to be penalized, we recommend to use an empty string if no citation is available. Similarly, if no article
-            exist, we recommend to use an empty string instead of citing e.g. the dataset's website. It is allowed to cite multiple articles.
-        adapted_from: Datasets adapted (translated, sampled from, etc.) from other datasets.
+        bibtex_citation: The BibTeX citation for the dataset. Use None if no article exists after checking,
+            rather than citing the dataset website. The default, NoBibtexSpecified, means the citation
+            has not been checked and fails citation validation. It is allowed to cite multiple articles.
+        adapted_from: Registered MTEB task names this task is adapted (translated, sampled, etc.) from.
         is_public: Whether the dataset is publicly available. If False (closed/private), a HuggingFace token is required to run the datasets.
         contributed_by: The name of the organization or individual who contributed the dataset. This is especially useful for private datasets
             where it may be harder to gather information about the source.
@@ -502,7 +515,7 @@ class TaskMetadata(BaseModel):
     dialect: list[str] | None = None
 
     sample_creation: SampleCreationMethod | None = None
-    bibtex_citation: str | None = None
+    bibtex_citation: str | None | CitationStatus = NoBibtexSpecified
     adapted_from: Sequence[str] | None = None
     is_public: bool = True
     contributed_by: str | None = None
@@ -511,6 +524,17 @@ class TaskMetadata(BaseModel):
 
     def _validate_metadata(self) -> None:
         self._eval_langs_are_valid(self.eval_langs)
+        self._date_is_valid(self.date)
+
+    def _date_is_valid(self, date: tuple[StrDate, StrDate] | None) -> None:  # noqa: PLR6301
+        """This method checks that the start date is not after the end date."""
+        if date is None:
+            return
+        start, end = date
+        if start > end:
+            raise ValueError(
+                f"The date range {date} is invalid: the start date is after the end date."
+            )
 
     @field_validator("prompt")
     @classmethod
@@ -601,7 +625,13 @@ class TaskMetadata(BaseModel):
             getattr(self, field_name) is not None
             for field_name in self.__class__.model_fields
             if field_name
-            not in ["prompt", "adapted_from", "contributed_by", "superseded_by"]  # noqa: PLR6201
+            not in [  # noqa: PLR6201
+                "prompt",
+                "adapted_from",
+                "contributed_by",
+                "superseded_by",
+                "bibtex_citation",
+            ]
         )
 
     @property
@@ -614,7 +644,7 @@ class TaskMetadata(BaseModel):
     def intext_citation(self, include_cite: bool = True) -> str:
         """Create an in-text citation for the dataset."""
         cite = ""
-        if self.bibtex_citation:
+        if isinstance(self.bibtex_citation, str) and self.bibtex_citation.strip():
             cite = f"{self.bibtex_citation.split(',')[0].split('{')[1]}"
         if include_cite and cite:
             # check for whitespace in the citation
@@ -654,7 +684,7 @@ class TaskMetadata(BaseModel):
         for subset, subset_value in stats.items():
             if subset == "hf_subset_descriptive_stats":
                 continue
-            n_samples[subset] = subset_value["num_samples"]  # type: ignore[typeddict-item]
+            n_samples[subset] = subset_value["num_samples"]
         return n_samples
 
     @property
@@ -695,6 +725,8 @@ class TaskMetadata(BaseModel):
             "i": "image",
             "a": "audio",
             "v": "video",
+            # categories (labels) are represented as text, e.g. the candidate labels of zero-shot classification
+            "c": "text",
         }
         if prompt_type == PromptType.query:
             return [
@@ -740,7 +772,7 @@ class TaskMetadata(BaseModel):
             ]
             source_datasets.append(self.dataset["path"])
         else:
-            source_datasets = None if not self.dataset else [self.dataset["path"]]
+            source_datasets = [self.dataset["path"]]
 
         tags = ["mteb"] + self.modalities
 
@@ -783,7 +815,9 @@ class TaskMetadata(BaseModel):
             DatasetCardData(**dataset_card_data_params),
             # parameters for readme generation
             dict(
-                citation=self.bibtex_citation,
+                citation=self.bibtex_citation
+                if isinstance(self.bibtex_citation, str)
+                else None,
                 dataset_description=self.description,
                 dataset_reference=formatted_reference,
                 descriptive_stats=descriptive_stats,
@@ -829,7 +863,7 @@ class TaskMetadata(BaseModel):
     def _format_reference(self) -> str | None:
         """Format the reference as a markdown link with the paper title from BibTeX."""
         title = None
-        if self.bibtex_citation:
+        if isinstance(self.bibtex_citation, str):
             title = self._extract_bibtex_title(self.bibtex_citation)
 
         if title and self.reference:
@@ -966,6 +1000,7 @@ class TaskMetadata(BaseModel):
             "Song Lyrics Retrieval": [],
             "Natural Sound Retrieval": [],
             "Music Caption Retrieval": [],
+            "Music Stem Retrieval": [],
             "Speech Transcription Retrieval": [],
             "Emotional Speech Retrieval": ["audio-emotion-recognition"],
             "Environment Sound Retrieval": [],

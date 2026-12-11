@@ -169,7 +169,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "IWSLT2017BitextMining",
         "IconclassClassification",
         "ImageCoDe",
+        "ImageCoDe.v2",
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "IndicCrosslingualSTS",
         "IndicLangClassification",
         "IndicNLPNewsClassification",
@@ -189,6 +191,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "LibriTTST2ARetrieval",
         "LinceMTBitextMining",
         "LitSearchRetrieval",
+        "LitSearchRetrieval.v2",  # same corpus as v1
         "LivedoorNewsClustering",
         "LoTTE",
         "MELDAudioVideoZeroShot",
@@ -199,6 +202,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MKQARetrieval",
         "MLQuestions",
         "MMDocIRT2ITRetrieval",
+        "MMARAT2TReranking",  # original answer options include valid short answers such as counts and "Yes"/"No"
         "MMVUVideoCentricQA",
         "MMarcoRetrieval",
         "MMarcoRetrievalMultilingual",  # CJK languages (ja, zh) have short queries and some translations (id, vi) are truncated in the original source dataset
@@ -432,6 +436,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WinoGrande",
         "WisesightSentimentClassification",
         "WisesightSentimentClassification.v2",
+        "MMAUProMiniAT2TReranking",  # original options include counts, single words and note names
+        "MMAUProAT2TReranking",  # original options include counts, single words and note names
         "XModBenchAT2TReranking",
         "XModBenchIT2TReranking",
         "XGlueWPRReranking",
@@ -510,6 +516,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -574,6 +581,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MACSA2TRetrieval",
         "MACST2ARetrieval",
         "MAUDLegalBenchClassification",
+        "MIPRIT2ITRetrieval",  # the same question is asked about different photos; every (photo, question) pair is unique
         "MIRACLReranking",
         "MIRACLRetrieval",
         "MIRACLRetrievalHardNegatives",
@@ -583,6 +591,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringP2P",
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
+        "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
@@ -605,8 +614,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MedrxivClusteringS2S.v2",
         "MindSmallReranking",  # num_documents is a flattened per-query candidate pool; the same article legitimately appears across many queries
         "MintakaRetrieval",
+        "MoisesDBStemCategoryAT2ARetrieval",  # query text is the stem's category (11), paired with a different song mix
+        "MoisesDBStemInstrumentAT2ARetrieval",  # query text is the stem's instrument (38), paired with a different song mix
         "Moroco",
-        "MrTidyRetrieval",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
         "MultilingualNanoNFCorpusRetrieval",
@@ -766,6 +776,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
+        "MMAUProMiniAT2TReranking",  # short options and generic question wordings recur across distinct clips
+        "MMAUProAT2TReranking",  # short options and generic question wordings recur across distinct clips
         "XModBenchAT2IReranking",
         "XModBenchAT2TReranking",
         "XModBenchAT2VReranking",
@@ -949,9 +961,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
         "ImageCoDeT2IRetrieval",
+        "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
+        "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VRetrieval",
@@ -1059,6 +1073,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Kinetics600VAZeroShot",
         "Kinetics700VA",
         "Kinetics700VAZeroShot",
+        "MMAUProMiniAT2TReranking",  # the source asks several distinct questions about some clips
+        "MMAUProAT2TReranking",  # the source asks several distinct questions about some clips
         "NSynth",  # repeated notes across instrument/pitch/velocity combinations
         "NSynthInstrumentFamilyClustering",  # same upstream duplicate notes as NSynth
         "SpeechCommands",  # many repeated recordings of the same short command word
@@ -1078,6 +1094,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",
@@ -1167,6 +1184,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "AROVisualAttribution",  # correct + distractor attribution captions per example
         "AROVisualRelation",  # correct + distractor relation captions per example
         "ImageCoDe",  # multiple candidate images per example
+        "ImageCoDe.v2",  # multiple candidate images per example
         "SugarCrepe",  # correct + hard-negative captions per example
         "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
@@ -1176,12 +1194,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         # text rows scanned when the stats were computed.
         "BUCC",  # sentence2_statistics unique count is ~32x num_samples
         "MSMARCOv2",  # documents_text_statistics unique count is ~9x num_documents
-        "MrTidyRetrieval",  # documents_text_statistics unique count exceeds num_documents by ~13%
-        "MuPLeR-retrieval",  # both documents_ and queries_text_statistics exceed their counts
-        "R2MEDBioinformaticsRetrieval",
-        "R2MEDMedQADiagRetrieval",
-        "R2MEDMedicalSciencesRetrieval",
-        "R2MEDPMCTreatmentRetrieval",  # queries_text_statistics: 150 unique vs 5 queries
     ],
 }
 

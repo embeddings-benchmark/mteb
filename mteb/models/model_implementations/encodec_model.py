@@ -47,7 +47,7 @@ class EncodecWrapper(AbsEncoder):
         )
         self.model.eval()
 
-        self.processor = AutoProcessor.from_pretrained(model_name)
+        self.processor = AutoProcessor.from_pretrained(model_name, revision=revision)
         self.sampling_rate = self.processor.sampling_rate  # from checkpoint (24 kHz)
         self.hop_length = int(np.prod(self.model.config.upsampling_ratios))  # 320
 
@@ -167,7 +167,7 @@ encodec_24khz = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@article{défossez2022highfidelityneuralaudio,
+@article{efossez_high_2023,
   archiveprefix = {arXiv},
   author = {Alexandre D{\\'e}fossez and Jade Copet and Gabriel Synnaeve and Yossi Adi},
   eprint = {2210.13438},

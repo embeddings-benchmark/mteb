@@ -8,6 +8,7 @@ from pydantic import ValidationError
 import mteb
 from mteb.abstasks.task_metadata import (
     _TASKTYPE2SIMPLIFIEDTASKTYPE,
+    NoBibtexSpecified,
     TaskMetadata,
     TaskType,
 )
@@ -307,6 +308,32 @@ def test_contributed_by_field():
 
 
 @pytest.mark.parametrize(
+    ("date", "is_valid"),
+    [
+        (("2022-01-01", "2023-06-30"), True),
+        (("2022-12-22", "2022-12-22"), True),
+        (None, True),
+        (("2024-08-28", "2022-03-28"), False),
+    ],
+)
+def test_validate_metadata_date_range(date, is_valid):
+    my_task = TaskMetadata(
+        name="MyTask",
+        dataset={"path": "test/dataset", "revision": "1.0"},
+        description="testing",
+        type="Classification",
+        eval_langs=["eng-Latn"],
+        main_score="accuracy",
+        date=date,
+    )
+    if is_valid:
+        my_task._validate_metadata()
+    else:
+        with pytest.raises(ValueError, match="start date is after the end date"):
+            my_task._validate_metadata()
+
+
+@pytest.mark.parametrize(
     ("bibtex_citation", "expected_title"),
     [
         pytest.param(
@@ -345,6 +372,32 @@ def test_contributed_by_field():
 )
 def test_extract_bibtex_title(bibtex_citation, expected_title):
     assert TaskMetadata._extract_bibtex_title(bibtex_citation) == expected_title
+
+
+@pytest.mark.parametrize("include_cite", [True, False])
+@pytest.mark.parametrize(
+    "bibtex_citation",
+    [
+        NoBibtexSpecified,
+        pytest.param(None, id="none"),
+        pytest.param("", id="empty"),
+        pytest.param(" ", id="single-space"),
+        pytest.param("\n        ", id="newline-and-indent"),
+    ],
+)
+def test_intext_citation_without_citation_is_empty(bibtex_citation, include_cite):
+    metadata = MockClassificationTask().metadata.model_copy(
+        update={"bibtex_citation": bibtex_citation}
+    )
+    assert not metadata.intext_citation(include_cite=include_cite)
+
+
+def test_intext_citation_with_citation():
+    metadata = MockClassificationTask().metadata.model_copy(
+        update={"bibtex_citation": "@article{doe2024,\n  title = {A Paper Title},\n}"}
+    )
+    assert metadata.intext_citation() == "\\cite{doe2024}"
+    assert metadata.intext_citation(include_cite=False) == "doe2024"
 
 
 def test_task_hf_config():

@@ -24,7 +24,7 @@ from mteb.api.settings import get_settings
 from mteb.api.warmup import preload_summaries_in_background, warmup_blocking
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
 
     from starlette.responses import Response
     from starlette.types import Scope
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """ASGI lifespan: warm caches before accepting traffic."""
     await asyncio.to_thread(warmup_blocking)
     preload_task = preload_summaries_in_background()

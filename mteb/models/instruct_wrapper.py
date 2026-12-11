@@ -132,7 +132,7 @@ def instruct_wrapper(
                 embeddings = embeddings.cpu().detach().float().numpy()
             return embeddings
 
-    return InstructGritLMModel(
+    return InstructGritLMModel(  # ty: ignore[deprecated]
         model_name_or_path, mode, instruction_template=instruction_template, **kwargs
     )
 
@@ -300,7 +300,7 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 f"Using instruction: '{instruction}' for task: '{task_metadata.name}'"
             )
 
-        features = inputs.dataset.features  # type: ignore[attr-defined]
+        features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         has_video = "video" in features
         has_audio = "audio" in features
         is_multimodal = has_video or has_audio or "image" in features

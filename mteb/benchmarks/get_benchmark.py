@@ -5,6 +5,8 @@ import logging
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
+from mteb._reject_str import _reject_str
+
 from .benchmarks import BENCHMARK_REGISTRY
 
 if TYPE_CHECKING:
@@ -64,7 +66,11 @@ def get_benchmarks(
 
     Returns:
         A list of Benchmark instances.
+
+    Raises:
+        TypeError: If `names` is a single string.
     """
+    _reject_str(names=names)
     benchmark_registry = BENCHMARK_REGISTRY
 
     if names is None:

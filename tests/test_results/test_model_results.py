@@ -5,6 +5,7 @@ import pytest
 
 import mteb
 from mteb.results import ModelResult, TaskResult
+from mteb.results.model_result import _aggregate_and_pivot
 
 pytestmark = pytest.mark.core
 
@@ -122,6 +123,32 @@ def test_to_dataframe(
     )
 
 
+@pytest.mark.parametrize(
+    ("aggregation_level", "expected_scores"),
+    [("subset", [0.5, 0.6]), ("split", [0.55]), ("task", [0.55])],
+)
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_to_dataframe_keeps_missing_revision(
+    model_result: ModelResult,
+    aggregation_level: str,
+    output_format: str,
+    expected_scores: list[float],
+) -> None:
+    model_result.model_revision = None
+    df = model_result.to_dataframe(
+        aggregation_level=aggregation_level,
+        include_model_revision=True,
+        format=output_format,
+    )
+
+    if output_format == "wide":
+        scores = df[(model_result.model_name, None)]
+    else:
+        assert df["model_revision"].isna().all()
+        scores = df["score"]
+    assert scores.tolist() == pytest.approx(expected_scores)
+
+
 def test_modalities_from_task_results() -> None:
     def task_result(task_name: str) -> TaskResult:
         return TaskResult(
@@ -155,3 +182,59 @@ def test_modalities_from_task_results() -> None:
         "CIFAR10ZeroShot",
         "Banking77Classification",
     ]
+
+
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_language_aggregation_weighs_tasks_equally(output_format):
+    # One task has three cells in the language, the other has one.
+    df = pd.DataFrame(
+        {
+            "model_name": ["model"] * 4,
+            "task_name": ["many_cells"] * 3 + ["one_cell"],
+            "split": ["train", "validation", "test", "test"],
+            "subset": ["default"] * 4,
+            "language": [["eng-Latn"]] * 4,
+            "score": [0.9, 0.9, 0.9, 0.1],
+        }
+    )
+    result = _aggregate_and_pivot(
+        df,
+        columns=["model_name"],
+        aggregation_level="language",
+        output_format=output_format,
+        aggregation_fn=None,
+    )
+    score_column = "model" if output_format == "wide" else "score"
+    assert result[score_column].tolist() == pytest.approx([0.5])
+
+
+def test_to_dataframe_nulls_partly_evaluated_task() -> None:
+    task = mteb.get_task("CataloniaTweetClassification")
+    task_result = TaskResult(
+        dataset_revision=task.metadata.revision,
+        task_name=task.metadata.name,
+        mteb_version="2.27.0",
+        evaluation_time=1.0,
+        scores={
+            "validation": [
+                {"main_score": 0.4, "hf_subset": "spanish", "languages": ["spa-Latn"]},
+                {"main_score": 0.6, "hf_subset": "catalan", "languages": ["cat-Latn"]},
+            ],
+            # no test/catalan score
+            "test": [
+                {"main_score": 0.8, "hf_subset": "spanish", "languages": ["spa-Latn"]}
+            ],
+        },
+    )
+    model_result = ModelResult(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        model_revision="8b3219a92973c328a8e22fadcfa821b5dc75636a",
+        task_results=[task_result],
+    ).select_tasks([task])
+
+    task_df = model_result.to_dataframe(format="long")
+    assert pd.isna(task_df["score"].item())
+    split_df = model_result.to_dataframe(aggregation_level="split", format="long")
+    split_scores = dict(zip(split_df["split"], split_df["score"], strict=True))
+    assert pd.isna(split_scores["test"])
+    assert split_scores["validation"] == pytest.approx(0.5)

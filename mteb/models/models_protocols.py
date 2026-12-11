@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
+from mteb.types import PromptType
+
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
     from typing_extensions import Unpack
@@ -13,7 +15,6 @@ if TYPE_CHECKING:
         BatchedInput,
         CorpusDatasetType,
         EncodeKwargs,
-        PromptType,
         QueryDatasetType,
         RetrievalOutputType,
         TopRankedDocumentsType,
@@ -33,6 +34,7 @@ class SearchProtocol(Protocol):
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus for retrieval.
@@ -44,6 +46,7 @@ class SearchProtocol(Protocol):
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for dataloading.
+            document_prompt_type: Prompt type to encode the documents with.
             **kwargs: Additional arguments, reserved for future extensions.
         """
         ...
@@ -59,6 +62,7 @@ class SearchProtocol(Protocol):
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the corpus using the given queries.
@@ -73,6 +77,7 @@ class SearchProtocol(Protocol):
             top_k: Number of top documents to return for each query.
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for dataloading.
+            query_prompt_type: Prompt type to encode the queries with.
             **kwargs: Additional arguments, reserved for future extensions.
 
         Returns:
@@ -102,7 +107,7 @@ class EncoderProtocol(Protocol):
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """The initialization function for the encoder. Used when calling it from the mteb run CLI.
+        """The initialization function for the encoder. Used when calling it from the mteb evaluate CLI.
 
         Args:
             model_name: Name of the model
@@ -207,7 +212,7 @@ class CrossEncoderProtocol(Protocol):
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
-        """The initialization function for the encoder. Used when calling it from the mteb run CLI.
+        """The initialization function for the encoder. Used when calling it from the mteb evaluate CLI.
 
         Args:
             model_name: Name of the model

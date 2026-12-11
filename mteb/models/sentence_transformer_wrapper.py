@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import TYPE_CHECKING, Any, cast
+from functools import partial
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 from packaging.version import Version
@@ -11,7 +12,7 @@ from typing_extensions import deprecated
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._log_once import LogOnce
-from mteb.models import ModelMeta
+from mteb.models.model_meta import ModelMeta
 from mteb.similarity_functions import (
     _MAX_SIM_CHUNK_ELEMENTS,
     _token_budget_chunks,
@@ -25,13 +26,16 @@ from .model_meta import ScoringFunction
 from .search_wrappers import chunked_full_corpus_search, rerank_top_ranked_documents
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
     import torch
     from sentence_transformers import (
         CrossEncoder,
         MultiVectorEncoder,
         SentenceTransformer,
+    )
+    from sentence_transformers.multi_vector_encoder.modules import (
+        HierarchicalTokenPooling,
     )
     from sentence_transformers.sparse_encoder import SparseEncoder
     from torch.utils.data import DataLoader
@@ -48,6 +52,7 @@ if TYPE_CHECKING:
         RetrievalOutputType,
         TopRankedDocumentsType,
     )
+    from mteb.types._encoder_io import TextInput
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +104,7 @@ def _setup_modality_collator(
     Returns True when any modality feature (image/audio/video) is present on
     the dataset so the caller can take the multimodal path.
     """
-    features = inputs.dataset.features  # type: ignore[attr-defined]
+    features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
     has_video = "video" in features
     has_audio = "audio" in features
     if has_video:
@@ -124,7 +129,7 @@ def _setup_modality_collator(
 
 
 def _batch_to_modality_dicts(
-    batch: dict[str, Any],
+    batch: Mapping[str, Any],
     supported_modalities: list[Modalities],
 ) -> list[dict[str, Any]]:
     modality_batch = {k: v for k, v in batch.items() if k in supported_modalities}
@@ -136,7 +141,8 @@ def _batch_to_modality_dicts(
 
 
 def _resolve_model_prompts(
-    model: SentenceTransformer, model_prompts: dict[str, str] | None
+    model: SentenceTransformer | SparseEncoder | MultiVectorEncoder,
+    model_prompts: dict[str, str] | None,
 ) -> dict[str, str] | None:
     """Merge `model_prompts` with `model`'s built-in prompts (explicit `model_prompts` wins) and validate the result."""
     # SentenceTransformer types `prompts` as `dict[str, str | None]`; mteb only ever
@@ -148,8 +154,7 @@ def _resolve_model_prompts(
         msg = f"Model prompts specified, these will overwrite the default model prompts. Current prompts will be:\n {model_prompts}"
         logger.warning(msg)
         warnings.warn(msg, stacklevel=2)
-        # dict is invariant: SentenceTransformer declares dict[str, str | None]
-        model.prompts = cast("dict[str, str | None]", model_prompts)
+        model.prompts = dict(model_prompts)
 
     resolved_prompts, invalid_prompts = AbsEncoder.validate_task_to_prompt_name(
         model_prompts, raise_for_invalid_keys=False
@@ -259,6 +264,55 @@ def _as_vector_list(embeddings: Array) -> list[Any]:
     return list(embeddings)
 
 
+def _multi_vector_similarity(
+    embeddings1: Array,
+    embeddings2: Array,
+    *,
+    device: torch.device,
+    score_function: Callable[..., torch.Tensor],
+) -> torch.Tensor:
+    """Score length-grouped queries against document blocks on the encoder's device."""
+    # Token embeddings stay on the CPU after encoding, so documents are moved to the model's
+    # device in blocks, each block once, and scored against every query group. Queries are
+    # grouped by length as well, because sentence-transformers pads all of them to the longest
+    # and only chunks along the documents.
+    import torch
+
+    queries = [torch.as_tensor(q).to(device) for q in _as_vector_list(embeddings1)]
+    documents = _as_vector_list(embeddings2)
+    result_device = (
+        documents[0].device
+        if documents and isinstance(documents[0], torch.Tensor)
+        else torch.device("cpu")
+    )
+    scores = torch.empty(
+        len(queries), len(documents), dtype=torch.float32, device=result_device
+    )
+    if not queries or not documents:
+        return scores
+
+    query_widths = [len(q) for q in queries]
+    for doc_start, doc_end in _max_sim_document_blocks(documents):
+        block = [
+            torch.as_tensor(d).to(device, non_blocking=True)
+            for d in documents[doc_start:doc_end]
+        ]
+        # Padded query tokens per group, so that group * widest document fits the budget
+        query_token_budget = max(
+            1, _MAX_SIM_CHUNK_ELEMENTS // max(len(d) for d in block)
+        )
+        for query_indices in _token_budget_chunks(query_widths, query_token_budget):
+            block_scores = score_function(
+                [queries[i] for i in query_indices], block, device=device
+            )
+            scores[
+                torch.as_tensor(query_indices, device=result_device),
+                doc_start:doc_end,
+            ] = block_scores.to(result_device, torch.float32)
+        del block
+    return scores
+
+
 def _to_cpu_in_place(batch: list[Any]) -> list[Any]:
     """Move token embeddings to the CPU one at a time, replacing them in `batch`.
 
@@ -273,18 +327,6 @@ def _to_cpu_in_place(batch: list[Any]) -> list[Any]:
     return batch
 
 
-def _is_sparse_compatible_task(task_metadata: TaskMetadata) -> bool:
-    """Whether this task's evaluator can work with sparse tensors, rather than needing dense ones.
-
-    True for retrieval tasks (just a similarity matrix), excluding reranking (indexes into a
-    corpus embeddings tensor, which sparse tensors don't support).
-    """
-    return (
-        task_metadata.simplified_task_type == "retrieval"
-        and "Reranking" not in task_metadata.type
-    )
-
-
 def _postprocess_sparse_embeddings(embeddings: Array) -> Array:
     """Densify a batch's embeddings if it's a sparse torch tensor, then move to CPU float32."""
     import torch
@@ -295,7 +337,7 @@ def _postprocess_sparse_embeddings(embeddings: Array) -> Array:
 
 
 def _encode_batches(
-    inputs: DataLoader[BatchedInput],
+    inputs: Iterable[BatchedInput],
     *,
     is_multimodal: bool,
     encode_function: Callable[..., Any],
@@ -339,7 +381,7 @@ def _encode_batches(
             all_embeddings.append(postprocess(_embeddings))
         return cast("Array", concatenate(all_embeddings))
 
-    sentences = [text for batch in inputs for text in batch["text"]]
+    sentences = [text for batch in inputs for text in cast("TextInput", batch)["text"]]
     # Explicit text inputs prevent multimodal models from treating media URLs as media.
     text_inputs: list[str] | list[dict[str, str]] = sentences
     if set(modalities) != {"text"}:
@@ -357,8 +399,10 @@ def _encode_batches(
             desc="Encoding",
             disable=not show_progress_bar,
         ):
-            batch = [text_inputs[i] for i in order[start : start + batch_size]]
-            batch_embeddings = encode_function(batch, prompt=prompt, **per_batch_kwargs)
+            text_batch = [text_inputs[i] for i in order[start : start + batch_size]]
+            batch_embeddings = encode_function(
+                text_batch, prompt=prompt, **per_batch_kwargs
+            )
             batched_embeddings.extend(postprocess(batch_embeddings))
         embeddings = [None] * len(sentences)
         for position, index in enumerate(order):
@@ -377,7 +421,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
     uses ``encode_query``/``encode_document`` where available.
     """
 
-    mteb_model_meta: ModelMeta
+    mteb_model_meta: ModelMeta  # ty: ignore[incompatible-mutable-override]
 
     def __init__(  # noqa: PLR0913
         self,
@@ -574,7 +618,8 @@ def _run_scoring_head_in_fp32(model: CrossEncoder) -> None:
     are already rounded before any later upcast and nearby scores tie.
     """
     import torch
-    import torch.nn.functional as F
+
+    from mteb.models._fp32_scoring_head import FP32ScoringHead, TokenLogitUpcast
 
     # sentence-transformers < 4 keeps the transformers model on `.model` and has no `num_labels`
     root = (
@@ -582,29 +627,6 @@ def _run_scoring_head_in_fp32(model: CrossEncoder) -> None:
     )
     if not isinstance(root, torch.nn.Module):
         return
-
-    class FP32ScoringHead(torch.nn.Linear):
-        """Keep the scoring projection in FP32, including under caller autocast."""
-
-        def __init__(self, linear: torch.nn.Linear) -> None:
-            super().__init__(
-                linear.in_features,
-                linear.out_features,
-                bias=linear.bias is not None,
-                device=linear.weight.device,
-                dtype=torch.float32,
-            )
-            self.load_state_dict(linear.state_dict())
-            self.train(linear.training)
-
-        def forward(self, inputs: torch.Tensor) -> torch.Tensor:
-            # a later model.half() / .to(bf16) also casts this head, so upcast here too
-            with torch.autocast(device_type=inputs.device.type, enabled=False):
-                return F.linear(
-                    inputs.float(),
-                    self.weight.float(),
-                    None if self.bias is None else self.bias.float(),
-                )
 
     def upcast(name: str) -> None:
         head = root.get_submodule(name)
@@ -650,22 +672,10 @@ def _run_scoring_head_in_fp32(model: CrossEncoder) -> None:
             }
         )
 
-        def upcast_token_logits(
-            module: torch.nn.Linear,
-            args: tuple[torch.Tensor, ...],
-            output: torch.Tensor,
-        ) -> torch.Tensor:
-            with torch.autocast(device_type=output.device.type, enabled=False):
-                bias = None if module.bias is None else module.bias[token_ids].float()
-                rows = F.linear(args[0].float(), module.weight[token_ids].float(), bias)
-            output = output.float()
-            output[..., token_ids] = rows
-            return output
-
         logger.info(
             f"Computing the LogitScore logits {token_ids} in float32 to avoid tied scores."
         )
-        lm_head.register_forward_hook(upcast_token_logits)
+        lm_head.register_forward_hook(TokenLogitUpcast(token_ids))
         return
 
     num_labels = getattr(model, "num_labels", None) or getattr(
@@ -778,7 +788,8 @@ class CrossEncoderWrapper:
         hf_split: str,
         hf_subset: str,
         prompt_type: PromptType | None = None,
-        **kwargs: Unpack[EncodeKwargs],
+        show_progress_bar: bool = True,
+        **kwargs: Any,
     ) -> Array:
         """Predicts relevance scores for pairs of inputs. Note that, unlike the encoder, the cross-encoder can compare across inputs.
 
@@ -793,12 +804,12 @@ class CrossEncoderWrapper:
                 E.g. Current language
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             prompt_type: The name type of prompt. (query or passage)
+            show_progress_bar: Whether to show a progress bar over the scored batches.
             **kwargs: Additional arguments to pass to the cross-encoder.
 
         Returns:
             The predicted relevance scores for each inputs pair.
         """
-        show_progress_bar = kwargs.pop("show_progress_bar", True)
         batches = zip(
             self._iter_inputs(inputs1, self.query_prefix),
             self._iter_inputs(inputs2, self.passage_prefix),
@@ -844,7 +855,7 @@ class SparseEncoderWrapper(AbsEncoder):
         **kwargs: Additional arguments to pass to the SparseEncoder model.
     """
 
-    mteb_model_meta: ModelMeta
+    mteb_model_meta: ModelMeta  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,
@@ -933,8 +944,7 @@ class SparseEncoderWrapper(AbsEncoder):
             **kwargs: Additional arguments to pass to the encoder.
 
         Returns:
-            The encoded inputs, as sparse tensors where the task supports it (see
-            `_is_sparse_compatible_task`), densified otherwise.
+            The encoded inputs, as sparse tensors for retrieval tasks, densified otherwise.
         """
         prompt = _resolve_prompt(self.model_prompts, task_metadata, prompt_type)
 
@@ -950,7 +960,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
         postprocess_batch = (
             None
-            if _is_sparse_compatible_task(task_metadata)
+            if task_metadata.simplified_task_type == "retrieval"
             else _postprocess_sparse_embeddings
         )
 
@@ -967,10 +977,31 @@ class SparseEncoderWrapper(AbsEncoder):
 
 
 class MultiVectorSearchEncoderWrapper:
-    """Mixin class to add MaxSim indexing and search to a MultiVectorEncoder-backed encoder."""
+    """Mixin class to add MaxSim indexing and search to a MultiVectorEncoder-backed encoder.
+
+    Subclasses implement `_encode` and `similarity`.
+    """
 
     task_corpus: CorpusDatasetType | None = None
     corpus_chunk_size: int = 50_000
+    document_prompt_type: PromptType | None = PromptType.document
+
+    def _encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Unpack[EncodeKwargs],
+    ) -> Array:
+        """Encode the given inputs into per-token multi-vector embeddings."""
+        raise NotImplementedError
+
+    def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
+        """Compute the MaxSim similarity between two collections of multi-vector embeddings."""
+        raise NotImplementedError
 
     def index(
         self,
@@ -981,6 +1012,7 @@ class MultiVectorSearchEncoderWrapper:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Store the corpus; documents are encoded lazily, in chunks, during `search`.
@@ -992,11 +1024,13 @@ class MultiVectorSearchEncoderWrapper:
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for indexing.
+            document_prompt_type: Prompt type passed to the model when encoding the documents during `search`.
             **kwargs: Additional arguments. Currently unused.
         """
         self.task_corpus = corpus
+        self.document_prompt_type = document_prompt_type
 
-    def search(
+    def search(  # noqa: PLR0913
         self,
         queries: QueryDatasetType,
         *,
@@ -1008,6 +1042,7 @@ class MultiVectorSearchEncoderWrapper:
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
         timer: TimingStack | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the indexed corpus for the given queries, or rerank `top_ranked` candidates.
@@ -1025,6 +1060,7 @@ class MultiVectorSearchEncoderWrapper:
             timer: Records the search phases: "Encoding queries", then "Searching corpus" for a
                 full corpus search, or "Encoding corpus" and "Computing similarity" when reranking.
                 A new stack is used when not given.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -1042,12 +1078,12 @@ class MultiVectorSearchEncoderWrapper:
             num_proc=num_proc,
         )
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
-            query_embeddings = self._encode(  # type: ignore[attr-defined]
+            query_embeddings = self._encode(
                 queries_dataloader,
                 task_metadata=task_metadata,
                 hf_split=hf_split,
                 hf_subset=hf_subset,
-                prompt_type=PromptType.query,
+                prompt_type=query_prompt_type,
                 **encode_kwargs,
             )
         query_idx_to_id = {i: row["id"] for i, row in enumerate(queries)}
@@ -1065,6 +1101,7 @@ class MultiVectorSearchEncoderWrapper:
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
                 timer=timer,
+                document_prompt_type=self.document_prompt_type,
             )
         else:
             logger.info("Performing full corpus search with MaxSim...")
@@ -1078,6 +1115,7 @@ class MultiVectorSearchEncoderWrapper:
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
                 timer=timer,
+                document_prompt_type=self.document_prompt_type,
             )
 
         # Free the corpus reference now that search is done
@@ -1089,7 +1127,7 @@ class MultiVectorSearchEncoderWrapper:
                 results[qid][corpus_id] = score
         return results
 
-    def _full_corpus_search(
+    def _full_corpus_search(  # noqa: PLR0913
         self,
         *,
         query_idx_to_id: dict[int, str],
@@ -1101,6 +1139,7 @@ class MultiVectorSearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
         timer: TimingStack,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         if self.task_corpus is None:
             raise ValueError("Corpus must be indexed before searching.")
@@ -1115,10 +1154,11 @@ class MultiVectorSearchEncoderWrapper:
             hf_split=hf_split,
             top_k=top_k,
             encode_kwargs=encode_kwargs,
-            encode_fn=self._encode,  # type: ignore[attr-defined]
-            similarity_fn=self.similarity,  # type: ignore[attr-defined]
+            encode_fn=self._encode,
+            similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
+            document_prompt_type=document_prompt_type,
         )
 
     def _rerank_documents(  # noqa: PLR0913
@@ -1134,6 +1174,7 @@ class MultiVectorSearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank each query's pre-ranked candidates with MaxSim.
 
@@ -1153,11 +1194,26 @@ class MultiVectorSearchEncoderWrapper:
             hf_subset=hf_subset,
             hf_split=hf_split,
             encode_kwargs=encode_kwargs,
-            encode_fn=self._encode,  # type: ignore[attr-defined]
-            similarity_fn=self.similarity,  # type: ignore[attr-defined]
+            encode_fn=self._encode,
+            similarity_fn=self.similarity,
             num_proc=num_proc,
             timer=timer,
+            document_prompt_type=document_prompt_type,
         )
+
+
+def _load_token_pooling(
+    algorithm: Literal["HierarchicalTokenPooling"],
+    args: dict[str, Any],
+) -> HierarchicalTokenPooling:
+    """Construct a token pooler from a serializable experiment configuration."""
+    from sentence_transformers.multi_vector_encoder.modules import (
+        HierarchicalTokenPooling,
+    )
+
+    if algorithm != "HierarchicalTokenPooling":
+        raise ValueError(f"Unknown token pooling algorithm: {algorithm!r}.")
+    return HierarchicalTokenPooling(**args)
 
 
 class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
@@ -1173,6 +1229,8 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
         model_prompts: dict[str, str] | None = None,
         corpus_chunk_size: int = 50_000,
         *,
+        token_pooling: Literal["HierarchicalTokenPooling"] | None = None,
+        token_pooling_args: dict[str, Any] | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
@@ -1189,6 +1247,8 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             model_prompts: A dictionary mapping task names to prompt names.
             corpus_chunk_size: Number of corpus documents to encode and score against the queries at
                 once, during a full-corpus search.
+            token_pooling: Enable HierarchicalTokenPooling, or pass None to disable pooling.
+            token_pooling_args: Serializable constructor arguments for HierarchicalTokenPooling.
             fps: Target frames per second for video sampling (multimodal inputs only).
             max_frames: Safety cap on frames per video for FPS mode (multimodal inputs only).
             num_frames: If set, use fixed-sample mode instead of FPS-based (multimodal inputs only).
@@ -1207,6 +1267,18 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             )
         from sentence_transformers import MultiVectorEncoder
 
+        self.token_pooling = None
+        if token_pooling is None and token_pooling_args is not None:
+            raise ValueError("token_pooling_args requires a token_pooling algorithm.")
+        if token_pooling is not None:
+            if Version(sentence_transformers.__version__).release < (6, 1, 0):
+                raise ImportError(
+                    "Token pooling requires sentence-transformers >= 6.1.0."
+                )
+            self.token_pooling = _load_token_pooling(
+                token_pooling, token_pooling_args or {}
+            )
+
         if isinstance(model, str):
             self.model = MultiVectorEncoder(
                 model, revision=revision, device=device, **kwargs
@@ -1224,7 +1296,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             self.model = model
             self.mteb_model_meta = ModelMeta.from_multi_vector_encoder_model(self.model)
 
-        self.model_prompts = _resolve_model_prompts(self.model, model_prompts)  # type: ignore[arg-type]
+        self.model_prompts = _resolve_model_prompts(self.model, model_prompts)
         self.corpus_chunk_size = corpus_chunk_size
 
         self.fps = fps
@@ -1238,46 +1310,12 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
 
         Scoring runs on the model's device; the scores are returned on the documents' device.
         """
-        # Token embeddings stay on the CPU after encoding, so documents are moved to the model's
-        # device in blocks, each block once, and scored against every query group. Queries are
-        # grouped by length as well, because sentence-transformers pads all of them to the longest
-        # and only chunks along the documents.
-        import torch
-
-        device = self.model.device
-        queries = [torch.as_tensor(q).to(device) for q in _as_vector_list(embeddings1)]
-        documents = _as_vector_list(embeddings2)
-        result_device = (
-            documents[0].device
-            if documents and isinstance(documents[0], torch.Tensor)
-            else torch.device("cpu")
+        return _multi_vector_similarity(
+            embeddings1,
+            embeddings2,
+            device=self.model.device,
+            score_function=self.model.similarity,
         )
-        scores = torch.empty(
-            len(queries), len(documents), dtype=torch.float32, device=result_device
-        )
-        if not queries or not documents:
-            return scores
-
-        query_widths = [len(q) for q in queries]
-        for doc_start, doc_end in _max_sim_document_blocks(documents):
-            block = [
-                torch.as_tensor(d).to(device, non_blocking=True)
-                for d in documents[doc_start:doc_end]
-            ]
-            # Padded query tokens per group, so that group * widest document fits the budget
-            query_token_budget = max(
-                1, _MAX_SIM_CHUNK_ELEMENTS // max(len(d) for d in block)
-            )
-            for query_indices in _token_budget_chunks(query_widths, query_token_budget):
-                block_scores = self.model.similarity(
-                    [queries[i] for i in query_indices], block, device=device
-                )
-                scores[
-                    torch.as_tensor(query_indices, device=result_device),
-                    doc_start:doc_end,
-                ] = block_scores.to(result_device, torch.float32)
-            del block
-        return scores
 
     def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the pairwise MaxSim similarity between matched multi-vector embedding pairs.
@@ -1334,6 +1372,9 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
             max_samples=self.max_samples,
         )
         encode_function = _select_encode_function(self.model, prompt_type)
+
+        if self.token_pooling is not None:
+            encode_function = partial(encode_function, token_pooling=self.token_pooling)
 
         return _encode_batches(
             inputs,

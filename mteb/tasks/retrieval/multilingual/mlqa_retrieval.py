@@ -76,7 +76,7 @@ class MLQARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="MLQARetrieval",
         description="MLQA (MultiLingual Question Answering) is a benchmark dataset for evaluating cross-lingual question answering performance. MLQA consists of over 5K extractive QA instances (12K in English) in SQuAD format in seven languages - English, Arabic, German, Spanish, Hindi, Vietnamese and Simplified Chinese. MLQA is highly parallel, with QA instances parallel between 4 different languages on average.",
-        reference="https://huggingface.co/datasets/mlqa",
+        reference="https://huggingface.co/datasets/facebook/mlqa",
         dataset={
             "path": "mteb/MLQARetrieval",
             "revision": "5bef8b6e2601af974fb1a1cca03fd702229be4b6",
@@ -95,7 +95,7 @@ class MLQARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{lewis2019mlqa,
+@inproceedings{lewis_mlqa_2020,
   address = {Online},
   author = {Lewis, Patrick and Oguz, Barlas and Rinott, Ruty and Riedel, Sebastian and Schwenk, Holger},
   booktitle = {Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics},

@@ -42,7 +42,9 @@ class Data2VecAudioWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # Data2Vec Audio also uses Wav2Vec2 feature extractor
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = Data2VecAudioModel.from_pretrained(
             model_name, revision=revision
         ).to(self.device)
@@ -161,7 +163,7 @@ data2vec_audio_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2022data2vecgeneralframeworkselfsupervised,
+@inproceedings{baevski_data2vec_2022,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Wei-Ning Hsu and Qiantong Xu and Arun Babu and Jiatao Gu and Michael Auli},
   booktitle = {ICML},
@@ -197,7 +199,7 @@ data2vec_audio_large = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2022data2vecgeneralframeworkselfsupervised,
+@inproceedings{baevski_data2vec_2022,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Wei-Ning Hsu and Qiantong Xu and Arun Babu and Jiatao Gu and Michael Auli},
   booktitle = {ICML},
