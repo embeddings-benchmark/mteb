@@ -4061,6 +4061,16 @@
                 "note": ""
             }
         },
+        "liu_shotbench_2025||2506.21356|shotbench: expert-level cinematic understanding in vision-language models|2025": {
+            "stored_at": 1796638075.313896,
+            "value": {
+                "verdict": "OK",
+                "found_title": "ShotBench: Expert-Level Cinematic Understanding in Vision-Language Models",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "liu_valor_2024|||valor: vision-audio-language omni-perception pretraining model and dataset|2024": {
             "stored_at": 1794305148.037656,
             "value": {
@@ -5361,6 +5371,16 @@
                 "note": ""
             }
         },
+        "qiao_vadb_2025||2510.25238|vadb: a large-scale video aesthetic database with professional and multi-dimensional annotations|2025": {
+            "stored_at": 1796638030.2220218,
+            "value": {
+                "verdict": "OK",
+                "found_title": "VADB: A Large-Scale Video Aesthetic Database with Professional and Multi-Dimensional Annotations",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "qin_c2llm_2025||2512.21332|c2llm technical report: a new frontier in code retrieval via adaptive cross-attention pooling|2025": {
             "stored_at": 1794305403.3829188,
             "value": {
@@ -6517,6 +6537,16 @@
                 "verdict": "OK",
                 "found_title": "Towards Benchmarking and Improving the Temporal Reasoning Capability of Large Language Models",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "tan_natural_2026||2607.03043|natural language camera movement understanding|2026": {
+            "stored_at": 1796638100.936856,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Natural Language Camera Movement Understanding",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -7821,6 +7851,16 @@
                 "note": ""
             }
         },
+        "yang_vript_2024||2406.06040|vript: a video is worth thousands of words|2024": {
+            "stored_at": 1796638089.45595,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Vript: A Video Is Worth Thousands of Words",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ye_omnivinci_2025||2510.15870|omnivinci: enhancing architecture and data for omni-modal understanding llm|2025": {
             "stored_at": 1794305553.438185,
             "value": {
@@ -7896,6 +7936,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "QZhou-Embedding Technical Report",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "yu_shotfinder_2026||2601.23232|shotfinder: imagination-driven open-domain video shot retrieval via web search|2026": {
+            "stored_at": 1796638056.8680232,
+            "value": {
+                "verdict": "OK",
+                "found_title": "ShotFinder: Imagination-Driven Open-Domain Video Shot Retrieval via Web Search",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
