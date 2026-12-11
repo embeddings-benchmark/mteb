@@ -232,7 +232,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             rather than citing e.g. its model card. It is allowed to cite multiple articles.
         training_datasets: A dictionary of datasets that the model was trained on. Names should be names as their appear in `mteb` for example
             {"ArguAna"} if the model is trained on the ArguAna test set. This field is used to determine if a model generalizes zero-shot to
-            a benchmark as well as mark dataset contaminations.
+            a benchmark as well as mark dataset contaminations. Use `None` if the training data is unknown, and `set()` only if the model
+            was not trained on any `mteb` datasets beyond those of `adapted_from`.
         adapted_from: Name of the model from which this model is adapted. For quantizations, fine-tunes, long doc extensions, etc.
         superseded_by: Name of the model that supersedes this model, e.g., nvidia/NV-Embed-v2 supersedes v1.
         model_type: A list of strings representing the type of model.
@@ -1276,6 +1277,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         compute_metadata: bool | None = None,
     ) -> Self:
         """Generates a ModelMeta for model from HuggingFace hub.
+
+        The result is a draft which should be checked before it is added to `mteb`:
+
+        - `embed_dim` is the `hidden_size` of the backbone, which is wrong if the model has a projection layer or supports
+          several dimensions.
+        - `max_tokens` is taken from `max_position_embeddings` if present, while the tokenizer or Sentence Transformers
+          config can set a lower limit.
+        - `n_embedding_parameters` is estimated as `vocab_size * hidden_size`.
+        - `similarity_fn_name` is cosine if the repository doesn't state it.
+        - `revision` is the latest commit, if not given.
+        - `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
+          `citation` are not filled in.
 
         Args:
             model: Name of the model from HuggingFace hub. For example, `intfloat/multilingual-e5-large`

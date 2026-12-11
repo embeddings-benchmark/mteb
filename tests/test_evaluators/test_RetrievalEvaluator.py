@@ -8,6 +8,10 @@ from datasets import Dataset
 
 import mteb
 from mteb._evaluators import RetrievalEvaluator
+from mteb._evaluators.retrieval_metrics import (
+    calculate_retrieval_scores,
+    classification_scores,
+)
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
@@ -104,6 +108,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            classification,
         ) = self.evaluator.evaluate(
             relevant_docs,
             results,
@@ -181,6 +186,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            _classification,
         ) = self.evaluator.evaluate(
             {"q": {"gold": 1}},
             results,
@@ -249,6 +255,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            classification,
         ) = self.evaluator.evaluate(
             relevant_docs,
             results,
@@ -464,3 +471,22 @@ def test_search_extra_documents_for_dropped_results(
 
     assert searched_top_k
     assert all(top_k == max(task.k_values) + extra for top_k in searched_top_k)
+
+
+def test_classification_scores_break_ties_like_accuracy():
+    """Tied top scores pick the same document as trec_eval's Recall@1 (descending document id)."""
+    qrels = {"q1": {"a": 1}, "q2": {"b": 1}, "q3": {"10": 1}}
+    results = {
+        "q1": {"a": 0.5, "b": 0.5},
+        "q2": {"b": 0.5, "a": 0.5},
+        "q3": {"10": 0.5, "9": 0.5},
+    }
+    scores = calculate_retrieval_scores(results, qrels, [1])
+
+    # only q2 is correct: "b" > "a" and "9" > "10"
+    assert scores.recall["Recall@1"] == pytest.approx(1 / 3, abs=1e-4)
+    assert scores.classification["recall_weighted"] == pytest.approx(1 / 3)
+
+
+def test_classification_scores_without_relevant_documents():
+    assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}

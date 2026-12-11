@@ -13,7 +13,9 @@ from mteb.models.modality_collators import (
 )
 
 if TYPE_CHECKING:
+    import torch
     from torch.utils.data import DataLoader
+    from transformers import BatchFeature
 
     from mteb import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
@@ -81,6 +83,9 @@ WAV2VEC2_LANGUAGES = [
 
 
 class Wav2Vec2AudioWrapper(AbsEncoder):
+    # the conv feature encoder needs at least 400 samples (25 ms at 16 kHz)
+    min_samples = 400
+
     def __init__(
         self,
         model_name: str,
@@ -141,7 +146,55 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
         )
         self.sampling_rate = self.feature_extractor.sampling_rate
 
-    def get_audio_embeddings(  # noqa: PLR0914
+    def _hidden_states_and_mask(
+        self, feature_inputs: BatchFeature
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Run the model on one batch and return the frame states to pool
+        ([B, T, H]) and their frame mask ([B, T], in the states' dtype)."""
+        import torch
+
+        outputs = self.model(
+            feature_inputs.input_values,
+            attention_mask=feature_inputs.attention_mask,
+            output_hidden_states=True,
+        )
+
+        last_hidden_state = (
+            outputs.hidden_states[-1]
+            if self.is_ctc_model
+            else outputs.last_hidden_state
+        )
+
+        # last_hidden_state: [B, hidden_seq_len, hidden_size]
+        batch_size, hidden_seq_len, hidden_size = last_hidden_state.shape
+        device = last_hidden_state.device
+
+        # inputs.attention_mask is per-sample mask over input_values
+        input_lengths = (
+            feature_inputs.attention_mask.sum(dim=1).cpu().detach().numpy().astype(int)
+        )  # shape (B,)
+
+        hidden_lengths = [
+            self.model._get_feat_extract_output_lengths(l) for l in input_lengths
+        ]
+        hidden_lengths = torch.tensor(
+            hidden_lengths, device=device, dtype=torch.long
+        )  # (B,)
+
+        # clamp to be safe
+        hidden_lengths = torch.clamp(hidden_lengths, min=0, max=hidden_seq_len)
+
+        # build mask vectorized: seq_range shape [1, hidden_seq_len]
+        seq_range = torch.arange(hidden_seq_len, device=device).unsqueeze(
+            0
+        )  # [1, hidden_seq_len]
+        hidden_attention_mask = (seq_range < hidden_lengths.unsqueeze(1)).to(
+            last_hidden_state.dtype
+        )  # [B, hidden_seq_len]
+
+        return last_hidden_state, hidden_attention_mask
+
+    def get_audio_embeddings(
         self,
         inputs: DataLoader[AudioInput],
         show_progress_bar: bool = True,
@@ -152,11 +205,10 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
         max_samples = seconds_to_samples(
             self.max_audio_length_seconds, self.sampling_rate
         )
-        # the conv feature encoder needs at least 400 samples (25 ms at 16 kHz)
         inputs.collate_fn = AudioCollator(
             target_sampling_rate=self.sampling_rate,
             max_samples=max_samples,
-            min_samples=400,
+            min_samples=self.min_samples,
         )
 
         all_embeddings = []
@@ -178,49 +230,9 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
             ).to(self.device)
 
             with torch.no_grad():
-                outputs = self.model(
-                    feature_inputs.input_values,
-                    attention_mask=feature_inputs.attention_mask,
-                    output_hidden_states=True,
+                last_hidden_state, hidden_attention_mask = self._hidden_states_and_mask(
+                    feature_inputs
                 )
-
-                last_hidden_state = (
-                    outputs.hidden_states[-1]
-                    if self.is_ctc_model
-                    else outputs.last_hidden_state
-                )
-
-                # last_hidden_state: [B, hidden_seq_len, hidden_size]
-                batch_size, hidden_seq_len, hidden_size = last_hidden_state.shape
-                device = last_hidden_state.device
-
-                # inputs.attention_mask is per-sample mask over input_values
-                input_lengths = (
-                    feature_inputs.attention_mask.sum(dim=1)
-                    .cpu()
-                    .detach()
-                    .numpy()
-                    .astype(int)
-                )  # shape (B,)
-
-                hidden_lengths = [
-                    self.model._get_feat_extract_output_lengths(l)
-                    for l in input_lengths
-                ]
-                hidden_lengths = torch.tensor(
-                    hidden_lengths, device=device, dtype=torch.long
-                )  # (B,)
-
-                # clamp to be safe
-                hidden_lengths = torch.clamp(hidden_lengths, min=0, max=hidden_seq_len)
-
-                # build mask vectorized: seq_range shape [1, hidden_seq_len]
-                seq_range = torch.arange(hidden_seq_len, device=device).unsqueeze(
-                    0
-                )  # [1, hidden_seq_len]
-                hidden_attention_mask = (seq_range < hidden_lengths.unsqueeze(1)).to(
-                    last_hidden_state.dtype
-                )  # [B, hidden_seq_len]
 
                 # apply masked mean pooling
                 hidden_attention_mask = hidden_attention_mask.unsqueeze(

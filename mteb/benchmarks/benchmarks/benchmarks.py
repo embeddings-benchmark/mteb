@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from mteb.benchmarks.benchmark import (
     Benchmark,
     BenchmarkAggregation,
@@ -8,6 +12,11 @@ from mteb.benchmarks.benchmark import (
     VidoreBenchmark,
 )
 from mteb.get_tasks import MTEBTasks, get_task, get_tasks
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from mteb.abstasks.abstask import AbsTask
 
 MMTEB_CITATION = r"""@article{enevoldsen_mmteb_2025,
   author = {Kenneth Enevoldsen and Isaac Chung and Imene Kerboua and Márton Kardos and Ashwin Mathur and David Stap and Jay Gala and Wissam Siblini and Dominik Krzemiński and Genta Indra Winata and Saba Sturua and Saiteja Utpala and Mathieu Ciancone and Marion Schaeffer and Gabriel Sequeira and Diganta Misra and Shreeya Dhakal and Jonathan Rystrøm and Roman Solomatin and Ömer Çağatan and Akash Kundu and Martin Bernstorff and Shitao Xiao and Akshita Sukhlecha and Bhavish Pahwa and Rafał Poświata and Kranthi Kiran GV and Shawon Ashraf and Daniel Auras and Björn Plüster and Jan Philipp Harries and Loïc Magne and Isabelle Mohr and Mariya Hendriksen and Dawei Zhu and Hippolyte Gisserot-Boukhlef and Tom Aarsen and Jan Kostkan and Konrad Wojtasik and Taemin Lee and Marek Šuppa and Crystina Zhang and Roberta Rocca and Mohammed Hamdy and Andrianos Michail and John Yang and Manuel Faysse and Aleksei Vatolin and Nandan Thakur and Manan Dey and Dipam Vasani and Pranjal Chitale and Simone Tedeschi and Nguyen Tai and Artem Snegirev and Michael Günther and Mengzhou Xia and Weijia Shi and Xing Han Lù and Jordan Clive and Gayatri Krishnakumar and Anna Maksimova and Silvan Wehrli and Maria Tikhonova and Henil Panchal and Aleksandr Abramov and Malte Ostendorff and Zheng Liu and Simon Clematide and Lester James Miranda and Alena Fenogenova and Guangyu Song and Ruqiya Bin Safi and Wen-Ding Li and Alessia Borghini and Federico Cassano and Hongjin Su and Jimmy Lin and Howard Yen and Lasse Hansen and Sara Hooker and Chenghao Xiao and Vaibhav Adlakha and Orion Weller and Siva Reddy and Niklas Muennighoff},
@@ -495,7 +504,6 @@ MTEB_MINERS_BITEXT_MINING = Benchmark(
 
 SEB = Benchmark(
     name="MTEB(Scandinavian, v1)",
-    aliases=["MTEB(Scandinavian)", "SEB"],
     display_name="Scandinavian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
     language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
@@ -536,7 +544,50 @@ SEB = Benchmark(
         ],
         languages=["dan", "swe", "nno", "nob"],
     ),
-    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms.",
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Superseded by MTEB(Scandinavian, v1.1), which removes the SweDN tasks following a takedown request and TwitterHjerneRetrieval due to low quality.",
+    reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
+    citation=r"""
+@article{enevoldsen_scandinavian_2024,
+  author = {Enevoldsen, Kenneth and Kardos, Márton and Muennighoff, Niklas and Nielbo, Kristoffer},
+  language = {en},
+  month = feb,
+  shorttitle = {The {Scandinavian} {Embedding} {Benchmarks}},
+  title = {The {Scandinavian} {Embedding} {Benchmarks}: {Comprehensive} {Assessment} of {Multilingual} and {Monolingual} {Text} {Embedding}},
+  url = {https://openreview.net/forum?id=pJl_i7HIA72},
+  urldate = {2024-04-12},
+  year = {2024},
+}
+""",
+    contacts=["KennethEnevoldsen", "x-tabdeveloping", "Samoed"],
+    superseded_by=["MTEB(Scandinavian, v1.1)"],
+)
+
+# SweDN tasks were removed following a takedown request from the rights holder
+_swedn_tasks = {
+    "SwednRetrieval",
+    "SwednClustering",
+    "SwednClusteringP2P",
+    "SwednClusteringS2S",
+}
+
+
+def _remove_swedn_tasks(tasks: Iterable[AbsTask]) -> MTEBTasks:
+    return MTEBTasks(t for t in tasks if t.metadata.name not in _swedn_tasks)
+
+
+SEB_v1_1 = Benchmark(
+    name="MTEB(Scandinavian, v1.1)",
+    aliases=["MTEB(Scandinavian)", "SEB"],
+    display_name="Scandinavian",
+    icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
+    language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
+    tasks=MTEBTasks(
+        t
+        for t in _remove_swedn_tasks(SEB.tasks)
+        # low quality, see the v1.1 description
+        if t.metadata.name != "TwitterHjerneRetrieval"
+    ),
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Compared to v1, v1.1 removes the SweDN tasks (SwednRetrieval, SwednClusteringP2P, SwednClusteringS2S) following a takedown request from the rights holder, and TwitterHjerneRetrieval due to low quality.",
     reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
     citation=r"""
 @article{enevoldsen_scandinavian_2024,
@@ -1299,12 +1350,25 @@ def _remove_v2_1_tasks(tasks: MTEBTasks) -> MTEBTasks:
 
 MTEB_multilingual_v2_1 = Benchmark(
     name="MTEB(Multilingual, v2.1)",
-    aliases=["MTEB(Multilingual)", "MMTEB"],
     display_name="Multilingual",
     language_view=MTEB_multilingual_v2.language_view,
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
     tasks=_remove_v2_1_tasks(mteb_multilingual_tasks),
     description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality.",
+    reference="https://arxiv.org/abs/2502.13595",
+    citation=MMTEB_CITATION,
+    contacts=["KennethEnevoldsen", "isaac-chung"],
+    superseded_by=["MTEB(Multilingual, v2.2)"],
+)
+
+MTEB_multilingual_v2_2 = Benchmark(
+    name="MTEB(Multilingual, v2.2)",
+    aliases=["MTEB(Multilingual)", "MMTEB"],
+    display_name="Multilingual",
+    language_view=MTEB_multilingual_v2.language_view,
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
+    tasks=_remove_swedn_tasks(_remove_v2_1_tasks(mteb_multilingual_tasks)),
+    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality, and v2.2 further removes SwednClusteringP2P following a takedown request from the rights holder.",
     reference="https://arxiv.org/abs/2502.13595",
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],

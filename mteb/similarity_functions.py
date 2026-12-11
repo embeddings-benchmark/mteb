@@ -56,24 +56,12 @@ def _convert_to_tensor(a: Array, dtype: torch.dtype | None = None) -> torch.Tens
 
 
 def _upcast_low_precision(a: Array) -> Array:
-    """Upcast sub-float32 float embeddings to float32 and return any other input unchanged.
-
-    Used before handing embeddings to a model's own `similarity` (e.g. sentence-transformers < 6),
-    which scores in the input dtype and so collapses nearby scores into ties.
-    Model-provided scorers may interpret integer embeddings as packed bits.
-    """
+    """Upcast integer and low-precision arrays to float32, keeping float64 and passing lists through."""
     import numpy as np
     import torch
 
-    if isinstance(a, torch.Tensor):
-        if torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-            return a.to(torch.float32)
-    elif (
-        isinstance(a, np.ndarray)
-        and np.issubdtype(a.dtype, np.floating)
-        and a.dtype.itemsize < 4
-    ):
-        return a.astype(np.float32)
+    if isinstance(a, (np.ndarray, torch.Tensor)):
+        return _convert_to_tensor(torch.as_tensor(a))
     return a
 
 
@@ -590,6 +578,11 @@ def euclidean_sim(a: Array, b: Array) -> Array:
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
 
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
+
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=2.0), a, b
     )
@@ -627,6 +620,11 @@ def manhattan_sim(a: Array, b: Array) -> Array:
 
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
+
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
 
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=1.0), a, b
