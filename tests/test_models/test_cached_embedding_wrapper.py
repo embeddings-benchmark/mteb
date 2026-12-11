@@ -569,12 +569,12 @@ class DummySparseModel(RandomSparseEncoderBaseline):
 
     def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
         self.call_count += 1
-        return torch.from_numpy(super().encode(inputs, **kwargs)).to_sparse()
+        return super().encode(inputs, **kwargs)
 
     def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
         assert embeddings1.is_sparse
         assert embeddings2.is_sparse
-        return super().similarity(embeddings1.to_dense(), embeddings2.to_dense())
+        return super().similarity(embeddings1, embeddings2)
 
 
 class DummyEncodeOnlyMultiVectorModel:
