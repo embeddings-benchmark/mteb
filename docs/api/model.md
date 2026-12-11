@@ -61,6 +61,10 @@ length, valid frameworks, license, and degree of openness.
 :::mteb.models.cache_wrappers.cache_backends.MultiVectorCache
 
 
+## Multi-vector Wrapper
+
+:::mteb.models.MultiVectorWrapper
+
 ## Compression Wrapper
 
 :::mteb.models.CompressionWrapper
