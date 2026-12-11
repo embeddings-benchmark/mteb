@@ -1,19 +1,25 @@
 import json
 import logging
 import shutil
+import sys
 from copy import copy
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
 
 import pytest
+import sentence_transformers
 from datasets.exceptions import DatasetNotFoundError
+from sentence_transformers import SentenceTransformer
+from torch.nn import Identity
 from torch.utils.data import DataLoader
 
 import mteb
 from mteb import SentenceTransformerEncoderWrapper
 from mteb.abstasks.abstask import AbsTask
 from mteb.cache import ResultCache
+from mteb.evaluate import _sanitize_model
 from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
@@ -31,6 +37,10 @@ from mteb.models import ModelMeta
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.models_protocols import EncoderProtocol
+from mteb.models.sentence_transformer_wrapper import (
+    MultiVectorWrapper,
+    SparseEncoderWrapper,
+)
 from mteb.results.task_result import TaskResult
 from mteb.timing import TimingStack
 from mteb.types import Array, BatchedInput, OutputDType
@@ -42,6 +52,65 @@ mock_retrieval = (
     MockRetrievalTask(),
     pytest.approx(0.63093),
 )
+
+
+def test_sanitize_model_sparse_subclass(monkeypatch: pytest.MonkeyPatch):
+    class FakeSparseEncoder(SentenceTransformer):
+        def __init__(self):
+            super().__init__(modules=[Identity()], device="cpu")
+
+        def get_embedding_dimension(self):
+            return 10
+
+    monkeypatch.setitem(
+        sys.modules,
+        "sentence_transformers.sparse_encoder",
+        SimpleNamespace(SparseEncoder=FakeSparseEncoder),
+    )
+    monkeypatch.delattr(sentence_transformers, "MultiVectorEncoder", raising=False)
+    monkeypatch.setattr(sentence_transformers, "__version__", "5.3.0")
+    model = FakeSparseEncoder()
+
+    wrapped, meta, _, _ = _sanitize_model(model)
+
+    assert isinstance(wrapped, SparseEncoderWrapper)
+    assert wrapped.model is model
+    assert meta.model_type == ["sparse"]
+
+
+def test_sanitize_model_multi_vector_subclass(monkeypatch: pytest.MonkeyPatch):
+    class FakeMultiVectorEncoder(SentenceTransformer):
+        def get_embedding_dimension(self):
+            return 10
+
+    monkeypatch.setattr(
+        sentence_transformers,
+        "MultiVectorEncoder",
+        FakeMultiVectorEncoder,
+        raising=False,
+    )
+    monkeypatch.setattr(sentence_transformers, "__version__", "6.0.0")
+    model = FakeMultiVectorEncoder(modules=[Identity()], device="cpu")
+
+    wrapped, meta, _, _ = _sanitize_model(model)
+
+    assert isinstance(wrapped, MultiVectorWrapper)
+    assert wrapped.model is model
+    assert meta.model_type == ["late-interaction"]
+
+
+def test_sanitize_model_dense_without_optional_encoders(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setitem(sys.modules, "sentence_transformers.sparse_encoder", None)
+    monkeypatch.delattr(sentence_transformers, "MultiVectorEncoder", raising=False)
+    model = SentenceTransformer(modules=[Identity()], device="cpu")
+
+    wrapped, meta, _, _ = _sanitize_model(model)
+
+    assert isinstance(wrapped, SentenceTransformerEncoderWrapper)
+    assert wrapped.model is model
+    assert meta.model_type == ["dense"]
 
 
 @pytest.mark.parametrize(
