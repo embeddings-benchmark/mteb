@@ -9547,6 +9547,9 @@ speechbrain = [
 speecht5 = [
     { name = "sentencepiece" },
 ]
+static-experts = [
+    { name = "tiktoken" },
+]
 timm = [
     { name = "timm", version = "1.0.31", source = { registry = "https://pypi.org/simple" } },
 ]
@@ -9885,6 +9888,7 @@ requires-dist = [
     { name = "tencentcloud-sdk-python-lkeap", marker = "extra == 'youtu'", specifier = ">=3.0.1451" },
     { name = "tiktoken", marker = "extra == 'ark'", specifier = ">=0.8.0" },
     { name = "tiktoken", marker = "extra == 'openai'", specifier = ">=0.8.0" },
+    { name = "tiktoken", marker = "extra == 'static-experts'", specifier = ">=0.8.0" },
     { name = "timm", marker = "extra == 'internvideo2'", specifier = ">=1.0.9" },
     { name = "timm", marker = "extra == 'jina-clip'", specifier = ">=1.0.15,<1.1.0" },
     { name = "timm", marker = "extra == 'presonance-metric-vision'", specifier = "==1.0.22" },
@@ -9970,7 +9974,7 @@ requires-dist = [
     { name = "xformers", marker = "extra == 'arctic-embed-m-v2'", specifier = ">=0.0.29" },
     { name = "xformers", marker = "extra == 'xformers'", specifier = ">=0.0.29" },
 ]
-provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "jina", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "omniretriever", "colvec1-1", "neomme", "topk-embed", "openai", "model2vec", "pylate", "colnanovdr", "pplx-embed-v2", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "arctic-embed-m-v2", "blip2", "voyageai", "voyage-v", "cohere", "chopper", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "nomic", "ark", "colpali-engine", "evie", "netraembed", "embedding-nandi", "dasheng", "colqwen3", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "nemotron-colembed-vl-v2", "nemotron-3-5-vl", "llama-nemotron-embed-vl-1b-v2", "nemotron-3-embed", "multimodal-sbert", "opencv", "openembed", "omni-embed-nemotron", "faiss-cpu", "eager-embed", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "moca", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "e5-v", "nvembed", "nemotron-rerank", "modernbert", "sparse-encoder", "cosmos-embed1", "siglip", "tipsv2", "ps3", "qwen-vl", "wemm", "uembed", "videoprism", "qwen-omni-utils", "embeddinggemma", "languagebind", "gme", "imagebind", "speecht5", "seamless-m4t", "audio-flamingo-3", "bidirlm-omni", "viclip", "hyper3-embed"]
+provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "jina", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "omniretriever", "colvec1-1", "neomme", "topk-embed", "openai", "model2vec", "static-experts", "pylate", "colnanovdr", "pplx-embed-v2", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "arctic-embed-m-v2", "blip2", "voyageai", "voyage-v", "cohere", "chopper", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "nomic", "ark", "colpali-engine", "evie", "netraembed", "embedding-nandi", "dasheng", "colqwen3", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "nemotron-colembed-vl-v2", "nemotron-3-5-vl", "llama-nemotron-embed-vl-1b-v2", "nemotron-3-embed", "multimodal-sbert", "opencv", "openembed", "omni-embed-nemotron", "faiss-cpu", "eager-embed", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "moca", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "e5-v", "nvembed", "nemotron-rerank", "modernbert", "sparse-encoder", "cosmos-embed1", "siglip", "tipsv2", "ps3", "qwen-vl", "wemm", "uembed", "videoprism", "qwen-omni-utils", "embeddinggemma", "languagebind", "gme", "imagebind", "speecht5", "seamless-m4t", "audio-flamingo-3", "bidirlm-omni", "viclip", "hyper3-embed"]
 
 [package.metadata.requires-dev]
 citations = [

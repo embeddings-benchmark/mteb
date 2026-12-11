@@ -112,6 +112,7 @@ neomme = ["transformers>=5.17.0,<6.0.0"]  # native NeoMME classes
 topk-embed = ["sentence-transformers>=6.0.1", "transformers>=5.9.0,<5.13.0", "flash-linear-attention>=0.5.1", "kernels>=0.14.1,<0.15"]
 openai = ["openai>=1.41.0", "tiktoken>=0.8.0"]
 model2vec = ["model2vec>=0.3.0"]
+static-experts = ["tiktoken>=0.8.0"]
 pylate = ["pylate>=1.3.1; python_version < '3.15'"]  # fast-plaid pins torch<2.15, no cp315 wheels
 colnanovdr = ["sentence-transformers>=6.0.0", "transformers>=5.0.0"]
 pplx-embed-v2 = ["sentence-transformers>=6.0.0", "transformers>=5.4.0"]
