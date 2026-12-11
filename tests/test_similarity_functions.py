@@ -474,6 +474,36 @@ def test_st_wrapper_similarity_pairwise_uses_model_similarity_fn(
     torch.testing.assert_close(scores, torch.tensor(expected))
 
 
+def test_st_wrapper_similarity_keeps_float64():
+    wrapper = SentenceTransformerEncoderWrapper(MockSentenceTransformer())
+    a = np.ones((2, 3), dtype=np.float64)
+
+    assert wrapper.similarity(a, a).dtype == torch.float64
+
+
+@pytest.mark.parametrize(
+    "similarity_fn_name", ["cosine", "dot", "euclidean", "manhattan"]
+)
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8])
+def test_st_wrapper_integer_similarity_matches_float32(similarity_fn_name, dtype):
+    st_model = MockSentenceTransformer()
+    st_model.similarity_fn_name = similarity_fn_name
+    wrapper = SentenceTransformerEncoderWrapper(st_model)
+    # values that overflow or underflow in 8 bits
+    a = np.array([[100, 10, 9], [4, 18, 1]], dtype=dtype)
+    b = np.array([[28, 20, 100], [93, 3, 0]], dtype=dtype)
+
+    a_float, b_float = a.astype(np.float32), b.astype(np.float32)
+
+    torch.testing.assert_close(
+        wrapper.similarity(a, b), st_model.similarity(a_float, b_float)
+    )
+    torch.testing.assert_close(
+        wrapper.similarity_pairwise(a, b),
+        st_model.similarity_pairwise(a_float, b_float),
+    )
+
+
 class _DelegatingEncoder(AbsEncoder):
     def __init__(self, similarity_fn_name: ScoringFunction | None = None):
         self.mteb_model_meta = ModelMeta.create_empty(

@@ -725,6 +725,8 @@ class TaskMetadata(BaseModel):
             "i": "image",
             "a": "audio",
             "v": "video",
+            # categories (labels) are represented as text, e.g. the candidate labels of zero-shot classification
+            "c": "text",
         }
         if prompt_type == PromptType.query:
             return [

@@ -40,7 +40,10 @@ from mteb.benchmarks.get_benchmark import get_benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
+from mteb.models.model_meta import (
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.task_result import (
     _read_run_settings_from_file,
@@ -1018,7 +1021,14 @@ class ResultCache:
         model_meta_json = json.loads(raw)
         model_name = model_meta_json["name"]
         revision = model_meta_json["revision"]
-        experiment_kwargs = model_meta_json.get("experiment_kwargs", None)
+        # files may hold no-op kwargs such as `model_kwargs={}`, which
+        # must not make the folder a run of its own.
+        experiment_kwargs = {
+            k: v
+            for k, v in (model_meta_json.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        } or None
+        model_meta_json["experiment_kwargs"] = experiment_kwargs
         experiment_name = _serialize_experiment_kwargs_to_name(experiment_kwargs)
         meta = ModelMeta.model_construct(**model_meta_json)
         return model_name, revision, experiment_name, meta

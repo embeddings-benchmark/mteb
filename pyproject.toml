@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mteb"
-version = "2.28.2"
+version = "2.28.4"
 description = "Massive Text Embedding Benchmark"
 readme = "README.md"
 authors = [
@@ -321,7 +321,6 @@ namespaces = false
 "mteb.api" = ["static/*"]  # favicon served from /favicon.ico
 "mteb.abstasks" = ["dataset_card_template.md"]
 "mteb.benchmarks" = ["benchmark_card_template.md"]
-"mteb.tasks.zeroshot_classification.eng.templates" = ["*.txt"]
 
 [tool.ruff]
 target-version = "py311"

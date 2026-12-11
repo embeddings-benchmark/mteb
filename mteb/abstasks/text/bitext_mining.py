@@ -4,8 +4,9 @@ import logging
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any, ClassVar, TypedDict, cast
 
+import numpy as np
 from datasets import Dataset, DatasetDict
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 from mteb._evaluators import BitextMiningEvaluator
 from mteb.abstasks._statistics_calculation import calculate_text_statistics
@@ -210,22 +211,38 @@ class AbsTaskBitextMining(AbsTask):
         nearest_neighbors: list[dict[str, float]],
         gold: list[tuple[int, int]],
     ) -> BitextMiningMetrics:
-        logger.info("Computing metrics...")
-        labels = []
-        predictions = []
-        for i, x in enumerate(nearest_neighbors):
-            j = x["corpus_id"]
-            predictions.append(j)
-            labels.append(gold[i][1])
+        predictions = [x["corpus_id"] for x in nearest_neighbors]
+        labels = [gold[i][1] for i in range(len(nearest_neighbors))]
+        n = len(labels)
 
+        if labels == list(range(n)):
+            # Identity gold (query i's match is corpus row i), true for every
+            # bitext task except BUCC. Closed form equivalent to sklearn's
+            # weighted precision/recall/f1/accuracy, without its per-call overhead.
+            predictions_arr = np.asarray(predictions, dtype=np.intp)
+            correct_mask = predictions_arr == np.arange(n)
+            pred_count = np.bincount(predictions_arr, minlength=n)[:n]
+            accuracy = float(correct_mask.mean())
+            precision = float((correct_mask / np.maximum(pred_count, 1)).sum() / n)
+            recall = accuracy  # weighted recall always equals accuracy (multiclass)
+            f1 = (
+                float((2.0 / (1.0 + pred_count[correct_mask])).sum() / n)
+                if correct_mask.any()
+                else 0.0
+            )
+            return BitextMiningMetrics(
+                precision=precision, recall=recall, f1=f1, accuracy=accuracy
+            )
+
+        # General fallback (e.g. BUCC's non-identity gold mapping).
+        logger.info("Computing metrics...")
+        precision, recall, f1, _ = precision_recall_fscore_support(
+            labels, predictions, average="weighted", zero_division=0
+        )
         return BitextMiningMetrics(
-            precision=precision_score(
-                labels, predictions, zero_division=0, average="weighted"
-            ),
-            recall=recall_score(
-                labels, predictions, zero_division=0, average="weighted"
-            ),
-            f1=f1_score(labels, predictions, zero_division=0, average="weighted"),
+            precision=precision,
+            recall=recall,
+            f1=f1,
             accuracy=accuracy_score(labels, predictions),
         )
 
