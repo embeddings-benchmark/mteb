@@ -142,7 +142,7 @@ class JinaVDRChartQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/ChartQA_beir",
         dataset={
             "path": "mteb/JinaVDRChartQARetrieval",
-            "revision": "fb32bbc9494228d05e047e4340b7986ca3df0472",
+            "revision": "398c482d4d5c11ec58eb15070d956b8f1ff7dc47",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["eng-Latn"],
@@ -199,7 +199,7 @@ class JinaVDREuropeanaDeNewsRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/europeana-de-news_beir",
         dataset={
             "path": "mteb/JinaVDREuropeanaDeNewsRetrieval",
-            "revision": "29f7abde0e2be4ae907a09ad5e060a79fc391215",
+            "revision": "a506108c01b7417b0fa4398d66908487ecc3ba1b",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["deu-Latn"],
@@ -218,7 +218,7 @@ class JinaVDREuropeanaEsNewsRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/europeana-es-news_beir",
         dataset={
             "path": "mteb/JinaVDREuropeanaEsNewsRetrieval",
-            "revision": "8bb49ac0c8900a50246f70ea60a312f55c824720",
+            "revision": "f8e996ea4250069c2f0da2b3645ea3aa75b587ed",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["spa-Latn"],
@@ -256,7 +256,7 @@ class JinaVDREuropeanaNlLegalRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/europeana-nl-legal_beir",
         dataset={
             "path": "mteb/JinaVDREuropeanaNlLegalRetrieval",
-            "revision": "0b60de8d44f051c4f31d9b62fcbfe2f99ce2c1a8",
+            "revision": "a2d45aa91d086f4c34772e3c02b960e410a1b610",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["nld-Latn"],
@@ -275,7 +275,7 @@ class JinaVDRHindiGovVQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/hindi-gov-vqa_beir",
         dataset={
             "path": "mteb/JinaVDRHindiGovVQARetrieval",
-            "revision": "f0a4dc9308eafd7fdec67ad1647b06a510b0ffd2",
+            "revision": "6805720843802a0848815a7b3f53fd7e5065ec6a",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["hin-Deva"],
@@ -389,7 +389,7 @@ class JinaVDRArabicChartQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/arabic_chartqa_ar_beir",
         dataset={
             "path": "mteb/JinaVDRArabicChartQARetrieval",
-            "revision": "453097afd6d4500f8ddfab8570a294c3d095fc24",
+            "revision": "3733de36cf8c5c16042d46020e2f5c3a3955c461",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["ara-Arab"],
@@ -408,7 +408,7 @@ class JinaVDRArabicInfographicsVQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/arabic_infographicsvqa_ar_beir",
         dataset={
             "path": "mteb/JinaVDRArabicInfographicsVQARetrieval",
-            "revision": "0d247d4b2405e30d5af03f804036de271c360a3f",
+            "revision": "cd51e683a43f4be248db3cec12c058af102be524",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["ara-Arab"],
@@ -522,7 +522,7 @@ class JinaVDRMMTabRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/MMTab_beir",
         dataset={
             "path": "mteb/JinaVDRMMTabRetrieval",
-            "revision": "ae7a5bd9a9a7d0958a5a5638469fa99fc6ed0726",
+            "revision": "2ad36c33060d83e55b09fdcb86ed96e78e9d262d",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["eng-Latn"],
@@ -622,7 +622,7 @@ class JinaVDRTweetStockSyntheticsRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/tweet-stock-synthetic-retrieval_beir",
         dataset={
             "path": "mteb/JinaVDRTweetStockSyntheticsRetrieval",
-            "revision": "8548a58c9c748e0c54d46b50d038bd1620808eec",
+            "revision": "0d48c14d5d539bd353a0a4f59530c7f8cf1a5c20",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=get_langs(
@@ -643,7 +643,7 @@ class JinaVDRAirbnbSyntheticRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/airbnb-synthetic-retrieval_beir",
         dataset={
             "path": "mteb/JinaVDRAirbnbSyntheticRetrieval",
-            "revision": "e9e8f8b59a94814e76f8ccbb46461151e1a18228",
+            "revision": "70cf20202925ce665ca8a420117be31b72f72204",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=get_langs(
@@ -725,7 +725,7 @@ class JinaVDREuropeanaFrNewsRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/europeana-fr-news_beir",
         dataset={
             "path": "mteb/JinaVDREuropeanaFrNewsRetrieval",
-            "revision": "d454c233c8f26a4db35b9619389dd874a8f828f0",
+            "revision": "7eccfde796513c951fa3660bcaf8f7b8d93844f0",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["fra-Latn"],
@@ -844,7 +844,7 @@ class JinaVDRDocVQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/jinaai/docvqa_beir",
         dataset={
             "path": "mteb/JinaVDRDocVQARetrieval",
-            "revision": "b6460c9174a963a489e78bf607e8656b7b95873b",
+            "revision": "5ad4c622fd38e407ea54efb64e8373790677e359",
         },
         date=("2024-10-01", "2025-04-01"),
         eval_langs=["eng-Latn"],
