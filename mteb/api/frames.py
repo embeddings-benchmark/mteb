@@ -62,8 +62,8 @@ def _dedupe_unified(combined: pl.DataFrame) -> pl.DataFrame:
         _ensure_experiment_id(combined)
         .lazy()
         .drop_nulls("score")
-        # Grouping on Categorical rather than the raw String columns needs
-        # far less memory: confirmed directly, ~7GB+ vs ~1.5GB on 8.7M rows.
+        # Grouping on raw String keys lets polars' parallel hashing blow up
+        # memory; Categorical avoids it.
         .with_columns(pl.col(c).cast(pl.Categorical) for c in key_cols)
         .group_by(key_cols)
         .agg(aggregates)
