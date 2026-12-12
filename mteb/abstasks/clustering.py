@@ -74,6 +74,7 @@ def _evaluate_clustering_bootstrapped(
         max_depth = min(max_depth, max(map(len, labels)))
     else:
         max_depth = max(map(len, labels))
+    embeddings = _to_numpy_compatible(embeddings)
     # Evaluate on each level til max depth
     for i_level in range(max_depth):
         level_labels: list[str | int] = []
@@ -88,7 +89,7 @@ def _evaluate_clustering_bootstrapped(
             [level_label != -1 for level_label in np_level_labels]
         )  # Could be level_labels != -1 but fails with FutureWarning: elementwise comparison failed
         np_level_labels = np_level_labels[valid_idx]
-        level_embeddings = _to_numpy_compatible(embeddings)[valid_idx]
+        level_embeddings = embeddings[valid_idx]
         clustering_model = MiniBatchKMeans(
             n_clusters=np.unique(np_level_labels).size,
             batch_size=kmean_batch_size,
