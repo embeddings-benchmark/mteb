@@ -690,7 +690,8 @@ def classification_scores(
 
     The class of a query is its relevant document. If the top-ranked document is relevant, the query counts as
     predicted correctly (so queries with several relevant documents are supported), otherwise the first relevant
-    document is the true class. Queries without results are always wrong.
+    document is the true class. Queries with empty results are always wrong. Queries that are not in `results` are
+    skipped, as pytrec_eval does for the ranking metrics.
 
     Args:
         qrels: Relevant documents of each query.
@@ -700,6 +701,7 @@ def classification_scores(
         `f1`, `precision`, `recall` (macro and weighted) and, if there are exactly two classes, `ap`. Empty if no
         query has a relevant document.
     """
+    qrels = {query_id: qrels[query_id] for query_id in qrels if query_id in results}
     true_labels: list[str] = []
     predictions: list[str] = []
     for query_id, relevant in qrels.items():
