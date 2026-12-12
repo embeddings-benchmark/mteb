@@ -346,6 +346,18 @@ class _PlainSearchModel:
         return {qid: {self.corpus_ids[0]: 1.0} for qid in queries["id"]}
 
 
+def test_retrieval_without_cutoff_one() -> None:
+    class RetrievalAtTen(MockRetrievalTask):
+        k_values = (10,)
+
+    scores = RetrievalAtTen().evaluate(_PlainSearchModel(), encode_kwargs={})["default"]
+
+    assert scores["main_score"] == scores["ndcg_at_10"] == 0.5
+    assert scores["recall_at_10"] == 0.5
+    assert "recall_at_1" not in scores
+    assert "accuracy" not in scores
+
+
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
     timer = TimingStack()
     evaluator = RetrievalEvaluator(
