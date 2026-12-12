@@ -559,6 +559,41 @@ def test_run_private_task():
     assert len(results.task_results) == 1
 
 
+@pytest.mark.parametrize("task", [MockRetrievalTask(), MockAggregatedTask()])
+def test_public_only_skips_private_tasks_in_benchmark(
+    task: AbsTask, monkeypatch: pytest.MonkeyPatch
+):
+    public = MockClassificationTask()
+    private = task.metadata.tasks[0] if isinstance(task, MockAggregatedTask) else task
+    monkeypatch.setattr(private.metadata, "is_public", False)
+    load_data = Mock(wraps=private.load_data)
+    monkeypatch.setattr(private, "load_data", load_data)
+    benchmark = mteb.Benchmark(name="mixed", tasks=[public, task])
+
+    results = mteb.evaluate(
+        MockSentenceTransformer(),
+        benchmark,
+        cache=None,
+        public_only=True,
+        co2_tracker=False,
+    )
+
+    assert [result.task_name for result in results] == [public.metadata.name]
+    load_data.assert_not_called()
+
+
+def test_public_only_skips_private_task_before_cache_lookup(tmp_path: Path):
+    results = mteb.evaluate(
+        MockSentenceTransformer(),
+        mteb.get_task("Code1Retrieval"),
+        public_only=True,
+        cache=ResultCache(tmp_path),
+        overwrite_strategy="only-cache",
+    )
+
+    assert results.task_results == []
+
+
 def test_run_task_raise_error():
     """Test that the error is not caught unintentionally"""
     task = MockRetrievalTask()

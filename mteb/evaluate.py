@@ -373,6 +373,14 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
     return result
 
 
+def _is_public_task(task: AbsTask) -> bool:
+    """An aggregate needs all its subtasks to produce a score."""
+    return task.metadata.is_public and (
+        not isinstance(task, AbsTaskAggregate)
+        or all(_is_public_task(subtask) for subtask in task.metadata.tasks)
+    )
+
+
 def _has_non_text_task(tasks: AbsTask | Benchmark | Iterable[AbsTask]) -> bool:
     """Check whether any of the tasks uses a modality other than text."""
     if isinstance(tasks, AbsTask):
@@ -627,7 +635,12 @@ def evaluate(  # noqa: PLR0913
         )
 
     # The modality checks and the evaluation each iterate over the tasks.
-    if not isinstance(tasks, (AbsTask, Benchmark)):
+    if isinstance(tasks, AbsTask):
+        if public_only and not _is_public_task(tasks):
+            tasks = []
+    elif public_only:
+        tasks = [task for task in tasks if _is_public_task(task)]
+    elif not isinstance(tasks, Benchmark):
         tasks = list(tasks)
 
     if num_proc is None and _has_non_text_task(tasks):
