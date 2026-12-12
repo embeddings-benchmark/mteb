@@ -23,14 +23,10 @@ jobs:
       uses: astral-sh/setup-uv@v8.2.0
       with:
         enable-cache: true
-        version: "0.10.12"
         python-version: '3.11'
 
     - name: Install dependencies
-      run: |
-        uv python install 3.11
-        "$(uv python find 3.11)" -m venv .venv
-        uv pip install mteb pytest pytest-rerunfailures "bibtexparser>=2.0.0,<3.0.0" gitpython
+      run: uv sync --group test --frozen
 
     - name: Run dataset loading tests
       env:
