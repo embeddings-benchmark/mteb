@@ -82,10 +82,12 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
         name="INSPIREExpressoAT2ARetrieval",
         description=(
             "Retrieve human-recorded Expresso speech by following an instruction about "
-            "the reference speaker, speaking style, or both. Each of 200 recordings "
-            "has four instructions and each query has two relevant documents. The "
-            "released exclusion lists reveal relevance when compared across queries, "
-            "so the INSPIRE metrics apply them after full-corpus scoring. Standard "
+            "the reference speaker, speaking style, or both. Each of 200 reference "
+            "recordings has four instructions. For each query, the model ranks 3,861 "
+            "recordings. After the official exclusions, 2,870 to 3,743 candidates "
+            "remain, including two labeled positives. Recall@10 measures the fraction "
+            "of those two found in the top ten. The exclusion lists reveal relevance "
+            "across queries, so INSPIRE metrics apply them after scoring. Standard "
             "metrics and saved predictions use the full gallery. Content hashes "
             "determine IDs and row order. The loader removes source filenames. "
             "Meta published the recordings in 2023 under CC BY-NC 4.0. The dates "
@@ -110,7 +112,8 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
         annotations_creators="derived",
         sample_creation="created",
         dialect=[],
-        license="not specified",
+        # Meta's terms cover the recordings. INSPIRE gives no license for its annotations.
+        license="https://github.com/facebookresearch/textlesslib/blob/main/examples/expresso/dataset/README.md#license",
         prompt={
             "query": "Follow the instruction to retrieve speech matching the reference recording."
         },
