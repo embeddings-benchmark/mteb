@@ -1,4 +1,3 @@
-from mteb.models.model_implementations.arctic_models import arctic_v1_training_datasets
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
@@ -34,7 +33,7 @@ skillret_edge_22m = ModelMeta(
     superseded_by=None,
     public_training_code=None,
     public_training_data="https://huggingface.co/datasets/ThakiCloud/SKILLRET",
-    training_datasets=arctic_v1_training_datasets,
+    training_datasets=None,
     citation=SKILLRET_EDGE_CITATION,
 )
 
@@ -60,6 +59,6 @@ skillret_edge_109m = ModelMeta(
     superseded_by=None,
     public_training_code=None,
     public_training_data="https://huggingface.co/datasets/ThakiCloud/SKILLRET",
-    training_datasets=arctic_v1_training_datasets,
+    training_datasets=None,
     citation=SKILLRET_EDGE_CITATION,
 )
