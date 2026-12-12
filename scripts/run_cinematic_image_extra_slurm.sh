@@ -8,8 +8,9 @@
 # (jina-embeddings-v5-omni-nano is not here: its 7 image results already exist on the results repo's video-cinematics branch.)
 #
 # laion models: mteb requires open_clip_torch==2.31.0 (the shared video-tf4x venv has 4.3.0), so they get their own venv
-# .venv-cinematic-image-openclip, built here on first use (torch pins as in run_cinematic_tasks_slurm.sh). EVA models reuse
-# .venv-cinematic-video-tf4x (timm, ftfy, regex are there) plus the EVA repo at <repo>/EVA, cloned here once.
+# .venv-cinematic-image-openclip, built here on first use (torch pins as in run_cinematic_tasks_slurm.sh). The EVA models use
+# the same venv, with xformers added (EVA's bigE attention calls xformers.ops.memory_efficient_attention; without it the forward
+# pass fails) plus the EVA repo at <repo>/EVA, cloned here once.
 #
 # Copy this file and run_image_task.py into <repo>/scripts/ of the mteb checkout, then, from the repo root:
 #   SMOKE=1 sbatch --array=0 scripts/run_cinematic_image_extra_slurm.sh    # smoke test (builds the venv, loads bigG, encodes 1 text + 1 image)
@@ -28,14 +29,15 @@
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
+export PATH="${HOME}/.local/bin:${PATH}"   # uv; batch shells do not source the login profile
 
 # name | venv key (.venv-cinematic-<key>) | encode batch size (EVA bigE ~18 GB of weights; lower the batch if a model runs out of memory)
 MODELS=(
     "laion/CLIP-ViT-bigG-14-laion2B-39B-b160k|image-openclip|32"
     "laion/CLIP-ViT-H-14-laion2B-s32B-b79K|image-openclip|32"
     "laion/CLIP-ViT-g-14-laion2B-s34B-b88K|image-openclip|32"
-    "QuanSun/EVA02-CLIP-bigE-14|video-tf4x|16"
-    "QuanSun/EVA02-CLIP-bigE-14-plus|video-tf4x|16"
+    "QuanSun/EVA02-CLIP-bigE-14|image-openclip|16"
+    "QuanSun/EVA02-CLIP-bigE-14-plus|image-openclip|16"
 )
 TASKS=(ShotBenchShotSizeProbe ShotBenchFramingProbe ShotBenchAngleProbe ShotBenchLensProbe ShotBenchCompositionProbe FilmShotScaleProbe ShotFinderStyleColourRetrieval)
 
@@ -64,6 +66,7 @@ if [[ "${MODEL_KEY}" == "image-openclip" ]]; then
             uv pip install --python "${VENV_DIR}/bin/python" --reinstall --index-url "${TORCH_INDEX}" \
                 torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1 torchcodec==0.9.1
             uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[video,image,audio,open_clip_torch]"
+            uv pip install --python "${VENV_DIR}/bin/python" xformers   # must keep torch 2.9.1; check with pip list if it reinstalls torch
             uv pip install --python "${VENV_DIR}/bin/python" --no-deps "nvidia-cudnn-cu12>=9.15"
             touch "${READY}"
         fi
