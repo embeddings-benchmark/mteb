@@ -391,6 +391,44 @@ def test_to_hf_result(mock_mteb_cache: ResultCache):
     )
 
 
+@pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
+def test_to_hf_result_requires_full_split_subset_coverage(
+    mock_mteb_cache: ResultCache, complete: bool
+):
+    task_name = "CataloniaTweetClassification"
+    (model_result,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
+    )
+    (task_result,) = model_result.task_results
+    expected = {
+        f"{task_name}_spanish_validation": 33.3102,
+        f"{task_name}_catalan_test": 33.9453,
+    }
+    if complete:
+        expected.update(
+            {
+                f"{task_name}_catalan_validation": 33.8905,
+                f"{task_name}_spanish_test": 33.7946,
+                task_name: 33.73515,
+            }
+        )
+    else:
+        subsets = {"validation": "spanish", "test": "catalan"}
+        task_result = task_result.model_copy(
+            update={
+                "scores": {
+                    split: [s for s in scores if s["hf_subset"] == subsets[split]]
+                    for split, scores in task_result.scores.items()
+                }
+            }
+        )
+
+    assert {
+        result.dataset.task_id: result.value
+        for result in task_result._to_hf_benchmark_result().root
+    } == pytest.approx(expected)
+
+
 def test_task_result_timings():
     """Test that TaskResult.plot_evaluation_phases correctly loads evaluation_phases and supports plotting."""
 
