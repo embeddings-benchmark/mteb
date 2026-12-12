@@ -450,3 +450,29 @@ def test_coverage_requires_every_split_and_subset(
     }
     (row,) = build_task_scores(task, all_df=frame).rows
     assert row.score == expected_score
+
+
+def test_build_task_scores_trained_on_counts_adapted_tasks():
+    """A model trained on a dataset is also trained on tasks adapted from it."""
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    model = "Qwen/Qwen3-Embedding-8B"
+    task = "MIRACLRetrievalHardNegatives"
+    training = mteb.get_model_meta(model).training_datasets
+    assert "MIRACLRetrieval" in training
+    assert task not in training
+    unified = pl.DataFrame(
+        {
+            "model_name": [model, FULL_MODEL],
+            "task_name": [task] * 2,
+            "split": ["dev"] * 2,
+            "subset": ["en"] * 2,
+            "score": [0.6, 0.1],
+        }
+    )
+
+    rows = build_task_scores(task, all_df=unified).rows
+
+    trained = {row.model.name: row.trained_on for row in rows}
+    assert trained[model] is True
