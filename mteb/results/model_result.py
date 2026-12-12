@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import tempfile
 import warnings
@@ -187,22 +188,14 @@ class ModelResult(BaseModel):
                 exp_kwargs[field] = value
         return exp_kwargs
 
-    def _long_columns(
-        self,
-        *,
-        task_is_public: dict[str, bool],
-        trained_on_tasks: frozenset[str],
-        language_ids: dict[tuple[str, ...], int],
-        experiments: list[dict[str, Any] | None],
-    ) -> dict[str, list[Any]] | None:
+    def _long_columns(self) -> dict[str, list[Any]] | None:
         """Flatten this model's task results into long-format columns. None when there are no scores.
 
-        Used by `BenchmarkResults._build_pl_df`. `task_is_public` must already hold every task name
-        of this result (resolved by the caller via the task registry). `language_ids` and
-        `experiments` are extended in place and shared across the whole run -- the latter interns
-        this result's experiment kwargs so rows hold an index instead of a fresh dict each,
-        mirroring `language_ids` (see `TaskResult._long_columns`).
+        Used by `BenchmarkResults._build_pl_df`.
         """
+        from mteb.benchmarks._create_table import _training_datasets_cached
+
+        trained_on_tasks = _training_datasets_cached(self.model_name) or frozenset()
         cols: dict[str, list[Any]] = {
             key: []
             for key in (
@@ -216,11 +209,8 @@ class ModelResult(BaseModel):
             )
         }
         for task_result in self.task_results:
-            task_name = task_result.task_name
             task_cols = task_result._long_columns(
-                is_public=task_is_public[task_name],
-                trained_on=task_name in trained_on_tasks,
-                language_ids=language_ids,
+                trained_on=task_result.task_name in trained_on_tasks
             )
             for key, values in task_cols.items():
                 cols[key] += values
@@ -228,15 +218,15 @@ class ModelResult(BaseModel):
         if not n:
             return None
         exp_kwargs = self._experiment_kwargs()
-        experiments.append(exp_kwargs)
         experiment_id = (
             self.experiment_name
             or _serialize_experiment_kwargs_to_name(exp_kwargs)
             or ""
         )
+        experiments_json = json.dumps(exp_kwargs) if exp_kwargs else None
         cols["model_name"] = [self.model_name] * n
         cols["model_revision"] = [self.model_revision] * n
-        cols["experiments"] = [len(experiments) - 1] * n
+        cols["experiments"] = [experiments_json] * n
         cols["_experiment_id"] = [experiment_id] * n
         return cols
 

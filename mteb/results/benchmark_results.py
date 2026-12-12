@@ -585,19 +585,14 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:
         """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model.
 
-        The per-task-result and per-model column building live on `TaskResult._long_columns` and
-        `ModelResult._long_columns`; this only resolves what needs the task registry / benchmark
-        and is shared across the whole run (`is_public`, `trained_on_tasks`, `language_ids`), then
-        assembles each model's columns into one compact frame.
+        Unlike `_build_pre_agg_df`, `experiments` is a JSON string here rather than a struct: see
+        `ModelResult._long_columns`.
         """
-        from mteb.benchmarks._create_table import _training_datasets_cached
-        from mteb.get_tasks import _TASKS_REGISTRY
-
         bench_results = self
         if include_model_revision is False:
             bench_results = bench_results.join_revisions()
 
-        pl_long_schema: dict[str, type[pl.DataType]] = {
+        pl_long_schema_overrides: dict[str, type[pl.DataType]] = {
             "model_name": pl.Categorical,
             "model_revision": pl.Categorical,
             "task_name": pl.Categorical,
@@ -605,49 +600,32 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             "language": pl.UInt32,
             "subset": pl.Categorical,
             "score": pl.Float64,
-            "experiments": pl.UInt32,
+            "experiments": pl.String,
             "_experiment_id": pl.Categorical,
             "is_public": pl.Boolean,
             "trained_on": pl.Boolean,
         }
-        is_public: dict[str, bool] = {}
         language_ids: dict[tuple[str, ...], int] = {}
-        experiments: list[dict[str, Any] | None] = []
         frames = []
         for model_result in bench_results:
-            trained_on_tasks = (
-                _training_datasets_cached(model_result.model_name) or frozenset()
-            )
-
-            for task_result in model_result.task_results:
-                task_name = task_result.task_name
-                if task_name not in is_public:
-                    task = _TASKS_REGISTRY.get(task_name)
-                    is_public[task_name] = task.metadata.is_public if task else True
-
-            cols = model_result._long_columns(
-                task_is_public=is_public,
-                trained_on_tasks=trained_on_tasks,
-                language_ids=language_ids,
-                experiments=experiments,
-            )
+            cols = model_result._long_columns()
             if cols is None:
                 continue
-            frames.append(pl.DataFrame(cols, schema=pl_long_schema))
+            cols["language"] = [
+                language_ids.setdefault(tuple(sorted(langs)), len(language_ids))
+                for langs in cols["language"]
+            ]
+            frames.append(pl.DataFrame(cols, schema_overrides=pl_long_schema_overrides))
         if not frames:
             return None
         df = pl.concat(frames)
-        # Only a few distinct language lists and experiment kwargs exist: rows hold an id which
-        # is expanded in one vectorized step instead of converting a python object per row.
         languages_lookup = pl.Series(
             "language",
             [list(langs) for langs in language_ids],
             dtype=pl.List(pl.String),
         )
-        experiments_lookup = pl.Series("experiments", experiments, strict=False)
         df = df.with_columns(
             languages_lookup.gather(df["language"]).alias("language"),
-            experiments_lookup.gather(df["experiments"]).alias("experiments"),
             pl.col("score").fill_nan(None),
         )
         if include_model_revision is False:

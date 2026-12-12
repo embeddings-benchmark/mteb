@@ -729,24 +729,19 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         """
         return cls.model_construct(**data)
 
-    def _long_columns(
-        self,
-        *,
-        is_public: bool,
-        trained_on: bool,
-        language_ids: dict[tuple[str, ...], int],
-    ) -> dict[str, list[Any]]:
+    def _long_columns(self, *, trained_on: bool) -> dict[str, list[Any]]:
         """Flatten this result's scores into long-format columns, one row per (split, subset).
 
-        Used by `BenchmarkResults._build_pl_df`. `is_public` and `trained_on` are resolved by the
-        caller (they depend on the task registry / benchmark, not on this result alone).
-        `language_ids` interns the distinct language lists seen across a whole run and is
-        extended in place, so rows hold an id instead of a fresh list per row.
+        Used by `BenchmarkResults._build_pl_df`; `trained_on` is resolved by the caller.
         """
+        from mteb.get_tasks import _TASKS_REGISTRY
+
         task_name = self.task_name
+        task = _TASKS_REGISTRY.get(task_name)
+        is_public = task.metadata.is_public if task else True
         task_names: list[str] = []
         splits: list[str] = []
-        languages: list[int] = []
+        languages: list[list[str]] = []
         subsets: list[str] = []
         scores: list[Any] = []
         for split, items in self.scores.items():
@@ -755,13 +750,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             splits += [split] * n_items
             subsets += [item.get("hf_subset", "default") for item in items]
             scores += [item.get("main_score", None) for item in items]
-            languages += [
-                language_ids.setdefault(
-                    tuple(item.get("languages", ("Unknown",))),
-                    len(language_ids),
-                )
-                for item in items
-            ]
+            languages += [list(item.get("languages", ("Unknown",))) for item in items]
         n = len(task_names)
         return {
             "task_name": task_names,

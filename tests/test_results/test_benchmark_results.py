@@ -219,6 +219,19 @@ def test_to_dataset_matches_pre_agg_df() -> None:
 
     key_columns = ["model_name", "model_revision", "task_name", "split", "subset"]
 
+    def _canonical_experiments(exp: object) -> str | None:
+        """Canonicalize `experiments`, whichever of the two formats it's in.
+
+        `_to_dataset` stores it as a JSON string, `_build_pre_agg_df` as a dict/struct
+        (see `BenchmarkResults._build_pl_df`). Both are re-dumped with sorted keys so
+        the two paths compare equal regardless of key order or representation.
+        """
+        if not exp:
+            return None
+        parsed = json.loads(exp) if isinstance(exp, str) else dict(exp)
+        clean = {k: v for k, v in parsed.items() if v is not None}
+        return json.dumps(clean, sort_keys=True, default=str) if clean else None
+
     def normalize(df: pl.DataFrame) -> list[dict]:
         df = df.with_columns(
             pl.col(c).cast(pl.String)
@@ -226,21 +239,11 @@ def test_to_dataset_matches_pre_agg_df() -> None:
             if df.schema[c] == pl.Categorical
         )
         df = df.with_columns(pl.col("score").fill_nan(None))
-        if df.schema["experiments"] != pl.String:
-            df = df.with_columns(
-                pl.col("experiments").map_elements(
-                    lambda d: (
-                        None
-                        if not d
-                        else json.dumps(
-                            {k: v for k, v in d.items() if v is not None},
-                            sort_keys=True,
-                            default=str,
-                        )
-                    ),
-                    return_dtype=pl.String,
-                )
+        df = df.with_columns(
+            pl.col("experiments").map_elements(
+                _canonical_experiments, return_dtype=pl.String
             )
+        )
         df = df.with_columns(pl.col("language").list.sort())
         return df.sort(key_columns).to_dicts()
 
