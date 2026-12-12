@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Cache Hugging Face
         id: cache-hf
@@ -27,7 +27,7 @@ jobs:
           key: ${{ runner.os }}-lowest-hf
 
       - name: Install uv and set the Python version
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.11"
