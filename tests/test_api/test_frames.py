@@ -1,6 +1,9 @@
 """Tests for the leaderboard disk cache in `mteb.api.frames`."""
 
 import polars as pl
+import pytest
+
+pytest.importorskip("fastapi", reason="api dependencies are not installed")
 
 from mteb.api import frames
 
