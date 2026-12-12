@@ -523,3 +523,19 @@ def test_query_left_out_by_the_model_raises() -> None:
 
     complete = {"q0": {"d0": 1.0}, "q1": {}}
     assert evaluator(_FixedResultsSearch(complete), encode_kwargs={}) == complete
+
+
+def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    task.dataset["default"]["test"]["relevant_docs"]["unsearched"] = {"d1": 1}
+    # Both searched queries rank their relevant document first.
+    model = _FixedResultsSearch(
+        {"q1": {"d1": 1.0}, "q2": {"d2": 1.0}, "unsearched": {"d2": 1.0}}
+    )
+    model.mteb_model_meta = None
+
+    scores = task.evaluate(model, encode_kwargs={})["default"]
+
+    assert scores["ndcg_at_1"] == 1.0
+    assert scores["mrr_at_1"] == 1.0
