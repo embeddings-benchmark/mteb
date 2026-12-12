@@ -118,7 +118,7 @@ class INSPIREExpressoAT2ARetrieval(AbsTaskRetrieval):
             "query": "Follow the instruction to retrieve speech matching the reference recording."
         },
         bibtex_citation=r"""
-@inproceedings{li26r_interspeech,
+@inproceedings{li_inspire_2026,
   author = {Li, Chen-An and Lee, Hung-yi},
   booktitle = {Interspeech 2026},
   doi = {10.21437/Interspeech.2026-1026},
