@@ -41,17 +41,31 @@ jobs:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
 
+      # Share FFmpeg downloads across Python versions until the runner image changes.
+      - name: Get runner image version
+        id: image
+        shell: bash
+        run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
 
-      # required for evaluation the audio subset
+      - name: Cache FFmpeg packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ${{ runner.temp }}/ffmpeg/*.deb
+            ${{ runner.temp }}/ffmpeg/*.conda
+            ${{ runner.temp }}/ffmpeg/*.tar.bz2
+            ${{ runner.temp }}/ffmpeg/urls.txt
+          key: ffmpeg-8.0.1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}
+
       - name: Install FFmpeg (Ubuntu)
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y software-properties-common
           sudo add-apt-repository -y ppa:ubuntuhandbook1/ffmpeg8
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          mkdir -p "$RUNNER_TEMP/ffmpeg/partial"
+          sudo apt-get -o Dir::Cache::archives="$RUNNER_TEMP/ffmpeg" install -y ffmpeg
 
       - name: Setup Miniconda (Windows)
         if: runner.os == 'Windows'
@@ -66,6 +80,8 @@ jobs:
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          CONDA_PKGS_DIRS: ${{ runner.temp }}/ffmpeg
         # using conda to install ffmpeg on windows, to avoid issues with dlls
         run: |
           conda install -y "ffmpeg=8.0.1" -c conda-forge
