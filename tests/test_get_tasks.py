@@ -134,6 +134,13 @@ def test_task_filter_methods_reject_single_string(method: str, name: str):
         getattr(task, method)(**kwargs)
 
 
+@pytest.mark.parametrize("method", ["to_dataframe", "to_markdown", "to_latex"])
+def test_task_table_methods_reject_single_string(method: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match="`properties` must be a list of strings"):
+        getattr(get_tasks(tasks=["STS12"]), method)(properties="name")
+
+
 @pytest.mark.parametrize("script", [["Cyrl"], None])
 @pytest.mark.parametrize("task_types", [["Classification"], ["Clustering"], None])
 @pytest.mark.parametrize("modalities", [["text"], ["image"], None])
