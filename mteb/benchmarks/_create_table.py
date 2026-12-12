@@ -275,7 +275,9 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
 _EXPERIMENT_ID_COL = "_experiment_id"
 
 
-def _parse_experiment_kwargs(exp: Any) -> dict[str, Any] | None:  # noqa: ANN401
+def _parse_experiment_kwargs(
+    exp: str | dict[str, Any] | None,
+) -> dict[str, Any] | None:
     """Parse one row's ``experiments`` value.
 
     A JSON string in current data, or a struct/dict in parquet pushed before the switch to
@@ -303,7 +305,7 @@ def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     if "experiments" not in pl_df.columns:
         return pl_df.with_columns(pl.lit("").alias(_EXPERIMENT_ID_COL))
 
-    def _ser(exp: Any) -> str:  # noqa: ANN401 -- polars map_elements passes the raw column value
+    def _ser(exp: str | dict[str, Any] | None) -> str:
         parsed = _parse_experiment_kwargs(exp)
         if not parsed:
             return ""
