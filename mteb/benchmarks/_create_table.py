@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
 from collections import defaultdict
 from collections.abc import Sequence
@@ -274,6 +275,19 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
 _EXPERIMENT_ID_COL = "_experiment_id"
 
 
+def _parse_experiment_kwargs(
+    exp: str | dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Parse one row's ``experiments`` value.
+
+    A JSON string in current data, or a struct/dict in parquet pushed before the switch to
+    JSON strings.
+    """
+    if not exp:
+        return None
+    return json.loads(exp) if isinstance(exp, str) else dict(exp)
+
+
 def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     """Add a stable ``_experiment_id`` Utf8 column derived from ``experiments``.
 
@@ -291,14 +305,14 @@ def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     if "experiments" not in pl_df.columns:
         return pl_df.with_columns(pl.lit("").alias(_EXPERIMENT_ID_COL))
 
-    def _ser(exp: Any) -> str:  # noqa: ANN401 -- polars map_elements passes raw struct/dict values
-        if not exp:
+    def _ser(exp: str | dict[str, Any] | None) -> str:
+        parsed = _parse_experiment_kwargs(exp)
+        if not parsed:
             return ""
-        if isinstance(exp, dict):
-            exp = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
-            if not exp:
-                return ""
-        return _serialize_experiment_kwargs_to_name(exp) or ""
+        clean = {k: v for k, v in parsed.items() if _has_meaningful_value(v)}
+        if not clean:
+            return ""
+        return _serialize_experiment_kwargs_to_name(clean) or ""
 
     return pl_df.with_columns(
         pl.col("experiments")
@@ -771,11 +785,11 @@ def _run_embedding_dims(pl_df: pl.DataFrame) -> pl.DataFrame | None:
         .filter(pl.col("experiments").is_not_null())
         .unique(subset=["model_name", _EXPERIMENT_ID_COL])
     )
-    dims = [
-        (mn, eid, _get_embedding_size(exp.get("embed_dim")))
-        for mn, eid, exp in runs.iter_rows()
-        if exp and exp.get("embed_dim") is not None
-    ]
+    dims = []
+    for mn, eid, raw_exp in runs.iter_rows():
+        exp = _parse_experiment_kwargs(raw_exp)
+        if exp and exp.get("embed_dim") is not None:
+            dims.append((mn, eid, _get_embedding_size(exp.get("embed_dim"))))
     return pl.DataFrame(
         dims,
         schema={

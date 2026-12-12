@@ -13,6 +13,7 @@ from mteb import Benchmark
 from mteb.cache import ResultCache
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 _POLARS_TOO_OLD = Version(pl.__version__) < Version("1.40.0")
 
@@ -127,6 +128,136 @@ def test_join_revisions(benchmark_results: BenchmarkResults) -> None:
     assert len(bench_res.model_revisions) == 1
     revision = bench_res.model_revisions[0]["revision"]
     assert revision == mteb.get_model_meta(model_name).revision
+
+
+@_skip_if_datasets_too_old
+def test_to_dataset_matches_pre_agg_df() -> None:
+    """`_to_dataset` (built via `_build_pl_df`) must produce the same rows as the pandas
+    `_build_pre_agg_df` path it replaced.
+
+    Covers a null score, a NaN score (as `validate_and_filter_scores` inserts for a missing
+    subset -- must come out as null, not a literal NaN, matching the old pandas round-trip),
+    multiple splits/subsets with different languages, and an `experiments` struct that folds
+    in an `embed_dim` override. Regression test for the `_build_pl_df` /
+    `TaskResult._long_columns` / `ModelResult._long_columns` split.
+    """
+    import json
+
+    from mteb.models.model_meta import ModelMeta
+
+    def task_result(main_scores: tuple[float | None, float | None]) -> TaskResult:
+        return TaskResult(
+            task_name="SciFact",
+            dataset_revision="1",
+            mteb_version="2.27.0",
+            evaluation_time=1.0,
+            scores={
+                "train": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": 0.5,
+                    }
+                ],
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": main_scores[0],
+                    },
+                    {
+                        "hf_subset": "other",
+                        "languages": ["eng-Latn", "fra-Latn"],
+                        "main_score": main_scores[1],
+                    },
+                ],
+            },
+        )
+
+    model_meta = ModelMeta(
+        name="unregistered/test-model",
+        revision="test",
+        release_date=None,
+        languages=None,
+        loader=None,
+        n_parameters=None,
+        memory_usage_mb=None,
+        max_tokens=None,
+        embed_dim=256,
+        license=None,
+        open_weights=None,
+        public_training_code=None,
+        public_training_data=None,
+        framework=[],
+        similarity_fn_name=None,
+        use_instructions=None,
+        training_datasets=None,
+        experiment_kwargs={"vector_type": "single_vector"},
+    )
+    bench = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_name="mteb/baseline-random-encoder",
+                model_revision="2",
+                task_results=[task_result((0.7, None))],
+            ),
+            ModelResult(
+                model_name="unregistered/test-model",
+                model_revision="test",
+                model_meta=model_meta,
+                task_results=[task_result((0.6, float("nan")))],
+            ),
+        ]
+    )
+
+    pl_new = bench._to_dataset().to_polars()
+    pl_old = pl.from_pandas(bench._build_pre_agg_df(include_model_revision=True))
+
+    # The NaN score must come out as an actual null, not a literal NaN.
+    assert pl_new["score"].is_nan().sum() == 0
+    assert pl_new["score"].null_count() == 2
+
+    key_columns = ["model_name", "model_revision", "task_name", "split", "subset"]
+
+    def _canonical_experiments(exp: object) -> str | None:
+        """Canonicalize `experiments`, whichever of the two formats it's in.
+
+        `_to_dataset` stores it as a JSON string, `_build_pre_agg_df` as a dict/struct
+        (see `BenchmarkResults._build_pl_df`). Both are re-dumped with sorted keys so
+        the two paths compare equal regardless of key order or representation.
+        """
+        if not exp:
+            return None
+        parsed = json.loads(exp) if isinstance(exp, str) else dict(exp)
+        clean = {k: v for k, v in parsed.items() if v is not None}
+        return json.dumps(clean, sort_keys=True, default=str) if clean else None
+
+    def normalize(df: pl.DataFrame) -> list[dict]:
+        df = df.with_columns(
+            pl.col(c).cast(pl.String)
+            for c in df.columns
+            if df.schema[c] == pl.Categorical
+        )
+        df = df.with_columns(pl.col("score").fill_nan(None))
+        df = df.with_columns(
+            pl.col("experiments").map_elements(
+                _canonical_experiments, return_dtype=pl.String
+            )
+        )
+        df = df.with_columns(pl.col("language").list.sort())
+        return df.sort(key_columns).to_dicts()
+
+    new_rows = normalize(pl_new)
+    old_rows = normalize(pl_old)
+    assert len(new_rows) == 6
+    assert new_rows == old_rows
+    overridden = next(
+        r for r in new_rows if r["model_name"] == "unregistered/test-model"
+    )
+    assert overridden["experiments"] is not None
+    experiments = json.loads(overridden["experiments"])
+    assert experiments["embed_dim"] == 256
+    assert experiments["vector_type"] == "single_vector"
 
 
 def _scored_model_result(

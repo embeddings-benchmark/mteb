@@ -18,11 +18,7 @@ from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
-from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    _has_meaningful_value,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
 
 from .model_result import ModelResult, _aggregate_and_pivot, _join_model_parts
 from .task_result import _parse_mteb_version_min
@@ -508,33 +504,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         for model_result in bench_results:
             mn = model_result.model_name
             mr = model_result.model_revision
-            mm = model_result.model_meta
-            exp_kwargs = None
-            if mm is not None and mm.experiment_kwargs:
-                # Historical model_meta.json may predate the meaningful-value
-                # filter in ModelMeta.load_model() (e.g. model_kwargs={}
-                exp_kwargs = {
-                    k: v
-                    for k, v in mm.experiment_kwargs.items()
-                    if _has_meaningful_value(v)
-                } or None
-            if mm is not None and exp_kwargs:
-                # Fold model_type/embed_dim/output_dtypes into the same
-                default_meta = MODEL_REGISTRY.get(mn)
-                for field, value in (
-                    ("model_type", mm.model_type),
-                    ("embed_dim", mm.embed_dim),
-                    ("output_dtypes", mm.output_dtypes),
-                ):
-                    default_value = (
-                        getattr(default_meta, field)
-                        if default_meta is not None
-                        else None
-                    )
-                    if value == default_value:
-                        continue
-                    if _has_meaningful_value(value):
-                        exp_kwargs[field] = value
+            exp_kwargs = model_result._experiment_kwargs()
             experiment_id = (
                 model_result.experiment_name
                 or _serialize_experiment_kwargs_to_name(exp_kwargs)
@@ -612,6 +582,52 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         return df
 
+    def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:
+        """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model."""
+        bench_results = self
+        if include_model_revision is False:
+            bench_results = bench_results.join_revisions()
+
+        pl_long_schema_overrides: dict[str, type[pl.DataType]] = {
+            "model_name": pl.Categorical,
+            "model_revision": pl.Categorical,
+            "task_name": pl.Categorical,
+            "split": pl.Categorical,
+            "language": pl.UInt32,
+            "subset": pl.Categorical,
+            "score": pl.Float64,
+            "experiments": pl.String,
+            "_experiment_id": pl.Categorical,
+            "is_public": pl.Boolean,
+            "trained_on": pl.Boolean,
+        }
+        language_ids: dict[tuple[str, ...], int] = {}
+        frames = []
+        for model_result in bench_results:
+            cols = model_result._long_columns()
+            if cols is None:
+                continue
+            cols["language"] = [
+                language_ids.setdefault(tuple(sorted(langs)), len(language_ids))
+                for langs in cols["language"]
+            ]
+            frames.append(pl.DataFrame(cols, schema_overrides=pl_long_schema_overrides))
+        if not frames:
+            return None
+        df = pl.concat(frames)
+        languages_lookup = pl.Series(
+            "language",
+            [list(langs) for langs in language_ids],
+            dtype=pl.List(pl.String),
+        )
+        df = df.with_columns(
+            languages_lookup.gather(df["language"]).alias("language"),
+            pl.col("score").fill_nan(None),
+        )
+        if include_model_revision is False:
+            df = df.drop("model_revision")
+        return df
+
     def _to_dataset(
         self,
         *,
@@ -639,11 +655,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         if push_to_hub and repo_id is None:
             raise ValueError("`repo_id` must be provided when `push_to_hub=True`.")
 
-        df = self._build_pre_agg_df(include_model_revision=include_model_revision)
-        if df is None or df.empty:
+        pl_df = self._build_pl_df(include_model_revision=include_model_revision)
+        if pl_df is None:
             return Dataset.from_dict({})
 
-        pl_df = pl.from_pandas(df)
         dataset = Dataset.from_polars(pl_df)
 
         if push_to_hub and repo_id is not None:

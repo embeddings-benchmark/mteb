@@ -238,7 +238,11 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
     repo_id = settings.cache_repo
     disk_cache_repo: str | None = repo_id if settings.disk_cache and repo_id else None
 
-    current_sha = _hf_dataset_sha(disk_cache_repo) if disk_cache_repo else None
+    current_sha = (
+        _hf_dataset_sha(disk_cache_repo)
+        if disk_cache_repo and settings.disk_cache_verify
+        else None
+    )
 
     if disk_cache_repo:
         cached = _read_disk_cache(disk_cache_repo, current_sha)

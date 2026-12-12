@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import tempfile
 import warnings
@@ -18,7 +19,12 @@ from mteb._hf_integration.eval_result_model import (
     HFEvalResultSource,
 )
 from mteb.benchmarks import Benchmark
-from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_name
+from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    ModelMeta,
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 
 from .task_result import TaskError, TaskResult
 
@@ -156,6 +162,73 @@ class ModelResult(BaseModel):
             f"{'experiment_name=' + self.experiment_name + ', ' if self.experiment_name else ''}"
             f"task_results=[...](#{n_entries}), ...)"
         )
+
+    def _experiment_kwargs(self) -> dict[str, Any] | None:
+        """This result's experiment kwargs, with the changed model_type/embed_dim/output_dtypes folded in."""
+        mm = self.model_meta
+        if mm is None or not mm.experiment_kwargs:
+            return None
+        # Historical model_meta.json may predate the meaningful-value
+        # filter in ModelMeta.load_model() (e.g. model_kwargs={}
+        exp_kwargs = {
+            k: v for k, v in mm.experiment_kwargs.items() if _has_meaningful_value(v)
+        }
+        if not exp_kwargs:
+            return None
+        default_meta = MODEL_REGISTRY.get(self.model_name)
+        for field, value in (
+            ("model_type", mm.model_type),
+            ("embed_dim", mm.embed_dim),
+            ("output_dtypes", mm.output_dtypes),
+        ):
+            default_value = (
+                getattr(default_meta, field) if default_meta is not None else None
+            )
+            if value != default_value and _has_meaningful_value(value):
+                exp_kwargs[field] = value
+        return exp_kwargs
+
+    def _long_columns(self) -> dict[str, list[Any]] | None:
+        """Flatten this model's task results into long-format columns. None when there are no scores.
+
+        Used by `BenchmarkResults._build_pl_df`.
+        """
+        from mteb.benchmarks._create_table import _training_datasets_cached
+
+        trained_on_tasks = _training_datasets_cached(self.model_name) or frozenset()
+        cols: dict[str, list[Any]] = {
+            key: []
+            for key in (
+                "task_name",
+                "split",
+                "language",
+                "subset",
+                "score",
+                "is_public",
+                "trained_on",
+            )
+        }
+        for task_result in self.task_results:
+            task_cols = task_result._long_columns(
+                trained_on=task_result.task_name in trained_on_tasks
+            )
+            for key, values in task_cols.items():
+                cols[key] += values
+        n = len(cols["task_name"])
+        if not n:
+            return None
+        exp_kwargs = self._experiment_kwargs()
+        experiment_id = (
+            self.experiment_name
+            or _serialize_experiment_kwargs_to_name(exp_kwargs)
+            or ""
+        )
+        experiments_json = json.dumps(exp_kwargs) if exp_kwargs else None
+        cols["model_name"] = [self.model_name] * n
+        cols["model_revision"] = [self.model_revision] * n
+        cols["experiments"] = [experiments_json] * n
+        cols["_experiment_id"] = [experiment_id] * n
+        return cols
 
     @classmethod
     def from_validated(cls, **data: Any) -> ModelResult:
