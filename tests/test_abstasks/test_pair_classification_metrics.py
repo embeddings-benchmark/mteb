@@ -1,7 +1,20 @@
 import numpy as np
 import pytest
+import torch
 
-from mteb.mocks.mock_tasks import MockPairClassificationTask
+from mteb.mocks.mock_tasks import (
+    MockImageTextPairClassificationTask,
+    MockPairClassificationTask,
+)
+
+
+@pytest.mark.parametrize(("strict", "expected"), [(False, 1.0), (True, 0.0)])
+def test_image_text_pair_classification_tie(strict: bool, expected: float) -> None:
+    task = MockImageTextPairClassificationTask()
+    task._require_unique_winner = strict
+    tied = [torch.tensor([[1.0, 1.0]])]
+
+    assert task._compute_metrics(tied, 1, 2)["text_acc"] == expected
 
 
 @pytest.mark.parametrize("high_score_more_similar", [True, False])
