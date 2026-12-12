@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 import mteb
 from mteb.abstasks import AbsTaskRetrieval
@@ -75,6 +76,26 @@ def test_retrieval_backends(
         assert python_predictions[python_pred_key] == pytest.approx(
             faiss_predictions[faiss_pred_key]
         )
+
+
+@pytest.mark.parametrize(
+    "dtype_name",
+    [
+        name
+        for name in ("bfloat16", "float8_e4m3fn", "float8_e5m2")
+        if hasattr(torch, name)
+    ],
+)
+def test_faiss_low_precision_embeddings(dtype_name: str) -> None:
+    pytest.importorskip("faiss")
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    assert isinstance(model, mteb.EncoderProtocol)
+    backend = FaissSearchIndex(model)
+    vectors = torch.eye(2).to(getattr(torch, dtype_name))
+    backend.add_documents(vectors, ["a", "b"])
+    scores, indices = backend.search(vectors, top_k=1, similarity_fn=model.similarity)
+    assert indices == [[0], [1]]
+    assert scores == [[1.0], [1.0]]
 
 
 @pytest.mark.parametrize("second_candidates", [["d2"], []], ids=["unequal", "empty"])

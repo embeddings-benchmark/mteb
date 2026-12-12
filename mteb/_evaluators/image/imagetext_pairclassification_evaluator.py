@@ -8,6 +8,7 @@ from mteb._create_dataloaders import (
     _transform_image_to_rgb,
 )
 from mteb._evaluators.evaluator import Evaluator
+from mteb.similarity_functions import _convert_to_tensor
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.timing import TimingStack
-    from mteb.types import EncodeKwargs
+    from mteb.types import Array, EncodeKwargs
     from mteb.types._encoder_io import ImageInput
 
 
@@ -120,9 +121,12 @@ class ImageTextPairClassificationEvaluator(Evaluator):
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
     ) -> list[torch.Tensor]:
-        import torch
         import torch.nn.functional as F
         from torch.utils.data import DataLoader
+
+        def normalize(embeddings: Array, count: int) -> torch.Tensor:
+            tensor = _convert_to_tensor(embeddings)
+            return F.normalize(tensor, dim=-1).view(len(self.dataset), count, -1)
 
         images = []
         if isinstance(self.images_column_names, str):
@@ -155,13 +159,7 @@ class ImageTextPairClassificationEvaluator(Evaluator):
                 **encode_kwargs,
             )
 
-        if not isinstance(text_embeddings, torch.Tensor):
-            text_embeddings = torch.tensor(text_embeddings)
-
-        norm_text_embeddings = F.normalize(
-            text_embeddings,
-            dim=-1,
-        ).view(len(self.dataset), self.num_texts_per_sample, -1)
+        norm_text_embeddings = normalize(text_embeddings, self.num_texts_per_sample)
 
         _image_dl = cast(
             "DataLoader[ImageInput]",
@@ -181,13 +179,7 @@ class ImageTextPairClassificationEvaluator(Evaluator):
                 hf_split=self.hf_split,
                 **encode_kwargs,
             )
-        if not isinstance(image_embeddings, torch.Tensor):
-            image_embeddings = torch.tensor(image_embeddings)
-
-        norm_image_embeddings = F.normalize(
-            image_embeddings,
-            dim=-1,
-        ).view(len(self.dataset), self.num_images_per_sample, -1)
+        norm_image_embeddings = normalize(image_embeddings, self.num_images_per_sample)
 
         all_scores = []
 
