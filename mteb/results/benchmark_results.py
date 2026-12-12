@@ -172,6 +172,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
+        tasks = list(tasks)
         new_model_results = [
             model_res.select_tasks(tasks) for model_res in self.model_results
         ]
