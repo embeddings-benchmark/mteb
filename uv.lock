@@ -9626,6 +9626,7 @@ wemm = [
     { name = "accelerate" },
     { name = "qwen-vl-utils" },
     { name = "sentence-transformers", version = "6.3.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "soundfile" },
     { name = "transformers", version = "5.24.1", source = { registry = "https://pypi.org/simple" } },
 ]
 xet = [
@@ -9882,6 +9883,7 @@ requires-dist = [
     { name = "soundfile", marker = "extra == 'fusion-embedding'", specifier = ">=0.13.1" },
     { name = "soundfile", marker = "extra == 'imagebind'", specifier = ">=0.13.1" },
     { name = "soundfile", marker = "extra == 'msclap'", specifier = ">=0.13.1" },
+    { name = "soundfile", marker = "extra == 'wemm'", specifier = ">=0.13.1" },
     { name = "speechbrain", marker = "extra == 'speechbrain'", specifier = ">=0.5.12" },
     { name = "tenacity", marker = "extra == 'voyage-v'", specifier = ">9.0.0" },
     { name = "tencentcloud-sdk-python-common", marker = "extra == 'youtu'", specifier = ">=3.0.1454" },

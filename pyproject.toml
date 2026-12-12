@@ -196,6 +196,7 @@ wemm = [
     "sentence-transformers>=5.7.0",
     "qwen-vl-utils>=0.0.14",
     "accelerate>=1.1.0",
+    "soundfile>=0.13.1",  # imported by the WeMM-Embedding-Omni remote code
 ]
 uembed = ["transformers>=5.4.0,<6.0.0", "qwen-vl-utils>=0.0.14"]
 videoprism = ["transformers>=5.13.0"]  # first release with VideoPrism
