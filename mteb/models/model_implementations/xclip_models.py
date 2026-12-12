@@ -87,8 +87,14 @@ class XCLIPModel(AbsEncoder):
                 # use image_processor directly which returns pixel_values.
                 # Collator returns [N, C, H, W] tensors; image_processor
                 # expects [H, W, C] numpy frames.
+                # transformers 4.x only accepts a batch as a list of videos, each
+                # a list of [H, W, C] frames (a list of 4D arrays fails there).
                 video_list = [
-                    v.permute(0, 2, 3, 1).numpy() if isinstance(v, torch.Tensor) else v
+                    list(
+                        v.permute(0, 2, 3, 1).numpy()
+                        if isinstance(v, torch.Tensor)
+                        else v
+                    )
                     for v in batch["video"]
                 ]
                 inputs = self.processor.image_processor(
