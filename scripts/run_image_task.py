@@ -37,6 +37,10 @@ def main():
     if a.list_tasks:
         print("\n".join(IMAGE_TASKS)); return
     import mteb
+    # The image-extra venv runs Python 3.14, where torch.compile raises; mteb compiles its cosine similarity on A100/H100
+    # (retrieval tasks only). The uncompiled function gives the same values.
+    import mteb.similarity_functions as _sf
+    _sf._use_torch_compile = lambda: False
     if a.model.startswith("QuanSun/"):
         patch_eva()
     model = mteb.get_model(a.model, device="cuda")
