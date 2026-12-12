@@ -1599,10 +1599,7 @@ class ResultCache:
             }
         model_metas: dict[tuple[ModelName, Revision, str | None], ModelMeta | None] = {}
         for path in paths:
-            task_result = TaskResult.from_disk(path)
-
-            if only_main_score:
-                task_result = task_result.only_main_score()
+            task_result = TaskResult.from_disk(path, only_main_score=only_main_score)
 
             identity = self._get_model_name_and_revision_from_path(path.parent)
             if identity is None:

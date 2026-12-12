@@ -132,9 +132,7 @@ def load_results(  # noqa: PLR0914
             ]
             _results = []
             for f in task_json_files:
-                task_res = TaskResult.from_disk(f)
-                if only_main_score:
-                    task_res = task_res.only_main_score()
+                task_res = TaskResult.from_disk(f, only_main_score=only_main_score)
                 _results.append(task_res)
 
             # filter out tasks that are not in the tasks list

@@ -5,13 +5,22 @@ import json
 import logging
 from collections import defaultdict
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, NotRequired, cast
 
 import numpy as np
 from huggingface_hub import EvalResult
 from packaging.version import InvalidVersion, Version
-from pydantic import BaseModel, field_validator, model_validator
-from typing_extensions import deprecated
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    TypeAdapter,
+    field_validator,
+    model_validator,
+)
+from typing_extensions import (
+    TypedDict,
+    deprecated,
+)
 
 from mteb._helpful_enum import HelpfulStrEnum
 from mteb._hf_integration.eval_result_model import (
@@ -145,6 +154,30 @@ renamed_tasks = {
     "8TagsClustering": "EightTagsClustering",
     "PPC": "PpcPC",
 }
+
+
+class _SubsetMainScore(TypedDict):
+    hf_subset: str
+    main_score: Any
+    languages: list[str]
+
+
+class _MainScoreResult(TypedDict):
+    """`TaskResult` fields with `scores` reduced to the main scores; other keys are dropped while parsing."""
+
+    __pydantic_config__ = ConfigDict(extra="ignore")  # type: ignore[misc]
+
+    dataset_revision: str | None
+    task_name: str
+    mteb_version: str | None
+    scores: dict[str, list[_SubsetMainScore]]
+    evaluation_time: float | None
+    kg_co2_emissions: NotRequired[float | None]
+    date: NotRequired[datetime.datetime | None]
+    evaluation_phases: NotRequired[list[PhaseTiming] | None]
+
+
+_MAIN_SCORE_ADAPTER = TypeAdapter(_MainScoreResult)
 
 
 class TaskResult(BaseModel):  # noqa: PLR0904
@@ -410,16 +443,28 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             json.dump(json_obj, f, indent=2)
 
     @classmethod
-    def from_disk(cls, path: Path, load_historic_data: bool = True) -> TaskResult:
+    def from_disk(
+        cls,
+        path: Path,
+        load_historic_data: bool = True,
+        only_main_score: bool = False,
+    ) -> TaskResult:
         """Load TaskResult from disk.
 
         Args:
             path: The path to the file to load.
             load_historic_data: Whether to attempt to load historic data from before v1.11.0.
+            only_main_score: Keep only the main score of every subset. Files in the current format are
+                parsed once and not validated; other files fall back to `from_disk(...).only_main_score()`.
 
         Returns:
             The loaded TaskResult object.
         """
+        if only_main_score:
+            try:
+                return cls._from_disk_main_score(path)
+            except Exception:
+                return cls.from_disk(path, load_historic_data).only_main_score()
         with path.open("r", encoding="utf-8") as f:
             json_str = f.read()
 
@@ -453,6 +498,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             cls._fix_pair_classification_scores(obj)
 
         return obj
+
+    @classmethod
+    def _from_disk_main_score(cls, path: Path) -> TaskResult:
+        return cls.from_validated(
+            **_MAIN_SCORE_ADAPTER.validate_json(path.read_bytes())
+        )
 
     @classmethod
     def _fix_pair_classification_scores(cls, obj: TaskResult) -> None:
@@ -677,6 +728,50 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             The created TaskResult object.
         """
         return cls.model_construct(**data)
+
+    def _long_columns(
+        self,
+        *,
+        is_public: bool,
+        trained_on: bool,
+        language_ids: dict[tuple[str, ...], int],
+    ) -> dict[str, list[Any]]:
+        """Flatten this result's scores into long-format columns, one row per (split, subset).
+
+        Used by `BenchmarkResults._build_pl_df`. `is_public` and `trained_on` are resolved by the
+        caller (they depend on the task registry / benchmark, not on this result alone).
+        `language_ids` interns the distinct language lists seen across a whole run and is
+        extended in place, so rows hold an id instead of a fresh list per row.
+        """
+        task_name = self.task_name
+        task_names: list[str] = []
+        splits: list[str] = []
+        languages: list[int] = []
+        subsets: list[str] = []
+        scores: list[Any] = []
+        for split, items in self.scores.items():
+            n_items = len(items)
+            task_names += [task_name] * n_items
+            splits += [split] * n_items
+            subsets += [item.get("hf_subset", "default") for item in items]
+            scores += [item.get("main_score", None) for item in items]
+            languages += [
+                language_ids.setdefault(
+                    tuple(item.get("languages", ("Unknown",))),
+                    len(language_ids),
+                )
+                for item in items
+            ]
+        n = len(task_names)
+        return {
+            "task_name": task_names,
+            "split": splits,
+            "language": languages,
+            "subset": subsets,
+            "score": scores,
+            "is_public": [is_public] * n,
+            "trained_on": [trained_on] * n,
+        }
 
     def __repr__(self) -> str:
         return f"TaskResult(task_name={self.task_name}, main_score={self.main_score:.2f}, scores=..., ...)"

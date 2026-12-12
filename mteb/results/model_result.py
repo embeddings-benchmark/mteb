@@ -157,6 +157,42 @@ class ModelResult(BaseModel):
             f"task_results=[...](#{n_entries}), ...)"
         )
 
+    def _long_columns(
+        self,
+        *,
+        task_is_public: dict[str, bool],
+        trained_on_tasks: frozenset[str],
+        language_ids: dict[tuple[str, ...], int],
+    ) -> dict[str, list[Any]] | None:
+        """Flatten this model's task results into long-format columns. None when there are no scores.
+
+        Used by `BenchmarkResults._build_pl_df`. `task_is_public` must already hold every task name
+        of this result (resolved by the caller via the task registry). `language_ids` is extended
+        in place, see `TaskResult._long_columns`.
+        """
+        cols: dict[str, list[Any]] = {
+            key: []
+            for key in (
+                "task_name",
+                "split",
+                "language",
+                "subset",
+                "score",
+                "is_public",
+                "trained_on",
+            )
+        }
+        for task_result in self.task_results:
+            task_name = task_result.task_name
+            task_cols = task_result._long_columns(
+                is_public=task_is_public[task_name],
+                trained_on=task_name in trained_on_tasks,
+                language_ids=language_ids,
+            )
+            for key, values in task_cols.items():
+                cols[key] += values
+        return cols if cols["task_name"] else None
+
     @classmethod
     def from_validated(cls, **data: Any) -> ModelResult:
         """Create a ModelResult from validated data.
