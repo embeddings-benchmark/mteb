@@ -244,12 +244,18 @@ def test_modality_filter_wrapper_search_only_dispatch():
     category_wrapper = ModalityFilterWrapper(
         model,
         query_modalities=["text", "video"],
-        corpus_modalities=["audio", "video"],
+        corpus_modalities=["video"],
     )
     task_metadata = MockMultimodalRetrievalTask.metadata.model_copy(
         update={"category": "vat2vat", "modalities": ["audio", "text", "video"]}
     )
-    assert category_wrapper._filtered_task_metadata(task_metadata).category == "vt2va"
+    assert category_wrapper._filtered_task_metadata(task_metadata).category == "vt2v"
+    with pytest.raises(ValueError, match="not a TaskCategory"):
+        ModalityFilterWrapper(
+            model,
+            query_modalities=["text", "video"],
+            corpus_modalities=["audio", "video"],
+        )._filtered_task_metadata(task_metadata)
 
     index = model.index
     search = model.search

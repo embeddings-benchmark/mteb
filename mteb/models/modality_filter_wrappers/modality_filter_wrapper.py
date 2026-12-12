@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self, cast
+from typing import TYPE_CHECKING, Any, Self, cast, get_args
 
+from mteb.abstasks.task_metadata import TaskCategory
 from mteb.models.models_protocols import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -194,10 +195,16 @@ class ModalityFilterWrapper:
             for modality, code in _MODALITY_CATEGORY_CODES.items()
             if modality in document_modalities
         )
+        category = f"{query_category}2{document_category}"
+        if category not in get_args(TaskCategory):
+            raise ValueError(
+                f"Modality selection gives task category {category!r}, "
+                "which is not a TaskCategory."
+            )
         modalities = sorted(set(query_modalities) | set(document_modalities))
         return task_metadata.model_copy(
             update={
-                "category": f"{query_category}2{document_category}",
+                "category": category,
                 "modalities": modalities,
             }
         )
