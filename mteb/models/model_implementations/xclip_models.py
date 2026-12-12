@@ -102,9 +102,21 @@ class XCLIPModel(AbsEncoder):
                     return_tensors="pt",
                 )
                 inputs = {k: v.to(self.device) for k, v in inputs.items()}
-                video_features = self.model.get_video_features(**inputs)
-                if hasattr(video_features, "pooler_output"):
-                    video_features = video_features.pooler_output
+                # Same steps as XCLIPModel.get_video_features, but with an explicit
+                # return_dict: on transformers 4.x it calls self.mit without one, so
+                # mit returns a tuple and `.pooler_output` raises AttributeError.
+                pixel_values = inputs["pixel_values"]
+                batch_size, num_frames, channels, height, width = pixel_values.shape
+                vision_outputs = self.model.vision_model(
+                    pixel_values=pixel_values.reshape(-1, channels, height, width),
+                    return_dict=True,
+                )
+                frame_embeds = self.model.visual_projection(
+                    vision_outputs.pooler_output
+                )
+                video_features = self.model.mit(
+                    frame_embeds.view(batch_size, num_frames, -1), return_dict=True
+                ).pooler_output
                 all_embeddings.append(video_features.cpu())
 
             return torch.cat(all_embeddings, dim=0)
