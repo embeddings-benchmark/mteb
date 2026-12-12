@@ -13,6 +13,7 @@ from mteb import Benchmark
 from mteb.cache import ResultCache
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 _POLARS_TOO_OLD = Version(pl.__version__) < Version("1.40.0")
 
@@ -129,13 +130,16 @@ def test_join_revisions(benchmark_results: BenchmarkResults) -> None:
     assert revision == mteb.get_model_meta(model_name).revision
 
 
+@_skip_if_datasets_too_old
 def test_to_dataset_matches_pre_agg_df() -> None:
     """`_to_dataset` (built via `_build_pl_df`) must produce the same rows as the pandas
     `_build_pre_agg_df` path it replaced.
 
-    Covers a null score, multiple splits/subsets with different languages, and an
-    `experiments` struct that folds in an `embed_dim` override. Regression test for the
-    `_build_pl_df` / `TaskResult._long_columns` / `ModelResult._long_columns` split.
+    Covers a null score, a NaN score (as `validate_and_filter_scores` inserts for a missing
+    subset -- must come out as null, not a literal NaN, matching the old pandas round-trip),
+    multiple splits/subsets with different languages, and an `experiments` struct that folds
+    in an `embed_dim` override. Regression test for the `_build_pl_df` /
+    `TaskResult._long_columns` / `ModelResult._long_columns` split.
     """
     import json
 
@@ -201,13 +205,17 @@ def test_to_dataset_matches_pre_agg_df() -> None:
                 model_name="unregistered/test-model",
                 model_revision="test",
                 model_meta=model_meta,
-                task_results=[task_result((0.6, 0.4))],
+                task_results=[task_result((0.6, float("nan")))],
             ),
         ]
     )
 
     pl_new = bench._to_dataset().to_polars()
     pl_old = pl.from_pandas(bench._build_pre_agg_df(include_model_revision=True))
+
+    # The NaN score must come out as an actual null, not a literal NaN.
+    assert pl_new["score"].is_nan().sum() == 0
+    assert pl_new["score"].null_count() == 2
 
     key_columns = ["model_name", "model_revision", "task_name", "split", "subset"]
 

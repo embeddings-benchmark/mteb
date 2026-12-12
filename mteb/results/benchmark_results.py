@@ -695,6 +695,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         df = df.with_columns(
             languages_lookup.gather(df["language"]).alias("language"),
             experiments_lookup.gather(df["experiments"]).alias("experiments"),
+            pl.col("score").fill_nan(None),
         )
         if include_model_revision is False:
             df = df.drop("model_revision")
