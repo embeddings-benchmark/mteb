@@ -16,6 +16,7 @@ from pydantic import (
     TypeAdapter,
     field_validator,
     model_validator,
+    with_config,
 )
 from typing_extensions import (
     TypedDict,
@@ -162,10 +163,9 @@ class _SubsetMainScore(TypedDict):
     languages: list[str]
 
 
+@with_config(ConfigDict(extra="ignore"))
 class _MainScoreResult(TypedDict):
     """`TaskResult` fields with `scores` reduced to the main scores; other keys are dropped while parsing."""
-
-    __pydantic_config__ = ConfigDict(extra="ignore")  # type: ignore[misc]
 
     dataset_revision: str | None
     task_name: str

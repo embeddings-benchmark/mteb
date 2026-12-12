@@ -627,7 +627,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         if include_model_revision is False:
             bench_results = bench_results.join_revisions()
 
-        pl_long_schema: dict[str, pl.PolarsDataType] = {
+        pl_long_schema: dict[str, type[pl.DataType]] = {
             "model_name": pl.Categorical,
             "model_revision": pl.Categorical,
             "task_name": pl.Categorical,
