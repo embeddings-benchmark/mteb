@@ -129,6 +129,126 @@ def test_join_revisions(benchmark_results: BenchmarkResults) -> None:
     assert revision == mteb.get_model_meta(model_name).revision
 
 
+def test_to_dataset_matches_pre_agg_df() -> None:
+    """`_to_dataset` (built via `_build_pl_df`) must produce the same rows as the pandas
+    `_build_pre_agg_df` path it replaced.
+
+    Covers a null score, multiple splits/subsets with different languages, and an
+    `experiments` struct that folds in an `embed_dim` override. Regression test for the
+    `_build_pl_df` / `TaskResult._long_columns` / `ModelResult._long_columns` split.
+    """
+    import json
+
+    from mteb.models.model_meta import ModelMeta
+
+    def task_result(main_scores: tuple[float | None, float | None]) -> TaskResult:
+        return TaskResult(
+            task_name="SciFact",
+            dataset_revision="1",
+            mteb_version="2.27.0",
+            evaluation_time=1.0,
+            scores={
+                "train": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": 0.5,
+                    }
+                ],
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": main_scores[0],
+                    },
+                    {
+                        "hf_subset": "other",
+                        "languages": ["eng-Latn", "fra-Latn"],
+                        "main_score": main_scores[1],
+                    },
+                ],
+            },
+        )
+
+    model_meta = ModelMeta(
+        name="unregistered/test-model",
+        revision="test",
+        release_date=None,
+        languages=None,
+        loader=None,
+        n_parameters=None,
+        memory_usage_mb=None,
+        max_tokens=None,
+        embed_dim=256,
+        license=None,
+        open_weights=None,
+        public_training_code=None,
+        public_training_data=None,
+        framework=[],
+        similarity_fn_name=None,
+        use_instructions=None,
+        training_datasets=None,
+        experiment_kwargs={"vector_type": "single_vector"},
+    )
+    bench = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_name="mteb/baseline-random-encoder",
+                model_revision="2",
+                task_results=[task_result((0.7, None))],
+            ),
+            ModelResult(
+                model_name="unregistered/test-model",
+                model_revision="test",
+                model_meta=model_meta,
+                task_results=[task_result((0.6, 0.4))],
+            ),
+        ]
+    )
+
+    pl_new = bench._to_dataset().to_polars()
+    pl_old = pl.from_pandas(bench._build_pre_agg_df(include_model_revision=True))
+
+    key_columns = ["model_name", "model_revision", "task_name", "split", "subset"]
+
+    def normalize(df: pl.DataFrame) -> list[dict]:
+        df = df.with_columns(
+            pl.col(c).cast(pl.String)
+            for c in df.columns
+            if df.schema[c] == pl.Categorical
+        )
+        df = df.with_columns(pl.col("score").fill_nan(None))
+        if df.schema["experiments"] != pl.String:
+            df = df.with_columns(
+                pl.col("experiments").map_elements(
+                    lambda d: (
+                        None
+                        if not d
+                        else json.dumps(
+                            {k: v for k, v in d.items() if v is not None},
+                            sort_keys=True,
+                            default=str,
+                        )
+                    ),
+                    return_dtype=pl.String,
+                )
+            )
+        df = df.with_columns(pl.col("language").list.sort())
+        return df.sort(key_columns).to_dicts()
+
+    new_rows = normalize(pl_new)
+    old_rows = normalize(pl_old)
+    assert len(new_rows) == 6
+    assert new_rows == old_rows
+    overridden = next(
+        r for r in new_rows if r["model_name"] == "unregistered/test-model"
+    )
+    assert overridden["experiments"] is not None
+    experiments = json.loads(overridden["experiments"])
+    assert experiments["embed_dim"] == 256
+    assert experiments["vector_type"] == "single_vector"
+
+
 def _scored_model_result(
     model_name: str,
     revision: str | None,
