@@ -59,9 +59,13 @@ length, valid frameworks, license, and degree of openness.
 
 :::mteb.models.CompressionWrapper
 
-## Modality Filter Wrapper
+## Modality Filter Wrappers
 
-:::mteb.models.ModalityFilterWrapper
+:::mteb.models.EncoderModalityFilterWrapper
+
+:::mteb.models.CrossEncoderModalityFilterWrapper
+
+:::mteb.models.SearchModalityFilterWrapper
 
 ## Video2Images Wrapper
 

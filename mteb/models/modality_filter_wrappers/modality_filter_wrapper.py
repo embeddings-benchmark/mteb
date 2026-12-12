@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self, cast, get_args
+from typing import TYPE_CHECKING, Any, ClassVar, cast, get_args
 
 from mteb.abstasks.task_metadata import TaskCategory
 from mteb.models.models_protocols import (
@@ -58,33 +58,10 @@ def _normalize_modalities(
     return tuple(sorted(set(modalities)))
 
 
-class ModalityFilterWrapper:
+class _ModalityFilterWrapper:
     """Wrap a model and select which task modalities it receives."""
 
-    def __new__(
-        cls, model: MTEBModels | None = None, *_args: Any, **_kwargs: Any
-    ) -> Self:
-        """Choose an implementation with the wrapped model's protocols."""
-        if cls is not ModalityFilterWrapper or model is None:
-            return object.__new__(cls)
-
-        is_encoder = isinstance(model, EncoderProtocol)
-        is_cross_encoder = isinstance(model, CrossEncoderProtocol)
-        is_search = isinstance(model, SearchProtocol)
-        wrapper_types = {
-            (True, False, False): _EncoderModalityFilterWrapper,
-            (False, True, False): _CrossEncoderModalityFilterWrapper,
-            (False, False, True): _SearchModalityFilterWrapper,
-            (True, False, True): _EncoderSearchModalityFilterWrapper,
-            (False, True, True): _CrossEncoderSearchModalityFilterWrapper,
-        }
-        wrapper_type = wrapper_types.get((is_encoder, is_cross_encoder, is_search))
-        if wrapper_type is None:
-            raise TypeError(
-                "ModalityFilterWrapper requires an EncoderProtocol, "
-                "CrossEncoderProtocol, or SearchProtocol model."
-            )
-        return cast("Self", super().__new__(wrapper_type))
+    _protocol: ClassVar[type]
 
     def __init__(
         self,
@@ -101,7 +78,13 @@ class ModalityFilterWrapper:
             query_modalities: Modalities retained for retrieval queries.
             modalities: Modalities retained when no side-specific selection is set.
         """
-        if isinstance(model, ModalityFilterWrapper):
+        if not isinstance(cast("object", model), self._protocol):
+            article = "an" if self._protocol is EncoderProtocol else "a"
+            raise TypeError(
+                f"{type(self).__name__} requires {article} "
+                f"{self._protocol.__name__} model."
+            )
+        if isinstance(model, _ModalityFilterWrapper):
             raise ValueError("Cannot wrap an already modality-filtered model.")
         self.model = model
         self.corpus_modalities = _normalize_modalities(
@@ -231,7 +214,7 @@ class ModalityFilterWrapper:
         if not isinstance(dataset, Dataset):
             if covers_task:
                 return inputs
-            raise TypeError("ModalityFilterWrapper requires a datasets.Dataset input.")
+            raise TypeError("Modality filtering requires a datasets.Dataset input.")
         available_columns = set(dataset.features)
         selected_columns = set().union(
             *(_MODALITY_COLUMNS[modality] for modality in selection)
@@ -262,7 +245,11 @@ class ModalityFilterWrapper:
         )
 
 
-class _EncoderModalityFilterWrapper(ModalityFilterWrapper):
+class EncoderModalityFilterWrapper(_ModalityFilterWrapper):
+    """Filter modalities passed to an encoder."""
+
+    _protocol: ClassVar[type] = EncoderProtocol
+
     def encode(
         self,
         inputs: DataLoader[BatchedInput],
@@ -307,7 +294,11 @@ class _EncoderModalityFilterWrapper(ModalityFilterWrapper):
         return model.similarity_pairwise(embeddings1, embeddings2)
 
 
-class _CrossEncoderModalityFilterWrapper(ModalityFilterWrapper):
+class CrossEncoderModalityFilterWrapper(_ModalityFilterWrapper):
+    """Filter modalities passed to a cross-encoder."""
+
+    _protocol: ClassVar[type] = CrossEncoderProtocol
+
     def predict(
         self,
         inputs1: DataLoader[BatchedInput],
@@ -338,7 +329,11 @@ class _CrossEncoderModalityFilterWrapper(ModalityFilterWrapper):
         )
 
 
-class _SearchModalityFilterWrapper(ModalityFilterWrapper):
+class SearchModalityFilterWrapper(_ModalityFilterWrapper):
+    """Filter modalities passed to a search model."""
+
+    _protocol: ClassVar[type] = SearchProtocol
+
     def index(
         self,
         corpus: CorpusDatasetType,
@@ -400,15 +395,3 @@ class _SearchModalityFilterWrapper(ModalityFilterWrapper):
             query_prompt_type=query_prompt_type,
             **kwargs,
         )
-
-
-class _EncoderSearchModalityFilterWrapper(
-    _EncoderModalityFilterWrapper, _SearchModalityFilterWrapper
-):
-    pass
-
-
-class _CrossEncoderSearchModalityFilterWrapper(
-    _CrossEncoderModalityFilterWrapper, _SearchModalityFilterWrapper
-):
-    pass

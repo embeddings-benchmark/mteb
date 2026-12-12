@@ -20,7 +20,12 @@ from mteb.mocks.mock_tasks import (
     MockRetrievalTask,
 )
 from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
-from mteb.models import ModalityFilterWrapper, SearchEncoderWrapper
+from mteb.models import (
+    CrossEncoderModalityFilterWrapper,
+    EncoderModalityFilterWrapper,
+    SearchEncoderWrapper,
+    SearchModalityFilterWrapper,
+)
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.hybrid_wrappers import HybridSearch
 from mteb.models.models_protocols import (
@@ -135,7 +140,7 @@ def test_modality_filter_wrapper():
         return np.ones((len(inputs.dataset), 10))
 
     model.encode = encode
-    wrapper = ModalityFilterWrapper(
+    wrapper = EncoderModalityFilterWrapper(
         model,
         corpus_modalities=["text"],
         query_modalities=["text", "image"],
@@ -152,7 +157,7 @@ def test_modality_filter_wrapper():
         "text",
     ]
     plain_loader = DataLoader(TensorDataset(torch.ones((1, 1))))
-    ModalityFilterWrapper(model, modalities=["text", "image"]).encode(
+    EncoderModalityFilterWrapper(model, modalities=["text", "image"]).encode(
         plain_loader,
         task_metadata=MockMultimodalRetrievalTask.metadata,
         hf_split="test",
@@ -161,7 +166,7 @@ def test_modality_filter_wrapper():
     assert seen_inputs[None] is plain_loader
 
     with pytest.raises(ValueError, match="selection.*available columns.*id"):
-        ModalityFilterWrapper(model, modalities=["text", "image"]).encode(
+        EncoderModalityFilterWrapper(model, modalities=["text", "image"]).encode(
             DataLoader(Dataset.from_dict({"id": ["d1"]})),
             task_metadata=MockMultimodalRetrievalTask.metadata,
             hf_split="test",
@@ -172,14 +177,14 @@ def test_modality_filter_wrapper():
     unseparated_task.query_prompt_type = None
     with pytest.raises(ValueError, match="does not separate queries and documents"):
         mteb.evaluate(
-            ModalityFilterWrapper(model, query_modalities=["text"]),
+            EncoderModalityFilterWrapper(model, query_modalities=["text"]),
             unseparated_task,
             cache=None,
             co2_tracker=False,
         )
 
     with pytest.raises(ValueError, match="selection.*text.*available columns.*image"):
-        ModalityFilterWrapper(model, corpus_modalities=["text"]).encode(
+        EncoderModalityFilterWrapper(model, corpus_modalities=["text"]).encode(
             DataLoader(Dataset.from_dict({"id": ["d1"], "image": [1]})),
             task_metadata=MockMultimodalRetrievalTask.metadata,
             hf_split="test",
@@ -190,7 +195,7 @@ def test_modality_filter_wrapper():
 
 def test_modality_filter_wrapper_rejects_unsupported_model_modality():
     model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = ModalityFilterWrapper(model, modalities=["text"])
+    wrapper = EncoderModalityFilterWrapper(model, modalities=["text"])
     restored_wrappers = (
         copy.copy(wrapper),
         copy.deepcopy(wrapper),
@@ -205,7 +210,29 @@ def test_modality_filter_wrapper_rejects_unsupported_model_modality():
     )
 
     with pytest.raises(ValueError, match="Unsupported modalities.*image"):
-        ModalityFilterWrapper(model, modalities=["image"])
+        EncoderModalityFilterWrapper(model, modalities=["image"])
+
+
+def test_modality_filter_wrappers_validate_models():
+    encoder = mteb.get_model("mteb/baseline-random-encoder")
+    cross_encoder = mteb.get_model("mteb/baseline-random-cross-encoder")
+    search = mteb.get_model("mteb/baseline-random-colbert")
+
+    with pytest.raises(TypeError, match="requires an EncoderProtocol"):
+        EncoderModalityFilterWrapper(cross_encoder, modalities=["text"])
+    with pytest.raises(TypeError, match="requires a CrossEncoderProtocol"):
+        CrossEncoderModalityFilterWrapper(encoder, modalities=["text"])
+    with pytest.raises(TypeError, match="requires a SearchProtocol"):
+        SearchModalityFilterWrapper(encoder, modalities=["text"])
+
+    wrappers = (
+        EncoderModalityFilterWrapper(encoder, modalities=["text"]),
+        CrossEncoderModalityFilterWrapper(cross_encoder, modalities=["text"]),
+        SearchModalityFilterWrapper(search, modalities=["text"]),
+    )
+    for wrapper in wrappers:
+        with pytest.raises(ValueError, match="already modality-filtered"):
+            type(wrapper)(wrapper, modalities=["text"])
 
 
 def test_modality_filter_wrapper_cross_encoder_dispatch():
@@ -221,7 +248,7 @@ def test_modality_filter_wrapper_cross_encoder_dispatch():
         return predict(inputs1, inputs2, **kwargs)
 
     model.predict = capture_predict
-    wrapper = ModalityFilterWrapper(
+    wrapper = CrossEncoderModalityFilterWrapper(
         model,
         query_modalities=["text"],
         corpus_modalities=["image"],
@@ -241,7 +268,7 @@ def test_modality_filter_wrapper_cross_encoder_dispatch():
 
 def test_modality_filter_wrapper_search_only_dispatch():
     model = mteb.get_model("mteb/baseline-random-colbert")
-    category_wrapper = ModalityFilterWrapper(
+    category_wrapper = SearchModalityFilterWrapper(
         model,
         query_modalities=["text", "video"],
         corpus_modalities=["video"],
@@ -251,7 +278,7 @@ def test_modality_filter_wrapper_search_only_dispatch():
     )
     assert category_wrapper._filtered_task_metadata(task_metadata).category == "vt2v"
     with pytest.raises(ValueError, match="not a TaskCategory"):
-        ModalityFilterWrapper(
+        SearchModalityFilterWrapper(
             model,
             query_modalities=["text", "video"],
             corpus_modalities=["audio", "video"],
@@ -271,7 +298,7 @@ def test_modality_filter_wrapper_search_only_dispatch():
 
     model.index = capture_index
     model.search = capture_search
-    wrapper = ModalityFilterWrapper(
+    wrapper = SearchModalityFilterWrapper(
         model,
         query_modalities=["image"],
         corpus_modalities=["text"],

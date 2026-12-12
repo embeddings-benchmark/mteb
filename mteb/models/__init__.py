@@ -1,7 +1,11 @@
 from .cache_wrappers import CacheBackendProtocol, CachedEmbeddingWrapper
 from .compression_wrappers import CompressionWrapper
 from .hybrid_wrappers import HybridSearch
-from .modality_filter_wrappers import ModalityFilterWrapper
+from .modality_filter_wrappers import (
+    CrossEncoderModalityFilterWrapper,
+    EncoderModalityFilterWrapper,
+    SearchModalityFilterWrapper,
+)
 from .model_meta import ModelMeta
 from .models_protocols import (
     CrossEncoderProtocol,
@@ -35,13 +39,14 @@ __all__ = [
     "CacheBackendProtocol",
     "CachedEmbeddingWrapper",
     "CompressionWrapper",
+    "CrossEncoderModalityFilterWrapper",
     "CrossEncoderProtocol",
     "CrossEncoderWrapper",
+    "EncoderModalityFilterWrapper",
     "EncoderProtocol",
     "HybridSearch",
     "IndexEncoderSearchProtocol",
     "MTEBModels",
-    "ModalityFilterWrapper",
     "ModelMeta",
     "MultiVectorSearchEncoderWrapper",
     "MultiVectorWrapper",
@@ -50,6 +55,7 @@ __all__ = [
     "OpenAIAPITokenEmbedWrapper",
     "SearchCrossEncoderWrapper",
     "SearchEncoderWrapper",
+    "SearchModalityFilterWrapper",
     "SearchProtocol",
     "SentenceTransformerEncoderWrapper",
     "SparseEncoderWrapper",
