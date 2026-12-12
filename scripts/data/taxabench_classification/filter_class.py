@@ -2,6 +2,8 @@ from collections import Counter
 
 from datasets import DatasetDict, load_dataset
 
+from mteb._content_hashes import hash_audio, hash_image
+
 SOURCE = "mteb/TaxaBench-8k-classification"
 OUTPUT = "TaxaBench-2k-classification"
 HF_REPO = "mteb/TaxaBench-2k-classification"
@@ -9,6 +11,20 @@ TARGET_SIZE = 2_000
 
 # Load dataset
 ds = load_dataset(SOURCE, split="test")
+
+# Remove duplicate images before class selection so duplicates cannot be split
+# across train and validation folds during cross-validation.
+seen_images = set()
+unique_image_indices = []
+for index, image in enumerate(ds["image"]):
+    image_hash = hash_image(image)
+    if image_hash not in seen_images:
+        seen_images.add(image_hash)
+        unique_image_indices.append(index)
+
+image_duplicates_removed = len(ds) - len(unique_image_indices)
+ds = ds.select(unique_image_indices)
+print(f"Duplicate images removed: {image_duplicates_removed}")
 
 # Select the most frequent classes until reaching the target size. Include all
 # classes tied with the class count at the cutoff.
@@ -36,7 +52,21 @@ selected_indices = [
 ]
 subset = ds.select(selected_indices)
 
-print(f"Selected classes: {len(selected_classes)}")
+# Also remove repeated audio clips among the selected classes to prevent audio
+# leakage between cross-validation folds.
+seen_audios = set()
+unique_audio_indices = []
+for index in range(len(subset)):
+    audio_hash = hash_audio(subset[index]["audio"])
+    if audio_hash not in seen_audios:
+        seen_audios.add(audio_hash)
+        unique_audio_indices.append(index)
+
+audio_duplicates_removed = len(subset) - len(unique_audio_indices)
+subset = subset.select(unique_audio_indices)
+
+print(f"Duplicate audio clips removed: {audio_duplicates_removed}")
+print(f"Selected classes: {len(set(subset['label']))}")
 print(f"Cutoff: {cutoff_count} examples per class")
 final_counts = Counter(subset["label"])
 print(

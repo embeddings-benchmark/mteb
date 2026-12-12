@@ -1,28 +1,28 @@
 {
     "test": {
-        "num_samples": 2022,
+        "num_samples": 2011,
         "samples_in_train": null,
         "text_statistics": null,
         "image_statistics": {
             "min_image_width": 159,
-            "average_image_width": 441.8066271018793,
+            "average_image_width": 441.68771755345597,
             "max_image_width": 500,
             "min_image_height": 41,
-            "average_image_height": 427.69634025717113,
+            "average_image_height": 428.02734957732474,
             "max_image_height": 500,
-            "unique_images": 2012,
+            "unique_images": 2011,
             "black_or_white_images": 0
         },
         "audio_statistics": {
-            "total_duration_seconds": 40517.27868523243,
+            "total_duration_seconds": 40309.07240405329,
             "min_duration_seconds": 0.53453125,
-            "average_duration_seconds": 20.03821893433849,
+            "average_duration_seconds": 20.04429259276643,
             "max_duration_seconds": 271.9077097505669,
-            "unique_audios": 2019,
-            "average_sampling_rate": 44355.909990108805,
+            "unique_audios": 2011,
+            "average_sampling_rate": 44355.37046245649,
             "sampling_rates": {
-                "44100": 1371,
-                "48000": 551,
+                "44100": 1361,
+                "48000": 550,
                 "32000": 52,
                 "22050": 11,
                 "8000": 8,
@@ -63,7 +63,7 @@
                     "count": 50
                 },
                 "Turdus migratorius": {
-                    "count": 50
+                    "count": 48
                 },
                 "Agelaius phoeniceus": {
                     "count": 50
@@ -102,7 +102,7 @@
                     "count": 41
                 },
                 "Melanerpes carolinus": {
-                    "count": 39
+                    "count": 38
                 },
                 "Bubo virginianus": {
                     "count": 27
@@ -132,7 +132,7 @@
                     "count": 30
                 },
                 "Thryothorus ludovicianus": {
-                    "count": 50
+                    "count": 49
                 },
                 "Anas platyrhynchos": {
                     "count": 26
@@ -153,13 +153,13 @@
                     "count": 26
                 },
                 "Pseudacris crucifer": {
-                    "count": 40
+                    "count": 39
                 },
                 "Acrocephalus dumetorum": {
                     "count": 26
                 },
                 "Cyanocitta cristata": {
-                    "count": 45
+                    "count": 40
                 },
                 "Erithacus rubecula": {
                     "count": 44
@@ -186,7 +186,7 @@
                     "count": 30
                 },
                 "Turdus philomelos": {
-                    "count": 37
+                    "count": 36
                 },
                 "Sciurus carolinensis": {
                     "count": 28

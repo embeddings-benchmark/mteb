@@ -27,7 +27,7 @@ class TaxaBenchImageAudioClassification(AbsTaskClassification):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/TaxaBench-2k-classification",
-            "revision": "5cbc56f502e64e4db5c4cb3ec1d18d16aa88791d",
+            "revision": "352372de13fba811a8f9e67358152be8c3a3f140",
         },
         type="ImageClassification",
         category="ia2c",
