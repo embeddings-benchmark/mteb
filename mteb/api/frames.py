@@ -180,7 +180,13 @@ def _read_disk_cache(  # noqa: PLR0911
 
 
 def _atomic_write(path: Path, write: Callable[[Path], object]) -> None:
-    """Write via a sibling ``.tmp`` + ``os.replace`` so readers never see a torn file."""
+    """Call ``write(tmp_path)`` to produce the content, then move it to ``path``.
+
+    So a reader of ``path`` never sees a half-written file, and a crash mid-write
+    never leaves one there either. ``write`` is e.g. ``df.write_parquet`` or
+    ``lambda p: p.write_text(...)`` -- anything that writes its content to the
+    path it's given.
+    """
     tmp_path = path.with_name(path.name + ".tmp")
     write(tmp_path)
     tmp_path.replace(path)
@@ -189,7 +195,13 @@ def _atomic_write(path: Path, write: Callable[[Path], object]) -> None:
 def _finalize_disk_cache(
     repo_id: str, sha: str | None, unified: pl.DataFrame, keep: set[str]
 ) -> None:
-    """Write the unified frame + manifest, and drop parquets not in ``keep``."""
+    """Write the unified frame and the manifest, and delete any stale per-benchmark file.
+
+    "Stale" means not in ``keep``: a benchmark since removed, or one left over from
+    a run that was interrupted before finishing. The manifest is written only after
+    everything in ``keep`` is in place, and `_read_disk_cache` won't trust a cache
+    without one -- so a reader never sees a cache that's only partly written.
+    """
     cache_dir = _disk_cache_dir()
     cache_dir.mkdir(parents=True, exist_ok=True)
     keep |= {_UNIFIED_FILE}
@@ -237,7 +249,12 @@ def _write_disk_cache(
 
 
 def _resolve_disk_cache_target() -> tuple[str | None, str | None]:
-    """``(disk_cache_repo, current_sha)``, or ``(None, None)`` if the cache is off."""
+    """Resolve which HF repo, if any, backs the disk cache, and its current commit.
+
+    Returns:
+        ``(disk_cache_repo, current_sha)``. Both are ``None`` when the disk
+        cache is off or no ``cache_repo`` is configured.
+    """
     settings = get_settings()
     repo_id = settings.cache_repo
     disk_cache_repo = repo_id if settings.disk_cache and repo_id else None
@@ -273,7 +290,7 @@ def _load_combined(repo_id: str | None) -> pl.DataFrame:
     return combined
 
 
-def bake_disk_cache() -> None:
+def _populate_disk_cache() -> None:
     """Populate the disk cache for the Docker build's one-shot data refresh.
 
     Doesn't populate the process-wide cache itself; a later

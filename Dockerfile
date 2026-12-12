@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1.7
-#
+
 # Multi-stage Dockerfile for the mteb FastAPI service.
-#
 # Stages split so that layer caching keeps the stable work (pip
 # install, Chromium) cached while the data-dependent work (HF dataset
 # warmup, per-benchmark frame split, OG rendering) is re-run on every
@@ -105,23 +104,15 @@ FROM app AS data
 # layer) is unchanged.
 ARG DATA_REFRESH=0
 
-# Pre-bake the per-benchmark leaderboard frames into the image so the
-# runtime skips the cold (HF read + 87-way split) on first request, into
-# ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB across parquets + a manifest).
-# ``bake_disk_cache`` streams each benchmark's frame to disk as it's built,
-# not collecting them all in memory first -- benchmarks overlap enough that
-# doing so can need several GB more than this build container has.
-# No ``|| true``: if the bake is killed (OOM) the build must fail here rather
-# than ship an image that re-splits the frames at boot and misses the health check.
+# Pre-populate the per-benchmark leaderboard frames into the image so the
+# runtime skips the cold (HF read + 87-way split) on first request.
 RUN echo "data refresh: ${DATA_REFRESH}" \
- && python -c "from mteb.api.frames import bake_disk_cache; bake_disk_cache()"
+ && python -c "from mteb.api.frames import _populate_disk_cache; _populate_disk_cache()"
 
 
 # ─── Stage: og-builder ──────────────────────────────────────────────
 FROM og-deps AS og-builder
 
-# Merge the warmed HF + leaderboard caches from the data stage next to
-# the Playwright browser cache already present in og-deps.
 COPY --from=data --chown=user:user /home/user/.cache /home/user/.cache
 COPY --chown=user:user . /home/user/app
 RUN python scripts/build_core_package.py --edit-pyproject \

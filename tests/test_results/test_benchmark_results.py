@@ -1,5 +1,6 @@
 """Tests for the BenchmarkResult class"""
 
+import json
 import os
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import mteb
 from mteb import Benchmark
 from mteb.cache import ResultCache
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.models.model_meta import ModelMeta
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from tests.conftest import _skip_if_datasets_too_old
 
@@ -141,9 +143,6 @@ def test_to_dataset_matches_pre_agg_df() -> None:
     in an `embed_dim` override. Regression test for the `_build_pl_df` /
     `TaskResult._long_columns` / `ModelResult._long_columns` split.
     """
-    import json
-
-    from mteb.models.model_meta import ModelMeta
 
     def task_result(main_scores: tuple[float | None, float | None]) -> TaskResult:
         return TaskResult(
