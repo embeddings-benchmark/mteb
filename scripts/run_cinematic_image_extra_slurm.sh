@@ -78,10 +78,12 @@ elif [[ ! -x "${VENV_DIR}/bin/python" ]] || ! ls "${VENV_DIR}"/.ready-* >/dev/nu
     exit 1
 fi
 
-# EVA-CLIP code (the mteb loader looks for <cwd>/EVA/EVA-CLIP/rei). xformers, apex and deepspeed are optional there.
+# EVA-CLIP code (the mteb loader looks for <cwd>/EVA/EVA-CLIP/rei). It imports einops; xformers is needed by the bigE
+# attention; apex and deepspeed are optional there.
 if [[ "${MODEL}" == QuanSun/* ]]; then
     (
         flock 9
+        "${VENV_DIR}/bin/python" -c "import einops" 2>/dev/null || uv pip install --python "${VENV_DIR}/bin/python" einops
         [[ -d "${REPO_ROOT}/EVA/EVA-CLIP/rei" ]] || git clone --depth 1 https://github.com/baaivision/EVA.git "${REPO_ROOT}/EVA"
     ) 9>"${REPO_ROOT}/EVA.lock"
 fi
