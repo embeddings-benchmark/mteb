@@ -23,8 +23,14 @@
 #                 / model into /og-cache, then exits. Nothing
 #                 downstream of this stage ships.
 #   runtime     — extends `data`, copies the rendered PNG files out of
-#                 og-builder. Stays small: no Playwright, no Chromium,
+#                 og-builder (or an empty dir when OG_MODE=skip). Stays small: no Playwright, no Chromium,
 #                 no Node. FastAPI serves the cached PNG files at /og.
+
+
+# OG_MODE=builder renders the OG hero PNGs; OG_MODE=skip ships an empty
+# /og-cache (``/og`` then 404s) and, because BuildKit prunes stages nothing
+# depends on, also skips the Chromium / Playwright layers.
+ARG OG_MODE=builder
 
 
 # ─── Stage: base ────────────────────────────────────────────────────
@@ -101,7 +107,9 @@ RUN echo "data refresh: ${DATA_REFRESH}" \
 # to ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB across 71 parquets
 # + a manifest). The runtime stage reads straight from those files —
 # warm start drops from ~40s to ~5s.
-RUN python -c "from mteb.api.frames import _load_per_benchmark_frames; _load_per_benchmark_frames()" || true
+# No ``|| true``: if the bake is killed (OOM) the build must fail here rather
+# than ship an image that re-splits the frames at boot and misses the health check.
+RUN python -c "from mteb.api.frames import _load_per_benchmark_frames; _load_per_benchmark_frames()"
 
 
 # ─── Stage: og-builder ──────────────────────────────────────────────
@@ -114,6 +122,18 @@ COPY --from=data --chown=user:user /home/user/.cache /home/user/.cache
 RUN python scripts/tools/generate_og_images.py --out=/og-cache
 
 
+# ─── Stage: og-skip ─────────────────────────────────────────────────
+FROM base AS og-skip
+
+USER root
+RUN mkdir -p /og-cache && chown user:user /og-cache
+USER user
+
+
+# ─── Stage: og-source ───────────────────────────────────────────────
+FROM og-${OG_MODE} AS og-source
+
+
 # ─── Stage: runtime ─────────────────────────────────────────────────
 FROM data AS runtime
 
@@ -121,7 +141,7 @@ ENV OG_DIR=/data/og
 
 USER root
 RUN mkdir -p /data/og && chown -R user:user /data
-COPY --from=og-builder --chown=user:user /og-cache /data/og
+COPY --from=og-source --chown=user:user /og-cache /data/og
 USER user
 
 EXPOSE 7860

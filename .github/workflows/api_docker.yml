@@ -57,6 +57,9 @@ jobs:
           load: true
           push: false
           tags: mteb-api:test
+          # OG image rendering is slow and only matters for the shipped image.
+          build-args: |
+            OG_MODE=${{ github.ref == 'refs/heads/main' && 'builder' || 'skip' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
