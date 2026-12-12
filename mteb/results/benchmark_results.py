@@ -879,36 +879,35 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def _split_by_benchmark_tasks(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Bucket an untagged all-results frame into per-benchmark frames.
 
-        Used when the cache parquet was produced without the
-        ``__benchmark__`` tag column. Per benchmark, we build the set of
-        valid ``(task_name, split, subset)`` triples — one entry per
-        cross of each task's ``eval_splits`` × ``hf_subsets`` — and
-        inner-join the combined frame against it. Joining on tuples
-        (rather than two independent ``is_in`` filters) keeps the
-        membership check honest at the row level: a row only survives
-        when its full ``(task, split, subset)`` triple is one a task in
-        this benchmark actually expects, not just when the components
-        happen to appear in some task's lists.
+        Used when the cache parquet predates the ``__benchmark__`` tag column. See
+        ``_iter_benchmark_splits``, which this collects into a dict; a caller that
+        only writes each frame out (e.g. populating a disk cache) should iterate
+        that directly instead, since benchmarks overlap enough that holding them
+        all at once can need several times ``combined``'s memory.
+        """
+        return dict(BenchmarkResults._iter_benchmark_splits(combined))
 
-        Without this gate, off-spec rows (a multilingual task's
-        non-English subset, a non-eval split, …) would pass through
-        ``_create_summary_table``'s ``group_by(model_name, task_name)
-        .mean(score)`` and quietly pull the score around.
+    @staticmethod
+    def _iter_benchmark_splits(
+        combined: pl.DataFrame,
+    ) -> Iterator[tuple[str, pl.DataFrame]]:
+        """Yield ``(bench_name, frame)`` for each benchmark with rows in ``combined``.
 
-        Implementation: 72 sequential joins on the ~8M-row combined
-        frame would take ~12s, but polars joins release the GIL during
-        compute. Spawning them on a thread pool lets ~6 cores do the
-        work in parallel, reducing wall time to ~2s. The per-benchmark
-        ``_build_valid_triples`` is pure-Python and cheap; the join is
-        the expensive op and it parallelises well.
+        Inner-joins ``combined`` against each benchmark's valid ``(task_name,
+        split, subset)`` triples. Joining on the full triple, not separate
+        ``is_in`` filters, stops off-spec rows (a multilingual task's non-English
+        subset, a non-eval split, …) from leaking into ``_create_summary_table``'s
+        per-task mean.
+
+        72 sequential joins take ~12s; polars releases the GIL during a join, so
+        a thread pool cuts that to ~2s on ~6 cores.
         """
         from concurrent.futures import ThreadPoolExecutor
 
         import mteb
 
-        parts: dict[str, pl.DataFrame] = {}
         if "task_name" not in combined.columns or combined.height == 0:
-            return parts
+            return
         has_split = "split" in combined.columns
         has_subset = "subset" in combined.columns
 
@@ -930,8 +929,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 desc="Splitting frame into benchmark subframes",
             ):
                 if sub is not None:
-                    parts[bench_name] = sub
-        return parts
+                    yield bench_name, sub
 
     @property
     def languages(self) -> list[str]:

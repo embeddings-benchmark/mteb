@@ -106,15 +106,15 @@ FROM app AS data
 ARG DATA_REFRESH=0
 
 # Pre-bake the per-benchmark leaderboard frames into the image so the
-# runtime skips the cold (HF read + 87-way split) on first request.
-# ``_load_per_benchmark_frames`` reads the dataset from the Hub, splits it,
-# and persists the result to ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB
-# across the parquets + a manifest). The runtime stage reads straight from
-# those files.
+# runtime skips the cold (HF read + 87-way split) on first request, into
+# ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB across parquets + a manifest).
+# ``bake_disk_cache`` streams each benchmark's frame to disk as it's built,
+# not collecting them all in memory first -- benchmarks overlap enough that
+# doing so can need several GB more than this build container has.
 # No ``|| true``: if the bake is killed (OOM) the build must fail here rather
 # than ship an image that re-splits the frames at boot and misses the health check.
 RUN echo "data refresh: ${DATA_REFRESH}" \
- && python -c "from mteb.api.frames import _load_per_benchmark_frames; _load_per_benchmark_frames()"
+ && python -c "from mteb.api.frames import bake_disk_cache; bake_disk_cache()"
 
 
 # ─── Stage: og-builder ──────────────────────────────────────────────
