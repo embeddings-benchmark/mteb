@@ -44,6 +44,10 @@ def main():
         import numpy as np
         from PIL import Image
         from torch.utils.data import DataLoader
+        if a.model.startswith("QuanSun/"):
+            import torch, xformers.ops as xops
+            q = torch.randn(1, 4, 2, 8, device="cuda", dtype=torch.float16)
+            print("xformers attention ok", tuple(xops.memory_efficient_attention(q, q, q).shape))
         t = DataLoader([{"text": "a close-up shot"}], collate_fn=lambda b: {"text": [x["text"] for x in b]})
         i = DataLoader([{"image": Image.new("RGB", (224, 224))}], collate_fn=lambda b: {"image": [x["image"] for x in b]})
         for name, dl in (("text", t), ("image", i)):

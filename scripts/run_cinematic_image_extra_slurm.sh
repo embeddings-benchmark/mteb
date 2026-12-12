@@ -66,7 +66,9 @@ if [[ "${MODEL_KEY}" == "image-openclip" ]]; then
             uv pip install --python "${VENV_DIR}/bin/python" --reinstall --index-url "${TORCH_INDEX}" \
                 torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1 torchcodec==0.9.1
             uv pip install --python "${VENV_DIR}/bin/python" "${REPO_ROOT}[video,image,audio,open_clip_torch]"
-            uv pip install --python "${VENV_DIR}/bin/python" xformers   # must keep torch 2.9.1; check with pip list if it reinstalls torch
+            # xformers 0.0.33.post1 is the newest release built for torch 2.9 (it pins 2.9.0, 2.9.1 is ABI compatible); newer
+            # releases pull torch 2.15 and break torchvision, so --no-deps. The smoke test calls its attention op.
+            uv pip install --python "${VENV_DIR}/bin/python" --no-deps "xformers==0.0.33.post1"
             uv pip install --python "${VENV_DIR}/bin/python" --no-deps "nvidia-cudnn-cu12>=9.15"
             touch "${READY}"
         fi
