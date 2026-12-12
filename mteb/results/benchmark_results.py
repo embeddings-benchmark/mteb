@@ -18,11 +18,7 @@ from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
-from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    _has_meaningful_value,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
 
 from .model_result import ModelResult, _aggregate_and_pivot, _join_model_parts
 from .task_result import _parse_mteb_version_min
@@ -114,32 +110,6 @@ def _parse_version_cached(version_str: str | None) -> Version | None:
         return _parse_mteb_version_min(version_str)
     except TypeError:
         return None
-
-
-def _experiment_kwargs(model_result: ModelResult) -> dict[str, Any] | None:
-    """Experiment kwargs of a model result, with the changed model_type/embed_dim/output_dtypes folded in."""
-    mm = model_result.model_meta
-    if mm is None or not mm.experiment_kwargs:
-        return None
-    # Historical model_meta.json may predate the meaningful-value
-    # filter in ModelMeta.load_model() (e.g. model_kwargs={}
-    exp_kwargs = {
-        k: v for k, v in mm.experiment_kwargs.items() if _has_meaningful_value(v)
-    }
-    if not exp_kwargs:
-        return None
-    default_meta = MODEL_REGISTRY.get(model_result.model_name)
-    for field, value in (
-        ("model_type", mm.model_type),
-        ("embed_dim", mm.embed_dim),
-        ("output_dtypes", mm.output_dtypes),
-    ):
-        default_value = (
-            getattr(default_meta, field) if default_meta is not None else None
-        )
-        if value != default_value and _has_meaningful_value(value):
-            exp_kwargs[field] = value
-    return exp_kwargs
 
 
 class BenchmarkResults(BaseModel):  # noqa: PLR0904
@@ -534,7 +504,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         for model_result in bench_results:
             mn = model_result.model_name
             mr = model_result.model_revision
-            exp_kwargs = _experiment_kwargs(model_result)
+            exp_kwargs = model_result._experiment_kwargs()
             experiment_id = (
                 model_result.experiment_name
                 or _serialize_experiment_kwargs_to_name(exp_kwargs)
@@ -612,7 +582,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         return df
 
-    def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:  # noqa: PLR0914
+    def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:
         """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model.
 
         The per-task-result and per-model column building live on `TaskResult._long_columns` and
@@ -645,15 +615,9 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         experiments: list[dict[str, Any] | None] = []
         frames = []
         for model_result in bench_results:
-            model_name = model_result.model_name
-            exp_kwargs = _experiment_kwargs(model_result)
-            experiments.append(exp_kwargs)
-            experiment_id = (
-                model_result.experiment_name
-                or _serialize_experiment_kwargs_to_name(exp_kwargs)
-                or ""
+            trained_on_tasks = (
+                _training_datasets_cached(model_result.model_name) or frozenset()
             )
-            trained_on_tasks = _training_datasets_cached(model_name) or frozenset()
 
             for task_result in model_result.task_results:
                 task_name = task_result.task_name
@@ -665,22 +629,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 task_is_public=is_public,
                 trained_on_tasks=trained_on_tasks,
                 language_ids=language_ids,
+                experiments=experiments,
             )
             if cols is None:
                 continue
-            n = len(cols["task_name"])
-            frames.append(
-                pl.DataFrame(
-                    {
-                        "model_name": [model_name] * n,
-                        "model_revision": [model_result.model_revision] * n,
-                        **cols,
-                        "experiments": [len(experiments) - 1] * n,
-                        "_experiment_id": [experiment_id] * n,
-                    },
-                    schema=pl_long_schema,
-                )
-            )
+            frames.append(pl.DataFrame(cols, schema=pl_long_schema))
         if not frames:
             return None
         df = pl.concat(frames)

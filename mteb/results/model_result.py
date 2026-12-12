@@ -18,7 +18,12 @@ from mteb._hf_integration.eval_result_model import (
     HFEvalResultSource,
 )
 from mteb.benchmarks import Benchmark
-from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_name
+from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    ModelMeta,
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 
 from .task_result import TaskError, TaskResult
 
@@ -157,18 +162,46 @@ class ModelResult(BaseModel):
             f"task_results=[...](#{n_entries}), ...)"
         )
 
+    def _experiment_kwargs(self) -> dict[str, Any] | None:
+        """This result's experiment kwargs, with the changed model_type/embed_dim/output_dtypes folded in."""
+        mm = self.model_meta
+        if mm is None or not mm.experiment_kwargs:
+            return None
+        # Historical model_meta.json may predate the meaningful-value
+        # filter in ModelMeta.load_model() (e.g. model_kwargs={}
+        exp_kwargs = {
+            k: v for k, v in mm.experiment_kwargs.items() if _has_meaningful_value(v)
+        }
+        if not exp_kwargs:
+            return None
+        default_meta = MODEL_REGISTRY.get(self.model_name)
+        for field, value in (
+            ("model_type", mm.model_type),
+            ("embed_dim", mm.embed_dim),
+            ("output_dtypes", mm.output_dtypes),
+        ):
+            default_value = (
+                getattr(default_meta, field) if default_meta is not None else None
+            )
+            if value != default_value and _has_meaningful_value(value):
+                exp_kwargs[field] = value
+        return exp_kwargs
+
     def _long_columns(
         self,
         *,
         task_is_public: dict[str, bool],
         trained_on_tasks: frozenset[str],
         language_ids: dict[tuple[str, ...], int],
+        experiments: list[dict[str, Any] | None],
     ) -> dict[str, list[Any]] | None:
         """Flatten this model's task results into long-format columns. None when there are no scores.
 
         Used by `BenchmarkResults._build_pl_df`. `task_is_public` must already hold every task name
-        of this result (resolved by the caller via the task registry). `language_ids` is extended
-        in place, see `TaskResult._long_columns`.
+        of this result (resolved by the caller via the task registry). `language_ids` and
+        `experiments` are extended in place and shared across the whole run -- the latter interns
+        this result's experiment kwargs so rows hold an index instead of a fresh dict each,
+        mirroring `language_ids` (see `TaskResult._long_columns`).
         """
         cols: dict[str, list[Any]] = {
             key: []
@@ -191,7 +224,21 @@ class ModelResult(BaseModel):
             )
             for key, values in task_cols.items():
                 cols[key] += values
-        return cols if cols["task_name"] else None
+        n = len(cols["task_name"])
+        if not n:
+            return None
+        exp_kwargs = self._experiment_kwargs()
+        experiments.append(exp_kwargs)
+        experiment_id = (
+            self.experiment_name
+            or _serialize_experiment_kwargs_to_name(exp_kwargs)
+            or ""
+        )
+        cols["model_name"] = [self.model_name] * n
+        cols["model_revision"] = [self.model_revision] * n
+        cols["experiments"] = [len(experiments) - 1] * n
+        cols["_experiment_id"] = [experiment_id] * n
+        return cols
 
     @classmethod
     def from_validated(cls, **data: Any) -> ModelResult:
