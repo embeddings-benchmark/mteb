@@ -1,0 +1,197 @@
+{
+    "test": {
+        "num_samples": 2011,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 159,
+            "average_image_width": 441.68771755345597,
+            "max_image_width": 500,
+            "min_image_height": 41,
+            "average_image_height": 428.02734957732474,
+            "max_image_height": 500,
+            "unique_images": 2011,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": {
+            "total_duration_seconds": 40309.07240405329,
+            "min_duration_seconds": 0.53453125,
+            "average_duration_seconds": 20.04429259276643,
+            "max_duration_seconds": 271.9077097505669,
+            "unique_audios": 2011,
+            "average_sampling_rate": 44355.37046245649,
+            "sampling_rates": {
+                "44100": 1361,
+                "48000": 550,
+                "32000": 52,
+                "22050": 11,
+                "8000": 8,
+                "16000": 22,
+                "96000": 4,
+                "24000": 3
+            }
+        },
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 51,
+            "labels": {
+                "Phylloscopus trochilus": {
+                    "count": 26
+                },
+                "Pseudacris maculata": {
+                    "count": 29
+                },
+                "Thryomanes bewickii": {
+                    "count": 26
+                },
+                "Troglodytes troglodytes": {
+                    "count": 28
+                },
+                "Passer domesticus": {
+                    "count": 50
+                },
+                "Pipilo erythrophthalmus": {
+                    "count": 43
+                },
+                "Fringilla coelebs": {
+                    "count": 44
+                },
+                "Parus major": {
+                    "count": 50
+                },
+                "Turdus migratorius": {
+                    "count": 48
+                },
+                "Agelaius phoeniceus": {
+                    "count": 50
+                },
+                "Turdus merula": {
+                    "count": 50
+                },
+                "Lithobates sylvaticus": {
+                    "count": 32
+                },
+                "Chloris chloris": {
+                    "count": 48
+                },
+                "Poecile atricapillus": {
+                    "count": 50
+                },
+                "Junco hyemalis": {
+                    "count": 26
+                },
+                "Corvus ossifragus": {
+                    "count": 50
+                },
+                "Buteo lineatus": {
+                    "count": 46
+                },
+                "Cardinalis cardinalis": {
+                    "count": 50
+                },
+                "Corvus brachyrhynchos": {
+                    "count": 50
+                },
+                "Baeolophus bicolor": {
+                    "count": 26
+                },
+                "Dendrocopos major": {
+                    "count": 41
+                },
+                "Melanerpes carolinus": {
+                    "count": 38
+                },
+                "Bubo virginianus": {
+                    "count": 27
+                },
+                "Corvus corax": {
+                    "count": 50
+                },
+                "Haemorhous mexicanus": {
+                    "count": 50
+                },
+                "Cyanistes caeruleus": {
+                    "count": 38
+                },
+                "Mimus polyglottos": {
+                    "count": 50
+                },
+                "Sturnus vulgaris": {
+                    "count": 50
+                },
+                "Phylloscopus collybita": {
+                    "count": 50
+                },
+                "Strix varia": {
+                    "count": 31
+                },
+                "Hirundo rustica": {
+                    "count": 30
+                },
+                "Thryothorus ludovicianus": {
+                    "count": 49
+                },
+                "Anas platyrhynchos": {
+                    "count": 26
+                },
+                "Melospiza melodia": {
+                    "count": 50
+                },
+                "Quiscalus quiscula": {
+                    "count": 32
+                },
+                "Troglodytes aedon": {
+                    "count": 47
+                },
+                "Pipilo maculatus": {
+                    "count": 31
+                },
+                "Turdus pilaris": {
+                    "count": 26
+                },
+                "Pseudacris crucifer": {
+                    "count": 39
+                },
+                "Acrocephalus dumetorum": {
+                    "count": 26
+                },
+                "Cyanocitta cristata": {
+                    "count": 40
+                },
+                "Erithacus rubecula": {
+                    "count": 44
+                },
+                "Sturnella magna": {
+                    "count": 28
+                },
+                "Pandion haliaetus": {
+                    "count": 29
+                },
+                "Branta canadensis": {
+                    "count": 50
+                },
+                "Carduelis carduelis": {
+                    "count": 41
+                },
+                "Dumetella carolinensis": {
+                    "count": 50
+                },
+                "Accipiter cooperii": {
+                    "count": 32
+                },
+                "Antigone canadensis": {
+                    "count": 30
+                },
+                "Turdus philomelos": {
+                    "count": 36
+                },
+                "Sciurus carolinensis": {
+                    "count": 28
+                }
+            }
+        }
+    }
+}

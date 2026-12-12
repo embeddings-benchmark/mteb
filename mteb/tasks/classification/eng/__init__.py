@@ -252,6 +252,7 @@ from .something_something_v2_classification import SomethingSomethingV2Classific
 from .stanford_cars_classification import StanfordCarsClassification
 from .stl10_classification import STL10Classification
 from .sun397_classification import SUN397Classification
+from .taxabench import TaxaBenchImageAudioClassification
 from .toxic_chat_classification import (
     ToxicChatClassification,
     ToxicChatClassificationV2,
@@ -545,6 +546,7 @@ __all__ = [
     "SpokeNEnglishClassification",
     "SpokenQAForIC",
     "StanfordCarsClassification",
+    "TaxaBenchImageAudioClassification",
     "TelemarketingSalesRuleLegalBenchClassification",
     "TextualismToolDictionariesLegalBenchClassification",
     "TextualismToolPlainLegalBenchClassification",
