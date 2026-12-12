@@ -60,9 +60,13 @@ logger = logging.getLogger(__name__)
 def _filter_queries_without_positives(
     relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
+    """Drop qrels with no relevant document, and qrels for query ids not in this split's queries."""
+    query_ids = set(queries["id"])
     _relevant_docs = {}
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
+            continue
+        if idx not in query_ids:  # not one of this split's queries
             continue
         _relevant_docs[idx] = relevant_docs[idx]
 

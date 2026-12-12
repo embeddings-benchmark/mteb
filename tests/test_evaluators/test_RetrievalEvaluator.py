@@ -504,6 +504,43 @@ def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
 
+def test_classification_scores_skip_queries_that_were_not_searched():
+    """Qrels of a query that is not in the task's queries (e.g. another language's query) are not scored."""
+    # q2 is searched but has no results, so it still counts as wrong
+    model = _FixedResultsSearch({"q1": {"d1": 1.0}, "q2": {}})
+    model.mteb_model_meta = None
+    scores = []
+    for extra_qrels in ({}, {"unsearched": {"d1": 1}}):
+        task = MockRetrievalTask()
+        task.load_data()
+        task.dataset["default"]["test"]["relevant_docs"].update(extra_qrels)
+        scores.append(task.evaluate(model, encode_kwargs={})["default"])
+
+    for key in ("f1", "precision", "recall", "ap"):
+        assert scores[1][key] == scores[0][key]
+        assert scores[1][f"{key}_weighted"] == scores[0][f"{key}_weighted"]
+    assert scores[0]["recall_weighted"] == 0.5
+
+
+def test_filter_queries_without_positives_drops_qrels_for_unsearched_queries():
+    """A qrels entry for a query id outside this split's queries is dropped too."""
+    from mteb.abstasks.retrieval import _filter_queries_without_positives
+
+    queries = Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]})
+    relevant_docs = {
+        "q1": {"d1": 1},
+        "q2": {},  # no relevant docs
+        "unsearched": {"d1": 1},  # not one of this split's queries
+    }
+
+    filtered_docs, filtered_queries = _filter_queries_without_positives(
+        relevant_docs, queries
+    )
+
+    assert filtered_docs == {"q1": {"d1": 1}}
+    assert filtered_queries["id"] == ["q1"]
+
+
 class _FixedResultsSearch:
     """A custom search model that returns the given results."""
 
