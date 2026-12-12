@@ -550,6 +550,7 @@ from .vidore_bench_retrieval import (
     VidoreTabfquadRetrieval,
     VidoreTatdqaRetrieval,
 )
+from .viquae_it2it_retrieval import ViQuAEIT2ITRetrieval
 from .visrag_ret_arxiv_qa_retrieval import VisRAGRetArxivQA
 from .visrag_ret_chart_qa_retrieval import VisRAGRetChartQA
 from .visrag_ret_info_vqa_retrieval import VisRAGRetInfoVQA
@@ -1059,6 +1060,7 @@ __all__ = [
     "VGGSoundAVVA2TRetrieval",
     "VGGSoundAVVT2ARetrieval",
     "VQA2IT2TRetrieval",
+    "ViQuAEIT2ITRetrieval",
     "VidoreArxivQARetrieval",
     "VidoreDocVQARetrieval",
     "VidoreInfoVQARetrieval",
