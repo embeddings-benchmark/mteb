@@ -522,23 +522,6 @@ runtime-evaluated-decorators = ["fastapi.APIRouter.get"]
 [tool.ruff.lint.pylint]
 max-args = 9
 
-[tool.semantic_release]
-branch = "main"
-version_toml = ["pyproject.toml:project.version"]
-# builds `mteb` and `mteb-core` (the same code without torch) into dist/, which the release workflow publishes
-build_command = "python -m pip install build packaging tomli && python -m build && python scripts/build_core_package.py"
-tag_format = "{version}"
-
-[tool.semantic_release.commit_parser_options]
-minor_tags = ["minor", "feat", "benchmark"]
-patch_tags = [
-    "patch",
-    "fix",
-    "perf",
-    "model",
-    "dataset",
-]
-
 [tool.pytest.ini_options]
 addopts = """
     -ra
