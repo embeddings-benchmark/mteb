@@ -7,14 +7,15 @@
 # warmup, per-benchmark frame split, OG rendering) is re-run on every
 # daily refresh via the DATA_REFRESH build arg:
 #
-#   base        — python:3.12-bookworm + a non-root user + the local
-#                 checkout installed as `mteb-core` (no torch) with
-#                 the [api] extra.
+#   base        — python:3.12-bookworm + a non-root user + the
+#                 dependencies of `mteb-core` (no torch) and its [api]
+#                 extra. Only pyproject.toml feeds this layer.
+#   app         — extends `base`; the local checkout installed as
+#                 `mteb-core` without re-resolving dependencies.
 #   og-deps     — extends `base` with Chromium runtime libs +
-#                 Playwright. Depends only on code, so it stays cached
-#                 across daily data refreshes.
-#   data        — extends `base`; pre-warms the mteb/results parquet
-#                 cache and persists the per-benchmark split to
+#                 Playwright. Independent of the source and the data, so
+#                 it stays cached across code changes and refreshes.
+#   data        — extends `app`; persists the per-benchmark split to
 #                 ``~/.cache/mteb/leaderboard/`` so the runtime first
 #                 request skips ~30s of cold work. DATA_REFRESH busts
 #                 the cache of these layers daily.
@@ -53,15 +54,25 @@ ENV PATH="/home/user/.local/bin:$PATH" \
 USER user
 WORKDIR /home/user/app
 
-COPY --chown=user:user . /home/user/app
-
-# The service only reads results / metadata, so it installs as `mteb-core`
-# (no torch, transformers or sentence-transformers). The script rewrites the
-# pyproject.toml of this image's copy of the checkout only, then we install
-# from the current dir as before.
+# Only what is needed to resolve the dependencies is copied here, so the
+# (slow) dependency layer is reused until pyproject.toml changes, not on every
+# source edit. The service only reads results / metadata, so it installs as
+# `mteb-core` (no torch, transformers or sentence-transformers): the script
+# rewrites this image's copy of pyproject.toml only.
+COPY --chown=user:user pyproject.toml /home/user/app/pyproject.toml
+COPY --chown=user:user scripts/build_core_package.py /home/user/app/scripts/build_core_package.py
 RUN pip install --user packaging \
  && python scripts/build_core_package.py --edit-pyproject \
- && pip install --user ".[api]"
+ && python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['api']))" > /tmp/requirements.txt \
+ && pip install --user -r /tmp/requirements.txt
+
+
+# ─── Stage: app ─────────────────────────────────────────────────────
+FROM base AS app
+
+COPY --chown=user:user . /home/user/app
+RUN python scripts/build_core_package.py --edit-pyproject \
+ && pip install --user --no-deps ".[api]"
 
 
 # ─── Stage: og-deps ─────────────────────────────────────────────────
@@ -86,30 +97,24 @@ RUN python -m playwright install chromium
 
 
 # ─── Stage: data ────────────────────────────────────────────────────
-FROM base AS data
+FROM app AS data
 
 # Set by CI to the date of the run. Changing it invalidates the layer
-# cache from here on, so the daily rebuild re-downloads mteb/results
-# and re-splits the frames even when the code (and therefore every
-# earlier layer) is unchanged.
+# cache from here on, so the daily rebuild re-reads mteb/results and
+# re-splits the frames even when the code (and therefore every earlier
+# layer) is unchanged.
 ARG DATA_REFRESH=0
 
-# Pre-warm the HF dataset cache from mteb/results so the OG builder
-# (which calls warmup_blocking()) and the runtime first request both
-# skip the multi-minute cold clone.
-RUN echo "data refresh: ${DATA_REFRESH}" \
- && hf download mteb/results --repo-type dataset || true
-
 # Pre-bake the per-benchmark leaderboard frames into the image so the
-# runtime skips the ~30s cold (HF download + 72-way split) on first
-# request. ``_load_per_benchmark_frames`` reads from the local HF cache
-# warmed by the previous RUN, does the split, and persists the result
-# to ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB across 71 parquets
-# + a manifest). The runtime stage reads straight from those files —
-# warm start drops from ~40s to ~5s.
+# runtime skips the cold (HF read + 87-way split) on first request.
+# ``_load_per_benchmark_frames`` reads the dataset from the Hub, splits it,
+# and persists the result to ``$XDG_CACHE_HOME/mteb/leaderboard/`` (~370 MB
+# across the parquets + a manifest). The runtime stage reads straight from
+# those files.
 # No ``|| true``: if the bake is killed (OOM) the build must fail here rather
 # than ship an image that re-splits the frames at boot and misses the health check.
-RUN python -c "from mteb.api.frames import _load_per_benchmark_frames; _load_per_benchmark_frames()"
+RUN echo "data refresh: ${DATA_REFRESH}" \
+ && python -c "from mteb.api.frames import _load_per_benchmark_frames; _load_per_benchmark_frames()"
 
 
 # ─── Stage: og-builder ──────────────────────────────────────────────
@@ -118,6 +123,9 @@ FROM og-deps AS og-builder
 # Merge the warmed HF + leaderboard caches from the data stage next to
 # the Playwright browser cache already present in og-deps.
 COPY --from=data --chown=user:user /home/user/.cache /home/user/.cache
+COPY --chown=user:user . /home/user/app
+RUN python scripts/build_core_package.py --edit-pyproject \
+ && pip install --user --no-deps ".[api]"
 
 RUN python scripts/tools/generate_og_images.py --out=/og-cache
 
