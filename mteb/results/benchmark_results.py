@@ -899,11 +899,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         subset, a non-eval split, …) from leaking into ``_create_summary_table``'s
         per-task mean.
 
-        72 sequential joins take ~12s; polars releases the GIL during a join, so
-        a thread pool cuts that to ~2s on ~6 cores.
+        One benchmark at a time, not in parallel: a few benchmarks (the
+        ``MTEB(Multilingual, vX)`` family) each cover ~97% of all rows, so two
+        of their joins alive at once roughly doubles the peak memory this needs.
         """
-        from concurrent.futures import ThreadPoolExecutor
-
         import mteb
 
         if "task_name" not in combined.columns or combined.height == 0:
@@ -911,25 +910,17 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         has_split = "split" in combined.columns
         has_subset = "subset" in combined.columns
 
-        def _split_one(bench: Benchmark) -> tuple[str, pl.DataFrame | None]:
+        benches = list(mteb.get_benchmarks())
+        for bench in tqdm(benches, desc="Splitting frame into benchmark subframes"):
             triples = _build_valid_triples(bench.tasks, has_split, has_subset)
             if triples.is_empty():
-                return bench.name, None
+                continue
             join_keys = [
                 c for c in ("task_name", "split", "subset") if c in triples.columns
             ]
             sub = combined.join(triples, on=join_keys, how="inner")
-            return bench.name, sub if not sub.is_empty() else None
-
-        benches = list(mteb.get_benchmarks())
-        with ThreadPoolExecutor(max_workers=8, thread_name_prefix="split") as ex:
-            for bench_name, sub in tqdm(
-                ex.map(_split_one, benches),
-                total=len(benches),
-                desc="Splitting frame into benchmark subframes",
-            ):
-                if sub is not None:
-                    yield bench_name, sub
+            if not sub.is_empty():
+                yield bench.name, sub
 
     @property
     def languages(self) -> list[str]:

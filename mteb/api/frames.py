@@ -276,10 +276,8 @@ def _load_combined(repo_id: str | None) -> pl.DataFrame:
 def bake_disk_cache() -> None:
     """Populate the disk cache for the Docker build's one-shot data refresh.
 
-    Streams each per-benchmark frame to disk instead of collecting them all in memory
-    first, like ``_load_per_benchmark_frames`` does -- benchmarks overlap heavily, so
-    that dict can need several GB more than this. Doesn't populate the process-wide
-    cache itself; a later ``_load_per_benchmark_frames()`` call reads it back from disk.
+    Doesn't populate the process-wide cache itself; a later
+    ``_load_per_benchmark_frames()`` call reads this back from disk.
     """
     disk_cache_repo, current_sha = _resolve_disk_cache_target()
     if disk_cache_repo is None:
