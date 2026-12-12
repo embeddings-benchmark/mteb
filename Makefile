@@ -67,6 +67,10 @@ install-for-model-load-test:
 	@echo "--- 🚀 Installing project dependencies for model load test ---"
 	uv sync --extra pylate --group dev --frozen
 
+model-revision-check:
+	@echo "--- 🚀 Checking revisions of new or changed models ---"
+	uv run --no-sync python -m scripts.tools.check_model_revisions $(BASE_BRANCH)
+
 model-load-test:
 	@echo "--- 🚀 Running model load test ---"
 	uv run --no-sync python scripts/tools/extract_model_names.py $(BASE_BRANCH) --return_one_model_name_per_file
@@ -79,7 +83,7 @@ dataset-load-test:
 
 dataset-load-test-pr:
 	@echo "--- 🚀 Running dataset load test for PR ---"
-	eval "$$(uv run --no-sync python -m scripts.tools.extract_datasets $(BASE_BRANCH))" && uv run --no-sync --group test pytest -m test_datasets
+	exports="$$(uv run --no-sync python -m scripts.tools.extract_datasets $(BASE_BRANCH))" && eval "$$exports" && uv run --no-sync --group test pytest -m test_datasets
 
 citation-check:
 	@echo "--- 🔍 Checking that the cited works exist ---"

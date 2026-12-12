@@ -28,5 +28,8 @@ jobs:
       - name: Install dependencies
         run: make install-for-model-load-test
 
+      - name: Check model revisions
+        run: make model-revision-check BASE_BRANCH=${{ github.event.pull_request.base.ref }}
+
       - name: Run model load test
         run: make model-load-test BASE_BRANCH=${{ github.event.pull_request.base.ref }}
