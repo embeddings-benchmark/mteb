@@ -583,11 +583,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         return df
 
     def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:
-        """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model.
-
-        Unlike `_build_pre_agg_df`, `experiments` is a JSON string here rather than a struct: see
-        `ModelResult._long_columns`.
-        """
+        """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model."""
         bench_results = self
         if include_model_revision is False:
             bench_results = bench_results.join_revisions()
