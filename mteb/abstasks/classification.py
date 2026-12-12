@@ -511,7 +511,9 @@ class AbsTaskClassification(AbsTask):
 
         label_counter: dict[str, int] = defaultdict(int)
         sampled_idxs = []
-        labels = dataset[self.label_column_name]
+        # Read the labels once: `dataset[col]` is a lazy Column in recent `datasets`, and indexing it per
+        # sample on a memory-mapped, sharded table cost ~1.5 ms each (hours for Imagenet1k x n_experiments).
+        labels = list(dataset[self.label_column_name])
 
         for i in idxs:
             label = labels[i]
