@@ -45,14 +45,6 @@ class StackoverflowPtClustering(AbsTaskClustering):
   url = {https://arxiv.org/abs/2607.04581},
   year = {2026},
 }
-
-@misc{stackexchangeinc_portuguese_2024,
-  author = {{Stack Exchange Inc.}},
-  howpublished = {Community Q\&A site; data via the Stack Exchange API, content licensed CC-BY-SA-4.0},
-  title = {Portuguese Stack Overflow (pt.stackoverflow.com)},
-  url = {https://pt.stackoverflow.com/},
-  year = {2024},
-}
 """,
     )
 
