@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+import pickle  # noqa: S403
 from typing import Any
 
 import numpy as np
@@ -17,11 +19,46 @@ from mteb.mocks.mock_tasks import (
     MockPairClassificationTask,
     MockRetrievalTask,
 )
+from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
 from mteb.models import ModalityFilterWrapper, SearchEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.hybrid_wrappers import HybridSearch
-from mteb.models.models_protocols import EncoderProtocol
+from mteb.models.models_protocols import (
+    CrossEncoderProtocol,
+    EncoderProtocol,
+    SearchProtocol,
+)
 from mteb.types import PromptType
+
+
+class MockMultimodalRetrievalTask(MockMultiChoiceTask):
+    metadata = MockMultiChoiceTask.metadata.model_copy(update={"category": "it2it"})
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        images = create_mock_images(np.random.default_rng(42), n=4)
+        self.dataset = {
+            "default": {
+                "test": RetrievalSplitData(
+                    queries=Dataset.from_dict(
+                        {
+                            "id": ["q1", "q2"],
+                            "image": images[:2],
+                            "text": ["first query", "second query"],
+                        }
+                    ),
+                    corpus=Dataset.from_dict(
+                        {
+                            "id": ["d1", "d2"],
+                            "image": images[2:],
+                            "text": ["first document", "second document"],
+                        }
+                    ),
+                    relevant_docs={"q1": {"d1": 1}, "q2": {"d2": 1}},
+                    top_ranked={"q1": ["d1", "d2"], "q2": ["d2", "d1"]},
+                )
+            }
+        }
+        self.data_loaded = True
 
 
 @pytest.mark.parametrize(
@@ -86,34 +123,6 @@ def test_retrieval_task_prompt_types_passed_to_hybrid_search():
 
 
 def test_modality_filter_wrapper():
-    class MockMultimodalRetrievalTask(MockMultiChoiceTask):
-        metadata = MockMultiChoiceTask.metadata.model_copy(update={"category": "it2it"})
-
-        def load_data(self, **kwargs: Any) -> None:
-            self.dataset = {
-                "default": {
-                    "test": RetrievalSplitData(
-                        queries=Dataset.from_dict(
-                            {
-                                "id": ["q1", "q2"],
-                                "image": [1, 2],
-                                "text": ["first query", "second query"],
-                            }
-                        ),
-                        corpus=Dataset.from_dict(
-                            {
-                                "id": ["d1", "d2"],
-                                "image": [1, 2],
-                                "text": ["first document", "second document"],
-                            }
-                        ),
-                        relevant_docs={"q1": {"d1": 1}, "q2": {"d2": 1}},
-                        top_ranked=None,
-                    )
-                }
-            }
-            self.data_loaded = True
-
     seen_columns = {}
     seen_inputs = {}
     model = mteb.get_model("mteb/baseline-random-encoder")
@@ -142,7 +151,6 @@ def test_modality_filter_wrapper():
         "image",
         "text",
     ]
-
     plain_loader = DataLoader(TensorDataset(torch.ones((1, 1))))
     ModalityFilterWrapper(model, modalities=["text", "image"]).encode(
         plain_loader,
@@ -182,9 +190,94 @@ def test_modality_filter_wrapper():
 
 def test_modality_filter_wrapper_rejects_unsupported_model_modality():
     model = mteb.get_model("mteb/baseline-random-encoder")
+    wrapper = ModalityFilterWrapper(model, modalities=["text"])
+    restored_wrappers = (
+        copy.copy(wrapper),
+        copy.deepcopy(wrapper),
+        pickle.loads(pickle.dumps(wrapper)),  # noqa: S301
+    )
+    for restored in restored_wrappers:
+        assert type(restored) is type(wrapper)
+        assert restored.modalities == wrapper.modalities
+
     model.mteb_model_meta = model.mteb_model_meta.model_copy(
         update={"modalities": ["text"]}
     )
 
     with pytest.raises(ValueError, match="Unsupported modalities.*image"):
         ModalityFilterWrapper(model, modalities=["image"])
+
+
+def test_modality_filter_wrapper_cross_encoder_dispatch():
+    model = mteb.get_model("mteb/baseline-random-cross-encoder")
+    predict = model.predict
+    seen_columns = {}
+
+    def capture_predict(
+        inputs1: DataLoader, inputs2: DataLoader, **kwargs: Any
+    ) -> np.ndarray:
+        seen_columns[PromptType.query] = set(inputs1.dataset.column_names)
+        seen_columns[PromptType.document] = set(inputs2.dataset.column_names)
+        return predict(inputs1, inputs2, **kwargs)
+
+    model.predict = capture_predict
+    wrapper = ModalityFilterWrapper(
+        model,
+        query_modalities=["text"],
+        corpus_modalities=["image"],
+    )
+
+    assert isinstance(wrapper, CrossEncoderProtocol)
+    assert not isinstance(wrapper, EncoderProtocol)
+    assert not isinstance(wrapper, SearchProtocol)
+
+    mteb.evaluate(wrapper, MockMultimodalRetrievalTask(), cache=None, co2_tracker=False)
+
+    assert "text" in seen_columns[PromptType.query]
+    assert "image" not in seen_columns[PromptType.query]
+    assert "image" in seen_columns[PromptType.document]
+    assert "text" not in seen_columns[PromptType.document]
+
+
+def test_modality_filter_wrapper_search_only_dispatch():
+    model = mteb.get_model("mteb/baseline-random-colbert")
+    category_wrapper = ModalityFilterWrapper(
+        model,
+        query_modalities=["text", "video"],
+        corpus_modalities=["audio", "video"],
+    )
+    task_metadata = MockMultimodalRetrievalTask.metadata.model_copy(
+        update={"category": "vat2vat", "modalities": ["audio", "text", "video"]}
+    )
+    assert category_wrapper._filtered_task_metadata(task_metadata).category == "vt2va"
+
+    index = model.index
+    search = model.search
+    seen_columns = {}
+
+    def capture_index(corpus: Dataset, **kwargs: Any) -> None:
+        seen_columns[PromptType.document] = set(corpus.column_names)
+        index(corpus, **kwargs)
+
+    def capture_search(queries: Dataset, **kwargs: Any) -> dict[str, dict[str, float]]:
+        seen_columns[PromptType.query] = set(queries.column_names)
+        return search(queries, **kwargs)
+
+    model.index = capture_index
+    model.search = capture_search
+    wrapper = ModalityFilterWrapper(
+        model,
+        query_modalities=["image"],
+        corpus_modalities=["text"],
+    )
+
+    assert isinstance(wrapper, SearchProtocol)
+    assert not isinstance(wrapper, EncoderProtocol)
+    assert not isinstance(wrapper, CrossEncoderProtocol)
+
+    mteb.evaluate(wrapper, MockMultimodalRetrievalTask(), cache=None, co2_tracker=False)
+
+    assert "image" in seen_columns[PromptType.query]
+    assert "text" not in seen_columns[PromptType.query]
+    assert "text" in seen_columns[PromptType.document]
+    assert "image" not in seen_columns[PromptType.document]
