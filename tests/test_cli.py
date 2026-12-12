@@ -20,6 +20,7 @@ from mteb.cli.build_cli import (
     build_cli,
     evaluate,
 )
+from mteb.models import MultiProcessEncoder
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -404,8 +405,36 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
 
     assert args.func is evaluate
     assert args.model == "dummy"
-    assert args.device == expected
-    assert isinstance(args.device, str)
+    assert args.device == [expected]
+
+
+def test_evaluate_on_several_devices(tmp_path: Path):
+    args = build_cli().parse_args(
+        [
+            "evaluate",
+            "-m",
+            "mteb/baseline-random-encoder",
+            "-t",
+            "NanoArguAnaRetrieval",
+            "--device",
+            "cpu",
+            "cpu",
+            "--output-folder",
+            tmp_path.as_posix(),
+            "--no-co2-tracker",
+        ]
+    )
+
+    with patch.object(
+        MultiProcessEncoder,
+        "start",
+        autospec=True,
+        side_effect=MultiProcessEncoder.start,
+    ) as start:
+        evaluate(args)
+
+    start.assert_called_once()
+    assert list(tmp_path.rglob("NanoArguAnaRetrieval.json"))
 
 
 def test_mock_run_cli(tmp_path: Path):

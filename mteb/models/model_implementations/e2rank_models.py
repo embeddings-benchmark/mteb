@@ -45,6 +45,9 @@ def _token_cap(lengths: list[int], budget: int) -> int:
 
 
 class E2RankWrapper:
+    # ranks the documents of a query jointly, so its pairs can't be split over processes
+    supports_multi_process = False
+
     def __init__(
         self,
         model_name: str,

@@ -258,6 +258,9 @@ JinaV4_TRAINING_DATA = {
 class JinaRerankerV3Wrapper(CrossEncoderWrapper):
     """Wrapper integration for MTEB."""
 
+    # scores the documents of a query jointly, so its pairs can't be split over processes
+    supports_multi_process = False
+
     def __init__(
         self,
         model: CrossEncoder | str,

@@ -69,6 +69,12 @@ length, valid frameworks, license, and degree of openness.
 
 :::mteb.models.CompressionWrapper
 
+## Multi-Process Wrappers
+
+:::mteb.models.MultiProcessEncoder
+
+:::mteb.models.MultiProcessCrossEncoder
+
 ## Video2Images Wrapper
 
 :::mteb.models.Video2ImagesWrapper

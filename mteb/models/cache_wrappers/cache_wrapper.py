@@ -64,6 +64,9 @@ class _CachedEncoderBase:
 
     _model: Any  # narrowed by the subclasses
 
+    # has to be used around a multi-process model, rather than in each of its processes
+    supports_multi_process = False
+
     def __init__(
         self,
         model: EncoderProtocol | MultiVectorSearchEncoderWrapper | PylateSearchEncoder,

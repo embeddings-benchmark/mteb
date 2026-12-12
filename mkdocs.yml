@@ -81,6 +81,7 @@ nav:
         - Define the Model: get_started/usage/defining_the_model.md
         - Select Benchmarks: get_started/usage/selecting_tasks.md
         - Run the Evaluation: get_started/usage/running_the_evaluation.md
+        - Speed up the Evaluation: get_started/usage/speeding_up_evaluation.md
         - Load Results: get_started/usage/loading_results.md
         - Command Line: get_started/usage/cli.md
         - Run the Leaderboard: get_started/usage/leaderboard.md
