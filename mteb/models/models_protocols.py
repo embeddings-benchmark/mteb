@@ -82,6 +82,7 @@ class SearchProtocol(Protocol):
 
         Returns:
             Dictionary with query IDs as keys with dict as values, where each value is a mapping of document IDs to their relevance scores.
+            Every query needs an entry, an empty dict if it has no results.
         """
         ...
 
