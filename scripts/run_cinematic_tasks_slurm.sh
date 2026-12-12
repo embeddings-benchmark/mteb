@@ -204,6 +204,8 @@ VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 BATCH_SIZE="${BATCH_SIZE:-${MODEL_BATCH}}"   # BATCH_SIZE=2 sbatch ... overrides every model
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# HF_TOKEN (and anything else) from <repo>/.env, if present, so dataset downloads are not rate limited
+if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a; fi
 
 # ── create the model's venv and install deps (once; array elements wait on the lock) ─────
 # video and image: the tasks; audio: the collators of every model import torchaudio.
