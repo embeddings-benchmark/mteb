@@ -101,7 +101,8 @@ mkdir -p "${RESULTS_DIR}"
 
 # The venv holds a copy of mteb from the day it was built; put the checkout first on the path so that
 # every run uses the current code (a `git pull` is then enough, no venv rebuild).
-export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+# scripts/clipstral_site/sitecustomize.py lets PIL load the one truncated image in MemotionT2IRetrieval.
+export PYTHONPATH="${REPO_ROOT}:${REPO_ROOT}/scripts/clipstral_site${PYTHONPATH:+:${PYTHONPATH}}"
 
 if [[ "${TASK_SET}" == "cinematic" ]]; then
     if (( SLURM_ARRAY_TASK_ID >= ${#TASKS[@]} )); then
