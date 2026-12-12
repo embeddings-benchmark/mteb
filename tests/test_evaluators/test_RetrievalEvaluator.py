@@ -492,6 +492,24 @@ def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
 
+def test_classification_scores_skip_queries_that_were_not_searched():
+    """Qrels of a query that is not in the task's queries (e.g. another language's query) are not scored."""
+    # q2 is searched but has no results, so it still counts as wrong
+    model = _FixedResultsSearch({"q1": {"d1": 1.0}, "q2": {}})
+    model.mteb_model_meta = None
+    scores = []
+    for extra_qrels in ({}, {"unsearched": {"d1": 1}}):
+        task = MockRetrievalTask()
+        task.load_data()
+        task.dataset["default"]["test"]["relevant_docs"].update(extra_qrels)
+        scores.append(task.evaluate(model, encode_kwargs={})["default"])
+
+    for key in ("f1", "precision", "recall", "ap"):
+        assert scores[1][key] == scores[0][key]
+        assert scores[1][f"{key}_weighted"] == scores[0][f"{key}_weighted"]
+    assert scores[0]["recall_weighted"] == 0.5
+
+
 class _FixedResultsSearch:
     """A custom search model that returns the given results."""
 
