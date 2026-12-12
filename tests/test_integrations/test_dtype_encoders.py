@@ -31,6 +31,11 @@ logging.basicConfig(level=logging.INFO)
             array_framework="torch",
             dtype=torch.float16,
         ),
+        mteb.get_model(
+            "mteb/baseline-random-encoder",
+            array_framework="torch",
+            dtype=torch.bfloat16,
+        ),
         MockSentenceTransformersbf16Encoder(),
     ],
 )

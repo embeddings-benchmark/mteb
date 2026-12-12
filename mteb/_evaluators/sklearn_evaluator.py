@@ -4,6 +4,7 @@ import logging
 from typing import TYPE_CHECKING, Any, Protocol
 
 from mteb._fast_column import fast_column_to_list
+from mteb.similarity_functions import _to_numpy_compatible
 
 from .evaluator import Evaluator
 
@@ -54,5 +55,5 @@ class SklearnEvaluator(Evaluator):
     ) -> NDArray[np.integer | np.floating]:
         y_train = fast_column_to_list(self.train_dataset, self.label_column_name)
         logger.info("Running - Fitting classifier...")
-        self.evaluator_model.fit(train_embeddings, y_train)
-        return self.evaluator_model.predict(test_embeddings)
+        self.evaluator_model.fit(_to_numpy_compatible(train_embeddings), y_train)
+        return self.evaluator_model.predict(_to_numpy_compatible(test_embeddings))
