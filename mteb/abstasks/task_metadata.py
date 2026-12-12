@@ -284,6 +284,7 @@ TaskCategory = Literal[
     "i2va",
     "it2v",
     "v2i",
+    "vt2i",
     "it2c",
     "ia2c",
 ]
@@ -335,8 +336,9 @@ TaskCategory = Literal[
 44. i2va: image to video+audio
 45. it2v: image+text to video
 46. v2i: video to image
-47. it2c: image+text to category
-48. ia2c: image+audio to category
+47. vt2i: video+text to image
+48. it2c: image+text to category
+49. ia2c: image+audio to category
 """
 
 _MODALITY_CODES: dict[str, str] = {

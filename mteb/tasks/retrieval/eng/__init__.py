@@ -401,7 +401,11 @@ from .obliq_bench_retrieval import (
     OBLIQBenchWritingRetrieval,
 )
 from .okvqa_it2t_retrieval import OKVQAIT2TRetrieval
-from .omni_wiki_retrieval import OmniWikiV2IRetrieval, OmniWikiV2TRetrieval
+from .omni_wiki_retrieval import (
+    OmniWikiV2IRetrieval,
+    OmniWikiV2TRetrieval,
+    OmniWikiVT2IRetrieval,
+)
 from .oven_it2it_retrieval import OVENIT2ITRetrieval
 from .oven_it2t_retrieval import OVENIT2TRetrieval
 from .panda70m_retrieval import (
@@ -936,6 +940,7 @@ __all__ = [
     "OVENIT2TRetrieval",
     "OmniWikiV2IRetrieval",
     "OmniWikiV2TRetrieval",
+    "OmniWikiVT2IRetrieval",
     "Panda70MT2VARetrieval",
     "Panda70MT2VRetrieval",
     "Panda70MV2TRetrieval",
