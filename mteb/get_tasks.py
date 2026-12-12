@@ -134,6 +134,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             string with a markdown table.
         """
+        _reject_str(properties=properties)
 
         def _limit_entries_in_cell_inner(cell: Any) -> Any:  # noqa: ANN401 -- arbitrary dataframe cell
             if isinstance(cell, list | set):
@@ -166,6 +167,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             pandas DataFrame.
         """
+        _reject_str(properties=properties)
         data = []
         for task in self:
             data.append(
@@ -202,6 +204,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             string with a LaTeX table.
         """
+        _reject_str(properties=properties)
         df = self.to_dataframe(properties)
         if include_citation_in_name and "name" in properties:
             # `intext_citation` is a method, so it is called for each task instead of read as a property
