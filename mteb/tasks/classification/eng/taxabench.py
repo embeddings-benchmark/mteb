@@ -35,10 +35,11 @@ class TaxaBenchImageAudioClassification(AbsTaskClassification):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",
-        date=("2024-11-01", "2025-02-28"),
+        # Range of the underlying iNaturalist observation dates.
+        date=("1992-10-18", "2024-04-13"),
         domains=["Bioacoustics", "Nature", "Encyclopaedic"],
         task_subtypes=["Species Classification"],
-        license="apache-2.0",
+        license="mit",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
