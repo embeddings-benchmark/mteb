@@ -1092,11 +1092,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XModBenchVT2AReranking",
     ],
     "duplicate_video": [
-        "FineCVRVT2VRetrieval",  # one source video can have multiple edit targets
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
+        "FineCVRVT2VRetrieval",  # reference clips are shared across queries; the official release has 2 byte-identical clip pairs
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",
         "MomentSeekerTV2VRetrieval",
