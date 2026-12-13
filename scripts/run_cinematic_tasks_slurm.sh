@@ -21,9 +21,12 @@
 #               32 gemini-embedding-2   (API model: image, video, audio, text, so all 23 tasks; needs GEMINI_API_KEY in <repo>/.env,
 #               runs no GPU code, so submit with --gres=gpu:0 and a small concurrency, e.g. sbatch --gres=gpu:0 --array=736-758%4;
 #               the model sends at most 32 frames per clip, sampled at 1 fps)
+#               33 voyage-multimodal-3.5   (API model: image, video, text, so all 23 tasks; needs VOYAGE_API_KEY in <repo>/.env,
+#               runs no GPU code, so submit with --gres=gpu:0 and a small concurrency, e.g. sbatch --gres=gpu:0 --array=759-781%4;
+#               frames are sampled at 1 fps, at most 32 per clip)
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
-#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (759 jobs, 12 at a time)
+#   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (782 jobs, 12 at a time)
 #   sbatch --array=0-22 scripts/run_cinematic_tasks_slurm.sh          # one model (here Qwen3-VL-Embedding-8B)
 #   sbatch --array=23,45,130 scripts/run_cinematic_tasks_slurm.sh     # only some pairs (reruns)
 #   RESULTS_DIR=/path/to/results sbatch scripts/run_cinematic_tasks_slurm.sh
@@ -51,7 +54,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
-#SBATCH --array=0-758%12
+#SBATCH --array=0-781%12
 #SBATCH --output=slurm-%x-%A_%a.out
 
 set -euo pipefail
@@ -102,6 +105,8 @@ MODELS=(
     "facebook/pe-av-small|video-tf5|videoprism|4"
     # API model: the extra is the google-genai client; the venv still gets torch (the tasks decode video with it)
     "google/gemini-embedding-2|gemini-embedding-2|google_genai|8"
+    # API model: the extra is the voyageai client; the venv still gets torch (the tasks decode video with it)
+    "mongodb/voyage-multimodal-3.5|voyage-multimodal-3.5|voyage-multimodal-3-5|8"
 )
 
 TASKS=(
