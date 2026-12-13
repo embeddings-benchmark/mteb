@@ -77,17 +77,68 @@ def frames_b64(video, n: int, side: int = 512) -> list[str]:
     return out
 
 
-def call(model: str, frames: list[str], prompt: str) -> tuple[str, dict]:
+def video_bytes_b64(src: dict, side: int = 640) -> str:
+    """The clip as a small mp4 (base64). `src` is a `Video(decode=False)` value: bytes or a path/URL.
+
+    Gemini takes mp4 but not GIF, and the clips are re-encoded so a request stays small.
+    """
+    import subprocess
+    import tempfile
+
+    raw = src.get("bytes")
+    path = src.get("path")
+    if raw is None and path and path.startswith("http"):
+        token = os.environ.get("HF_TOKEN")
+        for attempt in range(8):
+            try:
+                r = httpx.get(
+                    path,
+                    headers={"Authorization": f"Bearer {token}"} if token else {},
+                    follow_redirects=True,
+                    timeout=180,
+                )
+                if r.status_code == 429 and attempt < 7:  # HF quota, resets per window
+                    time.sleep(int(r.headers.get("retry-after", 60)) + 5)
+                    continue
+                r.raise_for_status()
+                break
+            except httpx.TransportError:
+                if attempt == 7:
+                    raise
+                time.sleep(5)
+        raw = r.content
+    with tempfile.TemporaryDirectory() as tmp:
+        inp, outp = Path(tmp) / "in", Path(tmp) / "out.mp4"
+        inp.write_bytes(raw if raw is not None else Path(path).read_bytes())
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-loglevel", "error", "-i", str(inp), "-an",
+                "-vf", f"scale='min({side},iw)':-2,format=yuv420p",
+                "-movflags", "+faststart", str(outp),
+            ],
+            check=True,
+        )  # fmt: skip
+        return base64.b64encode(outp.read_bytes()).decode()
+
+
+def call(
+    model: str, frames: list[str], prompt: str, video_mp4: str | None = None
+) -> tuple[str, dict]:
     for attempt in range(6):
         try:
             if model.startswith("gemini"):
-                parts = [
-                    {"inline_data": {"mime_type": "image/jpeg", "data": f}}
-                    for f in frames
-                ]
+                if video_mp4 is not None:
+                    parts = [
+                        {"inline_data": {"mime_type": "video/mp4", "data": video_mp4}}
+                    ]
+                else:
+                    parts = [
+                        {"inline_data": {"mime_type": "image/jpeg", "data": f}}
+                        for f in frames
+                    ]
                 parts.append({"text": prompt})
                 r = httpx.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model.removesuffix('-video')}:generateContent",
                     headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
                     json={
                         "contents": [{"parts": parts}],
@@ -133,6 +184,11 @@ def call(model: str, frames: list[str], prompt: str) -> tuple[str, dict]:
                 time.sleep(2 ** (attempt + 1))
                 continue
             raise
+        except httpx.TransportError:  # dropped connection, timeout
+            if attempt < 5:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise
     raise RuntimeError("unreachable")
 
 
@@ -165,6 +221,11 @@ def probe_items(task_name: str, n: int, seed: int):
     items = []
     labels_all = split["label"]  # column access: does not open the clips
     media = "video" if "video" in split.column_names else "image"
+    from datasets import Video
+
+    raw_split = (
+        split.cast_column(media, Video(decode=False)) if media == "video" else None
+    )
     for i in idx:
         lab = labels_all[i]
         gold = (
@@ -177,6 +238,9 @@ def probe_items(task_name: str, n: int, seed: int):
                 "id": f"{task_name}:{i}",
                 # opened (downloaded) only when the item still needs an answer
                 "video": lambda i=i: split[i][media],
+                "raw": (lambda i=i: raw_split[i][media])
+                if raw_split is not None
+                else None,
                 "gold": gold,
             }
         )
@@ -194,6 +258,9 @@ def swap_items(task_name: str, n: int, seed: int):
     idx = random.Random(seed).sample(range(len(q)), min(n, len(q)))
     items = []
     qids, qtexts = q["id"], q["text"]  # column access: does not open the clips
+    from datasets import Video
+
+    raw_q = q.cast_column("video", Video(decode=False))
     for i in idx:
         qid = qids[i]
         cands = sp["top_ranked"][qid]
@@ -202,6 +269,7 @@ def swap_items(task_name: str, n: int, seed: int):
             {
                 "id": f"{task_name}:{qid}",
                 "video": lambda i=i: q[i]["video"],
+                "raw": lambda i=i: raw_q[i]["video"],
                 "cands": [text[c] for c in cands],
                 "gold": [cands.index(g) + 1 for g in gold],
                 "question": qtexts[i],
@@ -254,14 +322,26 @@ def run(args) -> None:
         todo = [m for m in args.models if it["id"] not in done[m]]
         if not todo:
             return
-        frames = frames_b64(
-            it["video"](), args.frames
-        )  # decoded once, shared by the models
-        prompt = prompt_for(
-            kind, question, labels, it, FRAMES_NOTE.format(n=len(frames))
-        )
+        native = [m for m in todo if m.endswith("-video") and it["raw"] is not None]
+        framed = [m for m in todo if m not in native]
+        frames, mp4 = [], None
+        if framed or not native:
+            frames = frames_b64(
+                it["video"](), args.frames
+            )  # decoded once, shared by the frame models
+        if native:
+            mp4 = video_bytes_b64(it["raw"]())
         for m in todo:
-            text, usage = call(m, frames, prompt)
+            if m in native:
+                note = "This is one video clip."
+                text, usage = call(
+                    m, [], prompt_for(kind, question, labels, it, note), mp4
+                )
+            else:
+                note = FRAMES_NOTE.format(n=len(frames))
+                text, usage = call(
+                    m, frames, prompt_for(kind, question, labels, it, note)
+                )
             rec = {
                 "id": it["id"],
                 "task": name,
