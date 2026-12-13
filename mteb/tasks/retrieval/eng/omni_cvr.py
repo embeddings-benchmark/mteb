@@ -7,7 +7,7 @@ _DATASET_PATH = "mteb/OmniCVR"
 _DATASET_REVISION = "e0c1031c52fff76113b5917f05b1589ad3f0c61a"
 _REFERENCE = "https://openreview.net/forum?id=KxxR7emO5K"
 _BIBTEX = r"""
-@inproceedings{ji2026omnicvr,
+@inproceedings{ji_omnicvr_2026,
   author = {Junyang Ji and Shengjun Zhang and Da Li and Yuxiao Luo and Yan Wang and Di Xu and Biao Yang and Wei Yuan and Fan Yang and Zhihai He and Wenming Yang},
   booktitle = {The Fourteenth International Conference on Learning Representations},
   title = {OmniCVR: A Benchmark for Omni-Composed Video Retrieval with Vision, Audio, and Text},
