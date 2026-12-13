@@ -176,21 +176,58 @@ def pack_all(clip_dirs: dict[str, Path], video_dir: Path, workers: int) -> None:
                 print(f"packed {i}/{len(jobs)}")
 
 
-def find_clip_dirs(frames_root: Path, clip_ids: list[str]) -> dict[str, Path]:
-    """Map every clip id to its frame directory; fail loudly on any gap."""
+_FRACTIONAL = re.compile(r"(.+)_(\d+\.\d+)_(\d+\.\d+)")
+
+
+def truncated_name(dir_name: str) -> str | None:
+    """`X_43.5_45.5` -> `X_000043_000045`, the form test.txt uses for these clips."""
+    m = _FRACTIONAL.fullmatch(dir_name)
+    if m is None:
+        return None
+    start, end = int(float(m.group(2))), int(float(m.group(3)))
+    return f"{m.group(1)}_{start:06d}_{end:06d}"
+
+
+def find_clip_dirs(
+    frames_roots: list[Path], clip_ids: list[str]
+) -> tuple[dict[str, Path], dict[str, str]]:
+    """Map every clip id to its frame directory; fail loudly on any gap.
+
+    Most clips' frame directories carry the clip id itself. For 1,060 HVU test
+    clips the official archive names the directory with fractional-second
+    timestamps (`X_43.5_45.5`) while test.txt truncates them (`X_000043_000045`).
+    Such a directory is used only if no directory has the exact id and exactly
+    one fractional directory truncates to it. Returns the directories and the
+    clip id -> directory name aliases that were used.
+    """
     wanted = set(clip_ids)
-    found: dict[str, list[Path]] = defaultdict(list)
-    for d in frames_root.rglob("*"):
-        if d.is_dir() and d.name in wanted:
-            found[d.name].append(d)
-    missing = sorted(wanted - set(found))
-    ambiguous = {c: p for c, p in found.items() if len(p) > 1}
-    if missing or ambiguous:
+    exact: dict[str, list[Path]] = defaultdict(list)
+    fractional: dict[str, list[Path]] = defaultdict(list)
+    for root in frames_roots:
+        for d in root.glob("*/*/*"):  # finecvr/<source>_frames/<clip>
+            if not d.is_dir():
+                continue
+            if d.name in wanted:
+                exact[d.name].append(d)
+            elif (t := truncated_name(d.name)) in wanted:
+                fractional[t].append(d)
+    dirs: dict[str, Path] = {}
+    aliases: dict[str, str] = {}
+    problems = []
+    for clip in sorted(wanted):
+        if len(exact[clip]) == 1 and not fractional[clip]:
+            dirs[clip] = exact[clip][0]
+        elif not exact[clip] and len(fractional[clip]) == 1:
+            dirs[clip] = fractional[clip][0]
+            aliases[clip] = fractional[clip][0].name
+        else:
+            problems.append((clip, exact[clip], fractional[clip]))
+    if problems:
         raise SystemExit(
-            f"{len(missing)} clips have no frame directory (first: {missing[:5]}); "
-            f"{len(ambiguous)} clips have several (first: {list(ambiguous.items())[:2]})"
+            f"{len(problems)} clips have no unique frame directory "
+            f"(first: {problems[:3]})"
         )
-    return {c: p[0] for c, p in found.items()}
+    return dirs, aliases
 
 
 def build_datasets(clip_ids, queries, qrels, triplets, video_dir: Path):
@@ -218,7 +255,7 @@ def build_datasets(clip_ids, queries, qrels, triplets, video_dir: Path):
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--annotations", type=Path, required=True)
-    parser.add_argument("--frames-root", type=Path, required=True)
+    parser.add_argument("--frames-root", type=Path, nargs="+", required=True)
     parser.add_argument("--video-dir", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=32)
     parser.add_argument("--repo-id", default="myang333/FineCVRVT2VRetrieval")
@@ -234,7 +271,12 @@ def main() -> None:
         f"triplets {len(triplets)}, queries {len(queries)}, qrels {len(qrels)}, corpus {len(clip_ids)}"
     )
 
-    clip_dirs = find_clip_dirs(args.frames_root, clip_ids)
+    clip_dirs, aliases = find_clip_dirs(args.frames_root, clip_ids)
+    print(
+        f"frame directories: {len(clip_dirs)}, via fractional-second name: {len(aliases)}"
+    )
+    with open(args.video_dir.parent / "clip_dir_aliases.json", "w") as f:
+        json.dump(aliases, f, indent=1, sort_keys=True)
     pack_all(clip_dirs, args.video_dir, args.workers)
     datasets = build_datasets(clip_ids, queries, qrels, triplets, args.video_dir)
     for name, ds in datasets.items():
