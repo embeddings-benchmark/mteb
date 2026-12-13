@@ -658,6 +658,26 @@ def test_evaluate_experiment(tmp_path: Path):
     assert (tmp_path / expected_path).exists()
 
 
+def test_evaluate_keeps_embedding_dimensions_separate() -> None:
+    runs = [
+        mteb.evaluate(
+            mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim),
+            MockRetrievalTask(),
+            cache=None,
+            co2_tracker=False,
+        )
+        for dim in (None, 10)
+    ]
+    results = mteb.BenchmarkResults(model_results=runs)
+    scores = results.to_dataframe(format="long")
+
+    assert len(scores) == 2
+    assert scores.set_index("experiment_id")["score"].to_dict() == {
+        "": runs[0][0].get_score(),
+        "embed_dim_10": runs[1][0].get_score(),
+    }
+
+
 @pytest.mark.parametrize("embed_dim", [None, 10])
 def test_evaluate_mrl(tmp_path: Path, embed_dim):
     """Test that evaluate() can be used in an experiment context."""
@@ -717,7 +737,10 @@ def test_precision_arg(tmp_path: Path):
     task = MockClassificationTask()
     cache = ResultCache(tmp_path)
 
-    mteb.evaluate(model, task, cache=cache, encode_kwargs={"precision": "int8"})
+    result = mteb.evaluate(
+        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+    )
+    assert result.experiment_name == "output_dtypes_int8"
 
     default_path = (
         tmp_path
