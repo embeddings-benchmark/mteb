@@ -163,9 +163,10 @@ def probe_items(task_name: str, n: int, seed: int):
         names = cb.ROTATION
     idx = random.Random(seed).sample(range(len(split)), min(n, len(split)))
     items = []
+    labels_all = split["label"]  # column access: does not open the clips
+    media = "video" if "video" in split.column_names else "image"
     for i in idx:
-        row = split[i]
-        lab = row["label"]
+        lab = labels_all[i]
         gold = (
             list(lab)
             if isinstance(lab, list)
@@ -174,7 +175,8 @@ def probe_items(task_name: str, n: int, seed: int):
         items.append(
             {
                 "id": f"{task_name}:{i}",
-                "video": row["video"] if "video" in row else row["image"],
+                # opened (downloaded) only when the item still needs an answer
+                "video": lambda i=i: split[i][media],
                 "gold": gold,
             }
         )
@@ -191,18 +193,18 @@ def swap_items(task_name: str, n: int, seed: int):
     text = {r["id"]: r["text"] for r in corpus}
     idx = random.Random(seed).sample(range(len(q)), min(n, len(q)))
     items = []
+    qids, qtexts = q["id"], q["text"]  # column access: does not open the clips
     for i in idx:
-        row = q[i]
-        qid = row["id"]
+        qid = qids[i]
         cands = sp["top_ranked"][qid]
         gold = [c for c in cands if sp["relevant_docs"][qid].get(c, 0) > 0]
         items.append(
             {
                 "id": f"{task_name}:{qid}",
-                "video": row["video"],
+                "video": lambda i=i: q[i]["video"],
                 "cands": [text[c] for c in cands],
                 "gold": [cands.index(g) + 1 for g in gold],
-                "question": row["text"],
+                "question": qtexts[i],
             }
         )
     return items
@@ -253,7 +255,7 @@ def run(args) -> None:
         if not todo:
             return
         frames = frames_b64(
-            it["video"], args.frames
+            it["video"](), args.frames
         )  # decoded once, shared by the models
         prompt = prompt_for(
             kind, question, labels, it, FRAMES_NOTE.format(n=len(frames))
