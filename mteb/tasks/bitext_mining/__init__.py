@@ -6,4 +6,5 @@ from .mfe import *
 from .multilingual import *
 from .slk import *
 from .srn import *
+from .tur import *
 from .vie import *

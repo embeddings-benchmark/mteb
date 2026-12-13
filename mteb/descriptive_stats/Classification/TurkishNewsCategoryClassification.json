@@ -1,0 +1,76 @@
+{
+    "test": {
+        "num_samples": 250,
+        "samples_in_train": 2,
+        "text_statistics": {
+            "total_text_length": 433650,
+            "min_text_length": 280,
+            "average_text_length": 1734.6,
+            "max_text_length": 11689,
+            "unique_texts": 250
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 5,
+            "labels": {
+                "0": {
+                    "count": 50
+                },
+                "1": {
+                    "count": 50
+                },
+                "2": {
+                    "count": 50
+                },
+                "3": {
+                    "count": 50
+                },
+                "4": {
+                    "count": 50
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 750,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 1335915,
+            "min_text_length": 194,
+            "average_text_length": 1781.22,
+            "max_text_length": 9947,
+            "unique_texts": 750
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 5,
+            "labels": {
+                "0": {
+                    "count": 150
+                },
+                "1": {
+                    "count": 150
+                },
+                "2": {
+                    "count": 150
+                },
+                "3": {
+                    "count": 150
+                },
+                "4": {
+                    "count": 150
+                }
+            }
+        }
+    }
+}

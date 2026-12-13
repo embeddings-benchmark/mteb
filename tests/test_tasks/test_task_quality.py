@@ -44,6 +44,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ArguAna-NL",
         "ArguAna-NL.v2",
         "ArguAna-PL",
+        "ArguAnaTR",
         "ArxivClusteringS2S",
         "BLINKIT2TMultiChoice",
         "BLINKIT2TRetrieval",
@@ -217,6 +218,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MSMARCO-Fa",
         "MSMARCO-PL",
         "MSMARCO-VN",
+        "MSMarcoTRRetrieval",
         "MTOPDomainClassification",
         "MTOPDomainVNClassification",
         "MTOPIntentClassification",
@@ -253,6 +255,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "NFCorpus-NL.v2",
         "NFCorpus-PL",
         "NFCorpus-VN",
+        "NFCorpusTR",
         "NLPTwitterAnalysisClassification",
         "NLPTwitterAnalysisClustering",
         "NQ-Fa",
@@ -309,6 +312,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "QuoraRetrieval-Fa.v2",
         "QuoraRetrievalHardNegatives",
         "QuoraRetrievalHardNegatives.v2",
+        "QuoraRetrievalTR",
         "R2MEDBiologyRetrieval",
         "RestaurantReviewSentimentClassification",
         "RiaNewsRetrieval",
@@ -337,6 +341,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SinhalaNewsClassification",
         "SlovakMovieReviewSentimentClassification",
         "SlovakPharmacyDrMaxReranking",  # real e-commerce search-query log; 2/4676 queries are 1-char noise
+        "SnliTr",
         "SpanishNewsClusteringP2P",
         "SpeechCommandsZeroshotv0.01",
         "SpeechCommandsZeroshotv0.02",
@@ -466,6 +471,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "ArguAnaTR",
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
@@ -661,6 +667,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Quora-PL",
         "Quora-PLHardNegatives",
         "QuoraRetrieval-Fa.v2",
+        "QuoraRetrievalTR",
         "R2MEDBiologyRetrieval",
         "RedditClustering",
         "RedditClustering-VN",
@@ -713,9 +720,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SyntecReranking",
         "SyntheticText2SQL",
         "T2Reranking",
+        "THYSentimentClassification",  # TR-MTEB v1 data kept for comparability; the source repeats many tweets
         "TNews",
         "TRECCOVID-Fa.v2",
         "TRECCOVID-PL",
+        "TSTimelineNewsCategoryClassification",
         "TamilNewsClassification",
         "TenKGnadClusteringP2P",
         "TenKGnadClusteringS2S",
@@ -918,14 +927,18 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SwissJudgementClassification",
         "SynPerTextToneClassification",
         "SynPerTextToneClassification.v3",
+        "THYSentimentClassification",  # TR-MTEB v1 data kept for comparability; the source repeats many tweets
         "TNews",
         "TNews.v2",
+        "TSTimelineNewsCategoryClassification",
         "TamilNewsClassification",
         "TeluguAndhraJyotiNewsClassification",
         "TenKGnadClassification",
         "ToxicChatClassification",
         "ToxicConversationsClassification",
         "ToxicConversationsVNClassification",
+        "TurkishNewsCategoryClassification",
+        "TurkishOffensiveLanguageClassification",
         "TweetSarcasmClassification",
         "TweetSentimentExtractionVNClassification",
         "UkrFormalityClassification",
@@ -1110,6 +1123,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "missing_qrel_corpus_ids": [
         "ArguAna",  # 5 missing qrel document IDs
         "ArguAnaDecontaminated",  # 5 missing qrel document IDs (inherited from ArguAna)
+        "ArguAnaTR",
         "InfoSeekIT2TRetrieval",  # qrels/corpus pool mismatch
         "NQTablesRetrieval",  # one original test qrel points to a table absent from the corpus
         "OVENIT2ITRetrieval",  # qrels/corpus pool mismatch
