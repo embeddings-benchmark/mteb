@@ -608,6 +608,8 @@ def calculate_retrieval_scores(  # noqa: PLR0914
     qrels: RelevantDocumentsType,
     k_values: Sequence[int],
 ) -> RetrievalEvaluationResult:
+    # Each cutoff must contribute exactly one score per query when averaging.
+    k_values = list(dict.fromkeys(k_values))
     map_string = "map_cut." + ",".join([str(k) for k in k_values])
     ndcg_string = "ndcg_cut." + ",".join([str(k) for k in k_values])
     recall_string = "recall." + ",".join([str(k) for k in k_values])

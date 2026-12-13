@@ -121,6 +121,19 @@ class TestRetrievalEvaluator:
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
 
+    def test_repeated_cutoffs_count_each_query_once(self):
+        qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+        results = {"q1": {"a": 1.0}, "q2": {"a": 1.0}}
+
+        scores = self.evaluator.evaluate(qrels, results, [5, 1, 5])
+
+        assert scores.naucs_mrr["nAUC_MRR@5_max"] == pytest.approx(0.0)
+        assert scores.ndcg == {"NDCG@5": 0.5, "NDCG@1": 0.5}
+        assert scores.recall["Recall@5"] == 0.5
+        assert scores.map["MAP@5"] == 0.5
+        assert scores.precision["P@5"] == 0.1
+        assert scores.hit_rate["HitRate@5"] == 0.5
+
     @pytest.mark.parametrize(
         ("results", "expected_docs"),
         [
