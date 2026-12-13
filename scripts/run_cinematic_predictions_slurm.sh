@@ -13,6 +13,7 @@
 #   sbatch scripts/run_cinematic_predictions_slurm.sh                           # all 126 elements, 12 at a time
 #   sbatch --array=0-15 scripts/run_cinematic_predictions_slurm.sh              # one model (here e5-omni-7B)
 #   PRED_DIR=/path sbatch ...                                                   # another output folder
+# Retrieval and swap predictions are cut to the top 100 documents per query (--top-k, default 100; 0 keeps all).
 # After the runs (CPU, any node with an mteb venv):  python scripts/write_gold.py -o $PRED_DIR
 # SMOKE=1 keeps the model of each element but runs CameraBenchSteadinessProbe / ShotBenchShotSizeProbe (or $SMOKE_TASK) and writes to $PRED_DIR/smoke.
 # Element 16*m picks video model m, so SMOKE=1 --array=0,16,32,48,64,80,96 tests each video model once.

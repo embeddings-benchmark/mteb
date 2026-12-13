@@ -40,6 +40,26 @@ def patch_multilabel_scores(collector: list):
     cls._calculate_scores = wrapped
 
 
+def truncate_ranked(path: Path, top_k: int) -> bool:
+    """Retrieval / swap predictions are {subset: {split: {query: {doc: score}}}} over ALL candidates (200+ MB per task).
+    Keep the top_k documents per query (ties by document order). Gold ranks beyond top_k are recovered as "not in top k"."""
+    d = json.loads(path.read_text())
+    changed = False
+    for sub, v in d.items():
+        if not isinstance(v, dict) or sub == "mteb_model_meta":
+            continue
+        for split, q in v.items():
+            if not (isinstance(q, dict) and q and all(isinstance(x, dict) for x in q.values())):
+                continue
+            for qid, docs in q.items():
+                if len(docs) > top_k:
+                    q[qid] = dict(sorted(docs.items(), key=lambda kv: -kv[1])[:top_k])
+                    changed = True
+    if changed:
+        path.write_text(json.dumps(d, separators=(",", ":")))
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-m", "--model", required=True)
@@ -48,6 +68,7 @@ def main():
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--num-proc", type=int, default=1)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--top-k", type=int, default=100, help="documents kept per query for retrieval/swap predictions (0 = all)")
     a = ap.parse_args()
 
     import mteb
@@ -65,6 +86,9 @@ def main():
     res = mteb.evaluate(model, [task], cache=ResultCache(cache_path=out / "results"),
                         encode_kwargs={"batch_size": a.batch_size}, num_proc=a.num_proc,
                         overwrite_strategy="always", prediction_folder=pred_dir)
+    if a.top_k:
+        for pf in pred_dir.glob(f"{a.task}_predictions.json"):
+            truncate_ranked(pf, a.top_k)
     files = [str(p.relative_to(out)) for p in pred_dir.glob(f"{a.task}_*")]
     if scores_collector:
         sp = pred_dir / f"{a.task}_scores.json"
