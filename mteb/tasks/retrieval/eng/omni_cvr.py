@@ -23,7 +23,9 @@ _DESCRIPTION = (
     "(~16,316 videos, deduplicated by video id), but evaluation preserves the "
     "original benchmark's per-query 2000-video gallery via the `top_ranked` "
     "candidate lists, so each query is only scored against its own gallery "
-    "rather than the full shared corpus."
+    "rather than the full shared corpus. As in the official release, every "
+    "gallery also contains the query's source video, which is not excluded "
+    "from ranking."
 )
 
 _SAMPLING_NOTE = (
