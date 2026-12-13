@@ -24,6 +24,7 @@
 #               33 voyage-multimodal-3.5   (API model: image, video, text, so all 23 tasks; needs VOYAGE_API_KEY in <repo>/.env,
 #               runs no GPU code, so submit with --gres=gpu:0 and a small concurrency, e.g. sbatch --gres=gpu:0 --array=759-781%4;
 #               frames are sampled at 2 fps, at most 64 per clip, as for the omni models)
+#               34 Mistral-Multimodal-Embed-1B   (text, image, video: all 23 tasks, --array=782-804)
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
 #   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (782 jobs, 12 at a time)
@@ -107,6 +108,8 @@ MODELS=(
     "google/gemini-embedding-2|gemini-embedding-2|google_genai|8"
     # API model: the extra is the voyageai client; the venv still gets torch (the tasks decode video with it)
     "mongodb/voyage-multimodal-3.5|voyage-multimodal-3.5|voyage-multimodal-3-5|8"
+    # Mistral Multimodal Embed (Clipstral): text, image and video encoder; the model resizes with cv2 (opencv extra)
+    "mistralai/Mistral-Multimodal-Embed-1B|mistral-mm-embed-1b|multimodal-sbert,opencv|8"
 )
 
 TASKS=(
