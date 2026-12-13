@@ -80,5 +80,12 @@ if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a
 
 echo "Element ${I}: ${TASK} on ${MODEL} (cuda), node $(hostname), predictions in ${PRED_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
-"${VENV_DIR}/bin/python" scripts/run_cinematic_predictions.py -m "${MODEL}" -t "${TASK}" -o "${PRED_DIR}" \
-    --batch-size "${BATCH_SIZE:-${MODEL_BATCH}}" --num-proc "${NUM_PROC:-1}" --device cuda
+# Hugging Face rate-limits the shared account (429, 5000 requests per 5 minutes) when many array elements start at once; the
+# failure shows up as a 429 error or as "File is not a zip file" while listing an archive. Retry after a pause.
+for ATTEMPT in 1 2 3 4 5 6; do
+    if "${VENV_DIR}/bin/python" scripts/run_cinematic_predictions.py -m "${MODEL}" -t "${TASK}" -o "${PRED_DIR}" \
+        --batch-size "${BATCH_SIZE:-${MODEL_BATCH}}" --num-proc "${NUM_PROC:-1}" --device cuda; then exit 0; fi
+    echo "attempt ${ATTEMPT} failed; waiting 6 minutes before retrying" >&2
+    sleep 360
+done
+exit 1
