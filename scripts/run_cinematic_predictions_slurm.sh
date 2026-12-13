@@ -80,9 +80,17 @@ if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a
 
 echo "Element ${I}: ${TASK} on ${MODEL} (cuda), node $(hostname), predictions in ${PRED_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
-# Hugging Face rate-limits the shared account (429, 5000 requests per 5 minutes) when many array elements start at once; the
-# failure shows up as a 429 error or as "File is not a zip file" while listing an archive. Retry after a pause.
+# Hugging Face rate-limits the shared account (429, 5000 requests per 5 minutes) when many array elements start at once. Most of
+# those requests are cache revision checks, not downloads, so run offline (everything is in the Hub cache). Four tasks list a
+# remote zip over the network and need the Hub: they stay online and rely on the retry. If an offline attempt fails (e.g. a file
+# is missing from the cache) the later attempts go online.
+ONLINE_TASKS=" ShotBenchMovementProbe ACaMBenchMovementProbe VriptCameraRetrieval VADBTagProbe "
 for ATTEMPT in 1 2 3 4 5 6; do
+    if [[ "${ONLINE_TASKS}" != *" ${TASK} "* && ${ATTEMPT} -le 2 && "${HF_OFFLINE:-1}" == "1" ]]; then
+        export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    else
+        unset HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE
+    fi
     if "${VENV_DIR}/bin/python" scripts/run_cinematic_predictions.py -m "${MODEL}" -t "${TASK}" -o "${PRED_DIR}" \
         --batch-size "${BATCH_SIZE:-${MODEL_BATCH}}" --num-proc "${NUM_PROC:-1}" --device cuda; then exit 0; fi
     echo "attempt ${ATTEMPT} failed; waiting 6 minutes before retrying" >&2
