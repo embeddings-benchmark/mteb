@@ -404,7 +404,6 @@ from .obliq_bench_retrieval import (
 from .okvqa_it2t_retrieval import OKVQAIT2TRetrieval
 from .omni_cvr import (
     OmniCVRMiniVT2VRetrieval,
-    OmniCVRMiniVT2VRetrievalHardNegatives,
     OmniCVRVT2VRetrieval,
 )
 from .omni_wiki_retrieval import OmniWikiV2IRetrieval, OmniWikiV2TRetrieval
@@ -942,7 +941,6 @@ __all__ = [
     "OVENIT2ITRetrieval",
     "OVENIT2TRetrieval",
     "OmniCVRMiniVT2VRetrieval",
-    "OmniCVRMiniVT2VRetrievalHardNegatives",
     "OmniCVRVT2VRetrieval",
     "OmniWikiV2IRetrieval",
     "OmniWikiV2TRetrieval",

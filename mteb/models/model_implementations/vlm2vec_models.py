@@ -354,7 +354,6 @@ _VLM2VEC2_TASK_PROMPTS: dict[str, dict[str, str]] = {
         for name in (
             "OmniCVRVT2VRetrieval",
             "OmniCVRMiniVT2VRetrieval",
-            "OmniCVRMiniVT2VRetrievalHardNegatives",
         )
     },
     # --- Image retrieval (VisRAG) ---
