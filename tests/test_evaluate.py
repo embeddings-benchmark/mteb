@@ -18,19 +18,14 @@ from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
     MOCK_MVEB_TASK_GRID,
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
 )
 from mteb.mocks.mock_tasks import (
     MockAggregatedTask,
     MockClassificationTask,
-    MockMultilabelClassification,
     MockMultilingualClassificationTask,
     MockMultilingualRetrievalTask,
-    MockPairClassificationTask,
     MockRetrievalTask,
-    MockSTSTask,
-    MockSummarizationTask,
-    MockTextZeroShotClassificationTask,
-    MockZeroShotClassificationTask,
 )
 from mteb.models import ModelMeta
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
@@ -794,15 +789,7 @@ def test_precision_arg(tmp_path: Path):
 
 @pytest.mark.parametrize(
     "task",
-    [
-        MockClassificationTask(),
-        MockMultilabelClassification(),
-        MockPairClassificationTask(),
-        MockSTSTask(),
-        MockSummarizationTask(),
-        MockTextZeroShotClassificationTask(),
-        MockZeroShotClassificationTask(),
-    ],
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
     ids=lambda x: x.metadata.name,
 )
 def test_num_proc_reaches_every_dataloader(task: AbsTask) -> None:
