@@ -29,10 +29,10 @@ VOYAGE_VIDEO_MAX_BYTES = 20 * 1024 * 1024
 VOYAGE_VIDEO_PIXELS_PER_TOKEN = 1120
 VOYAGE_MAX_TOKENS_PER_INPUT = 32000
 VOYAGE_MAX_TOKENS_PER_REQUEST = 320000
-# Voyage does not document a frame sampling rate. We sample at 1 FPS and cap the
-# number of frames, mirroring the Gemini embedding wrapper so both are comparable.
-VOYAGE_VIDEO_FPS = 1.0
-VOYAGE_MAX_VIDEO_FRAMES = 32
+# Voyage does not document a frame sampling rate. We sample at 2 FPS and cap at 64 frames, the
+# same as the other omni models in the cinematic grid (LCO, e5-omni, BidirLM, nemotron).
+VOYAGE_VIDEO_FPS = 2.0
+VOYAGE_MAX_VIDEO_FRAMES = 64
 # 90% of the documented per-input token limit, as a safety margin.
 VOYAGE_VIDEO_TOKEN_BUDGET = int(VOYAGE_MAX_TOKENS_PER_INPUT * 0.9)
 # Videos per request: 320,000 / 32,000 tokens per input = 10 at the very most.

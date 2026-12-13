@@ -20,10 +20,10 @@
 #               30 pe-av-base   31 pe-av-small   (audio, video, text: run the 16 video tasks, as for pe-av-large)
 #               32 gemini-embedding-2   (API model: image, video, audio, text, so all 23 tasks; needs GEMINI_API_KEY in <repo>/.env,
 #               runs no GPU code, so submit with --gres=gpu:0 and a small concurrency, e.g. sbatch --gres=gpu:0 --array=736-758%4;
-#               the model sends at most 32 frames per clip, sampled at 1 fps)
+#               frames are sampled at 2 fps, at most 32 per clip (Google's limit), so clips over 16 s are sampled more coarsely)
 #               33 voyage-multimodal-3.5   (API model: image, video, text, so all 23 tasks; needs VOYAGE_API_KEY in <repo>/.env,
 #               runs no GPU code, so submit with --gres=gpu:0 and a small concurrency, e.g. sbatch --gres=gpu:0 --array=759-781%4;
-#               frames are sampled at 1 fps, at most 32 per clip)
+#               frames are sampled at 2 fps, at most 64 per clip, as for the omni models)
 #
 # usage (from the repository root, so that the venvs and results folder resolve):
 #   sbatch scripts/run_cinematic_tasks_slurm.sh                       # everything (782 jobs, 12 at a time)

@@ -53,10 +53,12 @@ MULTILINGUAL_EVALUATED_LANGUAGES = [
     "zho-Hans",
 ]
 
-# 1 fps, 32 frames: "a maximum of 32 frames per video: short videos (<=32s)
-# are sampled at 1 fps"
+# Google documents "a maximum of 32 frames per video: short videos (<=32s) are sampled at 1 fps"
 # https://ai.google.dev/gemini-api/docs/embeddings
-GEMINI_VIDEO_FPS = 1.0
+# The 32-frame cap is Google's limit and stays. The sampling rate is 2 fps, the same as the other omni
+# models in the cinematic grid (LCO, e5-omni, BidirLM, nemotron): clips up to 16 s get 2 fps, longer
+# clips are sampled uniformly down to 32 frames.
+GEMINI_VIDEO_FPS = 2.0
 GEMINI_MAX_VIDEO_FRAMES = 32
 # 180 s: "Maximum duration of 180 seconds"
 # https://ai.google.dev/gemini-api/docs/embeddings
@@ -468,7 +470,7 @@ class GoogleGeminiEmbeddingModel(AbsEncoder):
 
         has_video = "video" in features
         if has_video:
-            # Sample at 1 FPS and cap at 32 frames to match Gemini's video limits.
+            # Sample at 2 FPS and cap at 32 frames (Gemini's documented limit).
             inputs.collate_fn = FramesCollator(
                 fps=GEMINI_VIDEO_FPS,
                 max_frames=GEMINI_MAX_VIDEO_FRAMES,
