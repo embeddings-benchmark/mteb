@@ -82,13 +82,14 @@ if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a
 
 echo "Element ${I}: ${TASK} on ${MODEL} (cuda), node $(hostname), predictions in ${PRED_DIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
-# Hugging Face rate-limits the shared account (429, 5000 requests per 5 minutes) when many array elements start at once. Most of
+# OFFLINE MODE IS OFF BY DEFAULT (HF_OFFLINE=1 turns it on): it broke e5-omni (its processor lost the <|VIDEO|> token) and the dataset
+# revision lookup. Hugging Face rate-limits the shared account (429, 5000 requests per 5 minutes) when many elements start at once. Most of
 # those requests are cache revision checks, not downloads, so run offline (everything is in the Hub cache). Four tasks list a
 # remote zip over the network and need the Hub: they stay online and rely on the retry. If an offline attempt fails (e.g. a file
 # is missing from the cache) the later attempts go online.
 ONLINE_TASKS=" ShotBenchMovementProbe ACaMBenchMovementProbe VriptCameraRetrieval VADBTagProbe "
 for ATTEMPT in 1 2 3 4 5 6; do
-    if [[ "${ONLINE_TASKS}" != *" ${TASK} "* && ${ATTEMPT} -le 2 && "${HF_OFFLINE:-1}" == "1" ]]; then
+    if [[ "${ONLINE_TASKS}" != *" ${TASK} "* && ${ATTEMPT} -le 2 && "${HF_OFFLINE:-0}" == "1" ]]; then
         export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 TRANSFORMERS_OFFLINE=1
     else
         unset HF_HUB_OFFLINE HF_DATASETS_OFFLINE TRANSFORMERS_OFFLINE
