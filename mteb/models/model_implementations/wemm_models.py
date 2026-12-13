@@ -10,8 +10,6 @@ from mteb.models.sentence_transformer_wrapper import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -113,50 +111,6 @@ class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
         return cast("Array", np.concatenate(all_embeddings, axis=0))
 
 
-def _wemm_omni_video_collator(
-    *, target_sampling_rate: int, fps: float, max_frames: int
-) -> Callable[[list[dict[str, Any]]], BatchedInput]:
-    """Sample video frames the way the checkpoint's `media_loader._decode_video_torchcodec` does.
-
-    One frame per `1 / fps` seconds from the first frame, or `max_frames` evenly spaced frames when that is more.
-    https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/aa20360939990e711569a70294d68fe2ddef4094/media_loader.py#L232
-    """
-    from mteb.models.modality_collators import AudioCollator
-    from mteb.types._encoder_io import AudioInputItem
-
-    def collate(inputs: list[dict[str, Any]]) -> BatchedInput:
-        for row in inputs:
-            video = row.get("video")
-            if video is not None:
-                total = video.metadata.num_frames
-                source_fps = video.metadata.average_fps
-                indices = list(range(0, total, max(1, round(source_fps / fps))))
-                if len(indices) > max_frames:
-                    indices = [
-                        round(i * (total - 1) / (max_frames - 1))
-                        for i in range(max_frames)
-                    ]
-                row["video"] = video.get_frames_at(indices).data
-                row["video_metadata"] = {
-                    "fps": source_fps,
-                    "total_num_frames": total,
-                    "duration": video.metadata.end_stream_seconds,
-                    "frames_indices": indices,
-                }
-            if row.get("audio") is not None:
-                row["audio"] = AudioInputItem(
-                    array=AudioCollator.resample_audio(
-                        row, target_sampling_rate=target_sampling_rate
-                    ),
-                    sampling_rate=target_sampling_rate,
-                )
-        return cast(
-            "BatchedInput", {key: [row.get(key) for row in inputs] for key in inputs[0]}
-        )
-
-    return collate
-
-
 class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
     """SentenceTransformer encoder wrapper for WeChat WeMM-Embedding-Omni models.
 
@@ -181,21 +135,14 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
         from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
         from mteb.types import PromptType
 
-        if "video" in inputs.dataset.features:
-            inputs.collate_fn = _wemm_omni_video_collator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                fps=self.fps,
-                max_frames=self.max_frames,
-            )
-        else:
-            _setup_modality_collator(
-                inputs,
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-                target_sampling_rate=self.target_sampling_rate,
-                max_samples=self.max_samples,
-            )
+        _setup_modality_collator(
+            inputs,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
         maeb_instructions = _WEMM_OMNI_MAEB_INSTRUCTIONS.get(task_metadata.name)
         # elsewhere the authors' evaluation code instructs queries only
         # https://github.com/Tencent/WeMM-Embedding/tree/main/mmeb_v3_eval
@@ -230,14 +177,7 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                 if batch.get("video") and batch["video"][i] is not None:
                     metadata = batch["video_metadata"][i]
                     row["video"] = {
-                        "frames": [
-                            to_pil_image(
-                                f.permute(2, 0, 1)
-                                if f.ndim == 3 and f.shape[-1] == 3
-                                else f
-                            )
-                            for f in batch["video"][i].cpu()
-                        ],
+                        "frames": [to_pil_image(f) for f in batch["video"][i].cpu()],
                         # the checkpoint's timestamp policy: source frame index / source fps
                         "frame_timestamps": [
                             index / metadata["fps"]
@@ -246,7 +186,7 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                         "sample_fps": self.fps,
                     }
                     if batch.get("audio") and batch["audio"][i] is not None:
-                        # joint audio-video needs the original container file, which mteb does not keep
+                        # joint audio-video needs the video as original media (path/bytes), not decoded frames
                         log_once.warning(
                             "WeMM-Embedding-Omni encodes video frames without their audio track."
                         )
