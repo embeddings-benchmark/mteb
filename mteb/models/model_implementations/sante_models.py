@@ -89,11 +89,4 @@ sante_embed_v2 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OutputDType.FLOAT32,
-    citation="""@misc{singaraj_sante-embed-v2_2026,
-  title     = {sante-embed-v2: A Text Embedding Model for Medical Retrieval},
-  author    = {Singaraj B},
-  year      = {2026},
-  publisher = {Hugging Face},
-  url       = {https://huggingface.co/Singaraj/sante-embed-v2}
-}""",
 )
