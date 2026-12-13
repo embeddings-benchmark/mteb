@@ -663,9 +663,11 @@ def evaluate(  # noqa: PLR0913
     )
     try:
         result.experiment_name = meta.experiment_name
-    except ValueError as exc:
-        # Uncached evaluations can use loader arguments such as torch.dtype.
+    except (TypeError, ValueError) as exc:
+        # Leave metadata unset so to_dataframe() won't retry serialization.
         logger.warning("Could not name experiment for %s: %s", model_name, exc)
+    else:
+        result.model_meta = meta
     return result
 
 

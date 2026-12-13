@@ -2026,35 +2026,31 @@ def _serialize_experiment_kwargs_to_name(
     def _serialize_value(value: Any) -> str:  # noqa: ANN401 -- serialises arbitrary values
         """Convert value to deterministic string representation."""
         if isinstance(value, (str, int, float, bool)) or value is None:
-            str_value = str(value)
-            for invalid_char in invalid_chars:
-                str_value = str_value.replace(invalid_char, "_")
-            return str_value
-        if isinstance(value, (list, tuple)):
+            text = str(value)
+        elif isinstance(value, (list, tuple)):
             return f"[{','.join(_serialize_value(v) for v in value)}]"
-        if isinstance(value, dict):
+        elif isinstance(value, dict):
             items = sorted(value.items())
             return f"{{{','.join(f'{k}:{_serialize_value(v)}' for k, v in items)}}}"
-        if isinstance(value, Enum):
+        elif isinstance(value, Enum):
             return f"{value.__class__.__name__}.{value.name}"
-
-        # Handle common scientific types
-        if hasattr(value, "__module__") and value.__module__ == "numpy":
-            # numpy arrays and scalars
+        elif getattr(value, "__module__", None) == "numpy":
             return f"np_{hashlib.sha256(np.asarray(value).tobytes()).hexdigest()[:8]}"
-
-        # Handle pydantic models and dataclasses
-        if isinstance(value, BaseModel):
-            # Use model_dump for deterministic JSON representation
+        elif isinstance(value, BaseModel):
             json_str = json.dumps(value.model_dump(), sort_keys=True)
             digest = hashlib.sha256(json_str.encode("utf-8")).hexdigest()[:8]
             return f"{value.__class__.__name__}_{digest}"
+        else:
+            # Match model_meta.json's default=str without using process-specific addresses.
+            text = str(value)
+            if " at 0x" in text or isinstance(value, (set, frozenset)):
+                raise ValueError(
+                    f"Cannot generate a stable experiment name for {type(value).__name__}."
+                )
 
-        raise ValueError(
-            f"experiment_kwargs contains non-serializable type {type(value).__name__}. "
-            f"Only JSON-serializable types (str, int, float, bool, list, dict, None), "
-            f"Enums, numpy arrays, and Pydantic models are supported."
-        )
+        for invalid_char in invalid_chars:
+            text = text.replace(invalid_char, "_")
+        return text
 
     params_str = kwargs_separator.join(
         f"{key}{value_field_separator}{_serialize_value(value)}"
