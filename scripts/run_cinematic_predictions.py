@@ -14,7 +14,7 @@ Layout under -o:
 The multilabel patch is done here by wrapping MultilabelClassification._calculate_scores, so mteb itself is not edited.
 Gold labels and ids are written separately by write_gold.py (CPU, no model).
 """
-import argparse, json, subprocess, time
+import argparse, json, os, subprocess, time
 from pathlib import Path
 
 import numpy as np
@@ -73,6 +73,10 @@ def main():
 
     import mteb
     from mteb import ResultCache
+
+    if os.environ.get("HF_URL_MIRROR"):  # clips downloaded once by prefetch_hf_urls.py; no per-clip Hub requests
+        import hf_url_mirror
+        print(f"URL mirror {os.environ['HF_URL_MIRROR']}: patched {hf_url_mirror.install(os.environ['HF_URL_MIRROR'])} decoders", flush=True)
 
     scores_collector: list = []
     patch_multilabel_scores(scores_collector)
