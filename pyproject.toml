@@ -126,6 +126,7 @@ arctic-embed-m-v2 = ["xformers>=0.0.29", "transformers<5.0.0"]
 blip2 = ["salesforce-lavis>=1.0.2; python_version < '3.15'"]  # scikit-image: no cp315 wheels, needs a compiler
 voyageai = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'"]  # langsmith -> zstandard: no cp315 wheels, needs a compiler
 voyage_v = ["voyageai>0.3.0,<2.0.0; python_version < '3.15'", "tenacity>9.0.0"]
+voyage-multimodal-3-5 = ["voyageai>=0.3.7,<2.0.0", "tenacity>9.0.0", "torchcodec"]
 cohere = ["cohere==5.14.0"]
 chopper = ["chopper-rag>=0.1.10,<0.2.0"]
 microsoft = ["azure-data-ai>=1.1.0b1", "azure-identity>=1.17.0", "azure-storage-blob>=12.20.0", "pillow>=10.0.1"]
