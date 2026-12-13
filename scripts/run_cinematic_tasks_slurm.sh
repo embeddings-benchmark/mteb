@@ -244,7 +244,7 @@ CUDNN_READY="${VENV_DIR}/.cudnn-ge-9.15"
 (
     flock 9
     if [[ ! -f "${READY}" ]]; then
-        [[ -d "${VENV_DIR}" ]] || uv venv "${VENV_DIR}"
+        [[ -d "${VENV_DIR}" ]] || uv venv --python 3.13 "${VENV_DIR}"
         uv pip install --python "${VENV_DIR}/bin/python" --reinstall \
             --index-url "${TORCH_INDEX}" "${TORCH_PINS[@]}"
         REQUIREMENTS=("${REPO_ROOT}[${EXTRAS}]")
