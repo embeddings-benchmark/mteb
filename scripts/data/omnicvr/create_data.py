@@ -43,12 +43,9 @@ is not a literal requirement Isaac stated.
 
 `mine_hard_negatives()` reproduces this exactly and is resumable: it
 encodes into a local embedding cache directory (one `.npy` per video id),
-skips ids that already have a cached embedding, checkpoints after every
-chunk, and refreshes each chunk's signed video URLs immediately before
-downloading that chunk (not all up front) -- signed URLs from the HF
-datasets-server expire (~1hr TTL); refreshing right before use avoids the
-mass-403 failure mode a bulk-refresh-then-consume approach hits partway
-through a multi-hour run. It is NOT invoked by the default CLI flow --
+skips ids that already have a cached embedding, and reads videos with a
+single `load_dataset(..., streaming=True)` pass over the `corpus` config
+(raw bytes via `Video(decode=False)`; no other download path). It is NOT invoked by the default CLI flow --
 encoding ~14.4k videos is an expensive GPU job that should be run
 deliberately with `--remine`, not as a side effect of building the dataset.
 
@@ -99,11 +96,7 @@ REDUCED_GALLERY_SIZE = 250
 
 XCLIP_MODEL_NAME = "microsoft/xclip-base-patch16"
 XCLIP_NUM_FRAMES = 8
-MINING_CHUNK_SIZE = 384  # refresh-then-immediately-consume unit
 MINING_BATCH_SIZE = 32  # XCLIP forward-pass batch size
-MINING_MAX_RETRY_ROUNDS = 3  # bounded retries over whatever is still missing
-DOWNLOAD_WORKERS = 16
-DECODE_WORKERS = 8
 
 
 # --------------------------------------------------------------------------
@@ -265,124 +258,65 @@ def _sample_frames(path: str, num_frames: int = XCLIP_NUM_FRAMES) -> list[Any]:
     return frames
 
 
-def _fetch_video_urls(corpus_ids: set[str] | None = None) -> dict[str, str]:
-    """Fetch current (freshly signed) video URLs for corpus ids, via the
-    lightweight datasets-server rows API (returns signed asset URLs, not
-    video bytes -- cheap even for the full ~16.3k-row corpus).
+def _stream_video_rows(
+    config: str,
+    split: str,
+    wanted_ids: set[str],
+    columns: list[str],
+):
+    """Yield rows of `config` whose `id` is in `wanted_ids`, via standard
+    `datasets.load_dataset(..., streaming=True)`.
 
-    If `corpus_ids` is given, still scans the whole corpus (there is no
-    server-side filter by id) but only keeps entries that are needed --
-    call this once per mining chunk, right before downloading that chunk,
-    so URLs are always fresh when consumed.
+    The `video` column is cast to `Video(decode=False)`, so each row carries
+    the raw mp4 bytes and nothing is decoded or materialised on disk beyond
+    what the caller writes. Stops as soon as every wanted id has been seen.
     """
-    import urllib.request
+    from datasets import load_dataset
 
-    base = "https://datasets-server.huggingface.co/rows"
-    tmpl = (
-        "dataset=mteb%2FOmniCVR&config=corpus&split=corpus&offset={offset}&length=100"
+    remaining = set(wanted_ids)
+    if not remaining:
+        return
+    ds = (
+        load_dataset(
+            SOURCE_REPO,
+            config,
+            split=split,
+            revision=SOURCE_REVISION,
+            streaming=True,
+        )
+        .select_columns(columns)
+        .cast_column("video", Video(decode=False))
     )
-    urls: dict[str, str] = {}
-    remaining = set(corpus_ids) if corpus_ids is not None else None
-    offset = 0
-    while True:
-        url = f"{base}?{tmpl.format(offset=offset)}"
-        for attempt in range(5):
-            try:
-                with urllib.request.urlopen(url, timeout=20) as resp:
-                    data = json.load(resp)
+    for row in ds:
+        if row["id"] in remaining:
+            remaining.discard(row["id"])
+            yield row
+            if not remaining:
                 break
-            except Exception as e:  # noqa: BLE001
-                _log(f"  url fetch retry offset={offset} attempt={attempt}: {e}")
-                time.sleep(1)
-        else:
-            _log(f"  url fetch GIVING UP on offset {offset}")
-            offset += 100
-            continue
-        if not data["rows"]:
-            break  # reached the end of the corpus
-        for r in data["rows"]:
-            row = r["row"]
-            if remaining is None or row["id"] in remaining:
-                urls[row["id"]] = row["video"]["src"]
-        if remaining is not None and remaining <= urls.keys():
-            break
-        offset += 100
-    return urls
+    if remaining:
+        raise RuntimeError(
+            f"{len(remaining)} ids not found in {SOURCE_REPO}:{config}: "
+            f"{sorted(remaining)[:20]}"
+        )
 
 
-def _mine_chunk(
-    chunk: list[str],
-    fresh_urls: dict[str, str],
-    video_tmp_dir: Path,
-    embedding_cache_dir: Path,
-    model,
-    processor,
-) -> int:
-    """Refresh-then-immediately-consume one chunk. Returns count recovered."""
-    import urllib.request
-    from concurrent.futures import ThreadPoolExecutor
-
-    import numpy as np
-    import torch
-
-    def download_one(vid: str) -> tuple[str, bool]:
-        path = video_tmp_dir / vid
-        if path.exists():
-            return vid, True
-        if vid not in fresh_urls:
-            return vid, False
-        try:
-            urllib.request.urlretrieve(fresh_urls[vid], path)
-            return vid, True
-        except Exception:  # noqa: BLE001
-            return vid, False
-
-    def decode_one(vid: str):
-        try:
-            return vid, _sample_frames(str(video_tmp_dir / vid))
-        except Exception:  # noqa: BLE001
-            return vid, None
-
-    with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as ex:
-        dl_results = list(ex.map(download_one, chunk))
-    ok_ids = [vid for vid, ok in dl_results if ok]
-
-    with ThreadPoolExecutor(max_workers=DECODE_WORKERS) as ex:
-        dec_results = list(ex.map(decode_one, ok_ids))
-    decoded = [(vid, frames) for vid, frames in dec_results if frames is not None]
-
-    recovered = 0
-    for start in range(0, len(decoded), MINING_BATCH_SIZE):
-        sub = decoded[start : start + MINING_BATCH_SIZE]
-        vids = [vid for vid, _ in sub]
-        frame_sets = [frames for _, frames in sub]
-        inputs = processor.image_processor(frame_sets, return_tensors="pt")
-        pixel_values = inputs["pixel_values"].to("cuda")
-        with torch.no_grad():
-            out = model.get_video_features(pixel_values=pixel_values)
-        feat = out.pooler_output if hasattr(out, "pooler_output") else out
-        feat = torch.nn.functional.normalize(feat, dim=-1).cpu().numpy()
-        for vid, vec in zip(vids, feat):
-            np.save(embedding_cache_dir / f"{vid}.npy", vec.astype(np.float32))
-            recovered += 1
-
-    for vid in chunk:
-        p = video_tmp_dir / vid
-        if p.exists():
-            p.unlink()
-
-    return recovered
+def _write_video(row: dict, dest: Path) -> None:
+    """Write a streamed row's raw mp4 bytes atomically."""
+    tmp = dest.with_name(dest.name + ".part")
+    tmp.write_bytes(row["video"]["bytes"])
+    tmp.replace(dest)
 
 
 def _encode_all_videos(
     needed_videos: list[str],
     embedding_cache_dir: Path,
 ) -> None:
-    """Encode every video in `needed_videos` exactly once, resuming from
-    whatever is already cached in `embedding_cache_dir`. Chunked: URLs are
-    refreshed for a chunk immediately before that chunk is downloaded, and
-    embeddings are checkpointed to disk after every chunk -- safe to
-    interrupt and rerun."""
+    """Encode every video in `needed_videos` exactly once with XCLIP,
+    resuming from whatever is already cached in `embedding_cache_dir` (one
+    `.npy` per video id). Videos are read from a single streaming pass over
+    the `corpus` config, so it is safe to interrupt and rerun."""
+    import numpy as np
+    import torch
     from transformers import XCLIPModel, XCLIPProcessor
 
     embedding_cache_dir.mkdir(parents=True, exist_ok=True)
@@ -392,41 +326,44 @@ def _encode_all_videos(
     def emb_path(vid: str) -> Path:
         return embedding_cache_dir / f"{vid}.npy"
 
-    model = None
-    processor = None
+    missing = {v for v in needed_videos if not emb_path(v).exists()}
+    _log(f"XCLIP: {len(needed_videos) - len(missing)} cached, {len(missing)} to encode")
+    if not missing:
+        return
 
-    for round_no in range(1, MINING_MAX_RETRY_ROUNDS + 1):
-        missing = [v for v in needed_videos if not emb_path(v).exists()]
-        _log(
-            f"mining round {round_no}/{MINING_MAX_RETRY_ROUNDS}: "
-            f"{len(needed_videos) - len(missing)} cached, {len(missing)} missing"
+    model = XCLIPModel.from_pretrained(XCLIP_MODEL_NAME).to("cuda").eval()
+    processor = XCLIPProcessor.from_pretrained(XCLIP_MODEL_NAME)
+
+    def flush(batch: list[tuple[str, list[Any]]]) -> None:
+        inputs = processor.image_processor(
+            [frames for _, frames in batch], return_tensors="pt"
         )
-        if not missing:
-            break
-
-        if model is None:
-            _log(f"loading {XCLIP_MODEL_NAME}...")
-            model = XCLIPModel.from_pretrained(XCLIP_MODEL_NAME).to("cuda").eval()
-            processor = XCLIPProcessor.from_pretrained(XCLIP_MODEL_NAME)
-
-        for start in range(0, len(missing), MINING_CHUNK_SIZE):
-            chunk = missing[start : start + MINING_CHUNK_SIZE]
-            fresh_urls = _fetch_video_urls(set(chunk))
-            recovered = _mine_chunk(
-                chunk, fresh_urls, video_tmp_dir, embedding_cache_dir, model, processor
+        with torch.no_grad():
+            out = model.get_video_features(
+                pixel_values=inputs["pixel_values"].to("cuda")
             )
-            _log(
-                f"  chunk {start}-{start + len(chunk)}/{len(missing)}: "
-                f"{recovered}/{len(chunk)} recovered this round"
-            )
+        feat = out.pooler_output if hasattr(out, "pooler_output") else out
+        feat = torch.nn.functional.normalize(feat, dim=-1).cpu().numpy()
+        for (vid, _), vec in zip(batch, feat):
+            np.save(emb_path(vid), vec.astype(np.float32))
 
-    still_missing = [v for v in needed_videos if not emb_path(v).exists()]
-    if still_missing:
-        raise RuntimeError(
-            f"{len(still_missing)} videos still have no embedding after "
-            f"{MINING_MAX_RETRY_ROUNDS} rounds: {still_missing[:20]}"
-            f"{'...' if len(still_missing) > 20 else ''}"
-        )
+    batch: list[tuple[str, list[Any]]] = []
+    done = 0
+    for row in _stream_video_rows("corpus", "corpus", missing, ["id", "video"]):
+        tmp_path = video_tmp_dir / row["id"]
+        _write_video(row, tmp_path)
+        try:
+            batch.append((row["id"], _sample_frames(str(tmp_path))))
+        finally:
+            tmp_path.unlink(missing_ok=True)
+        if len(batch) == MINING_BATCH_SIZE:
+            flush(batch)
+            done += len(batch)
+            batch = []
+            if done % (MINING_BATCH_SIZE * 20) == 0:
+                _log(f"  encoded {done}/{len(missing)}")
+    if batch:
+        flush(batch)
 
 
 def mine_hard_negatives(
@@ -528,172 +465,44 @@ def validate(
 
 
 # --------------------------------------------------------------------------
-# Dataset assembly -- targeted per-id downloads (NOT load_dataset() on the
-# full corpus/queries configs, which materializes ~52GB of data neither
-# variant needs in full and easily exhausts disk on a modest instance).
-#
-# Fetches signed asset URLs via the lightweight datasets-server /rows API
-# (metadata-only, cheap even scanning the full ~16.3k-row corpus) and
-# downloads only the specific video files this variant's corpus/queries
-# actually reference. Resumable: checkpointed by file existence, chunked
-# refresh-then-consume (signed URLs expire, ~1hr TTL -- refreshing a whole
-# id set up front and consuming it slowly is exactly what caused mass 403s
-# during mining; refreshing per chunk right before download avoids that),
-# bounded retries.
+# Dataset assembly -- one streaming pass per config with standard
+# `datasets.load_dataset(..., streaming=True)`, keeping only the ids this
+# variant references (never materialises the full ~52GB corpus/queries
+# configs). Resumable: videos already written to `asset_cache_dir` are skipped.
 # --------------------------------------------------------------------------
-
-ASSET_CHUNK_SIZE = 384
-ASSET_MAX_RETRY_ROUNDS = 3
-
-
-def _fetch_rows_for_ids(
-    config: str, split: str, wanted_ids: set[str]
-) -> dict[str, dict]:
-    """Fetch full row dicts (all scalar fields + signed asset URLs) for
-    `wanted_ids` from a config, via the lightweight datasets-server /rows
-    API. Metadata-only cost regardless of video size -- video/audio come
-    back as signed URLs, not bytes. Paginates until a page comes back empty
-    (end of the config) or every wanted id has been found -- no hardcoded
-    row-count bound."""
-    import urllib.request
-
-    base = "https://datasets-server.huggingface.co/rows"
-    tmpl = (
-        f"dataset=mteb%2FOmniCVR&config={config}&split={split}"
-        "&offset={offset}&length=100"
-    )
-    found: dict[str, dict] = {}
-    remaining = set(wanted_ids)
-    offset = 0
-    while remaining:
-        url = f"{base}?{tmpl.format(offset=offset)}"
-        for attempt in range(5):
-            try:
-                with urllib.request.urlopen(url, timeout=20) as resp:
-                    data = json.load(resp)
-                break
-            except Exception as e:  # noqa: BLE001
-                _log(f"  rows fetch retry offset={offset} attempt={attempt}: {e}")
-                time.sleep(1)
-        else:
-            _log(f"  rows fetch GIVING UP on offset {offset}")
-            offset += 100
-            continue
-        if not data["rows"]:
-            break  # reached the end of the config
-        for r in data["rows"]:
-            row = r["row"]
-            if row["id"] in remaining:
-                found[row["id"]] = row
-                remaining.discard(row["id"])
-        offset += 100
-    return found
-
-
-def _fetch_corpus_video_urls(corpus_ids: set[str]) -> dict[str, str]:
-    rows = _fetch_rows_for_ids("corpus", "corpus", corpus_ids)
-    return {vid: row["video"]["src"] for vid, row in rows.items()}
-
-
-def _fetch_query_rows(query_ids: set[str]) -> dict[str, dict]:
-    """id -> {text, source_id, category, video_url} for the given queries."""
-    rows = _fetch_rows_for_ids("queries", "queries", query_ids)
-    return {
-        qid: {
-            "text": row["text"],
-            "source_id": row["source_id"],
-            "category": row["category"],
-            "video_url": row["video"]["src"],
-        }
-        for qid, row in rows.items()
-    }
 
 
 def _asset_filename(vid: str, ext: str) -> str:
-    """Some ids already carry an extension (corpus ids are like
-    'omnicvr_video1.mp4'), others don't (query ids are like 'query-00002').
-    Avoid double-extensioning either way."""
+    """Corpus ids already carry an extension ('omnicvr_video1.mp4'), query
+    ids do not ('query-00002'). Avoid double-extensioning either way."""
     return vid if vid.endswith(f".{ext}") else f"{vid}.{ext}"
 
 
-def _download_one_asset(vid: str, url: str, dest: Path) -> bool:
-    import urllib.request
-
-    if dest.exists() and dest.stat().st_size > 0:
-        return True
-    try:
-        urllib.request.urlretrieve(url, dest)
-        return dest.stat().st_size > 0
-    except Exception:  # noqa: BLE001
-        if dest.exists():
-            dest.unlink()
-        return False
-
-
-def download_assets_resumable(
-    ids: list[str],
-    url_fetcher,
-    asset_dir: Path,
-    ext: str = "mp4",
-    chunk_size: int = ASSET_CHUNK_SIZE,
-    max_retry_rounds: int = ASSET_MAX_RETRY_ROUNDS,
-) -> None:
-    """Ensure `asset_dir/{id}.{ext}` exists for every id in `ids`.
-
-    Resumable: ids whose file already exists (nonzero size) are skipped
-    without any network call. Chunked: `url_fetcher(chunk_ids)` is called
-    right before downloading that chunk, so signed URLs are always fresh
-    when used. Bounded retries: up to `max_retry_rounds` full passes over
-    whatever is still missing, recomputed from actual disk state each round.
-    Raises RuntimeError listing anything still missing after all rounds.
-    """
-    from concurrent.futures import ThreadPoolExecutor
-
+def export_videos(config: str, split: str, ids: list[str], asset_dir: Path) -> None:
+    """Ensure `asset_dir/<id>.mp4` exists for every id in `ids`."""
     asset_dir.mkdir(parents=True, exist_ok=True)
+    missing = {v for v in ids if not (asset_dir / _asset_filename(v, "mp4")).exists()}
+    _log(f"{config}: {len(ids) - len(missing)} cached, {len(missing)} to export")
+    for row in _stream_video_rows(config, split, missing, ["id", "video"]):
+        _write_video(row, asset_dir / _asset_filename(row["id"], "mp4"))
 
-    def path_for(vid: str) -> Path:
-        return asset_dir / _asset_filename(vid, ext)
 
-    for round_no in range(1, max_retry_rounds + 1):
-        missing = [
-            v
-            for v in ids
-            if not (path_for(v).exists() and path_for(v).stat().st_size > 0)
-        ]
-        _log(
-            f"asset download round {round_no}/{max_retry_rounds} "
-            f"({asset_dir.name}): {len(ids) - len(missing)} cached, {len(missing)} missing"
-        )
-        if not missing:
-            return
+def load_query_rows(query_ids: set[str]) -> dict[str, dict]:
+    """id -> {text, source_id, category} (scalar columns only, streamed)."""
+    from datasets import load_dataset
 
-        for start in range(0, len(missing), chunk_size):
-            chunk = missing[start : start + chunk_size]
-            fresh_urls = url_fetcher(set(chunk))
-            with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as ex:
-                results = list(
-                    ex.map(
-                        lambda vid: _download_one_asset(
-                            vid, fresh_urls.get(vid, ""), path_for(vid)
-                        ),
-                        chunk,
-                    )
-                )
-            recovered = sum(1 for r in results if r)
-            _log(
-                f"  chunk {start}-{start + len(chunk)}/{len(missing)}: "
-                f"{recovered}/{len(chunk)} downloaded this chunk"
-            )
-
-    still_missing = [
-        v for v in ids if not (path_for(v).exists() and path_for(v).stat().st_size > 0)
-    ]
-    if still_missing:
-        raise RuntimeError(
-            f"{len(still_missing)} assets still missing after {max_retry_rounds} "
-            f"rounds in {asset_dir}: {still_missing[:20]}"
-            f"{'...' if len(still_missing) > 20 else ''}"
-        )
+    ds = load_dataset(
+        SOURCE_REPO,
+        "queries",
+        split="queries",
+        revision=SOURCE_REVISION,
+        streaming=True,
+    ).select_columns(["id", "text", "source_id", "category"])
+    rows = {row["id"]: row for row in ds if row["id"] in query_ids}
+    missing = query_ids - rows.keys()
+    if missing:
+        raise RuntimeError(f"no metadata for queries: {sorted(missing)[:20]}")
+    return rows
 
 
 def build_datasets_targeted(
@@ -702,15 +511,15 @@ def build_datasets_targeted(
     top_ranked: dict[str, list[str]],
     asset_cache_dir: str | Path,
 ) -> dict[str, Dataset]:
-    """Assemble corpus/queries/qrels/top_ranked Datasets via targeted
-    per-id downloads -- never calls load_dataset() on the full corpus or
-    queries configs. Video-only (no audio): the task's declared modalities
+    """Assemble corpus/queries/qrels/top_ranked Datasets from one
+    streaming pass per config, keeping only the referenced ids (the full
+    corpus/queries configs are never materialised). Video-only (no audio): the task's declared modalities
     are ["video", "text"]; skipping audio roughly halves the download for
     no evaluation benefit. This is a deliberate simplification versus the
     full base OmniCVR dataset's schema (which also carries an audio
     column) -- flagged here explicitly, not silent.
 
-    `asset_cache_dir` is a persistent, resumable download cache shared
+    `asset_cache_dir` is a persistent, resumable export cache shared
     across variants: since the hard-negatives corpus (~13.7k videos) is a
     strict subset of the mini corpus (~14.4k videos), building mini first
     and then hard-negatives against the same `asset_cache_dir` downloads
@@ -720,7 +529,7 @@ def build_datasets_targeted(
 
     corpus_ids = sorted(unique_corpus(top_ranked))
     corpus_video_dir = asset_cache_dir / "corpus_video"
-    download_assets_resumable(corpus_ids, _fetch_corpus_video_urls, corpus_video_dir)
+    export_videos("corpus", "corpus", corpus_ids, corpus_video_dir)
     corpus = Dataset.from_list(
         [
             {"id": cid, "video": str(corpus_video_dir / _asset_filename(cid, "mp4"))}
@@ -728,17 +537,9 @@ def build_datasets_targeted(
         ]
     ).cast_column("video", Video())
 
-    query_rows = _fetch_query_rows(set(query_ids))
-    missing_query_meta = set(query_ids) - set(query_rows)
-    if missing_query_meta:
-        raise RuntimeError(f"no metadata returned for queries: {missing_query_meta}")
-
+    query_rows = load_query_rows(set(query_ids))
     query_video_dir = asset_cache_dir / "query_video"
-    download_assets_resumable(
-        query_ids,
-        lambda chunk: {vid: query_rows[vid]["video_url"] for vid in chunk},
-        query_video_dir,
-    )
+    export_videos("queries", "queries", query_ids, query_video_dir)
     queries = Dataset.from_list(
         [
             {
