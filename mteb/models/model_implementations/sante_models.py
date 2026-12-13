@@ -1,4 +1,5 @@
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
+from mteb.models.model_implementations.qwen3_models import q3e_instruct_loader
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType, PromptType
 
@@ -60,4 +61,39 @@ sante_embed = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OutputDType.FLOAT16,
+)
+
+
+sante_embed_v2 = ModelMeta(
+    loader=q3e_instruct_loader,
+    loader_kwargs=dict(model_kwargs={"dtype": OutputDType.BF16}),
+    name="Singaraj/sante-embed-v2",
+    model_type=["dense"],
+    languages=None,
+    open_weights=True,
+    revision="88bfd3d0b87b206411089dcc6def7a5f0b45d43a",
+    release_date="2026-12-12",
+    n_parameters=7_785_530_368,
+    n_embedding_parameters=621_219_840,
+    memory_usage_mb=15266,
+    embed_dim=4096,
+    license="apache-2.0",
+    max_tokens=40960,
+    reference="https://huggingface.co/Singaraj/sante-embed-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    superseded_by=None,
+    adapted_from=None,
+    training_datasets=None,
+    public_training_code=None,
+    public_training_data=None,
+    output_dtypes=OutputDType.FLOAT32,
+    citation="""@misc{singaraj_sante-embed-v2_2026,
+  title     = {sante-embed-v2: A Text Embedding Model for Medical Retrieval},
+  author    = {Singaraj B},
+  year      = {2026},
+  publisher = {Hugging Face},
+  url       = {https://huggingface.co/Singaraj/sante-embed-v2}
+}""",
 )
