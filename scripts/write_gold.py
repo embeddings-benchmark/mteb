@@ -33,15 +33,20 @@ def main():
         task = mteb.get_task(name)
         task.load_data()
         rec = {"task": name, "type": task.metadata.type, "eval_splits": task.metadata.eval_splits}
-        for sub, splits in task.dataset.items():
+        ds_all = task.dataset
+        if any(k in ds_all for k in task.metadata.eval_splits):  # {split: data}, no subset level (e.g. ACaM)
+            ds_all = {"default": ds_all}
+        for sub, splits in ds_all.items():
             for split in task.metadata.eval_splits:
                 d = splits[split]
                 if hasattr(task, "label_column_name"):
-                    labels = d[task.label_column_name]
+                    labels = list(d[task.label_column_name])
+                    feat = d.features[task.label_column_name]
+                    names = getattr(feat, "names", None) or getattr(getattr(feat, "feature", None), "names", None)
                     classes = sorted({l for x in labels for l in (x if isinstance(x, list) else [x])}, key=str)
                     rec[f"{sub}/{split}"] = dict(kind="multilabel" if labels and isinstance(labels[0], list) else "single",
-                                                  label_column=task.label_column_name, n_test=len(labels), labels=labels, classes=classes,
-                                                  ids=d["id"] if "id" in d.column_names else None,
+                                                  label_column=task.label_column_name, n_test=len(labels), labels=labels, classes=classes, class_names=names,
+                                                  ids=list(d["id"]) if "id" in d.column_names else None,
                                                   train_size=len(splits[task.train_split]) if getattr(task, "train_split", None) in splits else None)
                 else:  # retrieval-style: mteb keeps queries / qrels / corpus in dicts
                     rec[f"{sub}/{split}"] = dict(kind="retrieval", queries={str(q["id"]): q.get("text") for q in d["queries"]} if "queries" in d else None,
