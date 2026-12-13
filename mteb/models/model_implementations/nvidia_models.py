@@ -43,6 +43,17 @@ LlamaEmbedNemotron_CITATION = """@misc{babakhin_llama-embed-nemotron-8b_2025,
 }"""
 
 
+NEMOTRON_3_RETRIEVAL_CITATION = """@misc{babakhin_nemotron_2026,
+      title={{Nemotron 3.5 Embed and Rerank}: Open State-of-the-Art Models for Multimodal and Multilingual Retrieval},
+      author={Yauhen Babakhin and Jiarui Cai and Ronay Ak and Gabriel Moreira and Vinay Raman and Oliver Holworthy and Radek Osmulski and Bo Liu and Even Oldridge},
+      year={2026},
+      eprint={2612.02850},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2612.02850},
+}"""
+
+
 def _instruction_template(
     instruction: str, prompt_type: PromptType | None = None
 ) -> str:
@@ -716,6 +727,7 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-embed"],
 )
 
@@ -746,6 +758,7 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["ybabakhin"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-embed"],
 )
 

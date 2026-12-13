@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
+from datasets import Audio
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+
+if TYPE_CHECKING:
+    from datasets import Dataset
 
 _REFERENCE = "https://arxiv.org/abs/2005.08449"
 _BIBTEX = r"""
@@ -24,7 +31,31 @@ _DESCRIPTION = (
 )
 
 
+def _enable_audio_decoding(dataset: Dataset) -> Dataset:
+    """Decode encoded audio in ADVANCE before MTEB statistics and encoding."""
+    audio_feature = dataset.features.get("audio")
+    if isinstance(audio_feature, Audio) and not audio_feature.decode:
+        return dataset.cast_column(
+            "audio",
+            Audio(
+                sampling_rate=audio_feature.sampling_rate,
+                decode=True,
+                num_channels=audio_feature.num_channels,
+                stream_index=audio_feature.stream_index,
+                id=audio_feature.id,
+            ),
+        )
+    return dataset
+
+
 class ADVANCEA2IRetrieval(AbsTaskRetrieval):
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        """Enable decoded audio for ADVANCE query and corpus datasets."""
+        for splits in self.dataset.values():
+            for split_data in splits.values():
+                split_data["queries"] = _enable_audio_decoding(split_data["queries"])
+                split_data["corpus"] = _enable_audio_decoding(split_data["corpus"])
+
     metadata = TaskMetadata(
         name="ADVANCEA2IRetrieval",
         description=_DESCRIPTION
@@ -33,8 +64,8 @@ class ADVANCEA2IRetrieval(AbsTaskRetrieval):
         "the recording was made.",
         reference=_REFERENCE,
         dataset={
-            "path": "yaswanth169/ADVANCE-A2I",
-            "revision": "38ef2712ff91da1b9c63c14c373a88006dfc1e4f",
+            "path": "mteb/ADVANCE-A2I",
+            "revision": "e6b08980900df40f4935b6a4aca93ac51d7a2381",
         },
         type="Any2AnyRetrieval",
         category="a2i",
@@ -58,6 +89,13 @@ class ADVANCEA2IRetrieval(AbsTaskRetrieval):
 
 
 class ADVANCEI2ARetrieval(AbsTaskRetrieval):
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        """Enable decoded audio for ADVANCE query and corpus datasets."""
+        for splits in self.dataset.values():
+            for split_data in splits.values():
+                split_data["queries"] = _enable_audio_decoding(split_data["queries"])
+                split_data["corpus"] = _enable_audio_decoding(split_data["corpus"])
+
     metadata = TaskMetadata(
         name="ADVANCEI2ARetrieval",
         description=_DESCRIPTION
@@ -66,8 +104,8 @@ class ADVANCEI2ARetrieval(AbsTaskRetrieval):
         "depicted location.",
         reference=_REFERENCE,
         dataset={
-            "path": "yaswanth169/ADVANCE-I2A",
-            "revision": "487e3c58d14bc659a5d5a32b6f3eeaf75841f9aa",
+            "path": "mteb/ADVANCE-I2A",
+            "revision": "9dc73041a41783e42b24f5e199a972e5d15ed1df",
         },
         type="Any2AnyRetrieval",
         category="i2a",

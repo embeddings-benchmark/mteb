@@ -7,6 +7,7 @@ from tqdm.auto import tqdm
 import mteb.models.sentence_transformer_wrapper as st_wrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.nvidia_models import (
+    NEMOTRON_3_RETRIEVAL_CITATION,
     nemotron_3_embed_supported_languages,
     nemotron_3_embed_training_datasets,
 )
@@ -574,6 +575,7 @@ nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -608,6 +610,7 @@ nemotron_3_5_rerank_1b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -641,6 +644,7 @@ nemotron_3_5_embed_1b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -674,5 +678,6 @@ nemotron_3_5_embed_8b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )

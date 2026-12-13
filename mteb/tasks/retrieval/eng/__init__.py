@@ -274,6 +274,7 @@ from .incompe_bench_retrieval import (
 from .info_seek_it2it_retrieval import InfoSeekIT2ITRetrieval
 from .info_seek_it2t_retrieval import InfoSeekIT2TRetrieval
 from .insave_vt2v_retrieval import InsAVE80KVT2VRetrieval
+from .inspire_expresso_retrieval import INSPIREExpressoAT2ARetrieval
 from .irpapers_t2i_retrieval import IRPapersT2IRetrieval
 from .irpapers_t2it_retrieval import IRPapersT2ITRetrieval
 from .jl_corpus import JLCorpusA2TRetrieval, JLCorpusT2ARetrieval
@@ -470,6 +471,7 @@ from .shot2story_retrieval import (
 from .shs100k_retrieval import SHS100KA2ARetrieval
 from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
+from .skillret_retrieval import SkillRetRetrieval
 from .sop_i2i_retrieval import SOPI2IRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
@@ -830,6 +832,7 @@ __all__ = [
     "HotpotQA",
     "HotpotQAHardNegatives",
     "HotpotQAHardNegativesV2",
+    "INSPIREExpressoAT2ARetrieval",
     "IRPapersT2IRetrieval",
     "IRPapersT2ITRetrieval",
     "ImageCoDeT2IRetrieval",
@@ -993,6 +996,7 @@ __all__ = [
     "Shot2Story20KVT2ARetrieval",
     "SketchyI2IRetrieval",
     "SketchyI2IRetrievalV2",
+    "SkillRetRetrieval",
     "SoundingEarthA2IRetrieval",
     "SoundingEarthA2IRetrievalV2",
     "SoundingEarthI2ARetrieval",

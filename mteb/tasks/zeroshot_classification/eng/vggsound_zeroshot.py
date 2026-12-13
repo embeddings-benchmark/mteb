@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import AbsTaskZeroShotClassification
 
 CITATION = r"""
 @inproceedings{chen_vggsound_2020,
@@ -16,14 +16,17 @@ CITATION = r"""
 """
 
 
-class VGGSoundVideoZeroshotClassification(AbsTaskZeroShotClassification):
+class VGGSoundVideoZeroshotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="VGGSoundVideoZeroshot",
         description="VGGSound is a large-scale audio-visual dataset of short YouTube clips spanning 308 sound classes (e.g. 'playing piano', 'dog barking'). Audio is the primary signal. This variant uses both video and audio modalities. This zero-shot classification task predicts the sound class of each video Filtered the test split, capped at 32 per class across 309 classes (~9,888 examples).",
         reference="https://arxiv.org/abs/2004.14368",
         dataset={
-            "path": "mteb/VGGSound",
-            "revision": "a994211ca0996558ff6cbd6977b4c1749f49c889",
+            "path": "mteb/VGGSoundZeroShot",
+            "revision": "d34d9f641a90b8eb828fede5ada0b1576e90ae10",
         },
         type="VideoZeroshotClassification",
         category="v2t",
@@ -45,21 +48,18 @@ class VGGSoundVideoZeroshotClassification(AbsTaskZeroShotClassification):
         is_beta=True,
     )
 
-    input_column_name = "video"
-    label_column_name: str = "label"
 
-    def get_candidate_labels(self) -> list[str]:
-        return self.dataset["test"].features[self.label_column_name].names
+class VGGSoundVideoAudioZeroshotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
 
-
-class VGGSoundVideoAudioZeroshotClassification(AbsTaskZeroShotClassification):
     metadata = TaskMetadata(
         name="VGGSoundVideoAudioZeroshot",
         description="VGGSound is a large-scale audio-visual dataset of short YouTube clips spanning 308 sound classes (e.g. 'playing piano', 'dog barking'). Audio is the primary signal. This variant uses both video and audio modalities. This zero-shot classification task predicts the sound class of each video + audio Filtered the test split, capped at 32 per class across 309 classes (~9,888 examples).",
         reference="https://arxiv.org/abs/2004.14368",
         dataset={
-            "path": "mteb/VGGSound",
-            "revision": "a994211ca0996558ff6cbd6977b4c1749f49c889",
+            "path": "mteb/VGGSoundZeroShot",
+            "revision": "d34d9f641a90b8eb828fede5ada0b1576e90ae10",
         },
         type="VideoZeroshotClassification",
         category="va2t",
@@ -80,9 +80,3 @@ class VGGSoundVideoAudioZeroshotClassification(AbsTaskZeroShotClassification):
         bibtex_citation=CITATION,
         is_beta=True,
     )
-
-    input_column_name = ("video", "audio")
-    label_column_name: str = "label"
-
-    def get_candidate_labels(self) -> list[str]:
-        return self.dataset["test"].features[self.label_column_name].names

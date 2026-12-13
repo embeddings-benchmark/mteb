@@ -123,6 +123,32 @@ def test_to_dataframe(
     )
 
 
+@pytest.mark.parametrize(
+    ("aggregation_level", "expected_scores"),
+    [("subset", [0.5, 0.6]), ("split", [0.55]), ("task", [0.55])],
+)
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_to_dataframe_keeps_missing_revision(
+    model_result: ModelResult,
+    aggregation_level: str,
+    output_format: str,
+    expected_scores: list[float],
+) -> None:
+    model_result.model_revision = None
+    df = model_result.to_dataframe(
+        aggregation_level=aggregation_level,
+        include_model_revision=True,
+        format=output_format,
+    )
+
+    if output_format == "wide":
+        scores = df[(model_result.model_name, None)]
+    else:
+        assert df["model_revision"].isna().all()
+        scores = df["score"]
+    assert scores.tolist() == pytest.approx(expected_scores)
+
+
 def test_modalities_from_task_results() -> None:
     def task_result(task_name: str) -> TaskResult:
         return TaskResult(

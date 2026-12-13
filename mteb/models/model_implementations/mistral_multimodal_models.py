@@ -2,10 +2,91 @@
 
 Loaded through Sentence Transformers, as in the model card. The model takes no prompts
 (config_sentence_transformers.json has empty `prompts`).
+
+The model embeds one modality at a time and refuses mixed inputs (an image plus a text in
+one sample). Tasks with such inputs (BLINK, CVBench, InfoSeek, OVEN, ...) are handled by late
+fusion, as the model card suggests and as the CLIP wrapper does: each modality is embedded
+separately and the embeddings are averaged.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from mteb.models.sentence_transformer_wrapper import (
+    SentenceTransformerEncoderWrapper,
+    _encode_batches,
+    _postprocess_dense_embeddings,
+    _setup_modality_collator,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from torch.utils.data import DataLoader
+    from typing_extensions import Unpack
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
+
+
+def late_fusion_encode(
+    encode: Callable[..., Array], batch: list[dict[str, object]], **kwargs: object
+) -> Array:
+    """Embed a batch of per-sample modality dicts, fusing mixed samples by averaging.
+
+    Each modality present in the samples is encoded in its own call with `encode`
+    (one single-modality dict per sample), then the embeddings of the modalities are averaged
+    and L2-normalized. A batch with one modality is encoded as is.
+    """
+    import torch
+
+    modalities = list(batch[0])
+    per_modality = [
+        encode([{m: sample[m]} for sample in batch], convert_to_tensor=True, **kwargs)
+        for m in modalities
+    ]
+    if len(per_modality) == 1:
+        return per_modality[0]
+    fused = torch.stack([e.float() for e in per_modality]).mean(dim=0)
+    return torch.nn.functional.normalize(fused, dim=-1)
+
+
+class MistralMultimodalEncoderWrapper(SentenceTransformerEncoderWrapper):
+    """Sentence Transformers wrapper that late-fuses inputs mixing several modalities."""
+
+    def encode(  # type: ignore[override]
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
+        prompt_type: PromptType | None = None,
+        **kwargs: Unpack[EncodeKwargs],
+    ) -> Array:
+        """Encodes the inputs; the model has no prompts, so none is applied."""
+        is_multimodal = _setup_modality_collator(
+            inputs,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
+        return _encode_batches(
+            inputs,
+            is_multimodal=is_multimodal,
+            encode_function=lambda batch, prompt=None, **kw: late_fusion_encode(
+                self.model.encode, batch, **kw
+            ),
+            prompt=None,
+            modalities=self.mteb_model_meta.modalities,
+            postprocess_batch=_postprocess_dense_embeddings,
+            **kwargs,
+        )
+
 
 _CLIPSTRAL_CITATION = """
 @misc{tomasini_clipstral_2026,
@@ -20,7 +101,7 @@ _CLIPSTRAL_CITATION = """
 """
 
 mistral_multimodal_embed_1b = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=MistralMultimodalEncoderWrapper,
     loader_kwargs=dict(
         trust_remote_code=True,
         model_kwargs={"dtype": "bfloat16"},

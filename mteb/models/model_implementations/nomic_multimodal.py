@@ -59,7 +59,9 @@ class BiQwen2_5Wrapper(AbsEncoder):  # noqa: N801
         )
         self.mdl.eval()
 
-        self.processor = BiQwen2_5_Processor.from_pretrained(model_name)
+        self.processor = BiQwen2_5_Processor.from_pretrained(
+            model_name, revision=revision
+        )
 
     def encode(
         self,

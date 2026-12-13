@@ -8,21 +8,22 @@ from mteb.abstasks.image.image_text_pair_classification import (
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
+def _load_sugar_crepe(task: AbsTaskImageTextPairClassification) -> None:
+    if task.data_loaded:
+        return
+    dataset = datasets.load_dataset(**task.metadata.dataset)
+    task.dataset = datasets.DatasetDict({"test": dataset["train"]})
+    task.dataset_transform()
+    task.data_loaded = True
+
+
 class SugarCrepe(AbsTaskImageTextPairClassification):
     images_column_names = ("images",)
     texts_column_names = ("caption", "negative_caption")
 
     metadata = TaskMetadata(
         name="SugarCrepe",
-        description=(
-            "Compositionality Evaluation of images to their captions. "
-            "Note that 572 of the 7511 pairs (7.6%) have a caption and "
-            "negative_caption that are the same words in a different order "
-            "(the swap_obj and swap_att subsets of the source benchmark). A "
-            "model whose text representation is order-insensitive scores "
-            "chance on those pairs by construction, capping its text_acc at "
-            "0.962."
-        ),
+        description="Compositionality Evaluation of images to their captions.",
         reference="https://proceedings.neurips.cc/paper_files/paper/2023/hash/63461de0b4cb760fc498e85b18a7fe81-Abstract-Datasets_and_Benchmarks.html",
         dataset={
             "path": "mteb/SUGARCREPE_fmt",
@@ -53,13 +54,32 @@ class SugarCrepe(AbsTaskImageTextPairClassification):
   year = {2024},
 }
 """,
+        superseded_by="SugarCrepe.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        """Load dataset from HuggingFace hub"""
-        if self.data_loaded:
-            return
-        self.dataset = datasets.load_dataset(**self.metadata.dataset)
-        self.dataset = datasets.DatasetDict({"test": self.dataset["train"]})
-        self.dataset_transform()
-        self.data_loaded = True
+        _load_sugar_crepe(self)
+
+
+class SugarCrepeV2(AbsTaskImageTextPairClassification):
+    images_column_names = ("images",)
+    texts_column_names = ("caption", "negative_caption")
+    _require_unique_winner = True
+
+    metadata = SugarCrepe.metadata.model_copy(
+        update={
+            "name": "SugarCrepe.v2",
+            "description": (
+                "Compositionality evaluation of images and captions. "
+                "The previous version credited ties to the gold caption. "
+                "Version 2 counts a prediction as correct only if the gold "
+                "caption scores strictly higher than the negative caption, "
+                "as in the original SugarCrepe evaluation."
+            ),
+            "adapted_from": ["SugarCrepe"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _load_sugar_crepe(self)

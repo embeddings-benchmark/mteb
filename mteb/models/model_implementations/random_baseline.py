@@ -565,10 +565,19 @@ class RandomSparseEncoderBaseline:
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         _attach_modality_collator(
             inputs, fps=self.fps, max_frames=self.max_frames, num_frames=self.num_frames
         )
-        return _batch_to_sparse_embeddings(inputs, self.embedding_dim, self.n_nonzero)
+        embeddings = _batch_to_sparse_embeddings(
+            inputs, self.embedding_dim, self.n_nonzero
+        )
+        # like SparseEncoderWrapper: sparse tensors for retrieval, dense arrays otherwise
+        if task_metadata.simplified_task_type != "retrieval":
+            return embeddings
+
+        return torch.from_numpy(embeddings).to_sparse_coo()
 
     def similarity(
         self,
@@ -586,7 +595,7 @@ class RandomSparseEncoderBaseline:
         """
         return select_similarity(
             embeddings1, embeddings2, self.mteb_model_meta.similarity_fn_name
-        )
+        ).to_dense()
 
     def similarity_pairwise(
         self,

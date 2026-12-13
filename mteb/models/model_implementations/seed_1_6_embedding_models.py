@@ -275,8 +275,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
                 )
             embedding = torch.tensor(resp["data"]["embedding"])
             embedding = torch.reshape(embedding, (1, -1))
+            outputs.append(embedding)
 
-        outputs = torch.stack(outputs, dim=0)
+        outputs = torch.cat(outputs, dim=0)
 
         if self._embed_dim is not None:
             outputs = outputs[:, : self._embed_dim]
@@ -311,8 +312,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
             )
             embedding = torch.tensor(resp["data"]["embedding"])
             embedding = torch.reshape(embedding, (1, -1))
+            outputs.append(embedding)
 
-        outputs = torch.stack(outputs, dim=0)
+        outputs = torch.cat(outputs, dim=0)
 
         if self._embed_dim is not None:
             outputs = outputs[:, : self._embed_dim]

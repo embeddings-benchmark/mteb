@@ -1,49 +1,28 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
-
 import numpy as np
-from datasets import Dataset
+import pytest
 from sklearn.metrics import v_measure_score
-from torch.utils.data import DataLoader
 
 from mteb._evaluators import ClusteringEvaluator
-from mteb.mocks.mock_tasks.clustering import MockClusteringTask
 from mteb.timing import TimingStack
-
-if TYPE_CHECKING:
-    from numpy.typing import NDArray
 
 
 class TestClusteringEvaluator:
     def test_clustering_v_measure(self):
-        class Model:
-            def encode(
-                self,
-                sentences: DataLoader,
-                task_metadata,
-                hf_split,
-                hf_subset,
-                task_name: str | None = None,
-                batch_size=32,
-                **kwargs: Any,
-            ) -> NDArray[np.floating]:
-                return np.eye(len(sentences.dataset))
+        rng = np.random.default_rng(0)
+        centers = np.array([[10.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 10.0]])
+        labels = rng.choice([3, 7, 11], size=90).tolist()
+        center_idx = {3: 0, 7: 1, 11: 2}
+        embeddings = np.stack([centers[center_idx[l]] for l in labels])
+        embeddings += rng.normal(scale=6.0, size=embeddings.shape)
 
-        model = Model()
-        sentences = ["dog walked home", "cat walked home", "robot walked to the park"]
-        labels = [1, 2, 3]
-        dataset = Dataset.from_dict({"text": sentences, "labels": labels})
+        timer = TimingStack()
+        clusterer = ClusteringEvaluator(hf_subset="", hf_split="", timer=timer)
+        result = clusterer(embeddings, labels, progress="2/5")
 
-        clusterer = ClusteringEvaluator(
-            dataset,
-            input_column_name="text",
-            label_column_name="labels",
-            task_metadata=MockClusteringTask.metadata,  # typing: ignore
-            hf_subset="",
-            hf_split="",
-            timer=TimingStack(),
-        )
-        result = clusterer(model, encode_kwargs={"batch_size": 32})
-
-        assert v_measure_score(labels, result) == 1.0
+        assert len(result) == len(labels)
+        assert len(set(result)) == 3
+        assert v_measure_score(labels, result) == pytest.approx(0.40358, abs=1e-5)
+        assert [p["name"] for p in timer.phases] == ["Scoring 2/5"]
+        assert clusterer(embeddings, labels) == result

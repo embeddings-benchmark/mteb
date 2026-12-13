@@ -16,7 +16,7 @@ from mteb.models.model_implementations.cohere_models import (
     retry_with_rate_limit,
 )
 from mteb.models.model_meta import ScoringFunction
-from mteb.types import OutputDType
+from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
     import torch
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models.models_protocols import EncoderProtocol
-    from mteb.types import Array, BatchedInput, PromptType
+    from mteb.types import Array, BatchedInput
 
 
 def _post_process_embeddings(
@@ -205,8 +205,6 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             Remove or adjust this after Cohere API changes capacity.
             """
 
-            from torchvision import transforms
-
             self.model_name = model_api_name
             if embedding_type not in get_args(EmbeddingType):
                 raise ValueError(
@@ -219,7 +217,6 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             api_key = os.getenv("COHERE_API_KEY")
             self.client = cohere.ClientV2(api_key)
             self.image_format = "JPEG"
-            self.transform = transforms.Compose([transforms.PILToTensor()])
 
         @retry_with_rate_limit(max_retries=5, max_rpm=300)
         def _embed_func(self, **kwargs: Any) -> cohere.EmbedByTypeResponse:
@@ -230,6 +227,7 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             self,
             inputs: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
+            input_type: str = "search_document",
             **kwargs: Any,
         ) -> Array:
             all_text_embeddings = []
@@ -271,7 +269,7 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 embed_kwargs = {
                     "texts": batch,
                     "model": self.model_name,
-                    "input_type": "search_document",
+                    "input_type": input_type,
                     "embedding_types": [self.embedding_type],
                 }
                 if self.output_dimension is not None:
@@ -312,15 +310,12 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             **kwargs: Any,
         ) -> Array:
             all_image_embeddings = []
-            images = [image for batch in images for image in batch["images"]]
-
             for batch in tqdm(
                 images, disable=not show_progress_bar, desc="Image Encoding"
             ):
-                for image in batch:
+                for image in batch["image"]:
                     # cohere only supports 1 image per call
                     buffered = io.BytesIO()
-                    image = self.transform(image)  # noqa: PLW2901
                     image.save(buffered, format=self.image_format)
                     image_bytes = buffered.getvalue()
                     stringified_buffer = base64.b64encode(image_bytes).decode("utf-8")
@@ -374,7 +369,14 @@ def cohere_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             text_embeddings = None
             image_embeddings = None
             if "text" in inputs.dataset.features:
-                text_embeddings = self.get_text_embeddings(inputs, **kwargs)
+                input_type = (
+                    "search_query"
+                    if prompt_type == PromptType.query
+                    else "search_document"
+                )
+                text_embeddings = self.get_text_embeddings(
+                    inputs, input_type=input_type, **kwargs
+                )
             if "image" in inputs.dataset.features:
                 image_embeddings = self.get_image_embeddings(inputs, **kwargs)
 
