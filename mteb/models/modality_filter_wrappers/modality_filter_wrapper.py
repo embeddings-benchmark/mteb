@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar, cast, get_args
 
+from mteb.abstasks.task_metadata import _MODALITY_CODES as _TASK_CODE_TO_MODALITY
 from mteb.abstasks.task_metadata import TaskCategory
 from mteb.models.models_protocols import (
     CrossEncoderProtocol,
@@ -37,11 +38,12 @@ _MODALITY_COLUMNS = {
     "video": {"video", "video_metadata"},
 }
 
-_MODALITY_CATEGORY_CODES = {
-    "video": "v",
-    "image": "i",
-    "audio": "a",
-    "text": "t",
+_MODALITY_TO_CODE = {modality: code for code, modality in _TASK_CODE_TO_MODALITY.items()}
+# TaskCategory spells multi-modality combinations in this order (e.g. "vat2vat",
+# "it2it"), so codes must be looked up in the same order to build a valid category.
+_MODALITY_ORDER = ("video", "image", "audio", "text")
+_MODALITY_CODES: dict[str, str] = {
+    modality: _MODALITY_TO_CODE[modality] for modality in _MODALITY_ORDER
 }
 
 
@@ -101,7 +103,7 @@ class _ModalityFilterWrapper:
             self.modalities or (),
         )
         unsupported_modalities = selected_modalities - supported_modalities
-        if supported_modalities and unsupported_modalities:
+        if unsupported_modalities:
             raise ValueError(
                 f"Unsupported modalities: {sorted(unsupported_modalities)}; "
                 f"model supports {sorted(supported_modalities)}."
@@ -148,7 +150,7 @@ class _ModalityFilterWrapper:
     def _filter_dataset_for(
         self,
         inputs: CorpusDatasetType | QueryDatasetType,
-        prompt_type: PromptType,
+        prompt_type: PromptType | None,
         *,
         task_metadata: TaskMetadata,
     ) -> CorpusDatasetType | QueryDatasetType:
@@ -170,12 +172,12 @@ class _ModalityFilterWrapper:
         )
         query_category = "".join(
             code
-            for modality, code in _MODALITY_CATEGORY_CODES.items()
+            for modality, code in _MODALITY_CODES.items()
             if modality in query_modalities
         )
         document_category = "".join(
             code
-            for modality, code in _MODALITY_CATEGORY_CODES.items()
+            for modality, code in _MODALITY_CODES.items()
             if modality in document_modalities
         )
         category = f"{query_category}2{document_category}"
@@ -261,12 +263,8 @@ class EncoderModalityFilterWrapper(_ModalityFilterWrapper):
         **kwargs: Any,
     ) -> Array:
         """Encode inputs after removing unselected modality columns."""
-        if (
-            prompt_type not in {PromptType.query, PromptType.document}
-            and self.modalities is None
-            and (
-                self.query_modalities is not None or self.corpus_modalities is not None
-            )
+        if prompt_type not in {PromptType.query, PromptType.document} and (
+            self.query_modalities is not None or self.corpus_modalities is not None
         ):
             raise ValueError(
                 "This task does not separate queries and documents in encode calls; "
@@ -348,7 +346,7 @@ class SearchModalityFilterWrapper(_ModalityFilterWrapper):
     ) -> None:
         """Index after filtering corpus inputs."""
         corpus = self._filter_dataset_for(
-            corpus, PromptType.document, task_metadata=task_metadata
+            corpus, document_prompt_type, task_metadata=task_metadata
         )
         task_metadata = self._filtered_task_metadata(task_metadata)
         model = cast("SearchProtocol", self.model)
@@ -379,7 +377,7 @@ class SearchModalityFilterWrapper(_ModalityFilterWrapper):
     ) -> RetrievalOutputType:
         """Search after filtering query inputs."""
         queries = self._filter_dataset_for(
-            queries, PromptType.query, task_metadata=task_metadata
+            queries, query_prompt_type, task_metadata=task_metadata
         )
         task_metadata = self._filtered_task_metadata(task_metadata)
         model = cast("SearchProtocol", self.model)
