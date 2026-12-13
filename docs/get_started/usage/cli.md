@@ -36,6 +36,12 @@ mteb evaluate -m sentence-transformers/average_word_embeddings_komninos \
 This will create a folder `mteb_output/{model_name}/{model_revision}` containing the results of the model on the specified tasks supplied as a json
 file; `{task_name}.json`.
 
+If you have several GPUs, pass them to `--device` to run a copy of the model on each of them, see [multi-GPU evaluation](speeding_up_evaluation.md#multi-gpu-evaluation):
+
+```bash
+mteb evaluate -m intfloat/multilingual-e5-small -t NanoArguAnaRetrieval --device cuda:0 cuda:1
+```
+
 ## Submitting Results
 
 To submit results to the [results repository](https://github.com/embeddings-benchmark/results), use the `mteb submit-results` command. It submits the results that the repository does not have yet, from the same folder that `mteb evaluate` writes to (`--output-folder`, `results` by default). For example:

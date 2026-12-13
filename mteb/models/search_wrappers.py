@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     import torch
-    from datasets import Dataset
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -46,16 +45,25 @@ def _select_loader_rows(
     """Rebuild a dataloader over the given rows of its dataset, without copying them.
 
     Args:
-        loader: Dataloader created by `create_dataloader`.
+        loader: Dataloader of a Hugging Face dataset, or of another map-style dataset.
         indices: Rows to load, possibly repeated.
 
     Returns:
         A dataloader with the same settings over the selected rows.
     """
-    from torch.utils.data import DataLoader
+    from torch.utils.data import DataLoader, Subset
 
+    dataset: Any = loader.dataset
+    rows: Any
+    if hasattr(dataset, "select"):
+        rows = dataset.select(indices)
+    else:
+        rows = cast("Any", Subset(dataset, indices))
+        # used by models to determine the modalities
+        if hasattr(dataset, "features"):
+            rows.features = dataset.features
     return DataLoader(
-        cast("Dataset", loader.dataset).select(indices),
+        rows,
         batch_size=loader.batch_size,
         collate_fn=loader.collate_fn,
         num_workers=loader.num_workers,

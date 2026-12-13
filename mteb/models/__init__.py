@@ -12,6 +12,7 @@ from .models_protocols import (
     MTEBModels,
     SearchProtocol,
 )
+from .multi_process_wrappers import MultiProcessCrossEncoder, MultiProcessEncoder
 from .openai_wrappers import (
     OpenAIAPIEncodeWrapper,
     OpenAIAPIRerankWrapper,
@@ -46,6 +47,8 @@ __all__ = [
     "IndexEncoderSearchProtocol",
     "MTEBModels",
     "ModelMeta",
+    "MultiProcessCrossEncoder",
+    "MultiProcessEncoder",
     "MultiVectorSearchEncoderWrapper",
     "MultiVectorWrapper",
     "OpenAIAPIEncodeWrapper",

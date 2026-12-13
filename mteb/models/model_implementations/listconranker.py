@@ -21,6 +21,9 @@ LISTCONRANKER_CITATION = """@article{liu_listconranker_2025,
 
 
 class ListConRanker(RerankerWrapper):
+    # scores the documents of a query jointly, so its pairs can't be split over processes
+    supports_multi_process = False
+
     def __init__(self, model_name_or_path: str, **kwargs: Any) -> None:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
