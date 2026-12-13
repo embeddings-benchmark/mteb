@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar, cast, get_args
 
-from mteb.abstasks.task_metadata import _MODALITY_CODES as _TASK_CODE_TO_MODALITY
 from mteb.abstasks.task_metadata import TaskCategory
 from mteb.models.models_protocols import (
     CrossEncoderProtocol,
@@ -38,12 +37,11 @@ _MODALITY_COLUMNS = {
     "video": {"video", "video_metadata"},
 }
 
-_MODALITY_TO_CODE = {modality: code for code, modality in _TASK_CODE_TO_MODALITY.items()}
-# TaskCategory spells multi-modality combinations in this order (e.g. "vat2vat",
-# "it2it"), so codes must be looked up in the same order to build a valid category.
-_MODALITY_ORDER = ("video", "image", "audio", "text")
 _MODALITY_CODES: dict[str, str] = {
-    modality: _MODALITY_TO_CODE[modality] for modality in _MODALITY_ORDER
+    "video": "v",
+    "image": "i",
+    "audio": "a",
+    "text": "t",
 }
 
 
