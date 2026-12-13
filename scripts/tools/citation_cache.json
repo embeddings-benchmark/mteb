@@ -5981,6 +5981,16 @@
                 "note": ""
             }
         },
+        "sastry_taxabind_2025|||taxabind: a unified embedding space for ecological applications|2025": {
+            "stored_at": 1797157304.0228128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "TaxaBind: A Unified Embedding Space for Ecological Applications",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sawczyn_developing_2024|10.18653/v1/2024.findings-acl.652||developing {pugg} for {p}olish: a modern approach to {kbqa}, {mrc}, and {ir} dataset construction|2024": {
             "stored_at": 1796921223.9321513,
             "value": {
