@@ -11,10 +11,10 @@ from typing_extensions import deprecated
 from mteb._requires_package import _is_package_available
 from mteb.types import PromptType
 
-from .abs_encoder import AbsEncoder
+from .abs_encoder import AbsEncoder, PromptSource
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from torch.utils.data import DataLoader
     from typing_extensions import Unpack
@@ -132,7 +132,7 @@ def instruct_wrapper(
                 embeddings = embeddings.cpu().detach().float().numpy()
             return embeddings
 
-    return InstructGritLMModel(
+    return InstructGritLMModel(  # ty: ignore[deprecated]
         model_name_or_path, mode, instruction_template=instruction_template, **kwargs
     )
 
@@ -159,6 +159,7 @@ class InstructSentenceTransformerModel(AbsEncoder):
         padding_side: str | None = None,
         add_eos_token: bool = False,
         prompts_dict: dict[str, str] | None = None,
+        prompt_priority: Sequence[PromptSource | str] | None = None,
         include_prompt: bool = True,
         embed_dim: int | None = None,
         fps: float | None = None,
@@ -184,6 +185,10 @@ class InstructSentenceTransformerModel(AbsEncoder):
             add_eos_token: Whether to add the eos token to each input example.
             prompts_dict: Dictionary of task names to prompt names. If task name is missing in the dict or prompts dict is None, prompt from task metadata or
                 AbsTask.abstask_prompt will be used.
+            prompt_priority: Order in which instruction sources (`PromptSource`) are checked. If None, the default
+                order of `AbsEncoder.prompt_priority` is used. Putting `PromptSource.DEFAULT_TASK_PROMPT` before
+                `PromptSource.TASK_TYPE_PROMPT` and `PromptSource.ENCODE_TYPE_PROMPT` prefers the prompt from the task
+                metadata over generic prompts in `prompts_dict`.
             include_prompt: Whether to include the prompt tokens in the pooling.
             embed_dim: The embedding dimension of the model to use.
             fps: Target frames per second for video sampling (multimodal inputs only).
@@ -207,6 +212,10 @@ class InstructSentenceTransformerModel(AbsEncoder):
             logger.warning(
                 "No instruction template provided. Instructions will be used as-is."
             )
+        if prompt_priority is not None:
+            self.prompt_priority = [
+                PromptSource.from_str(source) for source in prompt_priority
+            ]
 
         self.instruction_template = instruction_template
         tokenizer_params: dict[str, Any] = {}
@@ -291,7 +300,7 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 f"Using instruction: '{instruction}' for task: '{task_metadata.name}'"
             )
 
-        features = inputs.dataset.features  # type: ignore[attr-defined]
+        features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         has_video = "video" in features
         has_audio = "audio" in features
         is_multimodal = has_video or has_audio or "image" in features
@@ -320,6 +329,17 @@ class InstructSentenceTransformerModel(AbsEncoder):
             all_embeddings = []
             for batch in tqdm(inputs, desc="Building multimodal embeddings"):
                 modality_batch = {k: v for k, v in batch.items() if k in _modality_keys}
+                if "video" in modality_batch:
+                    # sentence-transformers' video format, which passes the frames'
+                    # timing to the processor
+                    modality_batch["video"] = [
+                        {"array": video, "video_metadata": metadata}
+                        if video is not None
+                        else None
+                        for video, metadata in zip(
+                            batch["video"], batch["video_metadata"], strict=True
+                        )
+                    ]
                 batched_input = [
                     dict(zip(modality_batch, sample, strict=True))
                     for sample in zip(*modality_batch.values(), strict=True)

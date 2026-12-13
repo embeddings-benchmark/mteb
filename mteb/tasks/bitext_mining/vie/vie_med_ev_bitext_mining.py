@@ -19,7 +19,7 @@ class VieMedEVBitextMining(AbsTaskBitextMining):
         eval_splits=["test"],
         eval_langs=["eng-Latn", "vie-Latn"],
         main_score="f1",
-        date=("2024-08-28", "2022-03-28"),
+        date=("2022-03-28", "2024-08-28"),
         domains=["Medical", "Written"],
         task_subtypes=[],
         license="cc-by-nc-4.0",  # version is assumed, but was previously unspecified
@@ -27,7 +27,7 @@ class VieMedEVBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="human-translated and localized",
         bibtex_citation=r"""
-@inproceedings{medev,
+@inproceedings{vo_improving_2024,
   author = {Nhu Vo and Dat Quoc Nguyen and Dung D. Le and Massimo Piccardi and Wray Buntine},
   booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation (LREC-COLING)},
   title = {{Improving Vietnamese-English Medical Machine Translation}},

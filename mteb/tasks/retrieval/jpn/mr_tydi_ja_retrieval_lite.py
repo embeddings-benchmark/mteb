@@ -30,7 +30,7 @@ class MrTyDiJaRetrievalLite(AbsTaskRetrieval):
         sample_creation="found",
         adapted_from=["MrTidyRetrieval"],
         bibtex_citation=r"""
-@inproceedings{li-etal-2026-jmteb,
+@inproceedings{li_jmteb_2026,
   address = {Palma de Mallorca, Spain},
   author = {Li, Shengzhe and Ohagi, Masaya and Ri, Ryokan and Fukuchi, Akihiko and Shibata, Tomohide and Kawahara, Daisuke},
   booktitle = {Proceedings of the Fifteenth Language Resources and Evaluation Conference},
@@ -43,10 +43,17 @@ class MrTyDiJaRetrievalLite(AbsTaskRetrieval):
   year = {2026},
 }
 
-@article{mrtydi,
-  author = {Xinyu Zhang and Xueguang Ma and Peng Shi and Jimmy Lin},
-  journal = {arXiv:2108.08787},
-  title = {{Mr. TyDi}: A Multi-lingual Benchmark for Dense Retrieval},
+@inproceedings{zhang_mr_2021,
+  address = {Punta Cana, Dominican Republic},
+  author = {Zhang, Xinyu and Ma, Xueguang and Shi, Peng and Lin, Jimmy},
+  booktitle = {Proceedings of the 1st Workshop on Multilingual Representation Learning},
+  doi = {10.18653/v1/2021.mrl-1.12},
+  editor = {Ataman, Duygu and Birch, Alexandra and Conneau, Alexis and Firat, Orhan and Ruder, Sebastian and Sahin, Gozde Gul},
+  month = {nov},
+  pages = {127--137},
+  publisher = {Association for Computational Linguistics},
+  title = {Mr. {T}y{D}i: A Multi-lingual Benchmark for Dense Retrieval},
+  url = {https://aclanthology.org/2021.mrl-1.12/},
   year = {2021},
 }
 """,

@@ -9,7 +9,7 @@ Builds two Hub datasets (corpus / queries / qrels configs, test split):
   - {repo-prefix}-A2I  (audio query → image corpus)
   - {repo-prefix}-I2A  (image query → audio corpus)
 
-Images are resized (max side 1024, RGB) so the Hub dump stays manageable.
+Images are composited onto white, then resized (max side 1024, RGB) so the Hub dump stays manageable.
 
 Usage:
   export HF_TOKEN=...
@@ -42,10 +42,10 @@ _AUDIO_RE = re.compile(r"^audio/set(?P<set>\d+)/(?P<fsd>\d+)\.wav$")
 
 def _resize_rgb(src: Path, dst: Path, max_side: int) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists():
-        return
     with PILImage.open(src) as im:
-        im = im.convert("RGB")
+        rgba = im.convert("RGBA")
+        background = PILImage.new("RGBA", rgba.size, "white")
+        im = PILImage.alpha_composite(background, rgba).convert("RGB")
         w, h = im.size
         scale = min(1.0, max_side / max(w, h))
         if scale < 1.0:

@@ -1,5 +1,16 @@
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+
+
+def _keep_model_columns(task: AbsTaskRetrieval) -> None:
+    # the queries carry metadata such as `query_types`, a list of varying length,
+    # which the dataloader can't batch; keep what the model reads, as ViDoRe 2 does
+    for subset in task.dataset.values():
+        for split in subset.values():
+            split["queries"] = split["queries"].select_columns(["id", "text"])
+            split["corpus"] = split["corpus"].select_columns(["id", "image"])
 
 
 class KoVidore2CybersecurityRetrieval(AbsTaskRetrieval):
@@ -25,7 +36,7 @@ class KoVidore2CybersecurityRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{choi-etal-2026-kovidore,
+@inproceedings{choi_kovidore_2026,
   address = {San Diego, USA},
   author = {Choi, Yongbin  and
 Song, Yongwoo  and
@@ -45,6 +56,9 @@ Kriz, Reno},
 """,
         prompt={"query": "Find a screenshot that is relevant to the user's question."},
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _keep_model_columns(self)
 
 
 class KoVidore2EconomicRetrieval(AbsTaskRetrieval):
@@ -70,7 +84,7 @@ class KoVidore2EconomicRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{choi-etal-2026-kovidore,
+@inproceedings{choi_kovidore_2026,
   address = {San Diego, USA},
   author = {Choi, Yongbin  and
 Song, Yongwoo  and
@@ -90,6 +104,9 @@ Kriz, Reno},
 """,
         prompt={"query": "Find a screenshot that is relevant to the user's question."},
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _keep_model_columns(self)
 
 
 class KoVidore2EnergyRetrieval(AbsTaskRetrieval):
@@ -115,7 +132,7 @@ class KoVidore2EnergyRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{choi-etal-2026-kovidore,
+@inproceedings{choi_kovidore_2026,
   address = {San Diego, USA},
   author = {Choi, Yongbin  and
 Song, Yongwoo  and
@@ -135,6 +152,9 @@ Kriz, Reno},
 """,
         prompt={"query": "Find a screenshot that is relevant to the user's question."},
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _keep_model_columns(self)
 
 
 class KoVidore2HrRetrieval(AbsTaskRetrieval):
@@ -160,7 +180,7 @@ class KoVidore2HrRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{choi-etal-2026-kovidore,
+@inproceedings{choi_kovidore_2026,
   address = {San Diego, USA},
   author = {Choi, Yongbin  and
 Song, Yongwoo  and
@@ -180,3 +200,6 @@ Kriz, Reno},
 """,
         prompt={"query": "Find a screenshot that is relevant to the user's question."},
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        _keep_model_columns(self)

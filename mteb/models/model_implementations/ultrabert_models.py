@@ -6,7 +6,6 @@ from typing import Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType
 
 ULTRABERT_EMBED_PROMPTS = {
     "query": "Given a question, retrieve passages that answer the question",
@@ -157,7 +156,7 @@ ULTRABERT_EMBED_TRAINING_DATASETS = {
     "SyntheticClassificationData",
 }
 
-ULTRABERT_EMBED_CITATION = """@misc{park2026ultrabertlimitbertpretraining,
+ULTRABERT_EMBED_CITATION = """@misc{park_ultrabert_2026,
       title={UltraBERT: Beyond the Limit of BERT Pre-Training},
       author={Jungwoo Park and Taewhoo Lee and Jaewoo Kang},
       year={2026},
@@ -200,7 +199,6 @@ ultrabert_embed_150m = ModelMeta(
     n_embedding_parameters=37_748_736,
     memory_usage_mb=576,
     embed_dim=768,
-    output_dtypes=OutputDType.BF16,
     license="apache-2.0",
     max_tokens=32768,
     reference="https://huggingface.co/dmis-lab/UltraBERT-Embed-150M",

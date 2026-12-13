@@ -16,13 +16,13 @@ Evaluating models in `mteb` typically takes the simple form:
     import mteb
 
     model = mteb.get_model("sentence-transformers/static-similarity-mrl-multilingual-v1")
-    tasks = mteb.get_task(["MultiHateClassification"], languages=["ita", "dan"])
+    tasks = mteb.get_tasks(tasks=["MultiHateClassification"], languages=["ita", "dan"])
 
     results = mteb.evaluate(model, tasks=tasks)
     ```
 === "CLI"
     ```bash
-    mteb run -t MultiHateClassification \
+    mteb evaluate -t MultiHateClassification \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       -l ita dan
     ```
@@ -53,11 +53,11 @@ results = mteb.evaluate(model, tasks=tasks, cache=cache)
 
 === "Python"
     ```python
-    results = mteb.evaluate(tasks=tasks, co2_tracker=True)
+    results = mteb.evaluate(model, tasks=tasks, co2_tracker=True)
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --co2-tracker
     ```
@@ -120,7 +120,7 @@ To save the predictions from a task simply set the `prediction_folder`:
 
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --prediction-folder predictions
     ```
@@ -181,6 +181,19 @@ model = SearchEncoderWrapper(model, corpus_chunk_size=512)
 mteb.evaluate(model, task)
 ```
 
+
+### Speeding up Data Loading
+
+By default, datasets are loaded and transformed in a single process. On larger machines, you can use more processes by setting `num_proc`:
+
+=== "Python"
+    ```python
+    results = mteb.evaluate(model, tasks, num_proc=8)
+    ```
+=== "CLI"
+    ```bash
+    mteb evaluate -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
+    ```
 
 ### Speeding Download
 

@@ -1,7 +1,6 @@
 from mteb.models import ModelMeta, sentence_transformers_loader
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
-from mteb.types import OutputDType
 
 multilingual_langs = [
     "eng-Latn",
@@ -49,7 +48,7 @@ zeroentropy_zembed_1 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["dense"],
-    citation="""@misc{pipitone2025zeloeloinspiredtrainingmethod,
+    citation="""@misc{pipitone_zelo_2025,
       title={zELO: ELO-inspired Training Method for Rerankers and Embedding Models},
       author={Nicholas Pipitone and Ghita Houir Alami and Advaith Avadhanam and Anton Kaminskyi and Ashley Khoo},
       year={2025},
@@ -59,7 +58,6 @@ zeroentropy_zembed_1 = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -89,7 +87,7 @@ zeroentropy_zerank_1 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    citation="""@misc{pipitone2025zeloeloinspiredtrainingmethod,
+    citation="""@misc{pipitone_zelo_2025,
       title={zELO: ELO-inspired Training Method for Rerankers and Embedding Models},
       author={Nicholas Pipitone and Ghita Houir Alami and Advaith Avadhanam and Anton Kaminskyi and Ashley Khoo},
       year={2025},
@@ -99,7 +97,6 @@ zeroentropy_zerank_1 = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 zeroentropy_zerank_1_small = ModelMeta(
@@ -128,7 +125,7 @@ zeroentropy_zerank_1_small = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    citation="""@misc{pipitone2025zeloeloinspiredtrainingmethod,
+    citation="""@misc{pipitone_zelo_2025,
       title={zELO: ELO-inspired Training Method for Rerankers and Embedding Models},
       author={Nicholas Pipitone and Ghita Houir Alami and Advaith Avadhanam and Anton Kaminskyi and Ashley Khoo},
       year={2025},
@@ -138,7 +135,6 @@ zeroentropy_zerank_1_small = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 zeroentropy_zerank_2 = ModelMeta(
@@ -167,7 +163,7 @@ zeroentropy_zerank_2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    citation="""@misc{pipitone2025zeloeloinspiredtrainingmethod,
+    citation="""@misc{pipitone_zelo_2025,
       title={zELO: ELO-inspired Training Method for Rerankers and Embedding Models},
       author={Nicholas Pipitone and Ghita Houir Alami and Advaith Avadhanam and Anton Kaminskyi and Ashley Khoo},
       year={2025},
@@ -177,5 +173,4 @@ zeroentropy_zerank_2 = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )

@@ -1,8 +1,9 @@
 from typing import Any
 
-from datasets import load_dataset
+from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _EVAL_SPLIT = "test"
@@ -192,7 +193,7 @@ class BelebeleRetrieval(AbsTaskRetrieval):
         modalities=["text"],
         eval_splits=[_EVAL_SPLIT],
         eval_langs=_LANGUAGES_MAPPING,
-        reference="https://arxiv.org/abs/2308.16884",
+        reference="https://aclanthology.org/2024.acl-long.44/",
         main_score="ndcg_at_10",
         license="cc-by-sa-4.0",
         domains=["Web", "News", "Written"],
@@ -202,11 +203,18 @@ class BelebeleRetrieval(AbsTaskRetrieval):
         annotations_creators="expert-annotated",
         dialect=[],
         bibtex_citation=r"""
-@article{bandarkar2023belebele,
-  author = {Lucas Bandarkar and Davis Liang and Benjamin Muller and Mikel Artetxe and Satya Narayan Shukla and Donald Husa and Naman Goyal and Abhinandan Krishnan and Luke Zettlemoyer and Madian Khabsa},
-  journal = {arXiv preprint arXiv:2308.16884},
+@inproceedings{bandarkar_belebele_2024,
+  address = {Bangkok, Thailand},
+  author = {Bandarkar, Lucas and Liang, Davis and Muller, Benjamin and Artetxe, Mikel and Shukla, Satya Narayan and Husa, Donald and Goyal, Naman and Krishnan, Abhinandan and Zettlemoyer, Luke and Khabsa, Madian},
+  booktitle = {Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2024.acl-long.44},
+  editor = {Ku, Lun-Wei and Martins, Andre and Srikumar, Vivek},
+  month = {aug},
+  pages = {749--775},
+  publisher = {Association for Computational Linguistics},
   title = {The Belebele Benchmark: a Parallel Reading Comprehension Dataset in 122 Language Variants},
-  year = {2023},
+  url = {https://aclanthology.org/2024.acl-long.44/},
+  year = {2024},
 }
 """,
     )
@@ -215,11 +223,7 @@ class BelebeleRetrieval(AbsTaskRetrieval):
         if self.data_loaded:
             return
 
-        self.queries = {lang_pair: {_EVAL_SPLIT: {}} for lang_pair in self.hf_subsets}
-        self.corpus = {lang_pair: {_EVAL_SPLIT: {}} for lang_pair in self.hf_subsets}
-        self.relevant_docs = {
-            lang_pair: {_EVAL_SPLIT: {}} for lang_pair in self.hf_subsets
-        }
+        self.dataset = {}
 
         languages_to_load = {
             language.replace("-", "_")
@@ -232,6 +236,9 @@ class BelebeleRetrieval(AbsTaskRetrieval):
         }
 
         for lang_pair in self.hf_subsets:
+            corpus = {}
+            queries = {}
+            relevant_docs = {}
             languages = self.metadata.eval_langs[lang_pair]
             lang_corpus, lang_question = (
                 languages[0].replace("-", "_"),
@@ -240,33 +247,42 @@ class BelebeleRetrieval(AbsTaskRetrieval):
             ds_corpus = dataset[lang_corpus]
             ds_question = dataset[lang_question]
 
-            question_ids = {}
-            for row in ds_question:
-                question = row["question"]
-                if question not in question_ids:
-                    question_ids[question] = len(question_ids)
+            question_ids = {
+                question: idx
+                for idx, question in enumerate(dict.fromkeys(ds_question["question"]))
+            }
 
             link_to_context_id = {}
-            context_idx = 0
             for row in ds_corpus:
                 if row["link"] not in link_to_context_id:
-                    context_id = f"C{context_idx}"
+                    context_id = f"C{len(link_to_context_id)}"
                     link_to_context_id[row["link"]] = context_id
-                    self.corpus[lang_pair][_EVAL_SPLIT][context_id] = {
+                    corpus[context_id] = {
                         "title": "",
                         "text": row["flores_passage"],
                     }
-                    context_idx = context_idx + 1  # noqa: PLR6104
 
             for row in ds_question:
-                query = row["question"]
-                query_id = f"Q{question_ids[query]}"
-                self.queries[lang_pair][_EVAL_SPLIT][query_id] = query
+                query_id = f"Q{question_ids[row['question']]}"
+                queries[query_id] = row["question"]
 
                 context_link = row["link"]
                 context_id = link_to_context_id[context_link]
-                if query_id not in self.relevant_docs[lang_pair][_EVAL_SPLIT]:
-                    self.relevant_docs[lang_pair][_EVAL_SPLIT][query_id] = {}
-                self.relevant_docs[lang_pair][_EVAL_SPLIT][query_id][context_id] = 1
+                if query_id not in relevant_docs:
+                    relevant_docs[query_id] = {}
+                relevant_docs[query_id][context_id] = 1
+
+            self.dataset[lang_pair] = {
+                _EVAL_SPLIT: RetrievalSplitData(
+                    corpus=Dataset.from_list(
+                        [{"id": id_, **doc} for id_, doc in corpus.items()]
+                    ),
+                    queries=Dataset.from_list(
+                        [{"id": id_, "text": text} for id_, text in queries.items()]
+                    ),
+                    relevant_docs=relevant_docs,
+                    top_ranked=None,
+                )
+            }
 
         self.data_loaded = True

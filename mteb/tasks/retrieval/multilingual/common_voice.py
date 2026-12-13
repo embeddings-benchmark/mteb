@@ -1,10 +1,9 @@
-from collections import defaultdict
 from typing import Any
 
 import datasets
-from datasets import DatasetDict
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 # Language codes for Common Voice 17
@@ -183,6 +182,48 @@ _EVAL_LANGS_CV21 = {
 }
 
 
+COMMON_VOICE_CITATION = r"""
+@inproceedings{ardila_common_2020,
+  archiveprefix = {arXiv},
+  eprint = {1912.06670},
+  title = {Common Voice: A Massively-Multilingual Speech Corpus},
+  author = {Ardila, Rosana  and
+      Branson, Megan  and
+      Davis, Kelly  and
+      Kohler, Michael  and
+      Meyer, Josh  and
+      Henretty, Michael  and
+      Morais, Reuben  and
+      Saunders, Lindsay  and
+      Tyers, Francis  and
+      Weber, Gregor},
+  editor = {Calzolari, Nicoletta  and
+      B{\'e}chet, Fr{\'e}d{\'e}ric  and
+      Blache, Philippe  and
+      Choukri, Khalid  and
+      Cieri, Christopher  and
+      Declerck, Thierry  and
+      Goggi, Sara  and
+      Isahara, Hitoshi  and
+      Maegaard, Bente  and
+      Mariani, Joseph  and
+      Mazo, H{\'e}l{\`e}ne  and
+      Moreno, Asuncion  and
+      Odijk, Jan  and
+      Piperidis, Stelios},
+  booktitle = {Proceedings of the Twelfth Language Resources and Evaluation Conference},
+  month = may,
+  year = {2020},
+  address = {Marseille, France},
+  publisher = {European Language Resources Association},
+  url = {https://aclanthology.org/2020.lrec-1.520/},
+  pages = {4218--4222},
+  language = {eng},
+  ISBN = {979-10-95546-34-4},
+}
+"""
+
+
 class CommonVoiceMini17A2TRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CommonVoiceMini17A2TRetrieval",
@@ -205,23 +246,14 @@ class CommonVoiceMini17A2TRetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""@inproceedings{ardila2019common,
-  author = {Ardila, Rosana and Branson, Megan and Davis, Kelly and Henretty, Michael and Kohler, Michael and Meyer, Josh and Morais, Reuben and Saunders, Lindsay and Tyers, Francis M and Weber, Gregor},
-  booktitle = {Proceedings of the 12th Language Resources and Evaluation Conference},
-  pages = {4218--4222},
-  title = {Common voice: A massively-multilingual speech corpus},
-  year = {2020},
-}
-""",
+        bibtex_citation=COMMON_VOICE_CITATION,
     )
 
     def load_data(self, **kwargs: Any):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -260,9 +292,12 @@ class CommonVoiceMini17A2TRetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
@@ -287,23 +322,14 @@ class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""@inproceedings{ardila2019common,
-  author = {Ardila, Rosana and Branson, Megan and Davis, Kelly and Henretty, Michael and Kohler, Michael and Meyer, Josh and Morais, Reuben and Saunders, Lindsay and Tyers, Francis M and Weber, Gregor},
-  booktitle = {Proceedings of the 12th Language Resources and Evaluation Conference},
-  pages = {4218--4222},
-  title = {Common voice: A massively-multilingual speech corpus},
-  year = {2020},
-}
-""",
+        bibtex_citation=COMMON_VOICE_CITATION,
     )
 
     def load_data(self, **kwargs: Any):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -339,9 +365,12 @@ class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
@@ -366,23 +395,14 @@ class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""@inproceedings{ardila2019common,
-  author = {Ardila, Rosana and Branson, Megan and Davis, Kelly and Henretty, Michael and Kohler, Michael and Meyer, Josh and Morais, Reuben and Saunders, Lindsay and Tyers, Francis M and Weber, Gregor},
-  booktitle = {Proceedings of the 12th Language Resources and Evaluation Conference},
-  pages = {4218--4222},
-  title = {Common voice: A massively-multilingual speech corpus},
-  year = {2020},
-}
-""",
+        bibtex_citation=COMMON_VOICE_CITATION,
     )
 
     def load_data(self, **kwargs: Any):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -421,9 +441,12 @@ class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
@@ -448,23 +471,14 @@ class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""@inproceedings{ardila2019common,
-  author = {Ardila, Rosana and Branson, Megan and Davis, Kelly and Henretty, Michael and Kohler, Michael and Meyer, Josh and Morais, Reuben and Saunders, Lindsay and Tyers, Francis M and Weber, Gregor},
-  booktitle = {Proceedings of the 12th Language Resources and Evaluation Conference},
-  pages = {4218--4222},
-  title = {Common voice: A massively-multilingual speech corpus},
-  year = {2020},
-}
-""",
+        bibtex_citation=COMMON_VOICE_CITATION,
     )
 
     def load_data(self, **kwargs: Any):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -500,6 +514,9 @@ class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )

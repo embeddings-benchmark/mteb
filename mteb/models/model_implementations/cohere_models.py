@@ -148,6 +148,7 @@ EmbeddingType = Literal[
 ]
 
 OUTPUT_TYPES = [
+    OutputDType.FLOAT32,  # default; the quantized types are opt-in via the API
     OutputDType.INT8,
     OutputDType.UINT8,
     OutputDType.BINARY,
@@ -185,7 +186,8 @@ def retry_with_rate_limit(
 
             nonlocal previous_call_ts
 
-            request_interval = 60.0 / max_rpm
+            retries = getattr(self, "max_retries", max_retries)
+            request_interval = 60.0 / getattr(self, "max_rpm", max_rpm)
 
             # Rate limiting: wait before making request if needed
             current_time = time.time()
@@ -196,26 +198,26 @@ def retry_with_rate_limit(
                 time.sleep(request_interval - (current_time - previous_call_ts))
 
             # Retry logic with exponential backoff
-            for attempt in range(max_retries):
+            for attempt in range(retries + 1):
                 try:
                     result = func(self, *args, **kwargs)
                     previous_call_ts = time.time()
                     return result
                 except cohere.errors.TooManyRequestsError as e:
-                    if attempt == max_retries - 1:
+                    if attempt == retries:
                         raise
                     # For rate limits, wait longer (30s minimum to respect API limits)
                     delay = max(30, initial_delay * (2**attempt))
                     logger.warning(
-                        f"Cohere rate limit (attempt {attempt + 1}/{max_retries}): {e}. Retrying in {delay}s..."
+                        f"Cohere rate limit (attempt {attempt + 1}/{retries + 1}): {e}. Retrying in {delay}s..."
                     )
                     time.sleep(delay)
                 except Exception as e:
-                    if attempt == max_retries - 1:
+                    if attempt == retries:
                         raise
                     delay = initial_delay * (2**attempt)
                     logger.warning(
-                        f"Cohere API error (attempt {attempt + 1}/{max_retries}): {e}. Retrying in {delay}s..."
+                        f"Cohere API error (attempt {attempt + 1}/{retries + 1}): {e}. Retrying in {delay}s..."
                     )
                     time.sleep(delay)
             return None
@@ -235,6 +237,8 @@ class CohereTextEmbeddingModel(AbsEncoder):
         model_prompts: dict[str, str] | None = None,
         embedding_type: EmbeddingType = "float",
         output_dimension: int | None = None,
+        max_retries: int = 5,
+        max_rpm: int = 300,
         **kwargs: Any,
     ) -> None:
         import cohere
@@ -248,6 +252,8 @@ class CohereTextEmbeddingModel(AbsEncoder):
             )
         self.embedding_type = embedding_type
         self.output_dimension = output_dimension
+        self.max_retries = max_retries
+        self.max_rpm = max_rpm
 
         self._client = cohere.Client()
 
@@ -498,6 +504,63 @@ cohere_eng_light_3 = ModelMeta(
     use_instructions=True,
     public_training_code=None,
     public_training_data=None,  # assumed
+    training_datasets=None,
+    output_dtypes=OUTPUT_TYPES,
+    extra_requirements_groups=["cohere"],
+)
+
+
+cohere_embed_v5_pro = ModelMeta(
+    loader=CohereTextEmbeddingModel,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="Cohere/Cohere-embed-v5.0-pro",
+    model_type=["dense"],
+    languages=supported_languages,
+    open_weights=False,
+    revision="1",
+    release_date=None,
+    n_parameters=None,
+    n_embedding_parameters=None,
+    memory_usage_mb=None,
+    max_tokens=8192,
+    embed_dim=2048,
+    reference="https://docs.cohere.com/docs/cohere-embed",
+    license=None,
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["API"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    output_dtypes=OUTPUT_TYPES,
+    extra_requirements_groups=["cohere"],
+)
+
+cohere_embed_v5_fast = ModelMeta(
+    loader=CohereTextEmbeddingModel,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="Cohere/Cohere-embed-v5.0-fast",
+    model_type=["dense"],
+    languages=supported_languages,
+    open_weights=False,
+    revision="1",
+    release_date=None,
+    n_parameters=None,
+    n_embedding_parameters=None,
+    memory_usage_mb=None,
+    max_tokens=8192,
+    embed_dim=2048,
+    reference="https://docs.cohere.com/docs/cohere-embed",
+    license=None,
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["API"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
     extra_requirements_groups=["cohere"],

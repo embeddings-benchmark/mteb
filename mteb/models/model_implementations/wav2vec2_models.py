@@ -13,7 +13,9 @@ from mteb.models.modality_collators import (
 )
 
 if TYPE_CHECKING:
+    import torch
     from torch.utils.data import DataLoader
+    from transformers import BatchFeature
 
     from mteb import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
@@ -81,6 +83,9 @@ WAV2VEC2_LANGUAGES = [
 
 
 class Wav2Vec2AudioWrapper(AbsEncoder):
+    # the conv feature encoder needs at least 400 samples (25 ms at 16 kHz)
+    min_samples = 400
+
     def __init__(
         self,
         model_name: str,
@@ -136,10 +141,60 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
         # https://huggingface.co/docs/transformers/model_doc/wav2vec2#transformers.Wav2Vec2FeatureExtractor
         self.per_clip = self.model.config.feat_extract_norm != "layer"
 
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.sampling_rate = self.feature_extractor.sampling_rate
 
-    def get_audio_embeddings(  # noqa: PLR0914
+    def _hidden_states_and_mask(
+        self, feature_inputs: BatchFeature
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Run the model on one batch and return the frame states to pool
+        ([B, T, H]) and their frame mask ([B, T], in the states' dtype)."""
+        import torch
+
+        outputs = self.model(
+            feature_inputs.input_values,
+            attention_mask=feature_inputs.attention_mask,
+            output_hidden_states=True,
+        )
+
+        last_hidden_state = (
+            outputs.hidden_states[-1]
+            if self.is_ctc_model
+            else outputs.last_hidden_state
+        )
+
+        # last_hidden_state: [B, hidden_seq_len, hidden_size]
+        batch_size, hidden_seq_len, hidden_size = last_hidden_state.shape
+        device = last_hidden_state.device
+
+        # inputs.attention_mask is per-sample mask over input_values
+        input_lengths = (
+            feature_inputs.attention_mask.sum(dim=1).cpu().detach().numpy().astype(int)
+        )  # shape (B,)
+
+        hidden_lengths = [
+            self.model._get_feat_extract_output_lengths(l) for l in input_lengths
+        ]
+        hidden_lengths = torch.tensor(
+            hidden_lengths, device=device, dtype=torch.long
+        )  # (B,)
+
+        # clamp to be safe
+        hidden_lengths = torch.clamp(hidden_lengths, min=0, max=hidden_seq_len)
+
+        # build mask vectorized: seq_range shape [1, hidden_seq_len]
+        seq_range = torch.arange(hidden_seq_len, device=device).unsqueeze(
+            0
+        )  # [1, hidden_seq_len]
+        hidden_attention_mask = (seq_range < hidden_lengths.unsqueeze(1)).to(
+            last_hidden_state.dtype
+        )  # [B, hidden_seq_len]
+
+        return last_hidden_state, hidden_attention_mask
+
+    def get_audio_embeddings(
         self,
         inputs: DataLoader[AudioInput],
         show_progress_bar: bool = True,
@@ -151,7 +206,9 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
             self.max_audio_length_seconds, self.sampling_rate
         )
         inputs.collate_fn = AudioCollator(
-            target_sampling_rate=self.sampling_rate, max_samples=max_samples
+            target_sampling_rate=self.sampling_rate,
+            max_samples=max_samples,
+            min_samples=self.min_samples,
         )
 
         all_embeddings = []
@@ -173,49 +230,9 @@ class Wav2Vec2AudioWrapper(AbsEncoder):
             ).to(self.device)
 
             with torch.no_grad():
-                outputs = self.model(
-                    feature_inputs.input_values,
-                    attention_mask=feature_inputs.attention_mask,
-                    output_hidden_states=True,
+                last_hidden_state, hidden_attention_mask = self._hidden_states_and_mask(
+                    feature_inputs
                 )
-
-                last_hidden_state = (
-                    outputs.hidden_states[-1]
-                    if self.is_ctc_model
-                    else outputs.last_hidden_state
-                )
-
-                # last_hidden_state: [B, hidden_seq_len, hidden_size]
-                batch_size, hidden_seq_len, hidden_size = last_hidden_state.shape
-                device = last_hidden_state.device
-
-                # inputs.attention_mask is per-sample mask over input_values
-                input_lengths = (
-                    feature_inputs.attention_mask.sum(dim=1)
-                    .cpu()
-                    .detach()
-                    .numpy()
-                    .astype(int)
-                )  # shape (B,)
-
-                hidden_lengths = [
-                    self.model._get_feat_extract_output_lengths(l)
-                    for l in input_lengths
-                ]
-                hidden_lengths = torch.tensor(
-                    hidden_lengths, device=device, dtype=torch.long
-                )  # (B,)
-
-                # clamp to be safe
-                hidden_lengths = torch.clamp(hidden_lengths, min=0, max=hidden_seq_len)
-
-                # build mask vectorized: seq_range shape [1, hidden_seq_len]
-                seq_range = torch.arange(hidden_seq_len, device=device).unsqueeze(
-                    0
-                )  # [1, hidden_seq_len]
-                hidden_attention_mask = (seq_range < hidden_lengths.unsqueeze(1)).to(
-                    last_hidden_state.dtype
-                )  # [B, hidden_seq_len]
 
                 # apply masked mean pooling
                 hidden_attention_mask = hidden_attention_mask.unsqueeze(
@@ -301,14 +318,18 @@ wav2vec2_xlsr_300m = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@misc{babu2021xlsrselfsupervisedcrosslingualspeech,
-      title={XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
-      author={Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
-      year={2021},
-      eprint={2111.09296},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2111.09296},
+@inproceedings{babu_xls-r_2022,
+  author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
+  booktitle = {Interspeech 2022},
+  collection = {interspeech_2022},
+  doi = {10.21437/interspeech.2022-143},
+  month = {Sept},
+  pages = {2278–2282},
+  publisher = {ISCA},
+  series = {interspeech_2022},
+  title = {XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
+  url = {https://doi.org/10.21437/interspeech.2022-143},
+  year = {2022},
 }""",
 )
 
@@ -339,14 +360,18 @@ wav2vec2_xlsr_300m_phoneme = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@misc{babu2021xlsrselfsupervisedcrosslingualspeech,
-      title={XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
-      author={Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
-      year={2021},
-      eprint={2111.09296},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2111.09296},
+@inproceedings{babu_xls-r_2022,
+  author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
+  booktitle = {Interspeech 2022},
+  collection = {interspeech_2022},
+  doi = {10.21437/interspeech.2022-143},
+  month = {Sept},
+  pages = {2278–2282},
+  publisher = {ISCA},
+  series = {interspeech_2022},
+  title = {XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
+  url = {https://doi.org/10.21437/interspeech.2022-143},
+  year = {2022},
 }""",
 )
 
@@ -377,14 +402,18 @@ wav2vec2_xlsr_1b = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@misc{babu2021xlsrselfsupervisedcrosslingualspeech,
-      title={XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
-      author={Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
-      year={2021},
-      eprint={2111.09296},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2111.09296},
+@inproceedings{babu_xls-r_2022,
+  author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
+  booktitle = {Interspeech 2022},
+  collection = {interspeech_2022},
+  doi = {10.21437/interspeech.2022-143},
+  month = {Sept},
+  pages = {2278–2282},
+  publisher = {ISCA},
+  series = {interspeech_2022},
+  title = {XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
+  url = {https://doi.org/10.21437/interspeech.2022-143},
+  year = {2022},
 }""",
 )
 
@@ -415,14 +444,18 @@ wav2vec2_xlsr_2b = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@misc{babu2021xlsrselfsupervisedcrosslingualspeech,
-      title={XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
-      author={Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
-      year={2021},
-      eprint={2111.09296},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2111.09296},
+@inproceedings{babu_xls-r_2022,
+  author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
+  booktitle = {Interspeech 2022},
+  collection = {interspeech_2022},
+  doi = {10.21437/interspeech.2022-143},
+  month = {Sept},
+  pages = {2278–2282},
+  publisher = {ISCA},
+  series = {interspeech_2022},
+  title = {XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
+  url = {https://doi.org/10.21437/interspeech.2022-143},
+  year = {2022},
 }""",
 )
 
@@ -453,14 +486,18 @@ wav2vec2_xlsr_2b_translation = ModelMeta(
         # MLS, BABEL (not in MTEB)
     },
     citation="""
-@misc{babu2021xlsrselfsupervisedcrosslingualspeech,
-      title={XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
-      author={Arun Babu and Changhan Wang and Andros Tjandra and Kushal Lakhotia and Qiantong Xu and Naman Goyal and Kritika Singh and Patrick von Platen and Yatharth Saraf and Juan Pino and Alexei Baevski and Alexis Conneau and Michael Auli},
-      year={2021},
-      eprint={2111.09296},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2111.09296},
+@inproceedings{babu_xls-r_2022,
+  author = {Babu, Arun and Wang, Changhan and Tjandra, Andros and Lakhotia, Kushal and Xu, Qiantong and Goyal, Naman and Singh, Kritika and von Platen, Patrick and Saraf, Yatharth and Pino, Juan and Baevski, Alexei and Conneau, Alexis and Auli, Michael},
+  booktitle = {Interspeech 2022},
+  collection = {interspeech_2022},
+  doi = {10.21437/interspeech.2022-143},
+  month = {Sept},
+  pages = {2278–2282},
+  publisher = {ISCA},
+  series = {interspeech_2022},
+  title = {XLS-R: Self-supervised Cross-lingual Speech Representation Learning at Scale},
+  url = {https://doi.org/10.21437/interspeech.2022-143},
+  year = {2022},
 }""",
 )
 
@@ -489,14 +526,14 @@ wav2vec2_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@misc{baevski2020wav2vec20frameworkselfsupervised,
-      title={wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
-      author={Alexei Baevski and Henry Zhou and Abdelrahman Mohamed and Michael Auli},
-      year={2020},
-      eprint={2006.11477},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2006.11477},
+@inproceedings{baevski_wav2vec_2020,
+  archiveprefix = {arXiv},
+  author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
+  booktitle = {NeurIPS},
+  eprint = {2006.11477},
+  title = {wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html},
+  year = {2020},
 }""",
 )
 
@@ -525,14 +562,14 @@ wav2vec2_base_960h = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@misc{baevski2020wav2vec20frameworkselfsupervised,
-      title={wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
-      author={Alexei Baevski and Henry Zhou and Abdelrahman Mohamed and Michael Auli},
-      year={2020},
-      eprint={2006.11477},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2006.11477},
+@inproceedings{baevski_wav2vec_2020,
+  archiveprefix = {arXiv},
+  author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
+  booktitle = {NeurIPS},
+  eprint = {2006.11477},
+  title = {wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html},
+  year = {2020},
 }""",
 )
 
@@ -561,14 +598,14 @@ wav2vec2_large = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@misc{baevski2020wav2vec20frameworkselfsupervised,
-      title={wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
-      author={Alexei Baevski and Henry Zhou with Abdelrahman Mohamed and Michael Auli},
-      year={2020},
-      eprint={2006.11477},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2006.11477},
+@inproceedings{baevski_wav2vec_2020,
+  archiveprefix = {arXiv},
+  author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
+  booktitle = {NeurIPS},
+  eprint = {2006.11477},
+  title = {wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html},
+  year = {2020},
 }""",
 )
 
@@ -597,14 +634,18 @@ wav2vec2_large_xlsr_53 = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@misc{conneau2020unsupervisedcrosslingualrepresentationlearning,
-      title={Unsupervised Cross-lingual Representation Learning for Speech Recognition},
-      author={Alexis Conneau and Alexei Baevski and Ronan Collobert and Abdelrahman Mohamed and Michael Auli},
-      year={2020},
-      eprint={2006.13979},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2006.13979},
+@inproceedings{conneau_unsupervised_2021,
+  author = {Conneau, Alexis and Baevski, Alexei and Collobert, Ronan and Mohamed, Abdelrahman and Auli, Michael},
+  booktitle = {Interspeech 2021},
+  collection = {interspeech_2021},
+  doi = {10.21437/interspeech.2021-329},
+  month = {Aug},
+  pages = {2426–2430},
+  publisher = {ISCA},
+  series = {interspeech_2021},
+  title = {Unsupervised Cross-Lingual Representation Learning for Speech Recognition},
+  url = {https://doi.org/10.21437/interspeech.2021-329},
+  year = {2021},
 }""",
 )
 
@@ -633,13 +674,13 @@ wav2vec2_lv_60_espeak_cv_ft = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@misc{baevski2020wav2vec20frameworkselfsupervised,
-      title={wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
-      author={Alexei Baevski and Henry Zhou and Abdelrahman Mohamed and Michael Auli},
-      year={2020},
-      eprint={2006.11477},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2006.11477},
+@inproceedings{baevski_wav2vec_2020,
+  archiveprefix = {arXiv},
+  author = {Alexei Baevski and Yuhao Zhou and Abdelrahman Mohamed and Michael Auli},
+  booktitle = {NeurIPS},
+  eprint = {2006.11477},
+  title = {wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html},
+  year = {2020},
 }""",
 )

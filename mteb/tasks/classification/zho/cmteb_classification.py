@@ -25,7 +25,7 @@ class TNews(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xu-etal-2020-clue,
+@inproceedings{xu_clue_2020,
   address = {Barcelona, Spain (Online)},
   author = {Xu, Liang  and
 Hu, Hai and
@@ -99,7 +99,7 @@ class TNewsV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xu-etal-2020-clue,
+@inproceedings{xu_clue_2020,
   address = {Barcelona, Spain (Online)},
   author = {Xu, Liang  and
 Hu, Hai and
@@ -173,7 +173,7 @@ class IFlyTek(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xu-etal-2020-clue,
+@inproceedings{xu_clue_2020,
   address = {Barcelona, Spain (Online)},
   author = {Xu, Liang  and
 Hu, Hai and
@@ -248,7 +248,7 @@ class IFlyTekV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xu-etal-2020-clue,
+@inproceedings{xu_clue_2020,
   address = {Barcelona, Spain (Online)},
   author = {Xu, Liang  and
 Hu, Hai and
@@ -322,9 +322,9 @@ class MultilingualSentiment(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Classify sentiment of the customer review into positive, neutral, or negative",
         superseded_by="MultilingualSentiment.v2",
+        bibtex_citation=None,
     )
 
     samples_per_label = 32
@@ -352,9 +352,9 @@ class MultilingualSentimentV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Classify sentiment of the customer review into positive, neutral, or negative",
         adapted_from=["MultilingualSentiment"],
+        bibtex_citation=None,
     )
 
     samples_per_label = 32
@@ -383,13 +383,17 @@ class JDReview(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{xiao2024cpackpackedresourcesgeneral,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
   title = {C-Pack: Packed Resources For General Chinese Embeddings},
-  url = {https://arxiv.org/abs/2309.07597},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,
@@ -423,13 +427,17 @@ class JDReviewV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{xiao2024cpackpackedresourcesgeneral,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
   title = {C-Pack: Packed Resources For General Chinese Embeddings},
-  url = {https://arxiv.org/abs/2309.07597},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,
@@ -463,13 +471,17 @@ class OnlineShopping(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{xiao2024cpackpackedresourcesgeneral,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
   title = {C-Pack: Packed Resources For General Chinese Embeddings},
-  url = {https://arxiv.org/abs/2309.07597},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,
@@ -502,13 +514,17 @@ class Waimai(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{xiao2024cpackpackedresourcesgeneral,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
   title = {C-Pack: Packed Resources For General Chinese Embeddings},
-  url = {https://arxiv.org/abs/2309.07597},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,
@@ -542,13 +558,17 @@ class WaimaiV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{xiao2024cpackpackedresourcesgeneral,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
   title = {C-Pack: Packed Resources For General Chinese Embeddings},
-  url = {https://arxiv.org/abs/2309.07597},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,

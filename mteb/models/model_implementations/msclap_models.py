@@ -225,7 +225,7 @@ ms_clap_2022 = ModelMeta(
         # FreeMusic (not in MTEB)
     },
     citation="""
-@inproceedings{CLAP2022,
+@inproceedings{elizalde_clap_2023,
   title={Clap learning audio concepts from natural language supervision},
   author={Elizalde, Benjamin and Deshmukh, Soham and Al Ismail, Mahmoud and Wang, Huaming},
   booktitle={ICASSP 2023-2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
@@ -262,14 +262,16 @@ ms_clap_2023 = ModelMeta(
         "AudioCapsA2TRetrieval",
     },
     citation="""
-@misc{CLAP2023,
-      title={Natural Language Supervision for General-Purpose Audio Representations},
-      author={Benjamin Elizalde and Soham Deshmukh and Huaming Wang},
-      year={2023},
-      eprint={2309.05767},
-      archivePrefix={arXiv},
-      primaryClass={cs.SD},
-      url={https://arxiv.org/abs/2309.05767}
+@inproceedings{elizalde_natural_2024,
+  author = {Elizalde, Benjamin and Deshmukh, Soham and Wang, Huaming},
+  booktitle = {ICASSP 2024 - 2024 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
+  doi = {10.1109/icassp48485.2024.10448504},
+  month = {Apr},
+  pages = {336–340},
+  publisher = {IEEE},
+  title = {Natural Language Supervision For General-Purpose Audio Representations},
+  url = {https://doi.org/10.1109/icassp48485.2024.10448504},
+  year = {2024},
 }
 """,
     extra_requirements_groups=["msclap"],

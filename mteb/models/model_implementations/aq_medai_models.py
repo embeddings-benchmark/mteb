@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 
 def instruction_template(
@@ -25,7 +25,7 @@ def instruction_template(
 
 # Fetched verbatim from https://arxiv.org/bibtex/2508.07995 (v5); the copy in
 # the model card predates the revision and lists an older author set.
-DIVER_CITATION = """@misc{sun2026divermultistageapproachreasoningintensive,
+DIVER_CITATION = """@misc{sun_diver_2026,
       title={DIVER: A Multi-Stage Approach for Reasoning-intensive Information Retrieval},
       author={Duolin Sun and Meixiu Long and Dan Yang and Junjie Wang and Yecheng Luo and Yue Shen and Jian Wang and Hualei Zhou and Chunxiao Guo and Peng Wei and Jiahai Wang and Jinjie Gu},
       year={2026},
@@ -85,7 +85,6 @@ DIVER_RETRIEVER_4B_1020 = ModelMeta(
     training_datasets=DIVER_TRAINING_DATA,
     adapted_from="Qwen/Qwen3-Embedding-4B",
     citation=DIVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 DIVER_RETRIEVER_4B = ModelMeta(
@@ -116,7 +115,6 @@ DIVER_RETRIEVER_4B = ModelMeta(
     adapted_from="Qwen/Qwen3-Embedding-4B",
     superseded_by="AQ-MedAI/Diver-Retriever-4B-1020",
     citation=DIVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 DIVER_RETRIEVER_1B7 = ModelMeta(
@@ -150,7 +148,6 @@ DIVER_RETRIEVER_1B7 = ModelMeta(
     training_datasets=DIVER_TRAINING_DATA,
     adapted_from="Qwen/Qwen3-1.7B-Base",
     citation=DIVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 DIVER_RETRIEVER_0B6 = ModelMeta(
@@ -180,5 +177,4 @@ DIVER_RETRIEVER_0B6 = ModelMeta(
     training_datasets=DIVER_TRAINING_DATA,
     adapted_from="Qwen/Qwen3-Embedding-0.6B",
     citation=DIVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

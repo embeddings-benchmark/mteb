@@ -59,7 +59,7 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
 
         # normalization not applied to classification
         # https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/eval/mteb_eval/eval_mteb.py#L172
-        normalize = task_metadata not in (  # noqa: PLR6201
+        normalize = task_metadata.type not in (  # noqa: PLR6201
             "Classification",
             "MultilabelClassification",
             "PairClassification",
@@ -155,9 +155,9 @@ nomic_training_data = {
     # medi_flickr
     # medi_supernli
     # hotpot
-    "HotPotQA",
-    "HotPotQAHardNegatives",
-    "HotPotQA-PL",  # translated from hotpotQA (not trained on)
+    "HotpotQA",
+    "HotpotQAHardNegatives",
+    "HotpotQA-PL",  # translated from hotpotQA (not trained on)
     "HotpotQA-NL",  # translated from hotpotQA (not trained on)
     # fever
     "FEVER",
@@ -179,13 +179,16 @@ model_prompts = {
 }
 
 NOMIC_CITATION = """
-@misc{nussbaum2024nomic,
-      title={Nomic Embed: Training a Reproducible Long Context Text Embedder},
-      author={Zach Nussbaum and John X. Morris and Brandon Duderstadt and Andriy Mulyar},
-      year={2024},
-      eprint={2402.01613},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL}
+@article{nussbaum_nomic_2025,
+  archiveprefix = {arXiv},
+  author = {Zach Nussbaum and John Xavier Morris and Andriy Mulyar and Brandon Duderstadt},
+  eprint = {2402.01613},
+  issn = {2835-8856},
+  journal = {Transactions on Machine Learning Research},
+  note = {Reproducibility Certification},
+  title = {Nomic Embed: Training a Reproducible Long Context Text Embedder},
+  url = {https://openreview.net/forum?id=IPmzyQSiQE},
+  year = {2025},
 }
 """
 
@@ -351,13 +354,16 @@ nomic_modern_bert_embed = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_training_data,
     public_training_data=None,
-    citation="""@misc{nussbaum2024nomic,
-      title={Nomic Embed: Training a Reproducible Long Context Text Embedder},
-      author={Zach Nussbaum and John X. Morris and Brandon Duderstadt and Andriy Mulyar},
-      year={2024},
-      eprint={2402.01613},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL}
+    citation="""@article{nussbaum_nomic_2025,
+  archiveprefix = {arXiv},
+  author = {Zach Nussbaum and John Xavier Morris and Andriy Mulyar and Brandon Duderstadt},
+  eprint = {2402.01613},
+  issn = {2835-8856},
+  journal = {Transactions on Machine Learning Research},
+  note = {Reproducibility Certification},
+  title = {Nomic Embed: Training a Reproducible Long Context Text Embedder},
+  url = {https://openreview.net/forum?id=IPmzyQSiQE},
+  year = {2025},
 }""",
 )
 
@@ -492,7 +498,7 @@ nomic_embed_text_v2_moe = ModelMeta(
     training_datasets=None,  # did not look into this further
     superseded_by=None,
     extra_requirements_groups=["nomic"],
-    citation="""@misc{nussbaum2025trainingsparsemixtureexperts,
+    citation="""@misc{nussbaum_training_2025,
       title={Training Sparse Mixture Of Experts Text Embedding Models},
       author={Zach Nussbaum and Brandon Duderstadt},
       year={2025},
@@ -503,11 +509,17 @@ nomic_embed_text_v2_moe = ModelMeta(
 }""",
 )
 
+# https://huggingface.co/nomic-ai/nomic-embed-code#usage-guide
+nomic_embed_code_prompts = {
+    PromptType.query.value: "Represent this query for searching relevant code: ",
+    PromptType.document.value: "",
+}
+
 nomic_embed_code = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={
         "trust_remote_code": True,
-        "model_prompts": model_prompts,
+        "model_prompts": nomic_embed_code_prompts,
     },
     name="nomic-ai/nomic-embed-code",
     revision="11114029805cee545ef111d5144b623787462a52",
@@ -531,13 +543,13 @@ nomic_embed_code = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["dense"],
-    citation="""@misc{suresh2025cornstackhighqualitycontrastivedata,
-      title={CoRNStack: High-Quality Contrastive Data for Better Code Retrieval and Reranking},
-      author={Tarun Suresh and Revanth Gangi Reddy and Yifei Xu and Zach Nussbaum and Andriy Mulyar and Brandon Duderstadt and Heng Ji},
-      year={2025},
-      eprint={2412.01007},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2412.01007},
+    citation="""@inproceedings{suresh_cornstack_2025,
+  archiveprefix = {arXiv},
+  author = {Tarun Suresh and Revanth Gangi Reddy and Yifei Xu and Zach Nussbaum and Andriy Mulyar and Brandon Duderstadt and Heng Ji},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
+  eprint = {2412.01007},
+  title = {Co{RNS}tack: High-Quality Contrastive Data for Better Code Retrieval and Reranking},
+  url = {https://openreview.net/forum?id=iyJOUELYir},
+  year = {2025},
 }""",
 )

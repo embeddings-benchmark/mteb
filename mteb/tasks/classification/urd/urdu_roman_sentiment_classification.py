@@ -20,12 +20,12 @@ class UrduRomanSentimentClassification(AbsTaskClassification):
         main_score="f1",
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         superseded_by="UrduRomanSentimentClassification.v2",
+        bibtex_citation=None,
     )
 
 
@@ -47,10 +47,10 @@ class UrduRomanSentimentClassificationV2(AbsTaskClassification):
         main_score="f1",
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         adapted_from=["UrduRomanSentimentClassification"],
+        bibtex_citation=None,
     )

@@ -37,7 +37,9 @@ class ASTWrapper(AbsEncoder):
         self.model_name = model_name
         self.device = device
 
-        self.feature_extractor = ASTFeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = ASTFeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = ASTModel.from_pretrained(model_name, revision=revision).to(
             self.device
         )
@@ -125,13 +127,17 @@ ast_audioset = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@misc{gong2021astaudiospectrogramtransformer,
-      title={AST: Audio Spectrogram Transformer},
-      author={Yuan Gong and Yu-An Chung and James Glass},
-      year={2021},
-      eprint={2104.01778},
-      archivePrefix={arXiv},
-      primaryClass={cs.SD},
-      url={https://arxiv.org/abs/2104.01778},
+@inproceedings{gong_ast_2021,
+  author = {Gong, Yuan and Chung, Yu-An and Glass, James},
+  booktitle = {Interspeech 2021},
+  collection = {interspeech_2021},
+  doi = {10.21437/interspeech.2021-698},
+  month = {Aug},
+  pages = {571–575},
+  publisher = {ISCA},
+  series = {interspeech_2021},
+  title = {AST: Audio Spectrogram Transformer},
+  url = {https://doi.org/10.21437/interspeech.2021-698},
+  year = {2021},
 }""",
 )

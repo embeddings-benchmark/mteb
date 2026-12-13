@@ -22,7 +22,7 @@ class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
         reference="https://github.com/emotion-analysis-project/SemEval2025-Task11",
         dataset={
             "path": "mteb/EmotionAnalysis",
-            "revision": "554dbe305cad4f86705c8b6389c76f7f33fc6fd8",
+            "revision": "685471a409449f8f8c6337dabac334ecb762d4f0",
         },
         type="MultilabelClassification",
         category="t2c",
@@ -69,8 +69,8 @@ class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="",
         superseded_by="EmotionAnalysisPlus.v2",
+        bibtex_citation=None,
     )
     # Published results score the whole evaluation split, so the cap stays off to keep them comparable.
     max_eval_samples: int | None = None
@@ -92,7 +92,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         reference="https://github.com/emotion-analysis-project/SemEval2025-Task11",
         dataset={
             "path": "mteb/EmotionAnalysis",
-            "revision": "554dbe305cad4f86705c8b6389c76f7f33fc6fd8",
+            "revision": "685471a409449f8f8c6337dabac334ecb762d4f0",
         },
         type="MultilabelClassification",
         category="t2c",
@@ -139,7 +139,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="",
         adapted_from=["EmotionAnalysisPlus"],
+        bibtex_citation=None,
     )
     max_eval_samples = 3000

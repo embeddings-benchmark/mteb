@@ -29,11 +29,17 @@ class SummEvalFrSummarization(AbsTaskSummarization):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@article{fabbri2020summeval,
-  author = {Fabbri, Alexander R and Kry{\'s}ci{\'n}ski, Wojciech and McCann, Bryan and Xiong, Caiming and Socher, Richard and Radev, Dragomir},
-  journal = {arXiv preprint arXiv:2007.12626},
+@article{fabbri_summeval_2021,
+  author = {Fabbri, Alexander R. and Kryściński, Wojciech and McCann, Bryan and Xiong, Caiming and Socher, Richard and Radev, Dragomir},
+  doi = {10.1162/tacl_a_00373},
+  issn = {2307-387X},
+  journal = {Transactions of the Association for Computational Linguistics},
+  pages = {391–409},
+  publisher = {MIT Press},
   title = {SummEval: Re-evaluating Summarization Evaluation},
-  year = {2020},
+  url = {https://doi.org/10.1162/tacl_a_00373},
+  volume = {9},
+  year = {2021},
 }
 """,
         superseded_by="SummEvalFrSummarization.v2",
@@ -66,14 +72,20 @@ class SummEvalFrSummarizationv2(AbsTaskSummarization):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@article{fabbri2020summeval,
-  author = {Fabbri, Alexander R and Kry{\'s}ci{\'n}ski, Wojciech and McCann, Bryan and Xiong, Caiming and Socher, Richard and Radev, Dragomir},
-  journal = {arXiv preprint arXiv:2007.12626},
+@article{fabbri_summeval_2021,
+  author = {Fabbri, Alexander R. and Kryściński, Wojciech and McCann, Bryan and Xiong, Caiming and Socher, Richard and Radev, Dragomir},
+  doi = {10.1162/tacl_a_00373},
+  issn = {2307-387X},
+  journal = {Transactions of the Association for Computational Linguistics},
+  pages = {391–409},
+  publisher = {MIT Press},
   title = {SummEval: Re-evaluating Summarization Evaluation},
-  year = {2020},
+  url = {https://doi.org/10.1162/tacl_a_00373},
+  volume = {9},
+  year = {2021},
 }
 """,
-        adapted_from=["SummEvalFrSummarization"],
+        adapted_from=["SummEvalFr"],
     )
 
     min_score = 0

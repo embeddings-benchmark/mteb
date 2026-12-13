@@ -10,15 +10,14 @@ from sklearn.metrics.pairwise import (
     paired_manhattan_distances,
 )
 
-from mteb._create_dataloaders import _create_dataloader_from_texts, create_dataloader
+from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
-from mteb.similarity_functions import compute_pairwise_similarity
+from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from datasets import Dataset
-    from numpy.typing import NDArray
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models import EncoderProtocol
@@ -169,20 +168,29 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Evaluating pair similarity...",
         ):
-            cosine_scores = 1 - paired_cosine_distances(embeddings1, embeddings2)
-            manhattan_distances = paired_manhattan_distances(embeddings1, embeddings2)
-            euclidean_distances = paired_euclidean_distances(embeddings1, embeddings2)
+            embeddings1_np = np.asarray(_upcast_low_precision(embeddings1))
+            embeddings2_np = np.asarray(_upcast_low_precision(embeddings2))
+            cosine_scores = 1 - paired_cosine_distances(embeddings1_np, embeddings2_np)
+            manhattan_distances = paired_manhattan_distances(
+                embeddings1_np, embeddings2_np
+            )
+            euclidean_distances = paired_euclidean_distances(
+                embeddings1_np, embeddings2_np
+            )
 
             similarity_scores = compute_pairwise_similarity(
                 model, embeddings1, embeddings2
             )
 
-            embeddings1_np = np.asarray(embeddings1)
-            embeddings2_np = np.asarray(embeddings2)
+            dot_dtype = np.result_type(embeddings1_np, embeddings2_np, np.float32)
             dot_scores = np.asarray(
                 [
-                    np.dot(embeddings1_np[i], embeddings2_np[i])
-                    for i in range(len(embeddings1_np))
+                    np.dot(left, right)
+                    for left, right in zip(
+                        embeddings1_np.astype(dot_dtype, copy=False),
+                        embeddings2_np.astype(dot_dtype, copy=False),
+                        strict=True,
+                    )
                 ]
             )
         return PairClassificationDistances(
@@ -192,35 +200,3 @@ class PairClassificationEvaluator(Evaluator):
             similarity_scores=similarity_scores.tolist(),
             dot_scores=dot_scores.tolist(),
         )
-
-    @staticmethod
-    def _encode_unique_texts(
-        all_texts: list[str],
-        model: EncoderProtocol,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        **encode_kwargs: Any,
-    ) -> NDArray[np.floating]:
-        index_map = {}
-        all_unique_texts: list[str] = []
-        all_texts_indexes = []
-        for text in all_texts:
-            text_hash = hash(text)
-            if text_hash not in index_map:
-                index_map[text_hash] = len(all_unique_texts)
-                all_unique_texts.append(text)
-            all_texts_indexes.append(index_map[text_hash])
-        logger.warning(
-            f"A total on {len(all_texts) - len(all_unique_texts)}/{len(all_texts)} duplicate texts were found during encoding. Only encoding unique text and duplicating embeddings across."
-        )
-        all_unique_texts_embs = np.asarray(
-            model.encode(
-                _create_dataloader_from_texts(all_unique_texts, **encode_kwargs),
-                task_metadata=task_metadata,
-                hf_split=hf_split,
-                hf_subset=hf_subset,
-                **encode_kwargs,
-            )
-        )
-        return all_unique_texts_embs[all_texts_indexes]

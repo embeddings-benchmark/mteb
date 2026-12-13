@@ -47,10 +47,16 @@ from mteb.mocks.mock_tasks.clustering import MockClusteringTask
         ),
         (
             MockTextZeroShotClassificationTask(),
-            [
-                pytest.approx([0.9999998807907104, 0.6840636730194092]),
-                pytest.approx([0.6840636730194092, 1.0]),
-            ],
+            {
+                "0": {
+                    "0": pytest.approx(1.0),
+                    "1": pytest.approx(0.684063732624054),
+                },
+                "1": {
+                    "0": pytest.approx(0.684063732624054),
+                    "1": pytest.approx(1.0),
+                },
+            },
         ),
         (
             MockRetrievalTask(),
@@ -116,8 +122,8 @@ from mteb.mocks.mock_tasks.clustering import MockClusteringTask
         (
             MockImageTextPairClassificationTask(),
             [
-                [pytest.approx([0.8081411123275757])],
-                [pytest.approx([0.6950531601905823])],
+                [pytest.approx([0.7708745002746582])],
+                [pytest.approx([0.7533516883850098])],
             ],
         ),
     ],

@@ -16,7 +16,7 @@ import pandas as pd
 import polars as pl
 
 import mteb
-from mteb.benchmarks._create_table import _is_zero_shot_cached
+from mteb.benchmarks._create_table import _is_zero_shot_cached, _pad_missing_scores
 from mteb.benchmarks._leaderboard_menu import (
     GP_BENCHMARK_ENTRIES,
     R_BENCHMARK_ENTRIES,
@@ -533,8 +533,11 @@ def get_leaderboard_app(  # noqa: PLR0914
         )
 
     # Benchmarks absent from the cache (e.g. empty results) become empty frames.
+    # Pad while every model is still in the frames, so that filtering models in
+    # the UI doesn't change which scores count as partly evaluated.
     all_benchmark_results: dict[str, pl.DataFrame] = {
-        b.name: loaded.get(b.name, pl.DataFrame()) for b in benchmarks
+        b.name: _pad_missing_scores(loaded.get(b.name, pl.DataFrame()))
+        for b in benchmarks
     }
 
     default_benchmark = mteb.get_benchmark(DEFAULT_BENCHMARK_NAME)

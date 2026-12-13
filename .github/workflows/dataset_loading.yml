@@ -17,20 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v8.2.0
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
-        version: "0.10.12"
         python-version: '3.11'
 
     - name: Install dependencies
-      run: |
-        uv python install 3.11
-        "$(uv python find 3.11)" -m venv .venv
-        uv pip install mteb pytest pytest-rerunfailures "bibtexparser>=2.0.0,<3.0.0" gitpython
+      run: uv sync --group test --frozen
 
     - name: Run dataset loading tests
       env:

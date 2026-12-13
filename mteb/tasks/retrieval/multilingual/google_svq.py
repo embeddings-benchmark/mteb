@@ -1,11 +1,13 @@
+import unicodedata
 from collections import defaultdict
 from typing import Any
 
 import datasets
-from datasets import Audio, DatasetDict
+from datasets import Audio
 from tqdm.auto import tqdm
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _EVAL_LANGS = {
@@ -57,12 +59,13 @@ class GoogleSVQA2TRetrieval(AbsTaskRetrieval):
         date=("2024-01-01", "2024-12-31"),
         domains=["Spoken"],
         task_subtypes=["Speech Transcription Retrieval"],
+        superseded_by="GoogleSVQA2TRetrieval.v2",
         license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{heigold2025massive,
+@inproceedings{heigold_massive_2025,
   author = {Georg Heigold and Ehsan Variani and Tom Bagby and Cyril Allauzen and Ji Ma and Shankar Kumar and Michael Riley},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
   title = {Massive Sound Embedding Benchmark ({MSEB})},
@@ -75,9 +78,7 @@ class GoogleSVQA2TRetrieval(AbsTaskRetrieval):
     def load_data(self, **kwargs: Any):
         if getattr(self, "data_loaded", False):
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -130,9 +131,12 @@ class GoogleSVQA2TRetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[locale][split] = corpus_ds
-                self.queries[locale][split] = queries_ds
-                self.relevant_docs[locale][split] = relevant_docs_
+                self.dataset.setdefault(locale, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class GoogleSVQT2ARetrieval(AbsTaskRetrieval):
@@ -154,12 +158,13 @@ class GoogleSVQT2ARetrieval(AbsTaskRetrieval):
         date=("2024-01-01", "2024-12-31"),
         domains=["Spoken"],
         task_subtypes=["Speech Retrieval"],
+        superseded_by="GoogleSVQT2ARetrieval.v2",
         license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{heigold2025massive,
+@inproceedings{heigold_massive_2025,
   author = {Georg Heigold and Ehsan Variani and Tom Bagby and Cyril Allauzen and Ji Ma and Shankar Kumar and Michael Riley},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
   title = {Massive Sound Embedding Benchmark ({MSEB})},
@@ -172,9 +177,7 @@ class GoogleSVQT2ARetrieval(AbsTaskRetrieval):
     def load_data(self, **kwargs: Any):
         if getattr(self, "data_loaded", False):
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -225,6 +228,127 @@ class GoogleSVQT2ARetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[locale][split] = corpus_ds
-                self.queries[locale][split] = queries_ds
-                self.relevant_docs[locale][split] = relevant_docs_
+                self.dataset.setdefault(locale, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
+
+
+# Arabic diacritics and tatweel, and hamza forms of alef
+# Arabic letter variants that are written interchangeably (hamza/alef forms, alef maksura, ta marbuta, keheh, tatweel)
+_ARABIC_MAP = str.maketrans(
+    {
+        "أ": "ا",
+        "إ": "ا",
+        "آ": "ا",
+        "ٱ": "ا",
+        "ى": "ي",
+        "ی": "ي",
+        "ة": "ه",
+        "ک": "ك",
+        "ـ": "",
+    }
+)
+
+
+def _normalize(text: str) -> str:
+    """Fold transcription variants of the same sentence.
+
+    Drops case, punctuation, symbols and extra whitespace, and folds Arabic letter variants,
+    Arabic diacritics and accents on Latin letters. Indic vowel signs are kept, since they
+    are combining marks that change the word.
+    """
+    text = unicodedata.normalize("NFKC", text).casefold()
+    text = "".join(
+        c for c in text if not unicodedata.category(c).startswith(("P", "S"))
+    )
+    out = []
+    for ch in text.translate(_ARABIC_MAP):
+        if unicodedata.name(ch, "").startswith("LATIN"):
+            out.extend(
+                d
+                for d in unicodedata.normalize("NFD", ch)
+                if not unicodedata.combining(d)
+            )
+        elif not (unicodedata.combining(ch) and "ARABIC" in unicodedata.name(ch, "")):
+            out.append(ch)
+    return " ".join("".join(out).split())
+
+
+def _sentence_ids(utt_ids: list[str], texts: list[str]) -> list[str]:
+    """Sentence id of each recording: the first recording id with the same normalized text."""
+    first: dict[str, str] = {}
+    return [
+        first.setdefault(_normalize(text), utt_id)
+        for utt_id, text in zip(utt_ids, texts, strict=True)
+    ]
+
+
+class GoogleSVQA2TRetrievalV2(AbsTaskRetrieval):
+    metadata = GoogleSVQA2TRetrieval.metadata.model_copy(
+        update={
+            "name": "GoogleSVQA2TRetrieval.v2",
+            "description": GoogleSVQA2TRetrieval.metadata.description
+            + " Version 2 keeps one text per unique sentence: each sentence is recorded several times, and v1 listed every recording's identical transcription as a separate document.",
+            "adapted_from": ["GoogleSVQA2TRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, **kwargs: Any) -> None:
+        if getattr(self, "data_loaded", False):
+            return
+        # same rows as v1, then one entry per unique sentence
+        v1 = GoogleSVQA2TRetrieval()
+        v1.load_data()
+        self.dataset = v1.dataset
+        for splits in self.dataset.values():
+            for split_data in splits.values():
+                corpus_ds = split_data["corpus"]
+                utt_ids, texts = corpus_ds["id"], corpus_ds["text"]
+                sentence_ids = _sentence_ids(utt_ids, texts)
+                unique = dict(zip(sentence_ids, texts, strict=True))
+                split_data["corpus"] = datasets.Dataset.from_dict(
+                    {"id": list(unique), "text": list(unique.values())}
+                )
+                split_data["relevant_docs"] = {
+                    utt_id: {sentence_id: 1}
+                    for utt_id, sentence_id in zip(utt_ids, sentence_ids, strict=True)
+                }
+        self.data_loaded = True
+
+
+class GoogleSVQT2ARetrievalV2(AbsTaskRetrieval):
+    metadata = GoogleSVQT2ARetrieval.metadata.model_copy(
+        update={
+            "name": "GoogleSVQT2ARetrieval.v2",
+            "description": GoogleSVQT2ARetrieval.metadata.description
+            + " Version 2 has one query per unique sentence with all its recordings as correct answers: each sentence is recorded several times, and v1 asked the same text once per recording with only that recording correct.",
+            "adapted_from": ["GoogleSVQT2ARetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, **kwargs: Any) -> None:
+        if getattr(self, "data_loaded", False):
+            return
+        # same rows as v1, then one entry per unique sentence
+        v1 = GoogleSVQT2ARetrieval()
+        v1.load_data()
+        self.dataset = v1.dataset
+        for splits in self.dataset.values():
+            for split_data in splits.values():
+                queries_ds = split_data["queries"]
+                utt_ids, texts = queries_ds["id"], queries_ds["text"]
+                sentence_ids = _sentence_ids(utt_ids, texts)
+                unique = dict(zip(sentence_ids, texts, strict=True))
+                split_data["queries"] = datasets.Dataset.from_dict(
+                    {"id": list(unique), "text": list(unique.values())}
+                )
+                relevant: dict[str, dict[str, int]] = defaultdict(dict)
+                for utt_id, sentence_id in zip(utt_ids, sentence_ids, strict=True):
+                    relevant[sentence_id][utt_id] = 1
+                split_data["relevant_docs"] = dict(relevant)
+        self.data_loaded = True
