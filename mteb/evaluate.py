@@ -17,7 +17,7 @@ from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.cache import ResultCache
-from mteb.models.model_meta import ModelMeta, _merge_precision_into_experiment_kwargs
+from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     MultiVectorWrapper,
@@ -49,7 +49,6 @@ if TYPE_CHECKING:
         MTEBModels,
     )
     from mteb.types import EncodeKwargs, HFSubset, ScoresDict, SplitName
-    from mteb.types._metadata import ModelName, Revision
 
     SentenceTransformerModels: TypeAlias = (
         CrossEncoder | MultiVectorEncoder | SentenceTransformer | SparseEncoder
@@ -124,7 +123,7 @@ def _is_multi_vector_encoder(model: object) -> TypeGuard[MultiVectorEncoder]:
 
 def _sanitize_model(
     model: ModelMeta | MTEBModels | SentenceTransformerModels,
-) -> tuple[MTEBModels | ModelMeta, ModelMeta, ModelName, Revision]:
+) -> tuple[MTEBModels | ModelMeta, ModelMeta]:
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     wrapped_model: MTEBModels | ModelMeta
@@ -155,38 +154,7 @@ def _sanitize_model(
         meta = ModelMeta.create_empty()
         wrapped_model = meta
 
-    model_name = cast("str", meta.name)
-    model_revision = cast("str", meta.revision)
-
-    return wrapped_model, meta, model_name, model_revision
-
-
-def _apply_precision_to_meta(meta: ModelMeta, encode_kwargs: EncodeKwargs) -> ModelMeta:
-    """Fold a ``precision`` encode kwarg into the model metadata's ``experiment_kwargs``.
-
-    ``precision`` is forwarded to ``encode`` and changes the dtype of the produced
-    embeddings, so an evaluation that sets it must not share a cache namespace with the
-    default float run (or with a run using a different precision). Deriving
-    ``output_dtypes`` here -- before the cache lookup -- keeps the lookup and the
-    subsequent save consistent, instead of updating the metadata inside ``encode()``
-    after the lookup has already happened.
-    """
-    precision = encode_kwargs.get("precision")
-    if precision is None:
-        return meta
-
-    experiment_kwargs = _merge_precision_into_experiment_kwargs(
-        meta.experiment_kwargs, encode_kwargs
-    )
-    if experiment_kwargs.get("output_dtypes") == (meta.experiment_kwargs or {}).get(
-        "output_dtypes"
-    ):
-        return meta
-
-    logger.warning(
-        f"The 'precision' argument passed in encode_kwargs is setting output_dtypes to {experiment_kwargs['output_dtypes']}."
-    )
-    return meta.model_copy(update={"experiment_kwargs": experiment_kwargs}, deep=True)
+    return wrapped_model, meta
 
 
 def _evaluate_task(  # noqa: PLR0913, PLR0914
@@ -639,16 +607,19 @@ def evaluate(  # noqa: PLR0913
     # encoding runs through torch dataloaders, so check before doing any work
     _requires_full_installation("torch", "Evaluating a model")
 
-    model, meta, model_name, model_revision = _sanitize_model(model)
-    meta = _apply_precision_to_meta(meta, encode_kwargs)
-    _check_model_modalities(meta, tasks)
+    model, meta = _sanitize_model(model)
+    precision = encode_kwargs.get("precision")
+    run_meta = meta._with_precision(precision)
+    if run_meta is not meta:
+        logger.warning(
+            f"The 'precision' argument passed in encode_kwargs is setting output_dtypes to {precision}."
+        )
+    _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
-    result = _evaluate_resolved(
+    return _evaluate_resolved(
         model,
-        meta,
-        model_name,
-        model_revision,
+        run_meta,
         tasks,
         co2_tracker=co2_tracker,
         raise_error=raise_error,
@@ -661,21 +632,11 @@ def evaluate(  # noqa: PLR0913
         num_proc=num_proc,
         timer=timer,
     )
-    try:
-        result.experiment_name = meta.experiment_name
-    except (TypeError, ValueError) as exc:
-        # Leave metadata unset so to_dataframe() won't retry serialization.
-        logger.warning("Could not name experiment for %s: %s", model_name, exc)
-    else:
-        result.model_meta = meta
-    return result
 
 
 def _evaluate_resolved(  # noqa: PLR0913
     model: MTEBModels | ModelMeta,
     meta: ModelMeta,
-    model_name: ModelName,
-    model_revision: Revision,
     tasks: AbsTask | Iterable[AbsTask],
     *,
     co2_tracker: bool | None,
@@ -705,16 +666,13 @@ def _evaluate_resolved(  # noqa: PLR0913
                 f"Results for {tasks.metadata.name} already exist in cache. Skipping evaluation and loading results."
             )
             return ModelResult(
-                model_name=model_name,
-                model_revision=model_revision,
+                model_meta=meta,
                 task_results=[existing_results.validate_and_filter_scores(tasks)],
             )
 
         results = _evaluate_resolved(
             model,
             meta,
-            model_name,
-            model_revision,
             tasks.metadata.tasks,
             co2_tracker=co2_tracker,
             raise_error=raise_error,
@@ -746,8 +704,7 @@ def _evaluate_resolved(  # noqa: PLR0913
                 combined_results = combined_results.validate_and_filter_scores(tasks)
 
         return ModelResult(
-            model_name=results.model_name,
-            model_revision=results.model_revision,
+            model_meta=meta,
             task_results=[combined_results],
             exceptions=results.exceptions,
         )
@@ -767,8 +724,6 @@ def _evaluate_resolved(  # noqa: PLR0913
             _res = _evaluate_resolved(
                 model,
                 meta,
-                model_name,
-                model_revision,
                 task,
                 co2_tracker=co2_tracker,
                 raise_error=raise_error,
@@ -785,8 +740,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             if _res.exceptions:
                 exceptions.extend(_res.exceptions)
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=evaluate_results,
             exceptions=exceptions,
         )
@@ -803,8 +757,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             f"Results for {task.metadata.name} already exist in cache. Skipping evaluation and loading results."
         )
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=[existing_results.validate_and_filter_scores(task)],
         )
     if existing_results:
@@ -816,7 +769,7 @@ def _evaluate_resolved(  # noqa: PLR0913
         try:
             if isinstance(model, ModelMeta):
                 logger.info(
-                    f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                    f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
                 )
                 model = model.load_model()
                 logger.info("✓ Model loaded")
@@ -842,7 +795,7 @@ def _evaluate_resolved(  # noqa: PLR0913
     else:
         if isinstance(model, ModelMeta):
             logger.info(
-                f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
             )
             model = model.load_model()
             logger.info("✓ Model loaded")
@@ -864,8 +817,7 @@ def _evaluate_resolved(  # noqa: PLR0913
 
     if isinstance(result, TaskError):
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=[],
             exceptions=[result],
         )
@@ -884,7 +836,6 @@ def _evaluate_resolved(  # noqa: PLR0913
         result = result.validate_and_filter_scores(task)
 
     return ModelResult(
-        model_name=model_name,
-        model_revision=model_revision,
+        model_meta=meta,
         task_results=[result],
     )

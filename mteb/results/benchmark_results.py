@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import warnings
 from collections.abc import Sequence
@@ -19,10 +18,7 @@ from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    _has_meaningful_value,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import _has_meaningful_value
 
 from .model_result import ModelResult, _aggregate_and_pivot, _join_model_parts
 from .task_result import _parse_mteb_version_min
@@ -345,19 +341,15 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, group_revision, group_experiment_name), group in task_df.groupby(
+        for _, group in task_df.groupby(
             ["model", "revision", "experiment_name"], dropna=False
         ):
-            # dropna=False keeps a missing revision as NaN; restore None.
-            model_revision = group_revision if isinstance(group_revision, str) else None
-            model_result = ModelResult.model_construct(
-                model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,
-                task_results=list(group["task_result"]),
-                experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
-                model_meta=group["model_meta"].iloc[0],
+            model_results.append(
+                ModelResult.model_construct(
+                    task_results=list(group["task_result"]),
+                    model_meta=group["model_meta"].iloc[0],
+                )
             )
-            model_results.append(model_result)
         return BenchmarkResults.model_construct(
             model_results=model_results, benchmark=self.benchmark
         )
@@ -510,7 +502,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             mr = model_result.model_revision
             mm = model_result.model_meta
             exp_kwargs = None
-            if mm is not None and mm.experiment_kwargs:
+            if mm.experiment_kwargs:
                 # Historical model_meta.json may predate the meaningful-value
                 # filter in ModelMeta.load_model() (e.g. model_kwargs={}
                 exp_kwargs = {
@@ -518,7 +510,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                     for k, v in mm.experiment_kwargs.items()
                     if _has_meaningful_value(v)
                 } or None
-            if mm is not None and exp_kwargs:
+            if exp_kwargs:
                 # Fold model_type/embed_dim/output_dtypes into the same
                 default_meta = MODEL_REGISTRY.get(mn)
                 for field, value in (
@@ -535,11 +527,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         continue
                     if _has_meaningful_value(value):
                         exp_kwargs[field] = value
-            experiment_id = (
-                model_result.experiment_name
-                or _serialize_experiment_kwargs_to_name(exp_kwargs)
-                or ""
-            )
+            experiment_id = model_result.experiment_name or ""
             for task_result in model_result.task_results:
                 tn = task_result.task_name
                 for split, scores_list in task_result.scores.items():
@@ -765,10 +753,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             An instance of BenchmarkResults.
         """
-        path = Path(path)
-        with path.open(encoding="utf-8") as in_file:
-            data = json.loads(in_file.read())
-        return cls.from_dict(data)
+        return cls.model_validate_json(Path(path).read_bytes())
 
     def _to_results_df(self, tasks: Iterable[AbsTask] | None = None) -> pl.DataFrame:
         """Return results as a long polars frame (one row per score).
