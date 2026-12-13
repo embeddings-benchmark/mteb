@@ -29,6 +29,10 @@ from mteb.types import PromptType
 TASK_METADATA = MockMultiChoiceTask.metadata.model_copy(
     update={"category": "it2it", "modalities": ["image", "text"]}
 )
+ALL_MODALITIES = ("text", "image", "audio", "video")
+ALL_MODALITIES_TASK_METADATA = TASK_METADATA.model_copy(
+    update={"modalities": list(ALL_MODALITIES)}
+)
 
 
 def test_wrapper_validates_construction():
@@ -59,32 +63,12 @@ def test_wrapper_validates_construction():
         EncoderModalityFilterWrapper(encoder, modalities=["image"])
 
 
-def test_encoder_wrapper_filters_each_side():
+def test_encoder_wrapper_records_experiment_kwargs_and_ignores_unrecognized_columns():
     model = mteb.get_model("mteb/baseline-random-encoder")
-    seen_columns = {}
-
-    def encode(inputs: DataLoader, **kwargs: Any) -> np.ndarray:
-        seen_columns[kwargs["prompt_type"]] = set(inputs.dataset.column_names)
-        return np.ones((len(inputs.dataset), 10))
-
-    model.encode = encode
     wrapper = EncoderModalityFilterWrapper(
         model, corpus_modalities=["text"], query_modalities=["text", "image"]
     )
-    dataset = Dataset.from_dict({"id": ["d1"], "text": ["doc"], "image": [0]})
 
-    for prompt_type in (PromptType.query, PromptType.document):
-        wrapper.encode(
-            DataLoader(dataset),
-            task_metadata=TASK_METADATA,
-            hf_split="test",
-            hf_subset="default",
-            prompt_type=prompt_type,
-        )
-
-    assert {"text", "image"} <= seen_columns[PromptType.query]
-    assert "text" in seen_columns[PromptType.document]
-    assert "image" not in seen_columns[PromptType.document]
     assert wrapper.mteb_model_meta.experiment_kwargs["corpus_modalities"] == ["text"]
     assert wrapper.mteb_model_meta.experiment_kwargs["query_modalities"] == [
         "image",
@@ -94,6 +78,13 @@ def test_encoder_wrapper_filters_each_side():
     # Columns outside the fixed modality->column name map (_MODALITY_COLUMNS) are
     # left untouched: e.g. an image column named "page_image" instead of "image" is
     # neither matched by a modality selection nor dropped when "image" is excluded.
+    seen_columns = {}
+
+    def encode(inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+        seen_columns["columns"] = set(inputs.dataset.column_names)
+        return np.ones((len(inputs.dataset), 10))
+
+    model.encode = encode
     EncoderModalityFilterWrapper(model, modalities=["text"]).encode(
         DataLoader(
             Dataset.from_dict({"id": ["d1"], "text": ["a document"], "page_image": [0]})
@@ -103,7 +94,84 @@ def test_encoder_wrapper_filters_each_side():
         hf_subset="default",
     )
 
-    assert "page_image" in seen_columns[None]
+    assert "page_image" in seen_columns["columns"]
+
+
+@pytest.mark.parametrize("modality", ALL_MODALITIES)
+def test_encoder_wrapper_filters_by_modality(modality: str):
+    """A single shared `modalities=` selection, as used by non-retrieval tasks,
+    filters down to exactly that modality -- for every modality, not just text/image.
+    """
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    seen_columns = {}
+
+    def encode(inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+        seen_columns["columns"] = set(inputs.dataset.column_names)
+        return np.ones((len(inputs.dataset), 10))
+
+    model.encode = encode
+    dataset = Dataset.from_dict(
+        {"id": ["d1"], "text": ["doc"], "image": [0], "audio": [0], "video": [0]}
+    )
+    EncoderModalityFilterWrapper(model, modalities=[modality]).encode(
+        DataLoader(dataset),
+        task_metadata=ALL_MODALITIES_TASK_METADATA,
+        hf_split="test",
+        hf_subset="default",
+    )
+
+    assert seen_columns["columns"] == {"id", modality}
+
+
+@pytest.mark.parametrize("modality", ALL_MODALITIES)
+def test_encoder_wrapper_filters_retrieval_sides_by_modality(modality: str):
+    """Side-specific `query_modalities`/`corpus_modalities` selections, as used by
+    retrieval tasks, filter each side independently -- for every modality.
+    """
+    other = next(m for m in ALL_MODALITIES if m != modality)
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    seen_columns = {}
+
+    def encode(inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+        seen_columns[kwargs["prompt_type"]] = set(inputs.dataset.column_names)
+        return np.ones((len(inputs.dataset), 10))
+
+    model.encode = encode
+    wrapper = EncoderModalityFilterWrapper(
+        model, query_modalities=[modality], corpus_modalities=[other]
+    )
+    dataset = Dataset.from_dict(
+        {"id": ["d1"], "text": ["doc"], "image": [0], "audio": [0], "video": [0]}
+    )
+
+    for prompt_type in (PromptType.query, PromptType.document):
+        wrapper.encode(
+            DataLoader(dataset),
+            task_metadata=ALL_MODALITIES_TASK_METADATA,
+            hf_split="test",
+            hf_subset="default",
+            prompt_type=prompt_type,
+        )
+
+    assert seen_columns[PromptType.query] == {"id", modality}
+    assert seen_columns[PromptType.document] == {"id", other}
+
+
+@pytest.mark.parametrize("side", ["query_modalities", "corpus_modalities"])
+def test_encoder_wrapper_rejects_unsupported_modality_on_either_retrieval_side(
+    side: str,
+):
+    """A retrieval side's selection is validated against the model's declared
+    modalities, just like the shared `modalities=` selection: a model that only
+    supports text must reject an image selection on either side.
+    """
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    model.mteb_model_meta = model.mteb_model_meta.model_copy(
+        update={"modalities": ["text"]}
+    )
+
+    with pytest.raises(ValueError, match="Unsupported modalities.*image"):
+        EncoderModalityFilterWrapper(model, **{side: ["image"]})
 
 
 def test_encoder_wrapper_raises_on_invalid_calls():
