@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 import huggingface_hub
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, field_serializer, field_validator
+from pydantic import BaseModel, ValidationError, field_serializer, field_validator
 
 from mteb._hf_integration.eval_result_model import (
     HFEvalResult,
@@ -18,7 +18,7 @@ from mteb._hf_integration.eval_result_model import (
     HFEvalResultSource,
 )
 from mteb.benchmarks import Benchmark
-from mteb.models.model_meta import ModelMeta
+from mteb.models.model_meta import ModelMeta, _has_meaningful_value
 
 from .task_result import TaskError, TaskResult
 
@@ -135,11 +135,38 @@ class ModelResult(BaseModel):
     task_results: list[TaskResult]
     exceptions: list[TaskError] | None = None
 
+    @staticmethod
+    def _from_result_dict(data: dict[str, Any]) -> ModelMeta:
+        """Read a metadata snapshot without resolving an executable loader."""
+        # Empty settings in older caches (e.g. model_kwargs={}) are default runs.
+        kwargs = {
+            k: v
+            for k, v in (data.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        }
+        loader = data.get("loader")
+        data = {
+            **data,
+            "loader": loader if callable(loader) else None,
+            "experiment_kwargs": kwargs or None,
+        }
+        try:
+            return ModelMeta.model_validate(data)
+        except ValidationError as exc:
+            # Historical results predate required fields and current language codes.
+            # Only tolerate errors outside the fields used for grouping runs.
+            if any(
+                error["loc"][0] in {"revision", "embed_dim", "experiment_kwargs"}
+                for error in exc.errors()
+            ) or not isinstance(data.get("name"), str):
+                raise
+            return ModelMeta.model_construct(**data)
+
     @field_validator("model_meta", mode="before")
     @classmethod
     def _load_model_meta(cls, meta: ModelMeta | dict[str, Any]) -> ModelMeta:
         if isinstance(meta, dict):
-            meta = ModelMeta._from_result_dict(meta)
+            meta = cls._from_result_dict(meta)
         if isinstance(meta, ModelMeta) and meta.name is None:
             return meta.model_copy(update={"name": "no_model_name/available"})
         return meta

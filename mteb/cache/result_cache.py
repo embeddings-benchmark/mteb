@@ -1008,7 +1008,7 @@ class ResultCache:
                 )
             return meta.model_copy(update={"revision": revision})
 
-        return ModelMeta._from_result_dict(json.loads(model_meta_path.read_bytes()))
+        return ModelResult._from_result_dict(json.loads(model_meta_path.read_bytes()))
 
     @staticmethod
     def _filter_paths_by_model_and_revision(

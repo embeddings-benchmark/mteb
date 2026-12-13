@@ -36,7 +36,6 @@ from packaging.version import InvalidVersion, Version
 from pydantic import (
     BaseModel,
     ConfigDict,
-    ValidationError,
     field_validator,
     model_validator,
 )
@@ -453,33 +452,6 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "Model name must be in the format 'organization/model_name'"
             )
         return v
-
-    @classmethod
-    def _from_result_dict(cls, data: dict[str, Any]) -> ModelMeta:
-        """Read a metadata snapshot without resolving an executable loader."""
-        # Empty settings in older caches (e.g. model_kwargs={}) are default runs.
-        kwargs = {
-            k: v
-            for k, v in (data.get("experiment_kwargs") or {}).items()
-            if _has_meaningful_value(v)
-        }
-        loader = data.get("loader")
-        data = {
-            **data,
-            "loader": loader if callable(loader) else None,
-            "experiment_kwargs": kwargs or None,
-        }
-        try:
-            return cls.model_validate(data)
-        except ValidationError as exc:
-            # Historical results predate required fields and current language codes.
-            # Only tolerate errors outside the fields used for grouping runs.
-            if any(
-                error["loc"][0] in {"revision", "embed_dim", "experiment_kwargs"}
-                for error in exc.errors()
-            ) or not isinstance(data.get("name"), str):
-                raise
-            return cls.model_construct(**data)
 
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
