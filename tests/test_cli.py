@@ -207,6 +207,13 @@ def test_create_meta_uses_selected_benchmarks(tmp_path: Path):
 
     benchmarks = mock_generate.call_args.kwargs["benchmarks"]
     assert [b.name for b in benchmarks] == ["MTEB(eng, v2)"]
+    assert mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+    args.benchmarks = None
+    with patch("mteb.cli.build_cli.generate_model_card") as mock_generate:
+        _create_meta(args)
+
+    assert not mock_generate.call_args.kwargs["add_table_to_model_card"]
 
 
 @pytest.mark.parametrize(
