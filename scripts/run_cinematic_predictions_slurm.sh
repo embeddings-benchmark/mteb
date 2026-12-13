@@ -14,7 +14,8 @@
 #   sbatch --array=0-15 scripts/run_cinematic_predictions_slurm.sh              # one model (here e5-omni-7B)
 #   PRED_DIR=/path sbatch ...                                                   # another output folder
 # After the runs (CPU, any node with an mteb venv):  python scripts/write_gold.py -o $PRED_DIR
-# SMOKE=1 runs only the task CameraBenchSteadinessProbe / ShotBenchShotSizeProbe for the elements given and writes to $PRED_DIR/smoke.
+# SMOKE=1 keeps the model of each element but runs CameraBenchSteadinessProbe / ShotBenchShotSizeProbe (or $SMOKE_TASK) and writes to $PRED_DIR/smoke.
+# Element 16*m picks video model m, so SMOKE=1 --array=0,16,32,48,64,80,96 tests each video model once.
 #
 #SBATCH --job-name=mteb-cinematic-pred
 #SBATCH --nodes=1
@@ -65,7 +66,11 @@ VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 PRED_DIR="${PRED_DIR:-/home/niklas/isaac/predictions-cinematics}"
 if [[ "${SMOKE:-0}" == "1" ]]; then
     PRED_DIR="${PRED_DIR}/smoke"
-    (( I < 112 )) && TASK=CameraBenchSteadinessProbe || TASK=ShotBenchShotSizeProbe
+    # The model still comes from the element index (I / 16 for video); only the task is replaced.
+    # SMOKE_TASK picks another task, e.g. a multilabel (VADBTagProbe) or retrieval (CHAIAspectRetrieval) one.
+    if [[ -n "${SMOKE_TASK:-}" ]]; then TASK="${SMOKE_TASK}"
+    elif (( I < 112 )); then TASK=CameraBenchSteadinessProbe
+    else TASK=ShotBenchShotSizeProbe; fi
 fi
 mkdir -p "${PRED_DIR}"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
