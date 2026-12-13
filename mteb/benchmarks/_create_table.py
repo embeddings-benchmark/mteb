@@ -4,13 +4,19 @@ import functools
 import re
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import numpy as np
 import polars as pl
 
-from mteb.benchmarks.benchmark import _PRIMARY_METRIC_PRIORITY, BenchmarkAggregation
+from mteb.benchmarks._benchmark_metrics import _is_whole_task_ref
+from mteb.benchmarks._bradley_terry import compute_bt_score
+from mteb.benchmarks.benchmark import (
+    _PRIMARY_METRIC_PRIORITY,
+    BenchmarkAggregation,
+    CustomGrouping,
+)
 from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_implementations import MODEL_REGISTRY
 
@@ -39,6 +45,12 @@ class SummaryTable:
         mean_public_col: Public split column, or ``None`` when the primary
             metric IS the public mean (no separate breakdown).
         mean_private_col: Private split column, or ``None``.
+        custom_group_cols: dimension name -> ordered polars column names
+            (``__cg__{dimension}::{label}``) that dimension produced, or
+            ``{}`` when no `CustomGrouping` was requested. Read explicitly
+            by `mteb.api.aggregators` instead of being inferred by scanning
+            `df.columns`, so custom-group columns never get conflated with
+            the `TASK_TYPES` columns there.
         is_empty: True for the ``No results`` sentinel — consumers short-circuit.
     """
 
@@ -48,6 +60,7 @@ class SummaryTable:
     task_type_mean_col: str | None = "Mean (TaskType)"
     mean_public_col: str | None = None
     mean_private_col: str | None = None
+    custom_group_cols: dict[str, tuple[str, ...]] = field(default_factory=dict)
     is_empty: bool = False
 
 
@@ -177,6 +190,9 @@ def _borda_rank_from_long(
 ) -> pl.DataFrame:
     """Long-form Borda rank — returns ``(model_name, "Rank (Borda)")``.
 
+    When ``pl_df`` has an ``_experiment_id`` column, each experiment of a
+    model is ranked as its own row and the result also has that column.
+
     Replaces the wide-form ``_get_borda_rank`` for callers with the long
     results frame. For a 100-task benchmark, the wide form builds a 100-node
     horizontal expression tree; this version uses a single ``rank().over()``
@@ -193,13 +209,16 @@ def _borda_rank_from_long(
     frame includes models that got filtered out of the wide pivot (e.g.
     per-language path where a model's entire language list explodes to
     null scores). When ``None``, defaults to ``pl_df``'s distinct model
-    count, which matches when no models are all-null.
+    (and experiment) count, which matches when no models are all-null.
     """
+    keys = [model_col]
+    if _EXPERIMENT_ID_COL in pl_df.columns:
+        keys.append(_EXPERIMENT_ID_COL)
     if n_models is None:
-        n_models = pl_df.get_column(model_col).n_unique()
+        n_models = pl_df.select(keys).n_unique()
     return (
         pl_df.lazy()
-        .group_by([model_col, partition_col])
+        .group_by([*keys, partition_col])
         .agg(pl.col(score_col).mean())
         .with_columns(
             pl.col(score_col)
@@ -207,7 +226,7 @@ def _borda_rank_from_long(
             .over(partition_col)
             .alias("_r")
         )
-        .group_by(model_col)
+        .group_by(keys)
         .agg((n_models - pl.col("_r")).sum().alias("_b"))
         .with_columns(
             pl.col("_b")
@@ -215,7 +234,7 @@ def _borda_rank_from_long(
             .cast(pl.Int64)
             .alias("Rank (Borda)")
         )
-        .select(model_col, "Rank (Borda)")
+        .select(*keys, "Rank (Borda)")
         .collect()
     )
 
@@ -229,7 +248,7 @@ def _split_on_capital(s: str) -> str:
     return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
 
 
-def _format_n_parameters(n_parameters: float | int | None) -> float | None:
+def _format_n_parameters(n_parameters: float | None) -> float | None:
     """Convert a parameter count to billions with 1M-precision (7M -> 0.007, 1.5B -> 1.5, None -> None)."""
     if n_parameters is None:
         return None
@@ -252,63 +271,151 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
     return None
 
 
+_EXPERIMENT_ID_COL = "_experiment_id"
+
+
+def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
+    """Add a stable ``_experiment_id`` Utf8 column derived from ``experiments``.
+
+    No-op when the column is already present. When the long frame has no
+    ``experiments`` column (legacy parquet pre-experiments work) the col is
+    added as empty strings so downstream group_by keys behave uniformly.
+    """
+    from mteb.models.model_meta import (
+        _has_meaningful_value,
+        _serialize_experiment_kwargs_to_name,
+    )
+
+    if _EXPERIMENT_ID_COL in pl_df.columns:
+        return pl_df
+    if "experiments" not in pl_df.columns:
+        return pl_df.with_columns(pl.lit("").alias(_EXPERIMENT_ID_COL))
+
+    def _ser(exp: Any) -> str:  # noqa: ANN401 -- polars map_elements passes raw struct/dict values
+        if not exp:
+            return ""
+        if isinstance(exp, dict):
+            exp = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
+            if not exp:
+                return ""
+        return _serialize_experiment_kwargs_to_name(exp) or ""
+
+    return pl_df.with_columns(
+        pl.col("experiments")
+        .map_elements(_ser, return_dtype=pl.Utf8)
+        .fill_null("")
+        .alias(_EXPERIMENT_ID_COL)
+    )
+
+
 def _scored(pl_df: pl.DataFrame) -> pl.DataFrame:
     """Rows with an actual score, dropping null- and NaN-scored placeholders."""
     return pl_df.filter(pl.col("score").is_not_null() & pl.col("score").is_not_nan())
 
 
+def _unscored(pl_df: pl.DataFrame) -> pl.DataFrame:
+    """The null- and NaN-scored placeholder rows, the complement of :func:`_scored`."""
+    return pl_df.filter(pl.col("score").is_null() | pl.col("score").is_nan())
+
+
 def _required_splits_per_task(pl_df: pl.DataFrame) -> pl.DataFrame:
     """``(task_name, _required_splits)`` — count of distinct splits observed for each task."""
-    return (
-        pl_df.select("task_name", "split")
-        .unique()
-        .group_by("task_name")
-        .agg(pl.len().alias("_required_splits"))
+    return pl_df.group_by("task_name").agg(
+        pl.col("split").n_unique().alias("_required_splits")
     )
 
 
 def _incomplete_task_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
-    """``(model_name, task_name)`` pairs that skipped a (subset, split) combo."""
+    """``(model_name, _experiment_id, task_name)`` triples that skipped a (subset, split) combo.
+
+    A triple is incomplete if it has a placeholder row without a score, or fewer
+    scored combos than the frame shows for the task. Placeholder rows (from
+    ``select_tasks`` or :func:`_pad_missing_scores`) keep the result the same
+    when other models are filtered out of the frame.
+
+    Coverage is judged per variant, not pooled across a model's base run and
+    its experiment variants — those can evaluate different (subset, split)
+    combos, and pooling by ``model_name`` alone would let one variant's full
+    coverage mask another's partial coverage (or vice versa).
+    """
+    pl_df = _ensure_experiment_id(pl_df)
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name"]
     scored = _scored(pl_df)
-    n_subsets = (
-        scored.select("task_name", "subset")
-        .unique()
-        .group_by("task_name")
-        .agg(pl.len().alias("_n_subsets"))
+    required = scored.group_by("task_name").agg(
+        (pl.col("subset").n_unique() * pl.col("split").n_unique()).alias("_required")
     )
-    required = n_subsets.join(
-        _required_splits_per_task(scored), on="task_name", how="left"
-    ).select(
-        "task_name",
-        (pl.col("_n_subsets") * pl.col("_required_splits")).alias("_required"),
+    have = scored.group_by(keys).agg(
+        pl.struct("subset", "split").n_unique().alias("_have")
     )
-    have = (
-        scored.select("model_name", "task_name", "subset", "split")
-        .unique()
-        .group_by(["model_name", "task_name"])
-        .agg(pl.len().alias("_have"))
-    )
-    return (
+    too_few = (
         have.join(required, on="task_name", how="left")
         .filter(pl.col("_have") < pl.col("_required"))
-        .select("model_name", "task_name")
+        .select(keys)
     )
+    return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
 
 
 def _incomplete_subset_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
-    """``(model_name, task_name, subset)`` triples missing an observed split."""
+    """``(model_name, _experiment_id, task_name, subset)`` missing an observed split.
+
+    See :func:`_incomplete_task_pairs` for why coverage is judged per variant.
+    """
+    pl_df = _ensure_experiment_id(pl_df)
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name", "subset"]
     scored = _scored(pl_df)
-    have = (
-        scored.select("model_name", "task_name", "subset", "split")
-        .unique()
-        .group_by(["model_name", "task_name", "subset"])
-        .agg(pl.len().alias("_have"))
-    )
-    return (
+    have = scored.group_by(keys).agg(pl.col("split").n_unique().alias("_have"))
+    too_few = (
         have.join(_required_splits_per_task(scored), on="task_name", how="left")
         .filter(pl.col("_have") < pl.col("_required_splits"))
-        .select("model_name", "task_name", "subset")
+        .select(keys)
     )
+    return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
+
+
+def _pad_missing_scores(pl_df: pl.DataFrame) -> pl.DataFrame:
+    """Add a null-score row for each (split, subset) an incomplete run is missing.
+
+    Call this on a frame with all models, before filtering any out. Otherwise a
+    frame without placeholder rows loses the evidence that a split or subset is
+    required when the only models that have it are filtered away.
+
+    Args:
+        pl_df: Long polars frame with at least ``model_name``, ``task_name``,
+            ``split``, ``subset``, ``language`` and ``score`` columns.
+
+    Returns:
+        The frame with the placeholder rows appended.
+    """
+    if pl_df.is_empty() or "model_name" not in pl_df.columns:
+        return pl_df
+    df = _ensure_experiment_id(pl_df)
+    incomplete = _incomplete_task_pairs(df)
+    if incomplete.is_empty():
+        return pl_df
+
+    keys = ["model_name", _EXPERIMENT_ID_COL, "task_name"]
+    scored = _scored(df)
+    required = (
+        scored.select("task_name", "split")
+        .unique()
+        .join(
+            scored.group_by("task_name", "subset").agg(pl.col("language").first()),
+            on="task_name",
+        )
+    )
+    # One row per incomplete run and task supplies the remaining columns.
+    templates = (
+        df.join(incomplete, on=keys, how="semi")
+        .unique(subset=keys, keep="first", maintain_order=True)
+        .drop("split", "subset", "language", "score")
+    )
+    missing = (
+        templates.join(required, on="task_name")
+        .join(df, on=[*keys, "split", "subset"], how="anti")
+        .with_columns(pl.lit(None, dtype=df.schema["score"]).alias("score"))
+        .select(pl_df.columns)
+    )
+    return pl.concat([pl_df, missing])
 
 
 def _null_incomplete_scores(
@@ -317,10 +424,11 @@ def _null_incomplete_scores(
     """Null the ``score`` column for every row ``incomplete`` flags, joined on ``keys``.
 
     ``incomplete`` is the output of :func:`_incomplete_task_pairs`
-    (``keys=("model_name", "task_name")``) or :func:`_incomplete_subset_pairs`
-    (``keys=("model_name", "task_name", "subset")``). No-op (returns
-    ``long_df`` unchanged) when nothing is incomplete — the common case for
-    single-split tasks, which never appear in ``incomplete``.
+    (``keys=("model_name", _EXPERIMENT_ID_COL, "task_name")``) or
+    :func:`_incomplete_subset_pairs`
+    (``keys=("model_name", _EXPERIMENT_ID_COL, "task_name", "subset")``). No-op
+    (returns ``long_df`` unchanged) when nothing is incomplete — the common
+    case for single-split tasks, which never appear in ``incomplete``.
     """
     if incomplete.is_empty():
         return long_df
@@ -344,24 +452,31 @@ def _null_incomplete_scores(
 def _build_per_task_pivot(
     pl_df: pl.DataFrame,
 ) -> tuple[pl.DataFrame, list[str]] | None:
-    """Pivot the long results frame to one row per model × one col per task.
+    """Pivot the long results frame to one row per (model, variant) × one col per task.
 
-    Returns:
-        ``(per_task, task_cols)`` or ``None`` for the three empty-input
-        cases (empty frame, no ``model_name``, no tasks, or all-null rows).
+    Returns ``(per_task, task_cols)`` or ``None`` for the three empty-input
+    cases (empty frame, no ``model_name``, no tasks, or all-null rows).
+    Pivot index is ``(model_name, _experiment_id)`` so experiment variants
+    stay distinct rows, and partial (subset, split) coverage is nulled
+    rather than silently averaged over (:func:`_null_incomplete_scores`).
     """
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
         return None
-    per_task_long = pl_df.group_by(["model_name", "task_name"]).agg(
+    pl_df = _ensure_experiment_id(pl_df).with_columns(pl.col("score").fill_nan(None))
+    per_task_long = pl_df.group_by(["model_name", _EXPERIMENT_ID_COL, "task_name"]).agg(
         pl.col("score").mean()
     )
     per_task_long = _null_incomplete_scores(
         per_task_long,
         _incomplete_task_pairs(pl_df),
-        keys=("model_name", "task_name"),
+        keys=("model_name", _EXPERIMENT_ID_COL, "task_name"),
     )
-    per_task = per_task_long.pivot(on="task_name", index="model_name", values="score")
-    task_cols = [c for c in per_task.columns if c != "model_name"]
+    per_task = per_task_long.pivot(
+        on="task_name", index=["model_name", _EXPERIMENT_ID_COL], values="score"
+    )
+    task_cols = [
+        c for c in per_task.columns if c not in {"model_name", _EXPERIMENT_ID_COL}
+    ]
     if not task_cols:
         return None
     per_task = per_task.filter(
@@ -370,6 +485,19 @@ def _build_per_task_pivot(
     if per_task.is_empty():
         return None
     return per_task, task_cols
+
+
+def _borda_rank_from_task_pivot(
+    per_task: pl.DataFrame, task_cols: list[str]
+) -> pl.DataFrame:
+    """Rank the task scores that survived the pivot's coverage filters."""
+    scores = per_task.unpivot(
+        on=task_cols,
+        index=["model_name", _EXPERIMENT_ID_COL],
+        variable_name="task_name",
+        value_name="score",
+    ).drop_nulls("score")
+    return _borda_rank_from_long(scores, n_models=per_task.height)
 
 
 def _get_means_per_types(
@@ -396,10 +524,98 @@ def _get_means_per_types(
 
     type_cols: list[str] = []
     type_exprs: list[pl.Expr] = []
-    for task_type, tasks in task_names_per_type.items():
-        type_cols.append(task_type)
-        type_exprs.append(_skipna_false_mean(tasks).alias(task_type))
+    for type_name, tasks in task_names_per_type.items():
+        type_cols.append(type_name)
+        type_exprs.append(_skipna_false_mean(tasks).alias(type_name))
     return type_exprs, type_cols
+
+
+_CUSTOM_GROUP_COL_PREFIX = "__cg__"
+
+
+@dataclass(frozen=True, slots=True)
+class _ScopePivot:
+    """One row per model, one column per ``f"{task}::{subset}::{split}"`` cell.
+
+    Finer-grained than (and kept separate from) `MEAN_SUBSET`'s own
+    `(task, subset)`-mean-over-splits pivot. Built only when a
+    `CustomGrouping` has scoped (subset-/split-narrowed) task entries.
+    """
+
+    wide: pl.DataFrame
+    cols: set[str]
+
+
+def _build_per_scope_pivot(pl_df: pl.DataFrame) -> _ScopePivot | None:
+    """Build the `(task, subset, split)`-grain pivot backing scoped `CustomGroup` entries.
+
+    Deliberately skips `_null_incomplete_scores`: that policy nulls a model
+    for not running every split of a subset, which doesn't apply here since
+    a scoped entry only ever asks for the exact cells it names. A genuinely
+    missing cell is still absent from the pivot and still nulls via
+    `ignore_nulls=False` in :func:`_get_means_per_custom_group`.
+    """
+    if pl_df.is_empty() or "model_name" not in pl_df.columns:
+        return None
+    keys = ["model_name", _EXPERIMENT_ID_COL]
+    per_scope_long = (
+        _ensure_experiment_id(pl_df)
+        .group_by([*keys, "task_name", "subset", "split"])
+        .agg(pl.col("score").mean())
+    )
+    keyed = per_scope_long.with_columns(
+        (pl.col("task_name") + "::" + pl.col("subset") + "::" + pl.col("split")).alias(
+            "_tss"
+        )
+    )
+    wide = keyed.pivot(on="_tss", index=keys, values="score")
+    cols = set(wide.columns).difference(keys)
+    if not cols:
+        return None
+    return _ScopePivot(wide=wide, cols=cols)
+
+
+def _get_means_per_custom_group(
+    task_cols: list[str],
+    scope_pivot: _ScopePivot | None,
+    grouping: CustomGrouping,
+) -> tuple[list[pl.Expr], list[str]]:
+    """Per-custom-group mean expressions for one `CustomGrouping` dimension.
+
+    Each entry contributes exactly one data point to its group's mean: a
+    whole-task entry is `pl.col(name)`; a scoped entry is
+    `pl.mean_horizontal(cells, ignore_nulls=False)` over just its own
+    `(subset, split)` cells, nested into the group's outer mean so a
+    many-cell entry can't outweigh a single-task one.
+    """
+    cols: list[str] = []
+    exprs: list[pl.Expr] = []
+    task_col_set = set(task_cols)
+    scope_cols = scope_pivot.cols if scope_pivot is not None else set()
+    for group in grouping.groups:
+        component_exprs: list[pl.Expr] = []
+        for task_ref in group.tasks:
+            name = task_ref.metadata.name
+            if _is_whole_task_ref(task_ref):
+                if name in task_col_set:
+                    component_exprs.append(pl.col(name))
+                continue
+            cell_cols = [
+                f"{name}::{subset}::{split}"
+                for subset in task_ref.hf_subsets
+                for split in task_ref.eval_splits
+                if f"{name}::{subset}::{split}" in scope_cols
+            ]
+            if cell_cols:
+                component_exprs.append(
+                    pl.mean_horizontal(cell_cols, ignore_nulls=False)
+                )
+        if not component_exprs:
+            continue
+        col = f"{_CUSTOM_GROUP_COL_PREFIX}{grouping.name}::{group.label}"
+        cols.append(col)
+        exprs.append(pl.mean_horizontal(component_exprs, ignore_nulls=False).alias(col))
+    return exprs, cols
 
 
 @functools.lru_cache(maxsize=1)
@@ -459,6 +675,47 @@ def _meta_df_with_zs(task_names_key: tuple[str, ...]) -> pl.DataFrame:
     )
 
 
+# Bradley-Terry rating and the bounds of its 95% bootstrap interval.
+_BT_SCORE_COLS: tuple[str, str, str] = (
+    "BT Score",
+    "BT Score 95CI Lower",
+    "BT Score 95CI Upper",
+)
+
+
+def _bt_score_frame(per_task: pl.DataFrame, task_cols: list[str]) -> pl.DataFrame:
+    """``(model_name, _experiment_id) -> _BT_SCORE_COLS`` for the rows of ``per_task``.
+
+    Rows are rated against each other, so the values depend on which models are in
+    the frame. Null when there are fewer than two rows.
+    """
+    keys = ("model_name", _EXPERIMENT_ID_COL)
+    scores = {
+        (row[keys[0]], row[keys[1]]): {
+            t: v for t in task_cols if (v := row[t]) is not None
+        }
+        for row in per_task.iter_rows(named=True)
+    }
+    # A task nobody has a score for would tie every pair, so leave it out.
+    ratings = compute_bt_score(scores, sorted({t for r in scores.values() for t in r}))
+    results = [ratings.get(key) for key in scores]
+    score_col, low_col, high_col = _BT_SCORE_COLS
+    return pl.DataFrame(
+        {
+            keys[0]: [model for model, _ in scores],
+            keys[1]: [experiment for _, experiment in scores],
+            score_col: [r.score if r else None for r in results],
+            low_col: [r.low if r else None for r in results],
+            high_col: [r.high if r else None for r in results],
+        },
+        schema={
+            keys[0]: per_task.schema[keys[0]],
+            keys[1]: per_task.schema[keys[1]],
+            **dict.fromkeys(_BT_SCORE_COLS, pl.Float64),
+        },
+    )
+
+
 _STANDARD_META_COLS: tuple[str, ...] = (
     "Zero-shot",
     "Active Parameters (B)",
@@ -474,30 +731,66 @@ def _order_summary_cols(
     rank_col: str,
     mean_cols: Sequence[str],
     type_cols: Sequence[str],
+    custom_group_cols: Sequence[str] = (),
     extra_trailing: Sequence[str] = (),
 ) -> pl.DataFrame:
     """Reorder ``joint_table`` into the canonical summary column layout.
 
-    Layout: ``rank_col | Model | meta cols | mean_cols | type_cols |
-    extra_trailing | Release Date``. Columns not present in ``joint_table``
-    are silently dropped — keeps the four ``_create_summary_table_*``
-    builders from each re-spelling the ordering.
+    Layout: ``rank_col | Model | meta cols | BT score cols | mean_cols | type_cols |
+    custom_group_cols | extra_trailing | Release Date``. Columns not present
+    in ``joint_table`` are silently dropped — keeps the four
+    ``_create_summary_table_*`` builders from each re-spelling the ordering.
     """
     ordering = [
         rank_col,
         "Model",
+        _EXPERIMENT_ID_COL,
         *_STANDARD_META_COLS,
+        *_BT_SCORE_COLS,
         *mean_cols,
         *type_cols,
+        *custom_group_cols,
         *extra_trailing,
         "Release Date",
     ]
     return joint_table.select([c for c in ordering if c in joint_table.columns])
 
 
+def _run_embedding_dims(pl_df: pl.DataFrame) -> pl.DataFrame | None:
+    """``(model_name, _experiment_id) -> Embedding Dimensions`` for runs with their own ``embed_dim``.
+
+    A run can override the registry's ``embed_dim`` (folded into ``experiments``
+    by ``BenchmarkResults._build_pre_agg_df``); the model-level metadata join
+    would otherwise show the default run's value for every run of the model.
+    """
+    if "experiments" not in pl_df.columns:
+        return None
+    runs = (
+        _ensure_experiment_id(pl_df)
+        .select("model_name", _EXPERIMENT_ID_COL, "experiments")
+        .filter(pl.col("experiments").is_not_null())
+        .unique(subset=["model_name", _EXPERIMENT_ID_COL])
+    )
+    dims = [
+        (mn, eid, _get_embedding_size(exp.get("embed_dim")))
+        for mn, eid, exp in runs.iter_rows()
+        if exp and exp.get("embed_dim") is not None
+    ]
+    return pl.DataFrame(
+        dims,
+        schema={
+            "model_name": pl.Utf8,
+            _EXPERIMENT_ID_COL: pl.Utf8,
+            "_run_embed_dim": pl.Int64,
+        },
+        orient="row",
+    )
+
+
 def _attach_model_metadata(
     joint_table: pl.DataFrame,
     task_names_key: tuple[str, ...] | None = None,
+    run_embedding_dims: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
     """Filter to models with valid metadata and attach the standard summary columns.
 
@@ -515,11 +808,23 @@ def _attach_model_metadata(
     meta_df = (
         _meta_df_no_zs() if task_names_key is None else _meta_df_with_zs(task_names_key)
     )
-    return (
-        joint_table.join(meta_df, on="model_name", how="inner")
-        .drop("_model_link")
-        .rename({"model_name": "Model"})
-    )
+    joined = joint_table.join(meta_df, on="model_name", how="inner")
+    if run_embedding_dims is not None and not run_embedding_dims.is_empty():
+        joined = (
+            joined.join(
+                run_embedding_dims,
+                on=["model_name", _EXPERIMENT_ID_COL],
+                how="left",
+            )
+            .with_columns(
+                pl.coalesce(
+                    pl.col("_run_embed_dim").cast(pl.Int64),
+                    pl.col("Embedding Dimensions").cast(pl.Int64),
+                ).alias("Embedding Dimensions")
+            )
+            .drop("_run_embed_dim")
+        )
+    return joined.drop("_model_link").rename({"model_name": "Model"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -618,6 +923,8 @@ def _finalize_summary(
     metadata: _SummaryMetadata,
     sort_by: str | Sequence[str] | None,
     rank_column_name: str | None,
+    custom_group_cols_by_dim: dict[str, list[str]] | None = None,
+    run_embedding_dims: pl.DataFrame | None = None,
 ) -> SummaryTable:
     """Attach model metadata, sort, rank, order columns, wrap in SummaryTable.
 
@@ -637,13 +944,22 @@ def _finalize_summary(
             ``"Rank"``); ``Rank (Borda)`` stays as a trailing column.
         rank_column_name: Name for the 1-indexed rank column added when
             ``sort_by`` is set. Falls back to ``"Rank"`` when ``None``.
+        custom_group_cols_by_dim: dimension name -> ordered custom-group
+            column names, surfaced after ``type_cols``. Empty/``None`` hides
+            them entirely (mirrors ``type_cols``).
+        run_embedding_dims: ``(model_name, _experiment_id) -> Embedding
+            Dimensions`` for runs with their own ``embed_dim``, see
+            [_run_embedding_dims][mteb.benchmarks._create_table._run_embedding_dims].
+            ``None`` keeps the model-level value for every run.
 
     Returns:
         SummaryTable: Ready-to-style summary with metadata attached and
             columns laid out in the canonical order.
     """
     joint_table = _attach_model_metadata(
-        joint_table, task_names_key=tuple(sorted(task_cols))
+        joint_table,
+        task_names_key=tuple(sorted(task_cols)),
+        run_embedding_dims=run_embedding_dims,
     )
     if sort_by is not None:
         sort_cols = [sort_by] if isinstance(sort_by, str) else list(sort_by)
@@ -662,12 +978,18 @@ def _finalize_summary(
         rank_col = "Rank (Borda)"
         extra_trailing = ()
 
+    custom_group_cols_by_dim = custom_group_cols_by_dim or {}
+    flat_custom_group_cols = [
+        c for cols in custom_group_cols_by_dim.values() for c in cols
+    ]
+
     return SummaryTable(
         df=_order_summary_cols(
             joint_table,
             rank_col=rank_col,
             mean_cols=metadata.mean_cols,
             type_cols=type_cols,
+            custom_group_cols=flat_custom_group_cols,
             extra_trailing=extra_trailing,
         ),
         rank_col=rank_col,
@@ -675,13 +997,16 @@ def _finalize_summary(
         task_type_mean_col=metadata.task_type_mean_col,
         mean_public_col=metadata.mean_public_col,
         mean_private_col=metadata.mean_private_col,
+        custom_group_cols={
+            dim: tuple(cols) for dim, cols in custom_group_cols_by_dim.items()
+        },
     )
 
 
 def _create_summary_table(  # noqa: PLR0914
     pl_df: pl.DataFrame,
     *,
-    aggregations: Sequence[BenchmarkAggregation] | None = None,
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] | None = None,
     sort_by: str | Sequence[str] | None = None,
     rank_column_name: str | None = None,
 ) -> SummaryTable:
@@ -691,6 +1016,11 @@ def _create_summary_table(  # noqa: PLR0914
     requested by ``aggregations``. Stays in polars throughout (aggregation,
     pivot, type-means, Borda, metadata join, sort) — the leaderboard converts
     to pandas only at the styling boundary.
+
+    Always produced: `BT Score`, `BT Score 95CI Lower` and `BT Score 95CI Upper`,
+    a Bradley-Terry rating of the models in `pl_df` against each other with its 95%
+    bootstrap interval (see
+    [compute_bt_score][mteb.benchmarks._bradley_terry.compute_bt_score]).
 
     Candidate columns produced (kept or dropped based on `aggregations`):
 
@@ -716,9 +1046,14 @@ def _create_summary_table(  # noqa: PLR0914
             enables subset-weighted aggregation.
         aggregations: Sequence of
             [BenchmarkAggregation][mteb.benchmarks.benchmark.BenchmarkAggregation]
-            members (forwarded from
+            members mixed freely with
+            [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping] instances
+            (forwarded from
             [Benchmark.aggregations][mteb.benchmarks.benchmark.Benchmark.aggregations]).
-            Defaults to `(MEAN_TASK, MEAN_TASK_TYPE, TASK_TYPES)`.
+            Defaults to `(MEAN_TASK, MEAN_TASK_TYPE, TASK_TYPES)`. Each
+            `CustomGrouping` present adds one mean column per group, namespaced
+            `__cg__{dimension}::{label}` (see
+            [_get_means_per_custom_group][mteb.benchmarks._create_table._get_means_per_custom_group]).
         sort_by: Column(s) to sort rows by. `None` sorts by the default
             (`Mean (Subset)` when `MEAN_SUBSET` is requested, else
             `Rank (Borda)`). A string or sequence of strings sorts by those
@@ -742,6 +1077,9 @@ def _create_summary_table(  # noqa: PLR0914
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
         return _no_results_summary()
 
+    enum_aggregations = [a for a in aggregations if isinstance(a, BenchmarkAggregation)]
+    custom_groupings = [a for a in aggregations if isinstance(a, CustomGrouping)]
+
     want_task_types = BenchmarkAggregation.TASK_TYPES in aggregations
     want_subset = BenchmarkAggregation.MEAN_SUBSET in aggregations
 
@@ -750,14 +1088,21 @@ def _create_summary_table(  # noqa: PLR0914
     per_task_aggs = [pl.col("score").mean()]
     if has_is_public:
         per_task_aggs.append(pl.col("is_public").first())
-    per_task_long = pl_df.group_by(["model_name", "task_name"]).agg(*per_task_aggs)
+    pl_df = _ensure_experiment_id(pl_df).with_columns(pl.col("score").fill_nan(None))
+    per_task_long = pl_df.group_by(["model_name", _EXPERIMENT_ID_COL, "task_name"]).agg(
+        *per_task_aggs
+    )
     per_task_long = _null_incomplete_scores(
         per_task_long,
         _incomplete_task_pairs(pl_df),
-        keys=("model_name", "task_name"),
+        keys=("model_name", _EXPERIMENT_ID_COL, "task_name"),
     )
-    per_task = per_task_long.pivot(on="task_name", index="model_name", values="score")
-    task_cols = [c for c in per_task.columns if c != "model_name"]
+    per_task = per_task_long.pivot(
+        on="task_name", index=["model_name", _EXPERIMENT_ID_COL], values="score"
+    )
+    task_cols = [
+        c for c in per_task.columns if c not in {"model_name", _EXPERIMENT_ID_COL}
+    ]
     if not task_cols:
         return _no_results_summary()
     per_task = per_task.filter(
@@ -783,47 +1128,107 @@ def _create_summary_table(  # noqa: PLR0914
     public_col, private_col = BenchmarkAggregation.PUBLIC_PRIVATE.summary_columns
 
     type_exprs, type_cols = _get_means_per_types(task_cols)
+
+    scoped_task_names = {
+        task_ref.metadata.name
+        for grouping in custom_groupings
+        if grouping.has_scoped_refs
+        for group in grouping.groups
+        for task_ref in group.tasks
+        if not _is_whole_task_ref(task_ref)
+    }
+    scope_pivot = (
+        _build_per_scope_pivot(
+            pl_df.filter(pl.col("task_name").is_in(scoped_task_names))
+        )
+        if scoped_task_names
+        else None
+    )
+
+    custom_group_exprs: list[pl.Expr] = []
+    custom_group_cols_by_dim: dict[str, list[str]] = {}
+    for grouping in custom_groupings:
+        exprs, cols = _get_means_per_custom_group(task_cols, scope_pivot, grouping)
+        custom_group_exprs.extend(exprs)
+        if grouping.name in custom_group_cols_by_dim:
+            raise ValueError(
+                f"Duplicate CustomGrouping.name detected: {grouping.name!r}. "
+                "Custom grouping names must be unique within a benchmark."
+            )
+        custom_group_cols_by_dim[grouping.name] = cols
+
     joint_table = per_task.select(
         "model_name",
+        _EXPERIMENT_ID_COL,
         *type_exprs,
         _skipna_false_mean(task_cols).alias(mean_task_col),
         _mean_or_null(public_present, public_col),
         _mean_or_null(private_present, private_col),
     ).with_columns(_skipna_false_mean(type_cols).alias(mean_task_type_col))
 
+    if custom_group_exprs:
+        keys = ["model_name", _EXPERIMENT_ID_COL]
+        custom_group_source = (
+            per_task.join(scope_pivot.wide, on=keys, how="left")
+            if scope_pivot is not None
+            else per_task
+        )
+        custom_group_table = custom_group_source.select(*keys, *custom_group_exprs)
+        joint_table = joint_table.join(custom_group_table, on=keys, how="left")
+
     # Mean (Subset) + subset-partition Borda only when the benchmark actually
     # wants subset weighting — costs an extra group_by we'd otherwise skip.
     if want_subset:
         (mean_subset_col,) = BenchmarkAggregation.MEAN_SUBSET.summary_columns
-        per_subset_long = pl_df.group_by(["model_name", "task_name", "subset"]).agg(
-            pl.col("score").mean()
-        )
+        per_subset_long = pl_df.group_by(
+            ["model_name", _EXPERIMENT_ID_COL, "task_name", "subset"]
+        ).agg(pl.col("score").mean())
         per_subset_long = _null_incomplete_scores(
             per_subset_long,
             _incomplete_subset_pairs(pl_df),
-            keys=("model_name", "task_name", "subset"),
+            keys=("model_name", _EXPERIMENT_ID_COL, "task_name", "subset"),
         )
-        subset_mean = per_subset_long.group_by("model_name").agg(
-            pl.when(pl.col("score").is_null().any())
+        # A model has no row for a (task, subset) pair it never ran, so count the
+        # pairs as well: one missing pair nulls the mean, like a null score does.
+        n_subsets = _scored(pl_df).select("task_name", "subset").n_unique()
+        subset_mean = per_subset_long.group_by(["model_name", _EXPERIMENT_ID_COL]).agg(
+            pl.when(pl.col("score").is_null().any() | (pl.len() < n_subsets))
             .then(None)
             .otherwise(pl.col("score").mean())
             .alias(mean_subset_col)
         )
-        joint_table = joint_table.join(subset_mean, on="model_name", how="left")
-        keyed = per_subset_long.with_columns(
+        joint_table = joint_table.join(
+            subset_mean, on=["model_name", _EXPERIMENT_ID_COL], how="left"
+        )
+        visible_subsets = per_subset_long.join(
+            per_task.select("model_name", _EXPERIMENT_ID_COL),
+            on=["model_name", _EXPERIMENT_ID_COL],
+            how="semi",
+        )
+        keyed = visible_subsets.with_columns(
             (pl.col("task_name") + "::" + pl.col("subset")).alias("_ts")
         )
         borda_df = _borda_rank_from_long(
             keyed, partition_col="_ts", n_models=per_task.height
         )
     else:
-        borda_df = _borda_rank_from_long(pl_df, n_models=per_task.height)
+        borda_df = _borda_rank_from_task_pivot(per_task, task_cols)
 
-    joint_table = joint_table.join(borda_df, on="model_name", how="left")
+    joint_table = joint_table.join(
+        borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left"
+    ).join(
+        # Rate only the models the table keeps (see ``_attach_model_metadata``),
+        # so hidden ones don't move the scores.
+        _bt_score_frame(
+            per_task.join(_meta_df_no_zs(), on="model_name", how="semi"), task_cols
+        ),
+        on=["model_name", _EXPERIMENT_ID_COL],
+        how="left",
+    )
 
     drop_cols: list[str] = []
     for agg in BenchmarkAggregation:
-        if agg in aggregations:
+        if agg in enum_aggregations:
             continue
         if agg is BenchmarkAggregation.TASK_TYPES:
             drop_cols.extend(type_cols)
@@ -836,9 +1241,11 @@ def _create_summary_table(  # noqa: PLR0914
         joint_table,
         task_cols=task_cols,
         type_cols=type_cols if want_task_types else [],
-        metadata=_summary_metadata(aggregations),
+        metadata=_summary_metadata(enum_aggregations),
         sort_by=sort_by,
         rank_column_name=rank_column_name,
+        custom_group_cols_by_dim=custom_group_cols_by_dim,
+        run_embedding_dims=_run_embedding_dims(pl_df),
     )
 
 
@@ -867,12 +1274,15 @@ def _create_per_task_table_from_benchmark_results(
         return _no_results_frame()
     per_task, task_cols = pivot
 
-    borda_df = _borda_rank_from_long(pl_df, n_models=per_task.height)
+    borda_df = _borda_rank_from_task_pivot(per_task, task_cols)
+    select_cols = ["Model"]
+    if _EXPERIMENT_ID_COL in per_task.columns:
+        select_cols.append(_EXPERIMENT_ID_COL)
     return (
-        per_task.join(borda_df, on="model_name", how="left")
+        per_task.join(borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left")
         .sort("Rank (Borda)")
         .rename({"model_name": "Model"})
-        .select(["Model", *task_cols])
+        .select([*select_cols, *task_cols])
     )
 
 
@@ -882,11 +1292,15 @@ def _create_per_language_table_from_benchmark_results(
 ) -> pl.DataFrame:
     """Create per-language table from a long polars pre-aggregation frame.
 
-    Returns a DataFrame with one row per model and one column per language.
+    Returns one row per model and experiment, with one score column per language.
+    A language score is the mean over tasks of the mean over each task's
+    (subset, split) scores in that language. A task the model and experiment
+    only partly covered is left out of their language means, as in the per-task
+    table.
 
     Args:
-        pl_df: Long polars frame with at least ``model_name``, ``language`` (list[str]),
-            and ``score`` columns.
+        pl_df: Long polars frame with at least ``model_name``, ``task_name``,
+            ``split``, ``subset``, ``language`` (list[str]) and ``score`` columns.
         language_view: List of languages to include, or ``"all"`` for every language
             present in the results.
 
@@ -904,7 +1318,12 @@ def _create_per_language_table_from_benchmark_results(
     # is selected, push the predicate *before* the explode by keeping only rows
     # whose language list intersects the selection — this avoids materialising
     # exploded rows we'll discard.
-    lazy = pl_df.lazy().select("model_name", "language", "score")
+    keys = ["model_name", _EXPERIMENT_ID_COL]
+    pl_df = _ensure_experiment_id(pl_df)
+    pl_df = _null_incomplete_scores(
+        pl_df, _incomplete_task_pairs(pl_df), keys=(*keys, "task_name")
+    )
+    lazy = pl_df.lazy().select(*keys, "task_name", "language", "score")
     if language_view != "all":
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
@@ -915,15 +1334,17 @@ def _create_per_language_table_from_benchmark_results(
     # Streaming engine handles the explode → group_by chain on tens of millions of
     # post-explode rows ~3-4× faster than the default in-memory engine here.
     lang_df = (
-        lazy.group_by(["model_name", "language"])
+        lazy.group_by([*keys, "language", "task_name"])
+        .agg(pl.col("score").mean())
+        .group_by([*keys, "language"])
         .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )
     if lang_df.is_empty():
         return _no_results_frame()
 
-    per_language = lang_df.pivot(on="language", index="model_name", values="score")
-    lang_cols = [c for c in per_language.columns if c != "model_name"]
+    per_language = lang_df.pivot(on="language", index=keys, values="score")
+    lang_cols = [c for c in per_language.columns if c not in keys]
     if not lang_cols:
         return _no_results_frame()
     per_language = per_language.filter(
@@ -942,15 +1363,17 @@ def _create_per_language_table_from_benchmark_results(
         # ``pl.len()`` — lang_df may contain models whose aggregated scores
         # are all null and got dropped from per_language.
         borda_df = _borda_rank_from_long(
-            lang_df,
+            lang_df.drop_nulls("score"),
             partition_col="language",
             score_col="score",
             n_models=per_language.height,
         )
         per_language = (
-            per_language.join(borda_df, on="model_name", how="left")
+            per_language.join(borda_df, on=keys, how="left")
             .sort("Rank (Borda)")
             .drop("Rank (Borda)")
         )
 
-    return per_language.rename({"model_name": "Model"}).select(["Model", *lang_cols])
+    return per_language.rename({"model_name": "Model"}).select(
+        "Model", _EXPERIMENT_ID_COL, *lang_cols
+    )

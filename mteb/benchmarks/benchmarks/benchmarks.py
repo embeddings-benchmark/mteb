@@ -1,13 +1,24 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from mteb.benchmarks.benchmark import (
     Benchmark,
     BenchmarkAggregation,
+    CustomGroup,
+    CustomGrouping,
     HUMEBenchmark,
     MIEBBenchmark,
     VidoreBenchmark,
 )
 from mteb.get_tasks import MTEBTasks, get_task, get_tasks
 
-MMTEB_CITATION = r"""@article{enevoldsen2025mmtebmassivemultilingualtext,
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from mteb.abstasks.abstask import AbsTask
+
+MMTEB_CITATION = r"""@article{enevoldsen_mmteb_2025,
   author = {Kenneth Enevoldsen and Isaac Chung and Imene Kerboua and Márton Kardos and Ashwin Mathur and David Stap and Jay Gala and Wissam Siblini and Dominik Krzemiński and Genta Indra Winata and Saba Sturua and Saiteja Utpala and Mathieu Ciancone and Marion Schaeffer and Gabriel Sequeira and Diganta Misra and Shreeya Dhakal and Jonathan Rystrøm and Roman Solomatin and Ömer Çağatan and Akash Kundu and Martin Bernstorff and Shitao Xiao and Akshita Sukhlecha and Bhavish Pahwa and Rafał Poświata and Kranthi Kiran GV and Shawon Ashraf and Daniel Auras and Björn Plüster and Jan Philipp Harries and Loïc Magne and Isabelle Mohr and Mariya Hendriksen and Dawei Zhu and Hippolyte Gisserot-Boukhlef and Tom Aarsen and Jan Kostkan and Konrad Wojtasik and Taemin Lee and Marek Šuppa and Crystina Zhang and Roberta Rocca and Mohammed Hamdy and Andrianos Michail and John Yang and Manuel Faysse and Aleksei Vatolin and Nandan Thakur and Manan Dey and Dipam Vasani and Pranjal Chitale and Simone Tedeschi and Nguyen Tai and Artem Snegirev and Michael Günther and Mengzhou Xia and Weijia Shi and Xing Han Lù and Jordan Clive and Gayatri Krishnakumar and Anna Maksimova and Silvan Wehrli and Maria Tikhonova and Henil Panchal and Aleksandr Abramov and Malte Ostendorff and Zheng Liu and Simon Clematide and Lester James Miranda and Alena Fenogenova and Guangyu Song and Ruqiya Bin Safi and Wen-Ding Li and Alessia Borghini and Federico Cassano and Hongjin Su and Jimmy Lin and Howard Yen and Lasse Hansen and Sara Hooker and Chenghao Xiao and Vaibhav Adlakha and Orion Weller and Siva Reddy and Niklas Muennighoff},
   doi = {10.48550/arXiv.2502.13595},
   journal = {arXiv preprint arXiv:2502.13595},
@@ -164,14 +175,18 @@ MTEB_ENG_CLASSIC = Benchmark(
     ),
     description="English text embedding quality across classification, clustering, retrieval, reranking, pair classification, and semantic similarity. We recommend using [MTEB(eng, v2)](http://mteb-leaderboard.hf.space/?benchmark_name=MTEB%28eng%2C+v2%29) instead, which resolves [a known scoring bug](https://github.com/embeddings-benchmark/mteb/issues/1156), uses updated task versions, and removes common fine-tuning datasets such as MSMARCO for more comparable scores.",
     citation=r"""
-@article{muennighoff2022mteb,
-  author = {Muennighoff, Niklas and Tazi, Nouamane and Magne, Loïc and Reimers, Nils},
-  doi = {10.48550/ARXIV.2210.07316},
-  journal = {arXiv preprint arXiv:2210.07316},
-  publisher = {arXiv},
-  title = {MTEB: Massive Text Embedding Benchmark},
-  url = {https://arxiv.org/abs/2210.07316},
-  year = {2022},
+@inproceedings{muennighoff_mteb_2023,
+  address = {Dubrovnik, Croatia},
+  author = {Muennighoff, Niklas and Tazi, Nouamane and Magne, Loic and Reimers, Nils},
+  booktitle = {Proceedings of the 17th Conference of the {E}uropean Chapter of the {A}ssociation for {C}omputational {L}inguistics},
+  doi = {10.18653/v1/2023.eacl-main.148},
+  editor = {Vlachos, Andreas and Augenstein, Isabelle},
+  month = {may},
+  pages = {2014--2037},
+  publisher = {Association for Computational Linguistics},
+  title = {{MTEB}: Massive Text Embedding Benchmark},
+  url = {https://aclanthology.org/2023.eacl-main.148/},
+  year = {2023},
 }
 """,
     contacts=["Muennighoff"],
@@ -226,14 +241,19 @@ MTEB_MAIN_RU = Benchmark(
     description="Russian text embedding quality across classification, clustering, reranking, pair classification, retrieval, and semantic similarity, including novel Russian-specific tasks in each category.",
     reference="https://aclanthology.org/2023.eacl-main.148/",
     citation=r"""
-@misc{snegirev2024russianfocusedembeddersexplorationrumteb,
-  archiveprefix = {arXiv},
-  author = {Artem Snegirev and Maria Tikhonova and Anna Maksimova and Alena Fenogenova and Alexander Abramov},
-  eprint = {2408.12503},
-  primaryclass = {cs.CL},
-  title = {The Russian-focused embedders' exploration: ruMTEB benchmark and Russian embedding model design},
-  url = {https://arxiv.org/abs/2408.12503},
-  year = {2024},
+@inproceedings{snegirev_russian-focused_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Snegirev, Artem and Tikhonova, Maria and Anna, Maksimova and Fenogenova, Alena and Abramov, Aleksandr},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.12},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {236--254},
+  publisher = {Association for Computational Linguistics},
+  title = {The {R}ussian-focused embedders' exploration: ru{MTEB} benchmark and {R}ussian embedding model design},
+  url = {https://aclanthology.org/2025.naacl-long.12/},
+  year = {2025},
 }
 """,
     contacts=["Samoed", "artemsnegirev", "Drozhzhinastya"],
@@ -287,14 +307,19 @@ MTEB_MAIN_RU_v1_1 = Benchmark(
     description="Russian text embedding quality across classification, clustering, reranking, pair classification, retrieval, and semantic similarity. In v1.1, MIRACLRetrieval and RiaNewsRetrieval were replaced with their HardNegatives variants (v2), which include improved default prompts.",
     reference="https://aclanthology.org/2023.eacl-main.148/",
     citation=r"""
-@misc{snegirev2024russianfocusedembeddersexplorationrumteb,
-  archiveprefix = {arXiv},
-  author = {Artem Snegirev and Maria Tikhonova and Anna Maksimova and Alena Fenogenova and Alexander Abramov},
-  eprint = {2408.12503},
-  primaryclass = {cs.CL},
-  title = {The Russian-focused embedders' exploration: ruMTEB benchmark and Russian embedding model design},
-  url = {https://arxiv.org/abs/2408.12503},
-  year = {2024},
+@inproceedings{snegirev_russian-focused_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Snegirev, Artem and Tikhonova, Maria and Anna, Maksimova and Fenogenova, Alena and Abramov, Aleksandr},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.12},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {236--254},
+  publisher = {Association for Computational Linguistics},
+  title = {The {R}ussian-focused embedders' exploration: ru{MTEB} benchmark and {R}ussian embedding model design},
+  url = {https://aclanthology.org/2025.naacl-long.12/},
+  year = {2025},
 }
 """,
     contacts=["Samoed", "artemsnegirev", "Drozhzhinastya"],
@@ -322,7 +347,7 @@ RU_SCI_BENCH = Benchmark(
     description="Scientific text embedding quality in Russian and English across bitext mining, classification, retrieval, and regression tasks, using data sourced from eLibrary, Russia's largest electronic library of scientific publications.",
     reference="https://link.springer.com/article/10.1134/S1064562424602191",
     citation=r"""
-@article{vatolin2024ruscibench,
+@article{vatolin_ruscibench_2024,
   author = {Vatolin, A. and Gerasimenko, N. and Ianina, A. and Vorontsov, K.},
   doi = {10.1134/S1064562424602191},
   issn = {1531-8362},
@@ -350,15 +375,21 @@ MTEB_RETRIEVAL_WITH_INSTRUCTIONS = Benchmark(
         ]
     ),
     description="Instruction-following retrieval quality, measuring how well models retrieve relevant documents when given detailed natural language instructions alongside queries.",
-    reference="https://arxiv.org/abs/2403.15246",
+    reference="https://aclanthology.org/2025.naacl-long.597/",
     citation=r"""
-@misc{weller2024followir,
-  archiveprefix = {arXiv},
-  author = {Orion Weller and Benjamin Chang and Sean MacAvaney and Kyle Lo and Arman Cohan and Benjamin Van Durme and Dawn Lawrie and Luca Soldaini},
-  eprint = {2403.15246},
-  primaryclass = {cs.IR},
-  title = {FollowIR: Evaluating and Teaching Information Retrieval Models to Follow Instructions},
-  year = {2024},
+@inproceedings{weller_followir_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Weller, Orion and Chang, Benjamin and MacAvaney, Sean and Lo, Kyle and Cohan, Arman and Van Durme, Benjamin and Lawrie, Dawn and Soldaini, Luca},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.597},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {11926--11942},
+  publisher = {Association for Computational Linguistics},
+  title = {{F}ollow{IR}: Evaluating and Teaching Information Retrieval Models to Follow Instructions},
+  url = {https://aclanthology.org/2025.naacl-long.597/},
+  year = {2025},
 }
 """,
 )
@@ -380,7 +411,7 @@ MTEB_RETRIEVAL_WITH_DOMAIN_INSTRUCTIONS = Benchmark(
     description="Instruction-following retrieval quality in expert domains including healthcare, finance, and legal, where queries are paired with domain-specific natural language instructions.",
     reference="https://arxiv.org/abs/2503.04644",
     citation=r"""
-@inproceedings{song2025ifir,
+@inproceedings{song_ifir_2025,
   author = {Song, Tingyu and Gan, Guo and Shang, Mingsheng and Zhao, Yilun},
   booktitle = {Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)},
   pages = {10186--10204},
@@ -453,12 +484,19 @@ MTEB_MINERS_BITEXT_MINING = Benchmark(
         ]
     ),
     description="Multilingual bitext mining quality across diverse language pairs, drawn from the MINERS benchmark for evaluating semantic retrieval in multilingual settings.",
-    reference="https://arxiv.org/pdf/2406.07424",
+    reference="https://aclanthology.org/2024.findings-emnlp.155/",
     citation=r"""
-@article{winata2024miners,
+@inproceedings{winata_miners_2024,
+  address = {Miami, Florida, USA},
   author = {Winata, Genta Indra and Zhang, Ruochen and Adelani, David Ifeoluwa},
-  journal = {arXiv preprint arXiv:2406.07424},
-  title = {MINERS: Multilingual Language Models as Semantic Retrievers},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2024},
+  doi = {10.18653/v1/2024.findings-emnlp.155},
+  editor = {Al-Onaizan, Yaser and Bansal, Mohit and Chen, Yun-Nung},
+  month = {nov},
+  pages = {2742--2766},
+  publisher = {Association for Computational Linguistics},
+  title = {{MINERS}: Multilingual Language Models as Semantic Retrievers},
+  url = {https://aclanthology.org/2024.findings-emnlp.155/},
   year = {2024},
 }
 """,
@@ -466,7 +504,6 @@ MTEB_MINERS_BITEXT_MINING = Benchmark(
 
 SEB = Benchmark(
     name="MTEB(Scandinavian, v1)",
-    aliases=["MTEB(Scandinavian)", "SEB"],
     display_name="Scandinavian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
     language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
@@ -507,10 +544,53 @@ SEB = Benchmark(
         ],
         languages=["dan", "swe", "nno", "nob"],
     ),
-    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms.",
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Superseded by MTEB(Scandinavian, v1.1), which removes the SweDN tasks following a takedown request and TwitterHjerneRetrieval due to low quality.",
     reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
     citation=r"""
-@article{enevoldsenScandinavianEmbeddingBenchmarks2024,
+@article{enevoldsen_scandinavian_2024,
+  author = {Enevoldsen, Kenneth and Kardos, Márton and Muennighoff, Niklas and Nielbo, Kristoffer},
+  language = {en},
+  month = feb,
+  shorttitle = {The {Scandinavian} {Embedding} {Benchmarks}},
+  title = {The {Scandinavian} {Embedding} {Benchmarks}: {Comprehensive} {Assessment} of {Multilingual} and {Monolingual} {Text} {Embedding}},
+  url = {https://openreview.net/forum?id=pJl_i7HIA72},
+  urldate = {2024-04-12},
+  year = {2024},
+}
+""",
+    contacts=["KennethEnevoldsen", "x-tabdeveloping", "Samoed"],
+    superseded_by=["MTEB(Scandinavian, v1.1)"],
+)
+
+# SweDN tasks were removed following a takedown request from the rights holder
+_swedn_tasks = {
+    "SwednRetrieval",
+    "SwednClustering",
+    "SwednClusteringP2P",
+    "SwednClusteringS2S",
+}
+
+
+def _remove_swedn_tasks(tasks: Iterable[AbsTask]) -> MTEBTasks:
+    return MTEBTasks(t for t in tasks if t.metadata.name not in _swedn_tasks)
+
+
+SEB_v1_1 = Benchmark(
+    name="MTEB(Scandinavian, v1.1)",
+    aliases=["MTEB(Scandinavian)", "SEB"],
+    display_name="Scandinavian",
+    icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
+    language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
+    tasks=MTEBTasks(
+        t
+        for t in _remove_swedn_tasks(SEB.tasks)
+        # low quality, see the v1.1 description
+        if t.metadata.name != "TwitterHjerneRetrieval"
+    ),
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Compared to v1, v1.1 removes the SweDN tasks (SwednRetrieval, SwednClusteringP2P, SwednClusteringS2S) following a takedown request from the rights holder, and TwitterHjerneRetrieval due to low quality.",
+    reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
+    citation=r"""
+@article{enevoldsen_scandinavian_2024,
   author = {Enevoldsen, Kenneth and Kardos, Márton and Muennighoff, Niklas and Nielbo, Kristoffer},
   language = {en},
   month = feb,
@@ -545,14 +625,19 @@ CoIR = Benchmark(
     description="Code information retrieval across diverse programming languages and coding tasks, including code search, question answering, and text-to-SQL retrieval.",
     reference="https://github.com/CoIR-team/coir",
     citation=r"""
-@misc{li2024coircomprehensivebenchmarkcode,
-  archiveprefix = {arXiv},
-  author = {Xiangyang Li and Kuicai Dong and Yi Quan Lee and Wei Xia and Yichun Yin and Hao Zhang and Yong Liu and Yasheng Wang and Ruiming Tang},
-  eprint = {2407.02883},
-  primaryclass = {cs.IR},
-  title = {CoIR: A Comprehensive Benchmark for Code Information Retrieval Models},
-  url = {https://arxiv.org/abs/2407.02883},
-  year = {2024},
+@inproceedings{li_coir_2025,
+  address = {Vienna, Austria},
+  author = {Li, Xiangyang and Dong, Kuicai and Lee, Yi Quan and Xia, Wei and Zhang, Hao and Dai, Xinyi and Wang, Yasheng and Tang, Ruiming},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.acl-long.1072},
+  editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  isbn = {979-8-89176-251-0},
+  month = {jul},
+  pages = {22074--22091},
+  publisher = {Association for Computational Linguistics},
+  title = {{C}o{IR}: A Comprehensive Benchmark for Code Information Retrieval Models},
+  url = {https://aclanthology.org/2025.acl-long.1072/},
+  year = {2025},
 }
 """,
 )
@@ -584,10 +669,13 @@ RAR_b = Benchmark(
     description="Reasoning capabilities of retrieval models, framing commonsense, temporal, and domain-specific reasoning tasks as retrieval problems.",
     reference="https://arxiv.org/abs/2404.06347",
     citation=r"""
-@article{xiao2024rar,
-  author = {Xiao, Chenghao and Hudson, G Thomas and Al Moubayed, Noura},
-  journal = {arXiv preprint arXiv:2404.06347},
+@misc{xiao_rar-b_2024,
+  archiveprefix = {arXiv},
+  author = {Chenghao Xiao and G Thomas Hudson and Noura Al Moubayed},
+  eprint = {2404.06347},
+  primaryclass = {cs.CL},
   title = {RAR-b: Reasoning as Retrieval Benchmark},
+  url = {https://arxiv.org/abs/2404.06347},
   year = {2024},
 }
 """,
@@ -640,7 +728,7 @@ MTEB_FRA = Benchmark(
     description="French text embedding quality across classification, clustering, pair classification, reranking, retrieval, and semantic similarity, using high-quality native French datasets.",
     reference="https://arxiv.org/abs/2405.20468",
     citation=r"""
-@misc{ciancone2024mtebfrenchresourcesfrenchsentence,
+@misc{ciancone_mteb-french_2024,
   archiveprefix = {arXiv},
   author = {Mathieu Ciancone and Imene Kerboua and Marion Schaeffer and Wissam Siblini},
   eprint = {2405.20468},
@@ -690,16 +778,21 @@ MTEB_DEU = Benchmark(
         ],
     ),
     description="German text embedding quality across classification, clustering, pair classification, reranking, retrieval, and semantic similarity.",
-    reference="https://arxiv.org/html/2401.02709v1",
+    reference="https://aclanthology.org/2023.konvens-main.20/",
     citation=r"""
-@misc{wehrli2024germantextembeddingclustering,
+@inproceedings{wehrli_german_2023,
+  address = {Ingolstadt, Germany},
   archiveprefix = {arXiv},
-  author = {Silvan Wehrli and Bert Arnrich and Christopher Irrgang},
+  author = {Wehrli, Silvan and Arnrich, Bert and Irrgang, Christopher},
+  booktitle = {Proceedings of the 19th Conference on Natural Language Processing ({KONVENS} 2023)},
+  editor = {Georges, Munir and Herygers, Aaricia and Friedrich, Annemarie and Roth, Benjamin},
   eprint = {2401.02709},
-  primaryclass = {cs.CL},
-  title = {German Text Embedding Clustering Benchmark},
-  url = {https://arxiv.org/abs/2401.02709},
-  year = {2024},
+  month = {sep},
+  pages = {187--201},
+  publisher = {Association for Computational Lingustics},
+  title = {{G}erman Text Embedding Clustering Benchmark},
+  url = {https://aclanthology.org/2023.konvens-main.20/},
+  year = {2023},
 }
 """,
     contacts=["slvnwhrl"],
@@ -815,13 +908,21 @@ MTEB_POL = Benchmark(
         + (get_task("STS22", eval_splits=["test"], hf_subsets=["pl"]),),
     ),
     description="Polish text embedding quality across classification, clustering, pair classification, retrieval, and semantic similarity, combining adapted community datasets with a novel Polish scientific literature corpus (PLSC).",
-    reference="https://arxiv.org/abs/2405.10138",
+    reference="https://aclanthology.org/2026.findings-acl.1773/",
     citation=r"""
-@article{poswiata2024plmteb,
-  author = {Rafał Poświata and Sławomir Dadas and Michał Perełkiewicz},
-  journal = {arXiv preprint arXiv:2405.10138},
-  title = {PL-MTEB: Polish Massive Text Embedding Benchmark},
-  year = {2024},
+@inproceedings{poswiata_pl-mteb_2026,
+  address = {San Diego, California, United States},
+  author = {Po{\'s}wiata, Rafa{\l} and Dadas, S{\l}awomir and Pere{\l}kiewicz, Micha{\l} Wiktor},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},
+  doi = {10.18653/v1/2026.findings-acl.1773},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-395-1},
+  month = {jul},
+  pages = {35601--35619},
+  publisher = {Association for Computational Linguistics},
+  title = {{PL}-{MTEB}: {P}olish Massive Text Embedding Benchmark},
+  url = {https://aclanthology.org/2026.findings-acl.1773/},
+  year = {2026},
 }
 """,
     contacts=["rafalposwiata"],
@@ -872,13 +973,17 @@ MTEB_PT = Benchmark(
     description="Portuguese text embedding quality benchmark across semantic text similarity, classification, reranking and retrieval.",
     reference=None,
     citation=r"""
-@misc{okamura2026multilingualaveragesmtebptbenchmark,
-  archiveprefix = {arXiv},
-  author = {Lucas Hideki Takeuchi Okamura and Alexandre Alcoforado and Anna Helena Reali Costa},
-  eprint = {2607.04071},
-  primaryclass = {cs.CL},
+@inbook{okamura_multilingual_2026,
+  author = {Okamura, Lucas Hideki Takeuchi and Alcoforado, Alexandre and Costa, Anna Helena Reali},
+  booktitle = {Intelligent Systems},
+  doi = {10.1007/978-3-032-39892-5_33},
+  isbn = {9783032398925},
+  issn = {1611-3349},
+  month = {Oct},
+  pages = {501–516},
+  publisher = {Springer Nature Switzerland},
   title = {Beyond Multilingual Averages: MTEB-PT, a Benchmark for Portuguese Sentence Encoders},
-  url = {https://arxiv.org/abs/2607.04071},
+  url = {https://doi.org/10.1007/978-3-032-39892-5_33},
   year = {2026},
 }
 """,
@@ -946,15 +1051,20 @@ MTEB_SLK = Benchmark(
         + (get_task("WebFAQBitextMiningQAs", hf_subsets=["eng-slk", "ces-slk"]),)
     ),
     description="""Slovak Massive Text Embedding Benchmark (SkMTEB), the first comprehensive benchmark for text embeddings in Slovak, a low-resource West Slavic language. SkMTEB consists of 31 tasks across 7 task types, with tasks adapted from both existing and novel resources.""",
-    reference="https://arxiv.org/abs/2606.13647",
+    reference="https://aclanthology.org/2026.acl-long.2114/",
     citation=r"""
-@misc{suppa2026skmteb,
-  archiveprefix = {arXiv},
-  author = {Marek Šuppa and Andrej Ridzik and Daniel Hládek and Natália Kňažeková and Viktória Ondrejová},
-  eprint = {2606.13647},
-  primaryclass = {cs.CL},
-  title = {SkMTEB: Slovak Massive Text Embedding Benchmark and Model Adaptation},
-  url = {https://arxiv.org/abs/2606.13647},
+@inproceedings{suppa_skmteb_2026,
+  address = {San Diego, California, United States},
+  author = {Suppa, Marek and Ridzik, Andrej and Hl{\'a}dek, Daniel and K{\v{n}}a{\v{z}}ekov{\'a}, Nat{\'a}lia and Ondrejov{\'a}, Vikt{\'o}ria},
+  booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2026.acl-long.2114},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-390-6},
+  month = {jul},
+  pages = {45597--45628},
+  publisher = {Association for Computational Linguistics},
+  title = {{S}k{MTEB}: {S}lovak Massive Text Embedding Benchmark and Model Adaptation},
+  url = {https://aclanthology.org/2026.acl-long.2114/},
   year = {2026},
 }
 """,
@@ -1180,7 +1290,6 @@ MTEB_multilingual_v1 = Benchmark(
 
 MTEB_multilingual_v2 = Benchmark(
     name="MTEB(Multilingual, v2)",
-    aliases=["MTEB(Multilingual)", "MMTEB"],
     display_name="Multilingual",
     language_view=[
         "eng-Latn",  # English
@@ -1211,6 +1320,58 @@ MTEB_multilingual_v2 = Benchmark(
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
     benchmark_hf_repo="mteb/MMTEB-Multilingual-v2",
+    superseded_by=["MTEB(Multilingual, v2.1)"],
+)
+
+# Tasks removed in MTEB(Multilingual, v2.1) and MTEB(Europe, v1.1), see
+# https://github.com/embeddings-benchmark/mteb/issues/5416
+_v2_1_removed_tasks = {
+    # reasoning instead of retrieval: the answer follows from the query, and the corpus is a set of candidate answers
+    "TempReasonL1",
+    "SpartQA",
+    "WinoGrande",
+    # candidate pruning for web agents rather than general-purpose reranking
+    "WebLINXCandidatesReranking",
+    # instruction-following retrieval (FollowIR) is more specialized than needed for a general-purpose benchmark
+    "Core17InstructionRetrieval",
+    "News21InstructionRetrieval",
+    "Robust04InstructionRetrieval",
+    # linguistic acceptability
+    "ScalaClassification",
+    "DalajClassification",
+    # noisy labels: positives are tweets with sarcasm-related hashtags and negatives random tweets (per the dataset README)
+    "KorSarcasmClassification",
+}
+
+
+def _remove_v2_1_tasks(tasks: MTEBTasks) -> MTEBTasks:
+    return MTEBTasks(t for t in tasks if t.metadata.name not in _v2_1_removed_tasks)
+
+
+MTEB_multilingual_v2_1 = Benchmark(
+    name="MTEB(Multilingual, v2.1)",
+    display_name="Multilingual",
+    language_view=MTEB_multilingual_v2.language_view,
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
+    tasks=_remove_v2_1_tasks(mteb_multilingual_tasks),
+    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality.",
+    reference="https://arxiv.org/abs/2502.13595",
+    citation=MMTEB_CITATION,
+    contacts=["KennethEnevoldsen", "isaac-chung"],
+    superseded_by=["MTEB(Multilingual, v2.2)"],
+)
+
+MTEB_multilingual_v2_2 = Benchmark(
+    name="MTEB(Multilingual, v2.2)",
+    aliases=["MTEB(Multilingual)", "MMTEB"],
+    display_name="Multilingual",
+    language_view=MTEB_multilingual_v2.language_view,
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
+    tasks=_remove_swedn_tasks(_remove_v2_1_tasks(mteb_multilingual_tasks)),
+    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality, and v2.2 further removes SwednClusteringP2P following a takedown request from the rights holder.",
+    reference="https://arxiv.org/abs/2502.13595",
+    citation=MMTEB_CITATION,
+    contacts=["KennethEnevoldsen", "isaac-chung"],
 )
 
 MTEB_JPN = Benchmark(
@@ -1541,96 +1702,127 @@ eu_languages = [
     "rom",  # Romani - recognized minority language
 ]
 
+_mteb_eu_tasks = get_tasks(
+    tasks=[
+        "BornholmBitextMining",
+        "BibleNLPBitextMining",
+        "BUCC.v2",
+        "DiaBlaBitextMining",
+        "FloresBitextMining",
+        "NorwegianCourtsBitextMining",
+        "NTREXBitextMining",
+        "BulgarianStoreReviewSentimentClassfication",
+        "CzechProductReviewSentimentClassification",
+        "GreekLegalCodeClassification",
+        "DBpediaClassification",
+        "FinancialPhrasebankClassification",
+        "PoemSentimentClassification",
+        "ToxicChatClassification",
+        "ToxicConversationsClassification",
+        "EstonianValenceClassification",
+        "ItaCaseholdClassification",
+        "AmazonCounterfactualClassification",
+        "MassiveScenarioClassification",
+        "MultiHateClassification",
+        "ScalaClassification",
+        "SwissJudgementClassification",
+        "TweetSentimentClassification",
+        "CBD",
+        "PolEmo2.0-OUT",
+        "CSFDSKMovieReviewSentimentClassification",
+        "DalajClassification",
+        "WikiCitiesClustering",
+        "RomaniBibleClustering",
+        "BigPatentClustering.v2",
+        "BiorxivClusteringP2P.v2",
+        "AlloProfClusteringS2S.v2",
+        "HALClusteringS2S.v2",
+        "SIB200ClusteringS2S",
+        "WikiClusteringP2P.v2",
+        "StackOverflowQA",
+        "TwitterHjerneRetrieval",
+        "LegalQuAD",
+        "ArguAna",
+        "HagridRetrieval",
+        "LegalBenchCorporateLobbying",
+        "LEMBPasskeyRetrieval",
+        "SCIDOCS",
+        "SpartQA",
+        "TempReasonL1",
+        "WinoGrande",
+        "AlloprofRetrieval",
+        "BelebeleRetrieval",
+        "StatcanDialogueDatasetRetrieval",
+        "WikipediaRetrievalMultilingual",
+        "Core17InstructionRetrieval",
+        "News21InstructionRetrieval",
+        "Robust04InstructionRetrieval",
+        "MalteseNewsClassification",
+        "MultiEURLEXMultilabelClassification",
+        "CTKFactsNLI",
+        "SprintDuplicateQuestions",
+        "OpusparcusPC",
+        "RTE3",
+        "XNLI",
+        "PSC",
+        "WebLINXCandidatesReranking",
+        "AlloprofReranking",
+        "WikipediaRerankingMultilingual",
+        "SICK-R",
+        "STS12",
+        "STS14",
+        "STS15",
+        "STSBenchmark",
+        "FinParaSTS",
+        "STS17",
+        "SICK-R-PL",
+        "STSES",
+    ],
+    languages=eu_languages,
+    exclusive_language_filter=True,
+)
+
 MTEB_EU = Benchmark(
     name="MTEB(Europe, v1)",
-    aliases=["MTEB(Europe)"],
     display_name="European",
     language_view="all",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/eu.svg",
-    tasks=get_tasks(
-        tasks=[
-            "BornholmBitextMining",
-            "BibleNLPBitextMining",
-            "BUCC.v2",
-            "DiaBlaBitextMining",
-            "FloresBitextMining",
-            "NorwegianCourtsBitextMining",
-            "NTREXBitextMining",
-            "BulgarianStoreReviewSentimentClassfication",
-            "CzechProductReviewSentimentClassification",
-            "GreekLegalCodeClassification",
-            "DBpediaClassification",
-            "FinancialPhrasebankClassification",
-            "PoemSentimentClassification",
-            "ToxicChatClassification",
-            "ToxicConversationsClassification",
-            "EstonianValenceClassification",
-            "ItaCaseholdClassification",
-            "AmazonCounterfactualClassification",
-            "MassiveScenarioClassification",
-            "MultiHateClassification",
-            "ScalaClassification",
-            "SwissJudgementClassification",
-            "TweetSentimentClassification",
-            "CBD",
-            "PolEmo2.0-OUT",
-            "CSFDSKMovieReviewSentimentClassification",
-            "DalajClassification",
-            "WikiCitiesClustering",
-            "RomaniBibleClustering",
-            "BigPatentClustering.v2",
-            "BiorxivClusteringP2P.v2",
-            "AlloProfClusteringS2S.v2",
-            "HALClusteringS2S.v2",
-            "SIB200ClusteringS2S",
-            "WikiClusteringP2P.v2",
-            "StackOverflowQA",
-            "TwitterHjerneRetrieval",
-            "LegalQuAD",
-            "ArguAna",
-            "HagridRetrieval",
-            "LegalBenchCorporateLobbying",
-            "LEMBPasskeyRetrieval",
-            "SCIDOCS",
-            "SpartQA",
-            "TempReasonL1",
-            "WinoGrande",
-            "AlloprofRetrieval",
-            "BelebeleRetrieval",
-            "StatcanDialogueDatasetRetrieval",
-            "WikipediaRetrievalMultilingual",
-            "Core17InstructionRetrieval",
-            "News21InstructionRetrieval",
-            "Robust04InstructionRetrieval",
-            "MalteseNewsClassification",
-            "MultiEURLEXMultilabelClassification",
-            "CTKFactsNLI",
-            "SprintDuplicateQuestions",
-            "OpusparcusPC",
-            "RTE3",
-            "XNLI",
-            "PSC",
-            "WebLINXCandidatesReranking",
-            "AlloprofReranking",
-            "WikipediaRerankingMultilingual",
-            "SICK-R",
-            "STS12",
-            "STS14",
-            "STS15",
-            "STSBenchmark",
-            "FinParaSTS",
-            "STS17",
-            "SICK-R-PL",
-            "STSES",
-        ],
-        languages=eu_languages,
-        exclusive_language_filter=True,
-    ),
+    tasks=_mteb_eu_tasks,
     description="Text embedding quality across European languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity.",
     reference=None,
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
+    superseded_by=["MTEB(Europe, v1.1)"],
 )
+
+MTEB_EU_v1_1 = Benchmark(
+    name="MTEB(Europe, v1.1)",
+    aliases=["MTEB(Europe)"],
+    display_name="European",
+    language_view="all",
+    icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/eu.svg",
+    tasks=_remove_v2_1_tasks(_mteb_eu_tasks),
+    description="Text embedding quality across European languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity. Compared to v1, v1.1 removes TempReasonL1, SpartQA, and WinoGrande (reasoning rather than retrieval), WebLINXCandidatesReranking (specialized web-agent reranking), the instruction-retrieval (FollowIR) tasks Core17InstructionRetrieval, News21InstructionRetrieval, and Robust04InstructionRetrieval, and the linguistic acceptability tasks ScalaClassification and DalajClassification.",
+    reference=None,
+    citation=MMTEB_CITATION,
+    contacts=["KennethEnevoldsen", "isaac-chung"],
+)
+
+_LONG_EMBED_LENGTHS = (256, 512, 1024, 2048, 4096, 8192, 16384, 32768)
+
+
+def _long_embed_length_group(n: int) -> CustomGroup:
+    split = f"test_{n}"
+    label = f"{n // 1024}K" if n >= 1024 else str(n)
+    return CustomGroup(
+        label=label,
+        tasks=[
+            get_task("LEMBNeedleRetrieval", eval_splits=[split]),
+            get_task("LEMBPasskeyRetrieval", eval_splits=[split]),
+        ],
+        description=f"Needle- and passkey-retrieval accuracy at a {n}-token context length.",
+    )
+
 
 LONG_EMBED = Benchmark(
     name="LongEmbed",
@@ -1646,15 +1838,31 @@ LONG_EMBED = Benchmark(
         ],
     ),
     description="Long-context retrieval quality across synthetic and real-world tasks featuring documents of varying length with dispersed target information.",
-    reference="https://arxiv.org/abs/2404.12096v2",
+    reference="https://aclanthology.org/2024.emnlp-main.47/",
     citation=r"""
-@article{zhu2024longembed,
+@inproceedings{zhu_longembed_2024,
+  address = {Miami, Florida, USA},
   author = {Zhu, Dawei and Wang, Liang and Yang, Nan and Song, Yifan and Wu, Wenhao and Wei, Furu and Li, Sujian},
-  journal = {arXiv preprint arXiv:2404.12096},
-  title = {LongEmbed: Extending Embedding Models for Long Context Retrieval},
+  booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/v1/2024.emnlp-main.47},
+  editor = {Al-Onaizan, Yaser and Bansal, Mohit and Chen, Yun-Nung},
+  month = {nov},
+  pages = {802--816},
+  publisher = {Association for Computational Linguistics},
+  title = {{L}ong{E}mbed: Extending Embedding Models for Long Context Retrieval},
+  url = {https://aclanthology.org/2024.emnlp-main.47/},
   year = {2024},
 }
 """,
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK,
+        BenchmarkAggregation.MEAN_TASK_TYPE,
+        BenchmarkAggregation.TASK_TYPES,
+        CustomGrouping(
+            name="Context Length",
+            groups=tuple(_long_embed_length_group(n) for n in _LONG_EMBED_LENGTHS),
+        ),
+    ),
 )
 
 LMEB = Benchmark(
@@ -1689,7 +1897,7 @@ LMEB = Benchmark(
     description="Long-horizon memory retrieval quality across episodic, dialogue, semantic, and procedural retrieval tasks, measuring how well embedding models retrieve evidence in long-term memory scenarios.",
     reference="https://arxiv.org/abs/2603.12572",
     citation=r"""
-@misc{zhao2026lmeb,
+@misc{zhao_lmeb_2026,
   archiveprefix = {arXiv},
   author = {Zhao, Xinping and Hu, Xinshuo and Xu, Jiaxin and Tang, Danyu and Zhang, Xin and Zhou, Mengjia and Zhong, Yan and Zhou, Yao and Shan, Zifei and Zhang, Meishan and Hu, Baotian and Zhang, Min},
   eprint = {2603.12572},
@@ -1699,6 +1907,70 @@ LMEB = Benchmark(
   year = {2026},
 }
 """,
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK,
+        CustomGrouping(
+            name="Memory Type",
+            groups=(
+                CustomGroup(
+                    label="Episodic",
+                    tasks=get_tasks(["EPBench", "KnowMeBench"]),
+                    description="Episodic memory retrieval aims to recall past events "
+                    "grounded in temporal cues, entities, contents, and spatial context.",
+                ),
+                CustomGroup(
+                    label="Dialogue",
+                    tasks=get_tasks(
+                        [
+                            "LoCoMo",
+                            "LongMemEval",
+                            "REALTALK",
+                            "TMD",
+                            "MemBench",
+                            "ConvoMem",
+                        ]
+                    ),
+                    description="Dialogue memory retrieval aims to maintain context "
+                    "across multi-turn interactions by recalling relevant dialogue "
+                    "history and user preference.",
+                ),
+                CustomGroup(
+                    label="Semantic",
+                    tasks=get_tasks(
+                        [
+                            "QASPER",
+                            "NovelQA",
+                            "PeerQA",
+                            "CovidQA",
+                            "ESGReports",
+                            "LMEBMLDR",
+                            "LooGLE",
+                            "LMEB_SciFact",
+                        ]
+                    ),
+                    description="Semantic memory retrieval focuses on recalling general "
+                    "knowledge and concepts that are largely independent of time or "
+                    "specific context.",
+                ),
+                CustomGroup(
+                    label="Procedural",
+                    tasks=get_tasks(
+                        [
+                            "Gorilla",
+                            "ToolBench",
+                            "ReMe",
+                            "ProceduralMemBench",
+                            "MemGovern",
+                            "DeepPlanning",
+                        ]
+                    ),
+                    description="Procedural memory retrieval focuses on recalling "
+                    "learned skills, action patterns, and structured procedures that "
+                    "guide task execution and multi-step reasoning.",
+                ),
+            ),
+        ),
+    ),
 )
 
 BRIGHT = Benchmark(
@@ -1708,11 +1980,14 @@ BRIGHT = Benchmark(
     description="Reasoning-intensive retrieval quality across real-world queries spanning diverse domains including economics, psychology, mathematics, and coding, drawn from naturally occurring and carefully curated human data.",
     reference="https://brightbenchmark.github.io/",
     citation=r"""
-@article{su2024bright,
-  author = {Su, Hongjin and Yen, Howard and Xia, Mengzhou and Shi, Weijia and Muennighoff, Niklas and Wang, Han-yu and Liu, Haisu and Shi, Quan and Siegel, Zachary S and Tang, Michael and others},
-  journal = {arXiv preprint arXiv:2407.12883},
-  title = {Bright: A realistic and challenging benchmark for reasoning-intensive retrieval},
-  year = {2024},
+@inproceedings{su_bright_2025,
+  archiveprefix = {arXiv},
+  author = {Hongjin SU and Howard Yen and Mengzhou Xia and Weijia Shi and Niklas Muennighoff and Han-yu Wang and Liu Haisu and Quan Shi and Zachary S Siegel and Michael Tang and Ruoxi Sun and Jinsung Yoon and Sercan O Arik and Danqi Chen and Tao Yu},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
+  eprint = {2407.12883},
+  title = {{BRIGHT}: A Realistic and Challenging Benchmark for Reasoning-Intensive Retrieval},
+  url = {https://openreview.net/forum?id=ykuc5q381b},
+  year = {2025},
 }
 """,
     superseded_by=["BRIGHT(v1.1)"],
@@ -1731,54 +2006,80 @@ BRIGHT_LONG = Benchmark(
     description="Reasoning-intensive retrieval quality across real-world queries spanning diverse domains, filtered to longer documents to stress-test models on extended contexts.",
     reference="https://brightbenchmark.github.io/",
     citation=r"""
-@article{su2024bright,
-  author = {Su, Hongjin and Yen, Howard and Xia, Mengzhou and Shi, Weijia and Muennighoff, Niklas and Wang, Han-yu and Liu, Haisu and Shi, Quan and Siegel, Zachary S and Tang, Michael and others},
-  journal = {arXiv preprint arXiv:2407.12883},
-  title = {Bright: A realistic and challenging benchmark for reasoning-intensive retrieval},
-  year = {2024},
+@inproceedings{su_bright_2025,
+  archiveprefix = {arXiv},
+  author = {Hongjin SU and Howard Yen and Mengzhou Xia and Weijia Shi and Niklas Muennighoff and Han-yu Wang and Liu Haisu and Quan Shi and Zachary S Siegel and Michael Tang and Ruoxi Sun and Jinsung Yoon and Sercan O Arik and Danqi Chen and Tao Yu},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
+  eprint = {2407.12883},
+  title = {{BRIGHT}: A Realistic and Challenging Benchmark for Reasoning-Intensive Retrieval},
+  url = {https://openreview.net/forum?id=ykuc5q381b},
+  year = {2025},
 }
 """,
     superseded_by=["BRIGHT(v1.1)"],
 )
 
+_BRIGHT_SHORT_TASKS = [
+    "BrightBiologyRetrieval",
+    "BrightEarthScienceRetrieval",
+    "BrightEconomicsRetrieval",
+    "BrightPsychologyRetrieval",
+    "BrightRoboticsRetrieval",
+    "BrightStackoverflowRetrieval",
+    "BrightSustainableLivingRetrieval",
+    "BrightPonyRetrieval",
+    "BrightLeetcodeRetrieval",
+    "BrightAopsRetrieval",
+    "BrightTheoremQATheoremsRetrieval",
+    "BrightTheoremQAQuestionsRetrieval",
+]
+_BRIGHT_LONG_TASKS = [
+    "BrightBiologyLongRetrieval",
+    "BrightEarthScienceLongRetrieval",
+    "BrightEconomicsLongRetrieval",
+    "BrightPsychologyLongRetrieval",
+    "BrightRoboticsLongRetrieval",
+    "BrightStackoverflowLongRetrieval",
+    "BrightSustainableLivingLongRetrieval",
+    "BrightPonyLongRetrieval",
+]
+
 BRIGHT_V1_1 = Benchmark(
     name="BRIGHT(v1.1)",
     display_name="Reasoning Retrieval",
-    tasks=get_tasks(
-        tasks=[
-            "BrightBiologyRetrieval",
-            "BrightEarthScienceRetrieval",
-            "BrightEconomicsRetrieval",
-            "BrightPsychologyRetrieval",
-            "BrightRoboticsRetrieval",
-            "BrightStackoverflowRetrieval",
-            "BrightSustainableLivingRetrieval",
-            "BrightPonyRetrieval",
-            "BrightLeetcodeRetrieval",
-            "BrightAopsRetrieval",
-            "BrightTheoremQATheoremsRetrieval",
-            "BrightTheoremQAQuestionsRetrieval",
-            "BrightBiologyLongRetrieval",
-            "BrightEarthScienceLongRetrieval",
-            "BrightEconomicsLongRetrieval",
-            "BrightPsychologyLongRetrieval",
-            "BrightRoboticsLongRetrieval",
-            "BrightStackoverflowLongRetrieval",
-            "BrightSustainableLivingLongRetrieval",
-            "BrightPonyLongRetrieval",
-        ],
-    ),
+    tasks=get_tasks(tasks=[*_BRIGHT_SHORT_TASKS, *_BRIGHT_LONG_TASKS]),
     description="Reasoning-intensive retrieval quality across real-world queries spanning diverse domains including economics, psychology, mathematics, and coding. v1.1 restructures tasks into separate datasets and adds per-task prompts.",
     reference="https://brightbenchmark.github.io/",
     citation=r"""
-@article{su2024bright,
-  author = {Su, Hongjin and Yen, Howard and Xia, Mengzhou and Shi, Weijia and Muennighoff, Niklas and Wang, Han-yu and Liu, Haisu and Shi, Quan and Siegel, Zachary S and Tang, Michael and others},
-  journal = {arXiv preprint arXiv:2407.12883},
-  title = {Bright: A realistic and challenging benchmark for reasoning-intensive retrieval},
-  year = {2024},
+@inproceedings{su_bright_2025,
+  archiveprefix = {arXiv},
+  author = {Hongjin SU and Howard Yen and Mengzhou Xia and Weijia Shi and Niklas Muennighoff and Han-yu Wang and Liu Haisu and Quan Shi and Zachary S Siegel and Michael Tang and Ruoxi Sun and Jinsung Yoon and Sercan O Arik and Danqi Chen and Tao Yu},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
+  eprint = {2407.12883},
+  title = {{BRIGHT}: A Realistic and Challenging Benchmark for Reasoning-Intensive Retrieval},
+  url = {https://openreview.net/forum?id=ykuc5q381b},
+  year = {2025},
 }
 """,
     benchmark_hf_repo="mteb/BRIGHT",
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK,
+        CustomGrouping(
+            name="Document Length",
+            groups=(
+                CustomGroup(
+                    label="Short",
+                    tasks=get_tasks(_BRIGHT_SHORT_TASKS),
+                    description="Standard-length BRIGHT documents.",
+                ),
+                CustomGroup(
+                    label="Long",
+                    tasks=get_tasks(_BRIGHT_LONG_TASKS),
+                    description="Documents filtered to longer context lengths, stress-testing retrieval over extended documents.",
+                ),
+            ),
+        ),
+    ),
 )
 
 
@@ -1793,16 +2094,21 @@ CODE_RAG = Benchmark(
         ],
     ),
     description="Code retrieval quality for retrieval-augmented generation, covering programming solutions, online tutorials, library documentation, and Stack Overflow posts.",
-    reference="https://arxiv.org/abs/2406.14497",
+    reference="https://aclanthology.org/2025.findings-naacl.176/",
     citation=r"""
-@misc{wang2024coderagbenchretrievalaugmentcode,
-  archiveprefix = {arXiv},
-  author = {Zora Zhiruo Wang and Akari Asai and Xinyan Velocity Yu and Frank F. Xu and Yiqing Xie and Graham Neubig and Daniel Fried},
-  eprint = {2406.14497},
-  primaryclass = {cs.SE},
-  title = {CodeRAG-Bench: Can Retrieval Augment Code Generation?},
-  url = {https://arxiv.org/abs/2406.14497},
-  year = {2024},
+@inproceedings{wang_coderag-bench_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Wang, Zora Zhiruo and Asai, Akari and Yu, Xinyan Velocity and Xu, Frank F. and Xie, Yiqing and Neubig, Graham and Fried, Daniel},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {NAACL} 2025},
+  doi = {10.18653/v1/2025.findings-naacl.176},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-195-7},
+  month = {apr},
+  pages = {3199--3214},
+  publisher = {Association for Computational Linguistics},
+  title = {{C}ode{RAG}-Bench: Can Retrieval Augment Code Generation?},
+  url = {https://aclanthology.org/2025.findings-naacl.176/},
+  year = {2025},
 }
 """,
 )
@@ -1835,9 +2141,11 @@ BEIR = Benchmark(
     description="Zero-shot retrieval quality across a heterogeneous set of IR tasks and domains, providing a common framework for comparing NLP-based retrieval models.",
     reference="https://arxiv.org/abs/2104.08663",
     citation=r"""
-@inproceedings{thakur2021beir,
+@inproceedings{thakur_beir_2021,
+  archiveprefix = {arXiv},
   author = {Nandan Thakur and Nils Reimers and Andreas R{\"u}ckl{\'e} and Abhishek Srivastava and Iryna Gurevych},
   booktitle = {Thirty-fifth Conference on Neural Information Processing Systems Datasets and Benchmarks Track (Round 2)},
+  eprint = {2104.08663},
   title = {{BEIR}: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models},
   url = {https://openreview.net/forum?id=wCu6T5xFjeJ},
   year = {2021},
@@ -1945,13 +2253,17 @@ C_MTEB = Benchmark(
     description="Chinese text embedding quality across retrieval, reranking, pair classification, clustering, classification, and semantic similarity.",
     reference="https://github.com/FlagOpen/FlagEmbedding/tree/master/research/C_MTEB",
     citation=r"""
-@misc{xiao2024cpackpackagedresourcesadvance,
-  archiveprefix = {arXiv},
-  author = {Shitao Xiao and Zheng Liu and Peitian Zhang and Niklas Muennighoff and Defu Lian and Jian-Yun Nie},
-  eprint = {2309.07597},
-  primaryclass = {cs.CL},
-  title = {C-Pack: Packaged Resources To Advance General Chinese Embedding},
-  url = {https://arxiv.org/abs/2309.07597},
+@inproceedings{xiao_c-pack_2024,
+  author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
+  booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  collection = {SIGIR 2024},
+  doi = {10.1145/3626772.3657878},
+  month = {July},
+  pages = {641–649},
+  publisher = {ACM},
+  series = {SIGIR 2024},
+  title = {C-Pack: Packed Resources For General Chinese Embeddings},
+  url = {https://doi.org/10.1145/3626772.3657878},
   year = {2024},
 }
 """,
@@ -1960,7 +2272,7 @@ C_MTEB = Benchmark(
 FA_MTEB = Benchmark(
     name="MTEB(fas, v1)",
     aliases=["FaMTEB(fas, beta)"],
-    display_name="Farsi",
+    display_name="Persian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ir.svg",
     tasks=get_tasks(
         languages=["fas"],
@@ -2035,12 +2347,20 @@ FA_MTEB = Benchmark(
         ],
     ),
     description="Persian text embedding quality across classification, clustering, pair classification, reranking, retrieval, semantic similarity, and summarization retrieval.",
-    reference="https://arxiv.org/abs/2502.11571",
+    reference="https://aclanthology.org/2025.findings-emnlp.614/",
     citation=r"""
-@article{zinvandi2025famteb,
+@inproceedings{zinvandi_famteb_2025,
+  address = {Suzhou, China},
   author = {Zinvandi, Erfan and Alikhani, Morteza and Sarmadi, Mehran and Pourbahman, Zahra and Arvin, Sepehr and Kazemi, Reza and Amini, Arash},
-  journal = {arXiv preprint arXiv:2502.11571},
-  title = {Famteb: Massive text embedding benchmark in persian language},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025},
+  doi = {10.18653/v1/2025.findings-emnlp.614},
+  editor = {Christodoulopoulos, Christos and Chakraborty, Tanmoy and Rose, Carolyn and Peng, Violet},
+  isbn = {979-8-89176-335-7},
+  month = {nov},
+  pages = {11441--11468},
+  publisher = {Association for Computational Linguistics},
+  title = {{F}a{MTEB}: Massive Text Embedding Benchmark in {P}ersian Language},
+  url = {https://aclanthology.org/2025.findings-emnlp.614/},
   year = {2025},
 }
 """,
@@ -2050,7 +2370,7 @@ FA_MTEB = Benchmark(
 
 FA_MTEB_2 = Benchmark(
     name="MTEB(fas, v2)",
-    display_name="Farsi",
+    display_name="Persian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ir.svg",
     tasks=get_tasks(
         languages=["fas"],
@@ -2117,12 +2437,20 @@ FA_MTEB_2 = Benchmark(
         ],
     ),
     description="Persian text embedding quality across classification, clustering, pair classification, reranking, retrieval, semantic similarity, and summarization retrieval. In v2, large datasets were optimized for accessibility, low-quality datasets were removed, and higher-quality data was added; see the [main PR](https://github.com/embeddings-benchmark/mteb/pull/3157) for details.",
-    reference="https://arxiv.org/abs/2502.11571",
+    reference="https://aclanthology.org/2025.findings-emnlp.614/",
     citation=r"""
-@article{zinvandi2025famteb,
+@inproceedings{zinvandi_famteb_2025,
+  address = {Suzhou, China},
   author = {Zinvandi, Erfan and Alikhani, Morteza and Sarmadi, Mehran and Pourbahman, Zahra and Arvin, Sepehr and Kazemi, Reza and Amini, Arash},
-  journal = {arXiv preprint arXiv:2502.11571},
-  title = {Famteb: Massive text embedding benchmark in persian language},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025},
+  doi = {10.18653/v1/2025.findings-emnlp.614},
+  editor = {Christodoulopoulos, Christos and Chakraborty, Tanmoy and Rose, Carolyn and Peng, Violet},
+  isbn = {979-8-89176-335-7},
+  month = {nov},
+  pages = {11441--11468},
+  publisher = {Association for Computational Linguistics},
+  title = {{F}a{MTEB}: Massive Text Embedding Benchmark in {P}ersian Language},
+  url = {https://aclanthology.org/2025.findings-emnlp.614/},
   year = {2025},
 }
 """,
@@ -2166,12 +2494,16 @@ CHEMTEB = Benchmark(
         ],
     ),
     description="Chemical domain text embedding quality across bitext mining, classification, clustering, pair classification, and retrieval.",
-    reference="https://arxiv.org/abs/2412.00532",
+    reference="https://proceedings.mlr.press/v262/shiraee-kasmaee24a.html",
     citation=r"""
-@article{kasmaee2024chemteb,
-  author = {Kasmaee, Ali Shiraee and Khodadad, Mohammad and Saloot, Mohammad Arshi and Sherck, Nick and Dokas, Stephen and Mahyar, Hamidreza and Samiee, Soheila},
-  journal = {arXiv preprint arXiv:2412.00532},
-  title = {ChemTEB: Chemical Text Embedding Benchmark, an Overview of Embedding Models Performance \& Efficiency on a Specific Domain},
+@inproceedings{kasmaee_chemteb_2024,
+  archiveprefix = {arXiv},
+  author = {Ali Shiraee Kasmaee and Mohammad Khodadad and Mohammad Arshi Saloot and Nick Sherck and Stephen Dokas and Hamidreza Mahyar and Soheila Samiee},
+  booktitle = {ENLSP},
+  eprint = {2412.00532},
+  pages = {512-531},
+  title = {ChemTEB: Chemical Text Embedding Benchmark, an Overview of Embedding Models Performance & Efficiency on a Specific Domain},
+  url = {https://proceedings.mlr.press/v262/shiraee-kasmaee24a.html},
   year = {2024},
 }
 """,
@@ -2215,16 +2547,20 @@ CHEMTEB_V1_1 = Benchmark(
         ],
     ),
     description="Chemical domain text embedding quality across bitext mining, classification, clustering, pair classification, and retrieval. v1.1 adds the ChemRxivRetrieval task.",
-    reference="https://arxiv.org/abs/2412.00532",
+    reference="https://proceedings.mlr.press/v262/shiraee-kasmaee24a.html",
     citation=r"""
-@article{kasmaee2024chemteb,
-  author = {Kasmaee, Ali Shiraee and Khodadad, Mohammad and Saloot, Mohammad Arshi and Sherck, Nick and Dokas, Stephen and Mahyar, Hamidreza and Samiee, Soheila},
-  journal = {arXiv preprint arXiv:2412.00532},
-  title = {ChemTEB: Chemical Text Embedding Benchmark, an Overview of Embedding Models Performance \& Efficiency on a Specific Domain},
+@inproceedings{kasmaee_chemteb_2024,
+  archiveprefix = {arXiv},
+  author = {Ali Shiraee Kasmaee and Mohammad Khodadad and Mohammad Arshi Saloot and Nick Sherck and Stephen Dokas and Hamidreza Mahyar and Soheila Samiee},
+  booktitle = {ENLSP},
+  eprint = {2412.00532},
+  pages = {512-531},
+  title = {ChemTEB: Chemical Text Embedding Benchmark, an Overview of Embedding Models Performance & Efficiency on a Specific Domain},
+  url = {https://proceedings.mlr.press/v262/shiraee-kasmaee24a.html},
   year = {2024},
 }
 
-@article{kasmaee2025chembed,
+@article{kasmaee_chembed_2025,
   author = {Kasmaee, Ali Shiraee and Khodadad, Mohammad and Astaraki, Mahdi and Saloot, Mohammad Arshi and Sherck, Nicholas and Mahyar, Hamidreza and Samiee, Soheila},
   journal = {arXiv preprint arXiv:2508.01643},
   title = {Chembed: Enhancing chemical literature search through domain-specific text embeddings},
@@ -2257,17 +2593,22 @@ BEIR_NL = Benchmark(
         ],
     ),
     description="Zero-shot retrieval quality in Dutch across the BEIR task suite, created through automated translation of the original English benchmark.",
-    reference="https://arxiv.org/abs/2412.08329",
+    reference="https://aclanthology.org/2025.bucc-1.5/",
     contacts=["nikolay-banar"],
     citation=r"""
-@misc{banar2024beirnlzeroshotinformationretrieval,
+@inproceedings{lotfi_beir-nl_2025,
+  address = {Abu Dhabi, UAE},
   archiveprefix = {arXiv},
-  author = {Nikolay Banar and Ehsan Lotfi and Walter Daelemans},
+  author = {Lotfi, Ehsan and Banar, Nikolay and Daelemans, Walter},
+  booktitle = {Proceedings of the 18th Workshop on Building and Using Comparable Corpora ({BUCC})},
+  editor = {Sharoff, Serge and Terryn, Ayla Rigouts and Zweigenbaum, Pierre and Rapp, Reinhard},
   eprint = {2412.08329},
-  primaryclass = {cs.CL},
-  title = {BEIR-NL: Zero-shot Information Retrieval Benchmark for the Dutch Language},
-  url = {https://arxiv.org/abs/2412.08329},
-  year = {2024},
+  month = {jan},
+  pages = {36--45},
+  publisher = {Association for Computational Linguistics},
+  title = {{BEIR}-{NL}: Zero-shot Information Retrieval Benchmark for the {D}utch Language},
+  url = {https://aclanthology.org/2025.bucc-1.5/},
+  year = {2025},
 }
 """,
 )
@@ -2332,17 +2673,22 @@ MTEB_NL = Benchmark(
         )
     ),
     description="Dutch text embedding quality across classification, clustering, pair classification, multilabel classification, reranking, retrieval, and semantic similarity.",
-    reference="https://arxiv.org/abs/2509.12340",
+    reference="https://aclanthology.org/2026.findings-acl.1236/",
     contacts=["nikolay-banar"],
     citation=r"""
-@misc{banar2025mtebnle5nlembeddingbenchmark,
-  archiveprefix = {arXiv},
-  author = {Nikolay Banar and Ehsan Lotfi and Jens Van Nooten and Cristina Arhiliuc and Marija Kliocaite and Walter Daelemans},
-  eprint = {22509.12340},
-  primaryclass = {cs.CL},
-  title = {MTEB-NL and E5-NL: Embedding Benchmark and Models for Dutch},
-  url = {https://arxiv.org/abs/2509.12340},
-  year = {2025},
+@inproceedings{banar_mteb-nl_2026,
+  address = {San Diego, California, United States},
+  author = {Banar, Nikolay and Lotfi, Ehsan and Van Nooten, Jens and Arhiliuc, Cristina and Kliocaite, Marija and Daelemans, Walter},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},
+  doi = {10.18653/v1/2026.findings-acl.1236},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-395-1},
+  month = {jul},
+  pages = {24684--24709},
+  publisher = {Association for Computational Linguistics},
+  title = {{MTEB}-{NL} and {E}5-{NL}: Embedding Benchmark and Models for {D}utch},
+  url = {https://aclanthology.org/2026.findings-acl.1236/},
+  year = {2026},
 }
 """,
 )
@@ -2481,6 +2827,69 @@ MIEB_common_tasks = [
     "WebQAT2TRetrieval",
 ]
 
+# Named so MIEB(Multilingual)'s CustomGrouping (below) can reuse it without
+# depending on MIEB_LITE's own definition order.
+_MIEB_LITE_TASKS = [
+    # Image Classification
+    "Country211",
+    "DTD",
+    "EuroSAT",
+    "GTSRB",
+    "OxfordPets",
+    "PatchCamelyon",
+    "RESISC45",
+    "SUN397",
+    # Clustering
+    "ImageNetDog15Clustering",
+    "TinyImageNetClustering",
+    # ZeroShotClassification
+    "CIFAR100ZeroShot",
+    "Country211ZeroShot",
+    "FER2013ZeroShot",
+    "FGVCAircraftZeroShot",
+    "Food101ZeroShot",
+    "OxfordPetsZeroShot",
+    "StanfordCarsZeroShot",
+    # Any2AnyMultipleChoice
+    "BLINKIT2IMultiChoice",
+    "CVBenchCount",
+    "CVBenchRelation",
+    "CVBenchDepth",
+    "CVBenchDistance",
+    # ImageTextPairClassification
+    "AROCocoOrder",
+    "AROFlickrOrder",
+    "AROVisualAttribution",
+    "AROVisualRelation",
+    "Winoground",
+    "ImageCoDe",
+    # VisualSTS
+    "STS13VisualSTS",
+    "STS15VisualSTS",
+    "VisualSTS17Multilingual",
+    "VisualSTS-b-Multilingual",
+    # Any2AnyRetrieval
+    "CIRRIT2IRetrieval",
+    "CUB200I2IRetrieval",
+    "Fashion200kI2TRetrieval",
+    "HatefulMemesI2TRetrieval",
+    "InfoSeekIT2TRetrieval",
+    "NIGHTSI2IRetrieval",
+    "OVENIT2TRetrieval",
+    "RP2kI2IRetrieval",
+    "VidoreDocVQARetrieval",
+    "VidoreInfoVQARetrieval",
+    "VidoreTabfquadRetrieval",
+    "VidoreTatdqaRetrieval",
+    "VidoreShiftProjectRetrieval",
+    "VidoreSyntheticDocQAAIRetrieval",
+    "VisualNewsI2TRetrieval",
+    "VQA2IT2TRetrieval",
+    "WebQAT2ITRetrieval",
+    "WITT2IRetrieval",
+    "XM3600T2IRetrieval",
+]
+
 MIEB_ENG = MIEBBenchmark(
     name="MIEB(eng)",
     display_name="Image-Text, English",
@@ -2496,7 +2905,7 @@ MIEB_ENG = MIEBBenchmark(
     reference="https://arxiv.org/abs/2504.10471",
     contacts=["gowitheflow-1998", "isaac-chung"],
     citation=r"""
-@inproceedings{xiao2025mieb,
+@inproceedings{xiao_mieb_2025,
   author = {Xiao, Chenghao and Chung, Isaac and Kerboua, Imene and Stirling, Jamie and Zhang, Xin and Kardos, M\'arton and Solomatin, Roman and Al Moubayed, Noura and Enevoldsen, Kenneth and Muennighoff, Niklas},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   month = {October},
@@ -2527,7 +2936,7 @@ MIEB_MULTILINGUAL = MIEBBenchmark(
     reference="https://arxiv.org/abs/2504.10471",
     contacts=["gowitheflow-1998", "isaac-chung"],
     citation=r"""
-@inproceedings{xiao2025mieb,
+@inproceedings{xiao_mieb_2025,
   author = {Xiao, Chenghao and Chung, Isaac and Kerboua, Imene and Stirling, Jamie and Zhang, Xin and Kardos, M\'arton and Solomatin, Roman and Al Moubayed, Noura and Enevoldsen, Kenneth and Muennighoff, Niklas},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   month = {October},
@@ -2536,79 +2945,44 @@ MIEB_MULTILINGUAL = MIEBBenchmark(
   year = {2025},
 }
 """,
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK_TYPE,
+        BenchmarkAggregation.TASK_TYPES,
+        CustomGrouping(
+            name="MIEB(eng) Task Mean",
+            groups=(
+                CustomGroup(
+                    label="Task Mean",
+                    tasks=get_tasks(
+                        MIEB_common_tasks + ["VisualSTS17Eng", "VisualSTS-b-Eng"]
+                    ),
+                    description="Unweighted mean across MIEB(eng)'s task set (a strict subset of MIEB(Multilingual)'s) — not the same statistic as MIEB(eng)'s own Mean(TaskType).",
+                ),
+            ),
+        ),
+        CustomGrouping(
+            name="MIEB(lite) Task Mean",
+            groups=(
+                CustomGroup(
+                    label="Task Mean",
+                    tasks=get_tasks(_MIEB_LITE_TASKS),
+                    description="Unweighted mean across MIEB(lite)'s task set (a strict subset of MIEB(Multilingual)'s) — not the same statistic as MIEB(lite)'s own Mean(TaskType).",
+                ),
+            ),
+        ),
+    ),
 )
 
 MIEB_LITE = MIEBBenchmark(
     name="MIEB(lite)",
     display_name="Image-Text, Lite",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-map-landscape.svg",
-    tasks=get_tasks(
-        tasks=[
-            # Image Classification
-            "Country211",
-            "DTD",
-            "EuroSAT",
-            "GTSRB",
-            "OxfordPets",
-            "PatchCamelyon",
-            "RESISC45",
-            "SUN397",
-            # Clustering
-            "ImageNetDog15Clustering",
-            "TinyImageNetClustering",
-            # ZeroShotClassification
-            "CIFAR100ZeroShot",
-            "Country211ZeroShot",
-            "FER2013ZeroShot",
-            "FGVCAircraftZeroShot",
-            "Food101ZeroShot",
-            "OxfordPetsZeroShot",
-            "StanfordCarsZeroShot",
-            # Any2AnyMultipleChoice
-            "BLINKIT2IMultiChoice",
-            "CVBenchCount",
-            "CVBenchRelation",
-            "CVBenchDepth",
-            "CVBenchDistance",
-            # ImageTextPairClassification
-            "AROCocoOrder",
-            "AROFlickrOrder",
-            "AROVisualAttribution",
-            "AROVisualRelation",
-            "Winoground",
-            "ImageCoDe",
-            # VisualSTS
-            "STS13VisualSTS",
-            "STS15VisualSTS",
-            "VisualSTS17Multilingual",
-            "VisualSTS-b-Multilingual",
-            # Any2AnyRetrieval
-            "CIRRIT2IRetrieval",
-            "CUB200I2IRetrieval",
-            "Fashion200kI2TRetrieval",
-            "HatefulMemesI2TRetrieval",
-            "InfoSeekIT2TRetrieval",
-            "NIGHTSI2IRetrieval",
-            "OVENIT2TRetrieval",
-            "RP2kI2IRetrieval",
-            "VidoreDocVQARetrieval",
-            "VidoreInfoVQARetrieval",
-            "VidoreTabfquadRetrieval",
-            "VidoreTatdqaRetrieval",
-            "VidoreShiftProjectRetrieval",
-            "VidoreSyntheticDocQAAIRetrieval",
-            "VisualNewsI2TRetrieval",
-            "VQA2IT2TRetrieval",
-            "WebQAT2ITRetrieval",
-            "WITT2IRetrieval",
-            "XM3600T2IRetrieval",
-        ],
-    ),
+    tasks=get_tasks(tasks=_MIEB_LITE_TASKS),
     description="Multilingual image embedding quality across the same task types as MIEB(Multilingual), designed to be run at a fraction of the cost while maintaining relative model rankings.",
     reference="https://arxiv.org/abs/2504.10471",
     contacts=["gowitheflow-1998", "isaac-chung"],
     citation=r"""
-@inproceedings{xiao2025mieb,
+@inproceedings{xiao_mieb_2025,
   author = {Xiao, Chenghao and Chung, Isaac and Kerboua, Imene and Stirling, Jamie and Zhang, Xin and Kardos, M\'arton and Solomatin, Roman and Al Moubayed, Noura and Enevoldsen, Kenneth and Muennighoff, Niklas},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   month = {October},
@@ -2679,7 +3053,7 @@ MIEB_IMG = MIEBBenchmark(
     description="Image-only embedding quality across retrieval, classification, clustering, and visual STS, excluding tasks that require a text encoder.",
     reference="https://arxiv.org/abs/2504.10471",
     citation=r"""
-@inproceedings{xiao2025mieb,
+@inproceedings{xiao_mieb_2025,
   author = {Xiao, Chenghao and Chung, Isaac and Kerboua, Imene and Stirling, Jamie and Zhang, Xin and Kardos, M\'arton and Solomatin, Roman and Al Moubayed, Noura and Enevoldsen, Kenneth and Muennighoff, Niklas},
   booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
   month = {October},
@@ -2715,13 +3089,18 @@ BEIR_PL = Benchmark(
     description="Zero-shot retrieval quality in Polish across the BEIR task suite, covering biomedical, financial, legal, and general knowledge domains.",
     reference="https://arxiv.org/abs/2305.19840",
     citation=r"""
-@misc{wojtasik2024beirplzeroshotinformation,
+@inproceedings{wojtasik_beir-pl_2024,
+  address = {Torino, Italia},
   archiveprefix = {arXiv},
-  author = {Konrad Wojtasik and Vadim Shishkin and Kacper Wołowiec and Arkadiusz Janz and Maciej Piasecki},
+  author = {Wojtasik, Konrad and Wo{\l}owiec, Kacper and Shishkin, Vadim and Janz, Arkadiusz and Piasecki, Maciej},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
   eprint = {2305.19840},
-  primaryclass = {cs.IR},
-  title = {BEIR-PL: Zero Shot Information Retrieval Benchmark for the Polish Language},
-  url = {https://arxiv.org/abs/2305.19840},
+  month = {may},
+  pages = {2149--2160},
+  publisher = {ELRA and ICCL},
+  title = {{BEIR}-{PL}: Zero Shot Information Retrieval Benchmark for the {P}olish Language},
+  url = {https://aclanthology.org/2024.lrec-main.194/},
   year = {2024},
 }
 """,
@@ -2738,13 +3117,20 @@ BUILT_MTEB = Benchmark(
         ],
     ),
     description="Text embedding quality in the built environment domain across clustering, retrieval, and reranking, spanning architecture, engineering, construction, and operations management.",
-    reference="https://arxiv.org/abs/2411.12056",
+    reference="https://doi.org/10.1038/s41598-025-09052-5",
     citation=r"""
-@article{shahinmoghadam2024benchmarking,
+@article{shahinmoghadam_benchmarking_2025,
   author = {Shahinmoghadam, Mehrzad and Motamedi, Ali},
-  journal = {arXiv preprint arXiv:2411.12056},
+  doi = {10.1038/s41598-025-09052-5},
+  issn = {2045-2322},
+  journal = {Scientific Reports},
+  month = {July},
+  number = {1},
+  publisher = {Springer Science and Business Media LLC},
   title = {Benchmarking pre-trained text embedding models in aligning built asset information},
-  year = {2024},
+  url = {https://doi.org/10.1038/s41598-025-09052-5},
+  volume = {15},
+  year = {2025},
 }
 """,
     contacts=["mehrzadshm"],
@@ -2779,17 +3165,7 @@ ENCODECHKA = Benchmark(
     ),
     description="Russian text embedding quality across paraphrase identification, sentiment analysis, toxicity classification, intent classification, natural language inference, and semantic similarity.",
     reference="https://github.com/avidale/encodechka",
-    citation=r"""
-@misc{dale_encodechka,
-  author = {Dale, David},
-  editor = {habr.com},
-  month = {June},
-  note = {[Online; posted 12-June-2022]},
-  title = {Russian rating of sentence encoders},
-  url = {https://habr.com/ru/articles/669674/},
-  year = {2022},
-}
-""",
+    citation=None,
 )
 
 VIDORE = Benchmark(
@@ -2809,13 +3185,16 @@ VIDORE = Benchmark(
         ],
     ),
     description="Visual document retrieval across diverse document types and domains, matching natural language queries to document page images.",
-    reference="https://arxiv.org/abs/2407.01449",
+    reference="https://openreview.net/forum?id=ogjBpZ8uSi",
     citation=r"""
-@article{faysse2024colpali,
-  author = {Faysse, Manuel and Sibille, Hugues and Wu, Tony and Viaud, Gautier and Hudelot, C{\'e}line and Colombo, Pierre},
-  journal = {arXiv preprint arXiv:2407.01449},
+@inproceedings{faysse_colpali_2025,
+  archiveprefix = {arXiv},
+  author = {Manuel Faysse and Hugues Sibille and Tony Wu and Bilel Omrani and Gautier Viaud and CELINE HUDELOT and Pierre Colombo},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
+  eprint = {2407.01449},
   title = {ColPali: Efficient Document Retrieval with Vision Language Models},
-  year = {2024},
+  url = {https://openreview.net/forum?id=ogjBpZ8uSi},
+  year = {2025},
 }
 """,
 )
@@ -2831,9 +3210,9 @@ VIDORE_V2 = Benchmark(
         ],
     ),
     description="Visual document retrieval across ESG reports, economics reports, biomedical lectures, and related enterprise document types, matching natural language queries to document page images.",
-    reference="https://arxiv.org/abs/2407.01449",
+    reference="https://openreview.net/forum?id=ogjBpZ8uSi",
     citation=r"""
-@article{mace2025vidorev2,
+@article{mace_vidore_2025,
   author = {Macé, Quentin and Loison António and Faysse, Manuel},
   journal = {arXiv preprint arXiv:2505.17166},
   title = {ViDoRe Benchmark V2: Raising the Bar for Visual Retrieval},
@@ -2869,15 +3248,20 @@ VIDORE_V3 = VidoreBenchmark(
         ]
     ),
     description="Visual document retrieval across multi-modal enterprise documents spanning finance, industrial, computer science, pharmaceutical, and other professional domains. Includes both open and closed datasets; to submit results on private tasks, please [open an issue](https://github.com/embeddings-benchmark/mteb/issues?template=eval_request.yaml).",
-    reference="https://arxiv.org/abs/2601.08620",
+    reference="https://aclanthology.org/2026.acl-long.755/",
     citation=r"""
-@article{loison2026vidorev3comprehensiveevaluation,
-  archiveprefix = {arXiv},
-  author = {António Loison and Quentin Macé and Antoine Edy and Victor Xing and Tom Balough and Gabriel Moreira and Bo Liu and Manuel Faysse and Céline Hudelot and Gautier Viaud},
-  eprint = {2601.08620},
-  primaryclass = {cs.AI},
-  title = {ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios},
-  url = {https://arxiv.org/abs/2601.08620},
+@inproceedings{loison_vidore_2026,
+  address = {San Diego, California, United States},
+  author = {Loison, Ant{\'o}nio and Mac{\'e}, Quentin and Edy, Antoine and Xing, Victor and Balough, Tom and Moreira, Gabriel de Souza P. and Liu, Bo and Faysse, Manuel and Hudelot, Celine and Viaud, Gautier},
+  booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2026.acl-long.755},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-390-6},
+  month = {jul},
+  pages = {16570--16600},
+  publisher = {Association for Computational Linguistics},
+  title = {{V}i{D}o{R}e {V}3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios},
+  url = {https://aclanthology.org/2026.acl-long.755/},
   year = {2026},
 }
 """,
@@ -2910,19 +3294,142 @@ VIDORE_V3_1 = VidoreBenchmark(
         ]
     ),
     description="Visual document retrieval across multi-modal enterprise documents spanning finance, industrial, computer science, pharmaceutical, and other professional domains. Includes both open and closed datasets; to submit results on private tasks, please [open an issue](https://github.com/embeddings-benchmark/mteb/issues?template=eval_request.yaml). v3.1 adds markdown derived from OCR to support text-only and joint image-text baselines.",
-    reference="https://arxiv.org/abs/2601.08620",
+    reference="https://aclanthology.org/2026.acl-long.755/",
     citation=r"""
-@article{loison2026vidorev3comprehensiveevaluation,
-  archiveprefix = {arXiv},
-  author = {António Loison and Quentin Macé and Antoine Edy and Victor Xing and Tom Balough and Gabriel Moreira and Bo Liu and Manuel Faysse and Céline Hudelot and Gautier Viaud},
-  eprint = {2601.08620},
-  primaryclass = {cs.AI},
-  title = {ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios},
-  url = {https://arxiv.org/abs/2601.08620},
+@inproceedings{loison_vidore_2026,
+  address = {San Diego, California, United States},
+  author = {Loison, Ant{\'o}nio and Mac{\'e}, Quentin and Edy, Antoine and Xing, Victor and Balough, Tom and Moreira, Gabriel de Souza P. and Liu, Bo and Faysse, Manuel and Hudelot, Celine and Viaud, Gautier},
+  booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2026.acl-long.755},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-390-6},
+  month = {jul},
+  pages = {16570--16600},
+  publisher = {Association for Computational Linguistics},
+  title = {{V}i{D}o{R}e {V}3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios},
+  url = {https://aclanthology.org/2026.acl-long.755/},
   year = {2026},
 }
 """,
 )
+
+_VIDORE_V3_1_RERANKING_BM25S = [
+    "Vidore3ComputerScienceBM25sReranking.v2",
+    "Vidore3EnergyBM25sReranking.v2",
+    "Vidore3FinanceEnBM25sReranking.v2",
+    "Vidore3FinanceFrBM25sReranking.v2",
+    "Vidore3HrBM25sReranking.v2",
+    "Vidore3IndustrialBM25sReranking.v2",
+    "Vidore3PharmaceuticalsBM25sReranking.v2",
+    "Vidore3PhysicsBM25sReranking.v2",
+    "Vidore3TelecomBM25sReranking.v2",
+    "Vidore3NuclearBM25sReranking.v2",
+]
+_VIDORE_V3_1_RERANKING_BGEM3 = [
+    "Vidore3ComputerScienceBGEm3Reranking.v2",
+    "Vidore3EnergyBGEm3Reranking.v2",
+    "Vidore3FinanceEnBGEm3Reranking.v2",
+    "Vidore3FinanceFrBGEm3Reranking.v2",
+    "Vidore3HrBGEm3Reranking.v2",
+    "Vidore3IndustrialBGEm3Reranking.v2",
+    "Vidore3PharmaceuticalsBGEm3Reranking.v2",
+    "Vidore3PhysicsBGEm3Reranking.v2",
+    "Vidore3TelecomBGEm3Reranking.v2",
+    "Vidore3NuclearBGEm3Reranking.v2",
+]
+_VIDORE_V3_1_RERANKING_QWEN3_VL_EMBEDDING_2B = [
+    "Vidore3ComputerScienceQwen3VLEmbedding2BReranking.v2",
+    "Vidore3EnergyQwen3VLEmbedding2BReranking.v2",
+    "Vidore3FinanceEnQwen3VLEmbedding2BReranking.v2",
+    "Vidore3FinanceFrQwen3VLEmbedding2BReranking.v2",
+    "Vidore3HrQwen3VLEmbedding2BReranking.v2",
+    "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+    "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
+    "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+    "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
+    "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
+]
+_VIDORE_V3_1_RERANKING_NEMOTRON_3_5_EMBED_8B = [
+    "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
+    "Vidore3EnergyNemotron35Embed8BReranking.v2",
+    "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
+    "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
+    "Vidore3HrNemotron35Embed8BReranking.v2",
+    "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+    "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
+    "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+    "Vidore3TelecomNemotron35Embed8BReranking.v2",
+    "Vidore3NuclearNemotron35Embed8BReranking.v2",
+]
+
+VIDORE_V3_1_RERANKING = VidoreBenchmark(
+    name="ViDoRe(v3.1, reranking)",
+    aliases=["ViDoRe(v3.1, reranking, beta)"],
+    display_name="ViDoRe v3.1 Reranking",
+    language_view=[
+        "deu-Latn",
+        "eng-Latn",
+        "fra-Latn",
+        "ita-Latn",
+        "por-Latn",
+        "spa-Latn",
+    ],
+    icon="https://cdn-uploads.huggingface.co/production/uploads/66e16a677c2eb2da5109fb5c/x99xqw__fl2UaPbiIdC_f.png",
+    tasks=get_tasks(
+        tasks=_VIDORE_V3_1_RERANKING_BM25S
+        + _VIDORE_V3_1_RERANKING_BGEM3
+        + _VIDORE_V3_1_RERANKING_QWEN3_VL_EMBEDDING_2B
+        + _VIDORE_V3_1_RERANKING_NEMOTRON_3_5_EMBED_8B
+    ),
+    description="Reranking of visual documents on the ViDoRe v3.1 domains. For each domain, the candidates are the top-50 pages retrieved by one of four first-stage retrievers; BM25, bge-m3, Qwen3-VL-Embedding-2B and Nemotron-3.5-Embed-8B, so rerankers are compared on candidate lists from various model types. Includes both open and closed datasets; to submit results on private tasks, please [open an issue](https://github.com/embeddings-benchmark/mteb/issues?template=eval_request.yaml).",
+    reference="https://aclanthology.org/2026.acl-long.755/",
+    citation=r"""
+@inproceedings{loison_vidore_2026,
+  address = {San Diego, California, United States},
+  author = {Loison, Ant{\'o}nio and Mac{\'e}, Quentin and Edy, Antoine and Xing, Victor and Balough, Tom and Moreira, Gabriel de Souza P. and Liu, Bo and Faysse, Manuel and Hudelot, Celine and Viaud, Gautier},
+  booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2026.acl-long.755},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-390-6},
+  month = {jul},
+  pages = {16570--16600},
+  publisher = {Association for Computational Linguistics},
+  title = {{V}i{D}o{R}e {V}3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios},
+  url = {https://aclanthology.org/2026.acl-long.755/},
+  year = {2026},
+}
+""",
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK,
+        BenchmarkAggregation.PUBLIC_PRIVATE,
+        CustomGrouping(
+            name="First-stage retriever",
+            groups=(
+                CustomGroup(
+                    label="BM25s",
+                    tasks=get_tasks(tasks=_VIDORE_V3_1_RERANKING_BM25S),
+                    description="Mean over the domains when reranking the top-50 candidates retrieved by mteb/baseline-bm25s.",
+                ),
+                CustomGroup(
+                    label="BGE-M3",
+                    tasks=get_tasks(tasks=_VIDORE_V3_1_RERANKING_BGEM3),
+                    description="Mean over the domains when reranking the top-50 candidates retrieved by BAAI/bge-m3.",
+                ),
+                CustomGroup(
+                    label="Qwen3-VL-Embedding-2B",
+                    tasks=get_tasks(tasks=_VIDORE_V3_1_RERANKING_QWEN3_VL_EMBEDDING_2B),
+                    description="Mean over the domains when reranking the top-50 candidates retrieved by Qwen/Qwen3-VL-Embedding-2B.",
+                ),
+                CustomGroup(
+                    label="Nemotron-3.5-Embed-8B",
+                    tasks=get_tasks(tasks=_VIDORE_V3_1_RERANKING_NEMOTRON_3_5_EMBED_8B),
+                    description="Mean over the domains when reranking the top-50 candidates retrieved by nvidia/Nemotron-3.5-Embed-8B-BF16.",
+                ),
+            ),
+        ),
+    ),
+)
+
 
 VISUAL_DOCUMENT_RETRIEVAL = Benchmark(
     name="ViDoRe(v1&v2)",
@@ -2949,9 +3456,9 @@ VISUAL_DOCUMENT_RETRIEVAL = Benchmark(
         ],
     ),
     description="Visual document retrieval across diverse document types and domains, combining the ViDoRe v1 and v2 task sets.",
-    reference="https://arxiv.org/abs/2407.01449",
+    reference="https://openreview.net/forum?id=ogjBpZ8uSi",
     citation=r"""
-@article{mace2025vidorev2,
+@article{mace_vidore_2025,
   author = {Macé, Quentin and Loison António and Faysse, Manuel},
   journal = {arXiv preprint arXiv:2505.17166},
   title = {ViDoRe Benchmark V2: Raising the Bar for Visual Retrieval},
@@ -2980,11 +3487,15 @@ R2MED = Benchmark(
     description="Reasoning-driven medical retrieval quality across biology, bioinformatics, medical sciences, clinical, and treatment scenarios, requiring models to perform multi-step reasoning over medical literature.",
     reference="https://r2med.github.io/",
     citation=r"""
-@article{li2025r2med,
-  author = {Li, Lei and Zhou, Xiao and Liu, Zheng},
-  journal = {arXiv preprint arXiv:2505.14558},
+@inproceedings{zhang_r2med_2026,
+  author = {Zhang, Xiangxu and Li, Lei and Liu, Zheng and Zhou, Xiao},
+  booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/2026.emnlp-main.2138},
+  pages = {48600–48637},
+  publisher = {Association for Computational Linguistics},
   title = {R2MED: A Benchmark for Reasoning-Driven Medical Retrieval},
-  year = {2025},
+  url = {https://doi.org/10.18653/2026.emnlp-main.2138},
+  year = {2026},
 }
 """,
 )
@@ -3056,16 +3567,21 @@ VN_MTEB = Benchmark(
         ],
     ),
     description="Vietnamese text embedding quality across retrieval, classification, pair classification, clustering, reranking, and semantic similarity.",
-    reference="https://arxiv.org/abs/2507.21500",
+    reference="https://aclanthology.org/2026.findings-eacl.86/",
     citation=r"""
-@misc{pham2025vnmtebvietnamesemassivetext,
-  archiveprefix = {arXiv},
-  author = {Loc Pham and Tung Luu and Thu Vo and Minh Nguyen and Viet Hoang},
-  eprint = {2507.21500},
-  primaryclass = {cs.CL},
-  title = {VN-MTEB: Vietnamese Massive Text Embedding Benchmark},
-  url = {https://arxiv.org/abs/2507.21500},
-  year = {2025},
+@inproceedings{pham_vn-mteb_2026,
+  address = {Rabat, Morocco},
+  author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},
+  doi = {10.18653/v1/2026.findings-eacl.86},
+  editor = {Demberg, Vera and Inui, Kentaro and Marquez, Llu{\'i}s},
+  isbn = {979-8-89176-386-9},
+  month = {mar},
+  pages = {1705--1725},
+  publisher = {Association for Computational Linguistics},
+  title = {{VN}-{MTEB}: {V}ietnamese Massive Text Embedding Benchmark},
+  url = {https://aclanthology.org/2026.findings-eacl.86/},
+  year = {2026},
 }
 """,
     contacts=["BaoLocPham"],
@@ -3158,14 +3674,19 @@ JINA_VDR = Benchmark(
         ],
     ),
     description="Visual document retrieval across multilingual, domain-diverse, and layout-rich document types, spanning medical, legal, financial, technical, and other domains across multiple languages.",
-    reference="https://arxiv.org/abs/2506.18902",
-    citation=r"""@misc{günther2025jinaembeddingsv4universalembeddingsmultimodal,
-  archiveprefix = {arXiv},
-  author = {Michael Günther and Saba Sturua and Mohammad Kalim Akram and Isabelle Mohr and Andrei Ungureanu and Bo Wang and Sedigheh Eslami and Scott Martens and Maximilian Werk and Nan Wang and Han Xiao},
-  eprint = {2506.18902},
-  primaryclass = {cs.AI},
+    reference="https://aclanthology.org/2025.mrl-main.36/",
+    citation=r"""@inproceedings{gunther_jina-embeddings-v4_2025,
+  address = {Suzhuo, China},
+  author = {G{\"u}nther, Michael and Sturua, Saba and Akram, Mohammad Kalim and Mohr, Isabelle and Ungureanu, Andrei and Wang, Bo and Eslami, Sedigheh and Martens, Scott and Werk, Maximilian and Wang, Nan and Xiao, Han},
+  booktitle = {Proceedings of the 5th Workshop on Multilingual Representation Learning ({MRL} 2025)},
+  doi = {10.18653/v1/2025.mrl-main.36},
+  editor = {Adelani, David Ifeoluwa and Arnett, Catherine and Ataman, Duygu and Chang, Tyler A. and Gonen, Hila and Raja, Rahul and Schmidt, Fabian and Stap, David and Wang, Jiayi},
+  isbn = {979-8-89176-345-6},
+  month = {nov},
+  pages = {531--550},
+  publisher = {Association for Computational Linguistics},
   title = {jina-embeddings-v4: Universal Embeddings for Multimodal Multilingual Retrieval},
-  url = {https://arxiv.org/abs/2506.18902},
+  url = {https://aclanthology.org/2025.mrl-main.36/},
   year = {2025},
 }""",
 )
@@ -3252,13 +3773,17 @@ JMTEB_V2 = Benchmark(
     description="Japanese text embedding quality across clustering, classification, semantic similarity, retrieval, and reranking. v2 extends the benchmark to 28 datasets for more comprehensive evaluation compared with MTEB(jpn, v1).",
     reference="https://github.com/sbintuitions/JMTEB",
     citation=r"""
-@article{li2025jmteb,
+@inproceedings{li_jmteb_2026,
+  address = {Palma de Mallorca, Spain},
   author = {Li, Shengzhe and Ohagi, Masaya and Ri, Ryokan and Fukuchi, Akihiko and Shibata, Tomohide and Kawahara, Daisuke},
-  issue = {3},
-  journal = {Vol.2025-NL-265,No.3,1-15},
-  month = {sep},
-  title = {{JMTEB and JMTEB-lite: Japanese Massive Text Embedding Benchmark and Its Lightweight Version}},
-  year = {2025},
+  booktitle = {Proceedings of the Fifteenth Language Resources and Evaluation Conference},
+  doi = {10.63317/5ouzpv2f2f6k},
+  month = may,
+  pages = {7423--7434},
+  publisher = {ELRA Language Resource Association},
+  title = {{JMTEB} and {JMTEB}-lite: {J}apanese Massive Text Embedding Benchmark and Its Lightweight Version},
+  url = {https://aclanthology.org/2026.lrec-1.588/},
+  year = {2026},
 }
 """,
     contacts=["lsz05"],
@@ -3309,13 +3834,17 @@ JMTEB_LITE_V1 = Benchmark(
     description="Japanese text embedding quality across clustering, classification, semantic similarity, retrieval, and reranking, with heavy datasets optimized via hard negative pooling to enable faster evaluation while maintaining rankings consistent with JMTEB.",
     reference="https://huggingface.co/datasets/sbintuitions/JMTEB-lite",
     citation=r"""
-@article{li2025jmteb,
+@inproceedings{li_jmteb_2026,
+  address = {Palma de Mallorca, Spain},
   author = {Li, Shengzhe and Ohagi, Masaya and Ri, Ryokan and Fukuchi, Akihiko and Shibata, Tomohide and Kawahara, Daisuke},
-  issue = {3},
-  journal = {Vol.2025-NL-265,No.3,1-15},
-  month = {sep},
-  title = {{JMTEB and JMTEB-lite: Japanese Massive Text Embedding Benchmark and Its Lightweight Version}},
-  year = {2025},
+  booktitle = {Proceedings of the Fifteenth Language Resources and Evaluation Conference},
+  doi = {10.63317/5ouzpv2f2f6k},
+  month = may,
+  pages = {7423--7434},
+  publisher = {ELRA Language Resource Association},
+  title = {{JMTEB} and {JMTEB}-lite: {J}apanese Massive Text Embedding Benchmark and Its Lightweight Version},
+  url = {https://aclanthology.org/2026.lrec-1.588/},
+  year = {2026},
 }
 """,
     contacts=["lsz05"],
@@ -3335,11 +3864,21 @@ KOVIDORE_V2 = Benchmark(
     description="Korean visual document retrieval across enterprise document domains including cybersecurity, economics, energy, and HR.",
     reference="https://github.com/whybe-choi/kovidore-data-generator",
     citation=r"""
-@misc{choi2026kovidorev2,
-  author = {Yongbin Choi},
-  note = {A benchmark for evaluating Korean vision document retrieval with multi-page reasoning queries in practical domains},
-  title = {KoViDoRe v2: a comprehensive evaluation of vision document retrieval for enterprise use-cases},
-  url = {https://github.com/whybe-choi/kovidore-data-generator},
+@inproceedings{choi_kovidore_2026,
+  address = {San Diego, USA},
+  author = {Choi, Yongbin  and
+Song, Yongwoo  and
+Sung, Mujeen},
+  booktitle = {Proceedings of the 2nd Workshop on Multimodal Augmented Generation via Multimodal Retrieval ({MAGM}a{R} 2026)},
+  doi = {10.18653/v1/2026.magmar-main.11},
+  editor = {Murray, Kenton  and
+Kriz, Reno},
+  isbn = {979-8-89176-425-5},
+  month = jul,
+  pages = {54--80},
+  publisher = {Association for Computational Linguistics},
+  title = {{K}o{V}i{D}o{R}e: A Benchmark for {K}orean Visual Document Retrieval},
+  url = {https://aclanthology.org/2026.magmar-main.11/},
   year = {2026},
 }
 """,
@@ -3364,19 +3903,19 @@ VISRAG_RETRIEVAL = Benchmark(
     description="Visual retrieval augmented generation quality across document types including scientific papers, charts, infographics, plots, and multi-page documents.",
     reference="https://huggingface.co/collections/openbmb/visrag",
     citation=r"""
-@misc{yu2025visragvisionbasedretrievalaugmentedgeneration,
+@inproceedings{yu_visrag_2025,
   archiveprefix = {arXiv},
   author = {Shi Yu and Chaoyue Tang and Bokai Xu and Junbo Cui and Junhao Ran and Yukun Yan and Zhenghao Liu and Shuo Wang and Xu Han and Zhiyuan Liu and Maosong Sun},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
   eprint = {2410.10594},
-  primaryclass = {cs.IR},
-  title = {VisRAG: Vision-based Retrieval-augmented Generation on Multi-modality Documents},
-  url = {https://arxiv.org/abs/2410.10594},
+  title = {Vis{RAG}: Vision-based Retrieval-augmented Generation on Multi-modality Documents},
+  url = {https://openreview.net/forum?id=zG459X3Xge},
   year = {2025},
 }
 """,
 )
 
-_MAEB_CITATION = """@misc{assadi2026maebmassiveaudioembedding,
+_MAEB_CITATION = """@misc{assadi_maeb_2026,
   archiveprefix = {arXiv},
   author = {Adnan El Assadi and Isaac Chung and Chenghao Xiao and Roman Solomatin and Animesh Jha and Rahul Chand and Silky Singh and Kaitlyn Wang and Ali Sartaz Khan and Marc Moussa Nasser and Sufen Fong and Pengfei He and Alan Xiao and Ayush Sunil Munot and Aditya Shrivastava and Artem Gazizov and Niklas Muennighoff and Kenneth Enevoldsen},
   eprint = {2602.16008},
@@ -3387,47 +3926,49 @@ _MAEB_CITATION = """@misc{assadi2026maebmassiveaudioembedding,
 }"""
 
 
+# Named so MAEB(v1)'s "Benchmark Variant" CustomGrouping (below) can reuse
+# it without depending on MAEB_AUDIO's own definition.
+_MAEB_AUDIO_ONLY_TASKS = [
+    # Any2AnyRetrieval (1)
+    "JamAltArtistA2ARetrieval",
+    # AudioClassification (11)
+    "BeijingOpera",
+    "BirdCLEF",
+    "CREMA_D",
+    "CommonLanguageAgeDetection",
+    "GTZANGenre",
+    "IEMOCAPGender",
+    "MInDS14",
+    "MridinghamTonic",
+    "SIBFLEURS",
+    "VoxCelebSA",
+    "VoxPopuliLanguageID",
+    # AudioClustering (3)
+    "CREMA_DClustering",
+    "VehicleSoundClustering",
+    "VoxPopuliGenderClustering",
+    # AudioPairClassification (3)
+    "CREMADPairClassification",
+    "NMSQAPairClassification",
+    "VoxPopuliAccentPairClassification",
+    # AudioReranking (1)
+    "GTZANAudioReranking",
+]
+
 MAEB_AUDIO = Benchmark(
-    name="MAEB(beta, audio-only)",
-    aliases=["MAEB(audio-only)"],
+    name="MAEB(v1, audio-only)",
+    aliases=["MAEB(beta, audio-only)", "MAEB(audio-only)"],
     display_name="MAEB Audio-Only",
     icon="https://raw.githubusercontent.com/DennisSuitters/LibreICONS/master/svg/libre-gui-activity.svg",
-    tasks=get_tasks(
-        tasks=[
-            # Any2AnyRetrieval (1)
-            "JamAltArtistA2ARetrieval",
-            # AudioClassification (11)
-            "BeijingOpera",
-            "BirdCLEF",
-            "CREMA_D",
-            "CommonLanguageAgeDetection",
-            "GTZANGenre",
-            "IEMOCAPGender",
-            "MInDS14",
-            "MridinghamTonic",
-            "SIBFLEURS",
-            "VoxCelebSA",
-            "VoxPopuliLanguageID",
-            # AudioClustering (3)
-            "CREMA_DClustering",
-            "VehicleSoundClustering",
-            "VoxPopuliGenderClustering",
-            # AudioPairClassification (3)
-            "CREMADPairClassification",
-            "NMSQAPairClassification",
-            "VoxPopuliAccentPairClassification",
-            # AudioReranking (1)
-            "GTZANAudioReranking",
-        ]
-    ),
-    description="Audio-only embedding quality across classification, clustering, pair classification, reranking, and retrieval tasks. Currently in beta pending peer review.",
+    tasks=get_tasks(tasks=_MAEB_AUDIO_ONLY_TASKS),
+    description="Audio-only embedding quality across classification, clustering, pair classification, reranking, and retrieval tasks.",
     reference=None,
     citation=_MAEB_CITATION,
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
 )
 MAEB = Benchmark(
-    name="MAEB(beta)",
-    aliases=["MAEB"],
+    name="MAEB(v1)",
+    aliases=["MAEB(beta)", "MAEB"],
     display_name="MAEB",
     icon="https://raw.githubusercontent.com/DennisSuitters/LibreICONS/master/svg/libre-gui-activity.svg",
     tasks=MTEBTasks(
@@ -3475,16 +4016,31 @@ MAEB = Benchmark(
             get_task("FSD2019Kaggle", hf_subsets=["curated"]),
         )
     ),
-    description="Audio embedding quality across both audio-only and audio-text cross-modal tasks, spanning retrieval, classification, clustering, multilabel classification, pair classification, reranking, and zero-shot classification. Currently in beta pending peer review.",
+    description="Audio embedding quality across both audio-only and audio-text cross-modal tasks, spanning retrieval, classification, clustering, multilabel classification, pair classification, reranking, and zero-shot classification.",
     reference=None,
     citation=_MAEB_CITATION,
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
+    aggregations=(
+        BenchmarkAggregation.MEAN_TASK,
+        BenchmarkAggregation.MEAN_TASK_TYPE,
+        BenchmarkAggregation.TASK_TYPES,
+        CustomGrouping(
+            name="Benchmark Variant",
+            groups=(
+                CustomGroup(
+                    label="Audio-Only",
+                    tasks=get_tasks(_MAEB_AUDIO_ONLY_TASKS),
+                    description="This model's score restricted to audio only tasks. It is equivalent to MAEB(v1, audio-only).",
+                ),
+            ),
+        ),
+    ),
 )
 
 
 MVEB = Benchmark(
-    name="MVEB(beta)",
-    aliases=["MVEB"],
+    name="MVEB(v1)",
+    aliases=["MVEB(beta)", "MVEB"],
     display_name="MVEB",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
     tasks=get_tasks(
@@ -3522,14 +4078,22 @@ MVEB = Benchmark(
     ),
     description="Audio-visual video embedding quality across retrieval, classification, clustering, pair classification, zero-shot classification, and video-centric QA, with tasks selected to maximize coverage of audio-video joint modality inputs.",
     reference=None,
-    citation="",
+    citation=r"""
+@inproceedings{assadi_mveb_2026,
+  author = {Adnan El Assadi and Roman Solomatin and Isaac Chung and Chenghao Xiao and Deep Shah and Shriya Sudhakar and Ayush Sunil Munot and M{\'a}rton Kardos and Niklas Muennighoff and Kenneth Enevoldsen},
+  booktitle = {The 2026 Conference on Empirical Methods in Natural Language Processing},
+  title = {{MVEB}: Massive Video Embedding Benchmark},
+  url = {https://openreview.net/forum?id=p5KyLtjRPo},
+  year = {2026},
+}
+""",
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
 )
 
 
 MVEB_TEXT_VIDEO = Benchmark(
-    name="MVEB(text, video, beta)",
-    aliases=["MVEB(text, video)"],
+    name="MVEB(text, video, v1)",
+    aliases=["MVEB(text, video, beta)", "MVEB(text, video)"],
     display_name="MVEB Video-Text",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
     tasks=get_tasks(
@@ -3563,14 +4127,22 @@ MVEB_TEXT_VIDEO = Benchmark(
     ),
     description="Text and video embedding quality across retrieval, classification, clustering, pair classification, zero-shot classification, and video-centric QA, for models without an audio encoder.",
     reference=None,
-    citation="",
+    citation=r"""
+@inproceedings{assadi_mveb_2026,
+  author = {Adnan El Assadi and Roman Solomatin and Isaac Chung and Chenghao Xiao and Deep Shah and Shriya Sudhakar and Ayush Sunil Munot and M{\'a}rton Kardos and Niklas Muennighoff and Kenneth Enevoldsen},
+  booktitle = {The 2026 Conference on Empirical Methods in Natural Language Processing},
+  title = {{MVEB}: Massive Video Embedding Benchmark},
+  url = {https://openreview.net/forum?id=p5KyLtjRPo},
+  year = {2026},
+}
+""",
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
 )
 
 
 MVEB_VIDEO = Benchmark(
-    name="MVEB(video, beta)",
-    aliases=["MVEB(video)"],
+    name="MVEB(video, v1)",
+    aliases=["MVEB(video, beta)", "MVEB(video)"],
     display_name="MVEB Video-Only",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
     tasks=get_tasks(
@@ -3590,7 +4162,15 @@ MVEB_VIDEO = Benchmark(
     ),
     description="Video-only embedding quality across classification and pair classification, for encoders without a text component. Retrieval, QA, and zero-shot tasks are excluded as they require a text encoder.",
     reference=None,
-    citation="",
+    citation=r"""
+@inproceedings{assadi_mveb_2026,
+  author = {Adnan El Assadi and Roman Solomatin and Isaac Chung and Chenghao Xiao and Deep Shah and Shriya Sudhakar and Ayush Sunil Munot and M{\'a}rton Kardos and Niklas Muennighoff and Kenneth Enevoldsen},
+  booktitle = {The 2026 Conference on Empirical Methods in Natural Language Processing},
+  title = {{MVEB}: Massive Video Embedding Benchmark},
+  url = {https://openreview.net/forum?id=p5KyLtjRPo},
+  year = {2026},
+}
+""",
     contacts=["AdnanElAssadi56", "isaac-chung", "KennethEnevoldsen", "Samoed"],
 )
 
@@ -3612,7 +4192,7 @@ CoREB = Benchmark(
     description="Code embedding and reranking quality across code-to-text, text-to-code, and code-to-code retrieval tasks, using counterfactually rewritten problems in five programming languages to limit training data contamination.",
     reference="https://arxiv.org/abs/2605.04615",
     citation=r"""
-@article{xue2026coreb,
+@article{xue_retrieval_2026,
   author = {Xue, Siqiao and Liao, Zihan and Qin, Jin and Zhang, Ziyin and Mu, Yixiang and Zhou, Fan and Yu, Hang},
   journal = {arXiv preprint arXiv:2605.04615},
   title = {Beyond Retrieval: A Multitask Benchmark and Model for Code Search},
@@ -3640,10 +4220,18 @@ BRIGHT_PRO = Benchmark(
     description="""Reasoning-intensive retrieval quality on real-world StackExchange questions, scored against multi-aspect gold evidence. Each query is paired with a long-form reference answer whose cited passages collectively cover several reasoning aspects, so retrievers are measured on surfacing an aspect-diverse evidence set rather than a single relevant passage. Extends BRIGHT with these aspect annotations for agentic search settings.""",
     reference="https://huggingface.co/datasets/yale-nlp/Bright-Pro",
     citation=r"""
-@article{Zhao2026RethinkingRR,
-  author = {Yilun Zhao and Jinbiao Wei and Tingyu Song and Siyue Zhang and Chen Zhao and Arman Cohan},
-  journal = {arXiv preprint arXiv:2605.04018},
+@inproceedings{zhao_rethinking_2026,
+  address = {San Diego, California, United States},
+  author = {Zhao, Yilun and Wei, Jinbiao and Song, Tingyu and Zhang, Siyue and Zhao, Chen and Cohan, Arman},
+  booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2026.acl-long.1705},
+  editor = {Liakata, Maria and Moreira, Viviane P. and Zhang, Jiajun and Jurgens, David},
+  isbn = {979-8-89176-390-6},
+  month = {jul},
+  pages = {36776--36806},
+  publisher = {Association for Computational Linguistics},
   title = {Rethinking Reasoning-Intensive Retrieval: Evaluating and Advancing Retrievers in Agentic Search Systems},
+  url = {https://aclanthology.org/2026.acl-long.1705/},
   year = {2026},
 }
 """,

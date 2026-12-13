@@ -25,14 +25,14 @@ from mteb.benchmarks._create_table import _training_datasets_cached
 from mteb.models.model_implementations import MODEL_REGISTRY
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from concurrent.futures import Future
 
 logger = logging.getLogger(__name__)
 
 
 @contextlib.contextmanager
-def _timed(label: str) -> Iterator[None]:
+def _timed(label: str) -> Generator[None]:
     """Log ``label`` start; on clean exit, log elapsed wall-time.
 
     Skips the "done" log on exception so callers can attach their own failure
@@ -64,7 +64,7 @@ def _prewarm_list_schemas() -> None:
     ):
         futures = [
             ex.submit(_menu_schemas_bytes),
-            ex.submit(_benchmark_schemas_bytes),
+            ex.submit(_benchmark_schemas_bytes, False),
             ex.submit(_filtered_task_schemas_bytes, None, None, None, None, None),
             ex.submit(
                 _filtered_model_schemas_bytes,

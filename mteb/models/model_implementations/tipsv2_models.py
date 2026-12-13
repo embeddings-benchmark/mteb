@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
-from torch.nn.functional import normalize
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -16,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
-TIPSV2_CITATION = """@article{cao2026tipsv2,
+TIPSV2_CITATION = """@article{cao_tipsv2_2026,
   title={TIPSv2: Advancing Vision-Language Pretraining with Enhanced Patch-Text Alignment},
   author={Cao, Bingyi and Chen, Koert and Maninis, Kevis-Kokitsi and Chen, Kaifeng and Karpur, Arjun and Xia, Ye and Dua, Sahil and Dabral, Tanmaya and Han, Guangxing and Han, Bohyung and Ainslie, Joshua and Bewley, Alex and Jacob, Mithun and Wagner, René and Ramos, Washington and Choromanski, Krzysztof and Seyedhosseini, Mojtaba and Zhou, Howard and Araujo, André},
   journal={arXiv preprint arXiv:2604.12012},
@@ -47,9 +45,14 @@ class TIPSv2Model(AbsEncoder):
         self,
         model_name: str,
         revision: str,
-        device: str = "cuda" if torch.cuda.is_available() else "cpu",
+        device: str | None = None,
         **kwargs: Any,
     ):
+        import torch
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+
         from torchvision import transforms
         from transformers import AutoModel
 
@@ -72,6 +75,9 @@ class TIPSv2Model(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+        from torch.nn.functional import normalize
+
         all_text_embeddings = []
         with torch.no_grad():
             for batch in tqdm(
@@ -87,6 +93,9 @@ class TIPSv2Model(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+        from torch.nn.functional import normalize
+
         all_image_embeddings = []
         with torch.no_grad():
             for batch in tqdm(

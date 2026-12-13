@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, TypeVar, overload
 
+from mteb._reject_str import _reject_str
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
-from mteb.languages import (
-    ISO_TO_LANGUAGE,
-    ISO_TO_SCRIPT,
-)
+from mteb.languages import LanguageScripts
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -22,19 +20,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-
-def _check_is_valid_script(script: str) -> None:
-    if script not in ISO_TO_SCRIPT:
-        raise ValueError(
-            f"Invalid script code: '{script}', you can see valid ISO 15924 codes using `from mteb.languages import ISO_TO_SCRIPT`."
-        )
-
-
-def _check_is_valid_language(lang: str) -> None:
-    if lang not in ISO_TO_LANGUAGE:
-        raise ValueError(
-            f"Invalid language code: '{lang}', you can see valid ISO 639-3 codes using `from mteb.languages import ISO_TO_LANGUAGE`."
-        )
+_TaskT = TypeVar("_TaskT", "AbsTask", "type[AbsTask]")
 
 
 @overload
@@ -74,7 +60,7 @@ def filter_tasks(
 
 
 def filter_tasks(  # noqa: PLR0913
-    tasks: Iterable[AbsTask] | Iterable[type[AbsTask]],
+    tasks: Iterable[_TaskT],
     *,
     languages: Sequence[str] | None = None,
     script: Sequence[str] | None = None,
@@ -87,7 +73,7 @@ def filter_tasks(  # noqa: PLR0913
     exclude_aggregate: bool = False,
     exclude_private: bool = False,
     exclude_beta: bool = False,
-) -> list[AbsTask] | list[type[AbsTask]]:
+) -> list[_TaskT]:
     """Filter tasks based on the specified criteria.
 
     Args:
@@ -97,7 +83,7 @@ def filter_tasks(  # noqa: PLR0913
         script: A list of script codes (ISO 15924 codes, e.g. "Latn"). If None, all scripts are included. For multilingual tasks this will also remove scripts
             that are not in the specified list.
         domains: A list of task domains, e.g. "Legal", "Medical", "Fiction".
-        task_types: A string specifying the type of task e.g. "Classification" or "Retrieval". If None, all tasks are included.
+        task_types: A list of task types, e.g. "Classification" or "Retrieval". If None, all tasks are included.
         categories: A list of task categories these include "t2t" (text to text), "t2i" (text to image). See TaskMetadata for the full list.
         exclude_superseded: A boolean flag to exclude datasets which are superseded by another.
         modalities: A list of modalities to include. If None, all modalities are included.
@@ -119,15 +105,24 @@ def filter_tasks(  # noqa: PLR0913
         >>> text_image_tasks = filter_tasks(my_tasks, modalities=["text", "image"], exclusive_modality_filter=True)
 
     """
+    _reject_str(
+        languages=languages,
+        script=script,
+        domains=domains,
+        task_types=task_types,
+        categories=categories,
+        modalities=modalities,
+    )
+
     langs_to_keep = None
     if languages:
-        [_check_is_valid_language(lang) for lang in languages]  # type: ignore[func-returns-value]
-        langs_to_keep = set(languages)
+        langs_to_keep = LanguageScripts.from_languages_and_scripts(languages, script)
 
     script_to_keep = None
     if script:
-        [_check_is_valid_script(s) for s in script]  # type: ignore[func-returns-value]
-        script_to_keep = set(script)
+        script_to_keep = LanguageScripts.from_languages_and_scripts(
+            scripts=script
+        ).scripts
 
     domains_to_keep = None
     if domains:
@@ -148,12 +143,17 @@ def filter_tasks(  # noqa: PLR0913
     if modalities:
         modalities_to_keep = set(modalities)
 
-    _tasks = []
+    _tasks: list[_TaskT] = []
     for t in tasks:
         # For metadata and superseded_by, we can access them directly
         metadata = t.metadata
 
-        if langs_to_keep and not langs_to_keep.intersection(metadata.languages):
+        # language and script must match on the same code, as in `AbsTask.filter_languages`
+        if langs_to_keep and not any(
+            langs_to_keep.contains_langscript(code)
+            and (not script or langs_to_keep.contains_langscript_script(code))
+            for code in metadata.bcp47_codes
+        ):
             continue
         if script_to_keep and not script_to_keep.intersection(metadata.scripts):
             continue
@@ -186,4 +186,4 @@ def filter_tasks(  # noqa: PLR0913
             continue
         _tasks.append(t)
 
-    return _tasks  # type: ignore[return-value]  # type checker cannot infer the overload return type
+    return _tasks

@@ -5,19 +5,19 @@ icon: lucide/square-stack
 
 ## Adding a benchmark
 
-The MTEB has a growing list of benchmarks, and we are always looking to add more. MTEB include both benchmark that displayed on the [leaderboard](https://huggingface.co/spaces/mteb/leaderboard) and benchmarks that are not displayed on the leaderboard but are still available for evaluation. These non-leaderboard benchmarks are available in the
+The MTEB has a growing list of benchmarks, and we are always looking to add more. MTEB include both benchmark that displayed on the [leaderboard](https://leaderboard.mteb.org/) and benchmarks that are not displayed on the leaderboard but are still available for evaluation. These non-leaderboard benchmarks are available in the
 `mteb.get_benchmark(s)` function and are e.g. useful for evaluating models during development or benchmark that are too specific to be added to the leaderboard.
 
 ### Implement a new benchmark
 
-To implement a new benchmark [`Benchmark`][mteb.Benchmark] object, and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
+To implement a new benchmark, create a [`Benchmark`][mteb.Benchmark] object and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
 
 Once you have selected the tasks, you can create a new benchmark as follows:
 
 ```python
 import mteb
 
-custom_bench = Benchmark(
+custom_bench = mteb.Benchmark(
     name="MTEB(custom, v1)",  # set the name
     tasks=mteb.get_tasks(  # (1)!
         tasks=["AmazonCounterfactualClassification", "AmazonPolarityClassification"],
@@ -56,7 +56,7 @@ To submit a benchmark to the leaderboard, you need to:
 
 1. Have added the benchmark to MTEB as described in the previous section
 2. Evaluate a set of models on the benchmark and submit a PR with the results to the [results repository](https://github.com/embeddings-benchmark/results) with the results of the models on the benchmark.
-3. When your PR with benchmarks results is merged, you can add your benchmark to the most fitting section in [_leaderboard_menu.py](https://github.com/embeddings-benchmark/mteb/blob/main/mteb/benchmarks/_leaderboard_menu.py) to be shown on the leaderboard. You can check that the leaderboard looks correctly by [running the leaderboard locally](../get_started/usage/leaderboard.md#running-the-leaderboard-locally).
+3. Check that the benchmark looks correct by [running the leaderboard locally](../get_started/usage/leaderboard.md#running-the-leaderboard-locally).
 4. When PRs are merged, your benchmark will be added to the leaderboard automatically after the next workflow trigger (every day at midnight Pacific Time (8 AM UTC)).
 
 

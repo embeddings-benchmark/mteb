@@ -3,12 +3,11 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.modality_collators import AudioCollator
+from mteb.models.modality_collators import AudioCollator, seconds_to_samples
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -25,10 +24,18 @@ class Qwen3VoiceEmbeddingWrapper(AbsEncoder):
         self,
         model_name: str,
         revision: str,
-        device: str = "cuda" if torch.cuda.is_available() else "cpu",
-        max_audio_length_seconds: float = 30.0,
+        device: str | None = None,
+        # no limit: ECAPA-TDNN is convolutional and pools over the whole clip
+        # (AttentiveStatisticsPooling), so length is unbounded and cost linear
+        # https://huggingface.co/marksverdhei/Qwen3-Voice-Embedding-12Hz-1.7B/blob/main/modeling_ecapa_tdnn.py
+        max_audio_length_seconds: float | None = None,
         **kwargs: Any,
     ):
+        import torch
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+
         from transformers import AutoFeatureExtractor, AutoModel
 
         self.model_name = model_name
@@ -51,9 +58,16 @@ class Qwen3VoiceEmbeddingWrapper(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
-        max_samples = int(self.max_audio_length_seconds * self.sampling_rate)
+        import torch
+
+        max_samples = seconds_to_samples(
+            self.max_audio_length_seconds, self.sampling_rate
+        )
+        # the audio encoder needs at least 1280 samples (5 mel hops at 24 kHz)
         inputs.collate_fn = AudioCollator(
-            target_sampling_rate=self.sampling_rate, max_samples=max_samples
+            target_sampling_rate=self.sampling_rate,
+            max_samples=max_samples,
+            min_samples=1280,
         )
         all_embeddings = []
 
@@ -61,19 +75,21 @@ class Qwen3VoiceEmbeddingWrapper(AbsEncoder):
             inputs,
             disable=not show_progress_bar,
         ):
-            audio_arrays = [audio["array"] for audio in batch["audio"]]
+            # one clip per forward: padded frames are not masked in the pooling
+            for audio in batch["audio"]:
+                feature_inputs = self.feature_extractor(
+                    [audio["array"]],
+                    sampling_rate=self.sampling_rate,
+                    return_tensors="pt",
+                )
+                feature_inputs = {
+                    k: v.to(self.device) for k, v in feature_inputs.items()
+                }
 
-            feature_inputs = self.feature_extractor(
-                audio_arrays,
-                sampling_rate=self.sampling_rate,
-                return_tensors="pt",
-            )
-            feature_inputs = {k: v.to(self.device) for k, v in feature_inputs.items()}
-
-            with torch.no_grad():
-                outputs = self.model(**feature_inputs)
-                embeddings = outputs.last_hidden_state
-                all_embeddings.append(embeddings.cpu().detach())
+                with torch.no_grad():
+                    outputs = self.model(**feature_inputs)
+                    embeddings = outputs.last_hidden_state
+                    all_embeddings.append(embeddings.cpu().detach())
 
         return torch.cat(all_embeddings, dim=0).numpy()
 
@@ -114,7 +130,7 @@ qwen3_voice_embedding_1_7b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},
@@ -147,7 +163,7 @@ qwen3_voice_embedding_0_6b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},

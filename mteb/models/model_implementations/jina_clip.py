@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-JINA_CLIP_CITATION = """@article{koukounas2024jinaclip,
+JINA_CLIP_CITATION = """@article{koukounas_jina_2024,
   title={Jina CLIP: Your CLIP Model Is Also Your Text Retriever},
   author={Koukounas, Andreas and Mastrapas, Georgios and Günther, Michael and Wang, Bo and Martens, Scott and Mohr, Isabelle and Sturua, Saba and Akram, Mohammad Kalim and Martínez, Joan Fontanals and Ognawala, Saahil and Guzman, Susana and Werk, Maximilian and Wang, Nan and Xiao, Han},
   journal={arXiv preprint arXiv:2405.20204},
@@ -28,9 +27,14 @@ class JinaCLIPModel(AbsEncoder):
         self,
         model_name: str,
         revision: str,
-        device: str = "cuda" if torch.cuda.is_available() else "cpu",
+        device: str | None = None,
         **kwargs: Any,
     ):
+        import torch
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+
         from transformers import AutoModel
 
         self.model_name = model_name
@@ -47,6 +51,8 @@ class JinaCLIPModel(AbsEncoder):
         convert_to_tensor: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         all_text_embeddings = []
 
         with torch.no_grad():
@@ -72,6 +78,8 @@ class JinaCLIPModel(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         all_image_embeddings = []
 
         with torch.no_grad():
@@ -181,7 +189,7 @@ jina_clip_v2 = ModelMeta(
     modalities=["text", "image"],
     model_type=["dense"],
     citation="""
-@misc{koukounas2024jinaclipv2multilingualmultimodalembeddings,
+@misc{koukounas_jina-clip-v2_2024,
       title={jina-clip-v2: Multilingual Multimodal Embeddings for Text and Images},
       author={Andreas Koukounas and Georgios Mastrapas and Bo Wang and Mohammad Kalim Akram and Sedigheh Eslami and Michael Günther and Isabelle Mohr and Saba Sturua and Scott Martens and Nan Wang and Han Xiao},
       year={2024},

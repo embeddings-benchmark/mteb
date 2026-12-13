@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from mteb._evaluators.text.summarization_evaluator import SummarizationMetrics
     from mteb.models import MTEBModels
     from mteb.timing import TimingStack
-    from mteb.types import EncodeKwargs
+    from mteb.types import EncodeKwargs, Modalities
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +57,10 @@ class AbsTaskSummarization(AbsTask):
     human_summaries_column_name: str = "human_summaries"
     machine_summaries_column_name: str = "machine_summaries"
     relevancy_column_name: str = "relevance"
+
+    def _get_content_columns(self) -> dict[str, Modalities]:
+        # only the source text: the summary columns hold a list per row and are aligned with the relevance scores
+        return {self.text_column_name: "text"}
 
     def _evaluate_subset(
         self,
@@ -137,7 +141,8 @@ class AbsTaskSummarization(AbsTask):
                     self.dataset[hf_subset][split][self.relevancy_column_name]
                 )
         else:
-            text = self.dataset[split][self.text_column_name]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            text = cast("Dataset", self.dataset[split])[self.text_column_name]
             human_summaries = self.dataset[split][self.human_summaries_column_name]
             machine_summaries = self.dataset[split][self.machine_summaries_column_name]
             relevance = self.dataset[split][self.relevancy_column_name]

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 
-RADIO_CITATION = """@InProceedings{Ranzinger_2024_CVPR,
+RADIO_CITATION = """@InProceedings{ranzinger_am-radio_2024,
     author    = {Ranzinger, Mike and Heinrich, Greg and Kautz, Jan and Molchanov, Pavlo},
     title     = {AM-RADIO: Agglomerative Vision Foundation Model Reduce All Domains Into One},
     booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
@@ -50,10 +49,15 @@ class RADIOModel(AbsEncoder):
         self,
         model_name: str,
         revision: str,
-        device: str = "cuda" if torch.cuda.is_available() else "cpu",
+        device: str | None = None,
         image_resolution: int | tuple[int, int] | None = None,
         **kwargs: Any,
     ) -> None:
+        import torch
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+
         from transformers import AutoModel
 
         self.device = device
@@ -81,6 +85,7 @@ class RADIOModel(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
         import torch.nn.functional as F
         from torchvision.transforms.functional import pil_to_tensor
 

@@ -1,10 +1,18 @@
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
-fa_mteb = """@article{zinvandi2025famteb,
+fa_mteb = """@inproceedings{zinvandi_famteb_2025,
+  address = {Suzhou, China},
   author = {Zinvandi, Erfan and Alikhani, Morteza and Sarmadi, Mehran and Pourbahman, Zahra and Arvin, Sepehr and Kazemi, Reza and Amini, Arash},
-  journal = {arXiv preprint arXiv:2502.11571},
-  title = {Famteb: Massive text embedding benchmark in persian language},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025},
+  doi = {10.18653/v1/2025.findings-emnlp.614},
+  editor = {Christodoulopoulos, Christos and Chakraborty, Tanmoy and Rose, Carolyn and Peng, Violet},
+  isbn = {979-8-89176-335-7},
+  month = {nov},
+  pages = {11441--11468},
+  publisher = {Association for Computational Linguistics},
+  title = {{F}a{MTEB}: Massive Text Embedding Benchmark in {P}ersian Language},
+  url = {https://aclanthology.org/2025.findings-emnlp.614/},
   year = {2025},
 }"""
 
@@ -868,7 +876,7 @@ class Touche2020FaV2(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Touche2020-Fa.v2",
         description="Touche2020-Fa.v2",
-        reference="https://huggingface.co/datasets/MCINext/touche2020-fa-v2",
+        reference="https://huggingface.co/datasets/MCINext/webis-touche2020-v3-fa",
         dataset={
             "path": "MCINext/webis-touche2020-v3-fa",
             "revision": "b94a6fb6715c0aa4154c898ad2cebddd6f70c42c",

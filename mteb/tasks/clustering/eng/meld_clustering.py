@@ -6,7 +6,7 @@ from mteb.abstasks import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
 CITATION = r"""
-@inproceedings{poria2019meld,
+@inproceedings{poria_meld_2019,
   author = {Poria, Soujanya and Hazarika, Devamanyu and Majumder, Navonil and Naik, Gautam and Cambria, Erik and Mihalcea, Rada},
   booktitle = {Proceedings of the 57th annual meeting of the association for computational linguistics},
   pages = {527--536},
@@ -59,7 +59,6 @@ class MELDEmotionAudioVideoClustering(AbsTaskClustering):
         modalities=["video", "audio"],
         sample_creation="found",
         bibtex_citation=CITATION,
-        is_beta=True,
     )
     max_fraction_of_documents_to_embed = None
     input_column_name = ("video", "audio")

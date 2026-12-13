@@ -1,14 +1,20 @@
-import torch
-
 from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from mteb.types import OutputDType, PromptType
 
 from .bge_models import bge_training_data
 from .e5_models import E5_TRAINING_DATA
+from .e5_models import model_prompts as e5_prompts
 from .sentence_transformers_models import sent_trf_training_dataset
+
+# https://huggingface.co/sdadas/mmlw-roberta-base#usage-sentence-transformers
+mmlw_roberta_prompts = {
+    PromptType.query.value: "zapytanie: ",
+    PromptType.document.value: "",
+}
 
 Haon_Chen__speed_embedding_7b_instruct = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -33,12 +39,21 @@ Haon_Chen__speed_embedding_7b_instruct = ModelMeta(
     training_datasets=None,
     adapted_from="mistralai/Mistral-7B-v0.1",
     superseded_by=None,
-    citation="""@article{chen2024little,
-    title={Little Giants: Synthesizing High-Quality Embedding Data at Scale},
-    author={Chen, Haonan and Wang, Liang and Yang, Nan and Zhu, Yutao and Zhao, Ziliang and Wei, Furu and Dou, Zhicheng},
-    journal={arXiv preprint arXiv:2410.18634},
-    year={2024}
+    citation="""@inproceedings{chen_little_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Chen, Haonan and Wang, Liang and Yang, Nan and Zhu, Yutao and Zhao, Ziliang and Wei, Furu and Dou, Zhicheng},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.64},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {1392--1411},
+  publisher = {Association for Computational Linguistics},
+  title = {Little Giants: Synthesizing High-Quality Embedding Data at Scale},
+  url = {https://aclanthology.org/2025.naacl-long.64/},
+  year = {2025},
 }""",
+    output_dtypes=OutputDType.FLOAT16,
 )
 Gameselo__STS_multilingual_mpnet_base_v2 = ModelMeta(
     name="Gameselo/STS-multilingual-mpnet-base-v2",
@@ -131,14 +146,14 @@ Gameselo__STS_multilingual_mpnet_base_v2 = ModelMeta(
     },
     adapted_from="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 
@@ -270,37 +285,31 @@ Lajavaness__bilingual_embedding_base = ModelMeta(
     adapted_from="dangvantuan/bilingual_impl",
     superseded_by=None,
     citation="""
-    @article{DBLP:journals/corr/abs-1911-02116,
-      author    = {Alexis Conneau and
-                   Kartikay Khandelwal and
-                   Naman Goyal and
-                   Vishrav Chaudhary and
-                   Guillaume Wenzek and
-                   Francisco Guzm{\'{a}}n and
-                   Edouard Grave and
-                   Myle Ott and
-                   Luke Zettlemoyer and
-                   Veselin Stoyanov},
-      title     = {Unsupervised Cross-lingual Representation Learning at Scale},
-      journal   = {CoRR},
-      volume    = {abs/1911.02116},
-      year      = {2019},
-      url       = {http://arxiv.org/abs/1911.02116},
-      eprinttype = {arXiv},
-      eprint    = {1911.02116},
-      timestamp = {Mon, 11 Nov 2019 18:38:09 +0100},
-      biburl    = {https://dblp.org/rec/journals/corr/abs-1911-02116.bib},
-      bibsource = {dblp computer science bibliography, https://dblp.org}
-    }
-
-@article{reimers2019sentence,
-   title={Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
-   author={Nils Reimers, Iryna Gurevych},
-   journal={https://arxiv.org/abs/1908.10084},
-   year={2019}
+    @inproceedings{conneau_unsupervised_2020,
+  address = {Online},
+  author = {Conneau, Alexis and Khandelwal, Kartikay and Goyal, Naman and Chaudhary, Vishrav and Wenzek, Guillaume and Guzm{\\'a}n, Francisco and Grave, Edouard and Ott, Myle and Zettlemoyer, Luke and Stoyanov, Veselin},
+  booktitle = {Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics},
+  doi = {10.18653/v1/2020.acl-main.747},
+  editor = {Jurafsky, Dan and Chai, Joyce and Schluter, Natalie and Tetreault, Joel},
+  month = {jul},
+  pages = {8440--8451},
+  publisher = {Association for Computational Linguistics},
+  title = {Unsupervised Cross-lingual Representation Learning at Scale},
+  url = {https://aclanthology.org/2020.acl-main.747/},
+  year = {2020},
 }
 
-@article{thakur2020augmented,
+@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
+}
+
+@article{thakur_augmented_2020,
   title={Augmented SBERT: Data Augmentation Method for Improving Bi-Encoders for Pairwise Sentence Scoring Tasks},
   author={Thakur, Nandan and Reimers, Nils and Daxenberger, Johannes and Gurevych, Iryna},
   journal={arXiv e-prints},
@@ -308,6 +317,7 @@ Lajavaness__bilingual_embedding_base = ModelMeta(
   year={2020}
 }
 """,
+    output_dtypes=OutputDType.FLOAT16,
 )
 Lajavaness__bilingual_embedding_large = ModelMeta(
     name="Lajavaness/bilingual-embedding-large",
@@ -336,37 +346,31 @@ Lajavaness__bilingual_embedding_large = ModelMeta(
     adapted_from="dangvantuan/bilingual_impl",
     superseded_by=None,
     citation="""
-    @article{DBLP:journals/corr/abs-1911-02116,
-      author    = {Alexis Conneau and
-                   Kartikay Khandelwal and
-                   Naman Goyal and
-                   Vishrav Chaudhary and
-                   Guillaume Wenzek and
-                   Francisco Guzm{\'{a}}n and
-                   Edouard Grave and
-                   Myle Ott and
-                   Luke Zettlemoyer and
-                   Veselin Stoyanov},
-      title     = {Unsupervised Cross-lingual Representation Learning at Scale},
-      journal   = {CoRR},
-      volume    = {abs/1911.02116},
-      year      = {2019},
-      url       = {http://arxiv.org/abs/1911.02116},
-      eprinttype = {arXiv},
-      eprint    = {1911.02116},
-      timestamp = {Mon, 11 Nov 2019 18:38:09 +0100},
-      biburl    = {https://dblp.org/rec/journals/corr/abs-1911-02116.bib},
-      bibsource = {dblp computer science bibliography, https://dblp.org}
-    }
-
-@article{reimers2019sentence,
-   title={Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
-   author={Nils Reimers, Iryna Gurevych},
-   journal={https://arxiv.org/abs/1908.10084},
-   year={2019}
+    @inproceedings{conneau_unsupervised_2020,
+  address = {Online},
+  author = {Conneau, Alexis and Khandelwal, Kartikay and Goyal, Naman and Chaudhary, Vishrav and Wenzek, Guillaume and Guzm{\\'a}n, Francisco and Grave, Edouard and Ott, Myle and Zettlemoyer, Luke and Stoyanov, Veselin},
+  booktitle = {Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics},
+  doi = {10.18653/v1/2020.acl-main.747},
+  editor = {Jurafsky, Dan and Chai, Joyce and Schluter, Natalie and Tetreault, Joel},
+  month = {jul},
+  pages = {8440--8451},
+  publisher = {Association for Computational Linguistics},
+  title = {Unsupervised Cross-lingual Representation Learning at Scale},
+  url = {https://aclanthology.org/2020.acl-main.747/},
+  year = {2020},
 }
 
-@article{thakur2020augmented,
+@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
+}
+
+@article{thakur_augmented_2020,
   title={Augmented SBERT: Data Augmentation Method for Improving Bi-Encoders for Pairwise Sentence Scoring Tasks},
   author={Thakur, Nandan and Reimers, Nils and Daxenberger, Johannes and Gurevych, Iryna},
   journal={arXiv e-prints},
@@ -374,6 +378,7 @@ Lajavaness__bilingual_embedding_large = ModelMeta(
   year={2020}
 }
 """,
+    output_dtypes=OutputDType.FLOAT16,
 )
 Lajavaness__bilingual_embedding_small = ModelMeta(
     name="Lajavaness/bilingual-embedding-small",
@@ -402,37 +407,31 @@ Lajavaness__bilingual_embedding_small = ModelMeta(
     adapted_from="dangvantuan/bilingual_impl",
     superseded_by=None,
     citation="""
-@article{DBLP:journals/corr/abs-1911-02116,
-  author    = {Alexis Conneau and
-               Kartikay Khandelwal and
-               Naman Goyal and
-               Vishrav Chaudhary and
-               Guillaume Wenzek and
-               Francisco Guzm{\'{a}}n and
-               Edouard Grave and
-               Myle Ott and
-               Luke Zettlemoyer and
-               Veselin Stoyanov},
-  title     = {Unsupervised Cross-lingual Representation Learning at Scale},
-  journal   = {CoRR},
-  volume    = {abs/1911.02116},
-  year      = {2019},
-  url       = {http://arxiv.org/abs/1911.02116},
-  eprinttype = {arXiv},
-  eprint    = {1911.02116},
-  timestamp = {Mon, 11 Nov 2019 18:38:09 +0100},
-  biburl    = {https://dblp.org/rec/journals/corr/abs-1911-02116.bib},
-  bibsource = {dblp computer science bibliography, https://dblp.org}
+@inproceedings{conneau_unsupervised_2020,
+  address = {Online},
+  author = {Conneau, Alexis and Khandelwal, Kartikay and Goyal, Naman and Chaudhary, Vishrav and Wenzek, Guillaume and Guzm{\\'a}n, Francisco and Grave, Edouard and Ott, Myle and Zettlemoyer, Luke and Stoyanov, Veselin},
+  booktitle = {Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics},
+  doi = {10.18653/v1/2020.acl-main.747},
+  editor = {Jurafsky, Dan and Chai, Joyce and Schluter, Natalie and Tetreault, Joel},
+  month = {jul},
+  pages = {8440--8451},
+  publisher = {Association for Computational Linguistics},
+  title = {Unsupervised Cross-lingual Representation Learning at Scale},
+  url = {https://aclanthology.org/2020.acl-main.747/},
+  year = {2020},
 }
 
-@article{reimers2019sentence,
-   title={Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
-   author={Nils Reimers, Iryna Gurevych},
-   journal={https://arxiv.org/abs/1908.10084},
-   year={2019}
+@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }
 
-@article{thakur2020augmented,
+@article{thakur_augmented_2020,
   title={Augmented SBERT: Data Augmentation Method for Improving Bi-Encoders for Pairwise Sentence Scoring Tasks},
   author={Thakur, Nandan and Reimers, Nils and Daxenberger, Johannes and Gurevych, Iryna},
   journal={arXiv e-prints},
@@ -661,14 +660,14 @@ Omartificial_Intelligence_Space__Arabert_all_nli_triplet_Matryoshka = ModelMeta(
     training_datasets=set(),  # not in MTEB: {"Omartificial-Intelligence-Space/Arabic-NLi-Triplet"},
     adapted_from="aubmindlab/bert-base-arabertv02",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 Omartificial_Intelligence_Space__Arabic_MiniLM_L12_v2_all_nli_triplet = ModelMeta(
@@ -722,14 +721,14 @@ Omartificial_Intelligence_Space__Arabic_all_nli_triplet_Matryoshka = ModelMeta(
     # {"Omartificial-Intelligence-Space/Arabic-NLi-Triplet"},
     adapted_from="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 Omartificial_Intelligence_Space__Arabic_labse_Matryoshka = ModelMeta(
@@ -757,14 +756,14 @@ Omartificial_Intelligence_Space__Arabic_labse_Matryoshka = ModelMeta(
     # {"Omartificial-Intelligence-Space/Arabic-NLi-Triplet"},
     adapted_from="sentence-transformers/LaBSE",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 Omartificial_Intelligence_Space__Arabic_mpnet_base_all_nli_triplet = ModelMeta(
@@ -792,14 +791,14 @@ Omartificial_Intelligence_Space__Arabic_mpnet_base_all_nli_triplet = ModelMeta(
     # {"Omartificial-Intelligence-Space/Arabic-NLi-Triplet"},
     adapted_from="tomaarsen/mpnet-base-all-nli-triplet",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 Omartificial_Intelligence_Space__Marbert_all_nli_triplet_Matryoshka = ModelMeta(
@@ -825,14 +824,14 @@ Omartificial_Intelligence_Space__Marbert_all_nli_triplet_Matryoshka = ModelMeta(
     training_datasets=set(),  # not in MTEB: "Omartificial-Intelligence-Space/Arabic-NLi-Triplet"},
     adapted_from="UBC-NLP/MARBERTv2",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 consciousai__cai_lunaris_text_embeddings = ModelMeta(
@@ -988,12 +987,16 @@ thenlper__gte_base = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
+    output_dtypes=OutputDType.FLOAT16,
 )
 thenlper__gte_large = ModelMeta(
     name="thenlper/gte-large",
@@ -1018,12 +1021,16 @@ thenlper__gte_large = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
+    output_dtypes=OutputDType.FLOAT16,
 )
 thenlper__gte_small = ModelMeta(
     name="thenlper/gte-small",
@@ -1048,12 +1055,16 @@ thenlper__gte_small = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
+    output_dtypes=OutputDType.FLOAT16,
 )
 sdadas__mmlw_e5_base = ModelMeta(
     name="sdadas/mmlw-e5-base",
@@ -1062,6 +1073,7 @@ sdadas__mmlw_e5_base = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
@@ -1078,13 +1090,19 @@ sdadas__mmlw_e5_base = ModelMeta(
     training_datasets=E5_TRAINING_DATA,
     adapted_from="intfloat/multilingual-e5-base",
     superseded_by=None,
-    citation="""@article{dadas2024pirb,
-  title={{PIRB}: A Comprehensive Benchmark of Polish Dense and Hybrid Text Retrieval Methods},
-  author={Sławomir Dadas and Michał Perełkiewicz and Rafał Poświata},
-  year={2024},
-  eprint={2402.13350},
-  archivePrefix={arXiv},
-  primaryClass={cs.CL}
+    citation="""@inproceedings{dadas_pirb_2024,
+  address = {Torino, Italia},
+  archiveprefix = {arXiv},
+  author = {Dadas, Slawomir and Pere{\\l}kiewicz, Micha{\\l} and Po{\\'s}wiata, Rafa{\\l}},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
+  eprint = {2402.13350},
+  month = {may},
+  pages = {12761--12774},
+  publisher = {ELRA and ICCL},
+  title = {{PIRB}: A Comprehensive Benchmark of {P}olish Dense and Hybrid Text Retrieval Methods},
+  url = {https://aclanthology.org/2024.lrec-main.1117/},
+  year = {2024},
 }""",
 )
 dwzhu__e5_base_4k = ModelMeta(
@@ -1094,6 +1112,7 @@ dwzhu__e5_base_4k = ModelMeta(
     release_date="2024-03-28",
     languages=["eng-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=112234752,
     n_embedding_parameters=23_440_896,
     memory_usage_mb=None,
@@ -1110,12 +1129,20 @@ dwzhu__e5_base_4k = ModelMeta(
     training_datasets=E5_TRAINING_DATA,
     adapted_from="intfloat/e5-base-v2",
     superseded_by=None,
-    citation="""@article{zhu2024longembed,
-  title={LongEmbed: Extending Embedding Models for Long Context Retrieval},
-  author={Zhu, Dawei and Wang, Liang and Yang, Nan and Song, Yifan and Wu, Wenhao and Wei, Furu and Li, Sujian},
-  journal={arXiv preprint arXiv:2404.12096},
-  year={2024}
+    citation="""@inproceedings{zhu_longembed_2024,
+  address = {Miami, Florida, USA},
+  author = {Zhu, Dawei and Wang, Liang and Yang, Nan and Song, Yifan and Wu, Wenhao and Wei, Furu and Li, Sujian},
+  booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/v1/2024.emnlp-main.47},
+  editor = {Al-Onaizan, Yaser and Bansal, Mohit and Chen, Yun-Nung},
+  month = {nov},
+  pages = {802--816},
+  publisher = {Association for Computational Linguistics},
+  title = {{L}ong{E}mbed: Extending Embedding Models for Long Context Retrieval},
+  url = {https://aclanthology.org/2024.emnlp-main.47/},
+  year = {2024},
 }""",
+    output_dtypes=OutputDType.FLOAT16,
 )
 sdadas__mmlw_e5_large = ModelMeta(
     name="sdadas/mmlw-e5-large",
@@ -1124,6 +1151,7 @@ sdadas__mmlw_e5_large = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
@@ -1140,13 +1168,19 @@ sdadas__mmlw_e5_large = ModelMeta(
     training_datasets=E5_TRAINING_DATA,
     adapted_from="intfloat/multilingual-e5-large",
     superseded_by=None,
-    citation="""@article{dadas2024pirb,
-  title={{PIRB}: A Comprehensive Benchmark of Polish Dense and Hybrid Text Retrieval Methods},
-  author={Sławomir Dadas and Michał Perełkiewicz and Rafał Poświata},
-  year={2024},
-  eprint={2402.13350},
-  archivePrefix={arXiv},
-  primaryClass={cs.CL}
+    citation="""@inproceedings{dadas_pirb_2024,
+  address = {Torino, Italia},
+  archiveprefix = {arXiv},
+  author = {Dadas, Slawomir and Pere{\\l}kiewicz, Micha{\\l} and Po{\\'s}wiata, Rafa{\\l}},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
+  eprint = {2402.13350},
+  month = {may},
+  pages = {12761--12774},
+  publisher = {ELRA and ICCL},
+  title = {{PIRB}: A Comprehensive Benchmark of {P}olish Dense and Hybrid Text Retrieval Methods},
+  url = {https://aclanthology.org/2024.lrec-main.1117/},
+  year = {2024},
 }""",
 )
 sdadas__mmlw_e5_small = ModelMeta(
@@ -1156,6 +1190,7 @@ sdadas__mmlw_e5_small = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=e5_prompts),
     n_parameters=117653760,
     n_embedding_parameters=96_014_208,
     memory_usage_mb=449,
@@ -1172,13 +1207,19 @@ sdadas__mmlw_e5_small = ModelMeta(
     training_datasets=E5_TRAINING_DATA,
     adapted_from="intfloat/multilingual-e5-small",
     superseded_by=None,
-    citation="""@article{dadas2024pirb,
-  title={{PIRB}: A Comprehensive Benchmark of Polish Dense and Hybrid Text Retrieval Methods},
-  author={Sławomir Dadas and Michał Perełkiewicz and Rafał Poświata},
-  year={2024},
-  eprint={2402.13350},
-  archivePrefix={arXiv},
-  primaryClass={cs.CL}
+    citation="""@inproceedings{dadas_pirb_2024,
+  address = {Torino, Italia},
+  archiveprefix = {arXiv},
+  author = {Dadas, Slawomir and Pere{\\l}kiewicz, Micha{\\l} and Po{\\'s}wiata, Rafa{\\l}},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
+  eprint = {2402.13350},
+  month = {may},
+  pages = {12761--12774},
+  publisher = {ELRA and ICCL},
+  title = {{PIRB}: A Comprehensive Benchmark of {P}olish Dense and Hybrid Text Retrieval Methods},
+  url = {https://aclanthology.org/2024.lrec-main.1117/},
+  year = {2024},
 }""",
 )
 sdadas__mmlw_roberta_base = ModelMeta(
@@ -1188,6 +1229,7 @@ sdadas__mmlw_roberta_base = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=mmlw_roberta_prompts),
     n_parameters=124442880,
     n_embedding_parameters=38_400_768,
     memory_usage_mb=475,
@@ -1204,13 +1246,19 @@ sdadas__mmlw_roberta_base = ModelMeta(
     training_datasets={"MSMARCO"},
     adapted_from="sdadas/polish-roberta-base-v2",
     superseded_by=None,
-    citation="""@article{dadas2024pirb,
-  title={{PIRB}: A Comprehensive Benchmark of Polish Dense and Hybrid Text Retrieval Methods},
-  author={Sławomir Dadas and Michał Perełkiewicz and Rafał Poświata},
-  year={2024},
-  eprint={2402.13350},
-  archivePrefix={arXiv},
-  primaryClass={cs.CL}
+    citation="""@inproceedings{dadas_pirb_2024,
+  address = {Torino, Italia},
+  archiveprefix = {arXiv},
+  author = {Dadas, Slawomir and Pere{\\l}kiewicz, Micha{\\l} and Po{\\'s}wiata, Rafa{\\l}},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
+  eprint = {2402.13350},
+  month = {may},
+  pages = {12761--12774},
+  publisher = {ELRA and ICCL},
+  title = {{PIRB}: A Comprehensive Benchmark of {P}olish Dense and Hybrid Text Retrieval Methods},
+  url = {https://aclanthology.org/2024.lrec-main.1117/},
+  year = {2024},
 }""",
 )
 sdadas__mmlw_roberta_large = ModelMeta(
@@ -1220,6 +1268,7 @@ sdadas__mmlw_roberta_large = ModelMeta(
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(model_prompts=mmlw_roberta_prompts),
     n_parameters=434961408,
     n_embedding_parameters=131_073_024,
     memory_usage_mb=1659,
@@ -1236,13 +1285,19 @@ sdadas__mmlw_roberta_large = ModelMeta(
     training_datasets={"MSMARCO"},
     adapted_from="sdadas/polish-roberta-large-v2",
     superseded_by=None,
-    citation="""@article{dadas2024pirb,
-  title={{PIRB}: A Comprehensive Benchmark of Polish Dense and Hybrid Text Retrieval Methods},
-  author={Sławomir Dadas and Michał Perełkiewicz and Rafał Poświata},
-  year={2024},
-  eprint={2402.13350},
-  archivePrefix={arXiv},
-  primaryClass={cs.CL}
+    citation="""@inproceedings{dadas_pirb_2024,
+  address = {Torino, Italia},
+  archiveprefix = {arXiv},
+  author = {Dadas, Slawomir and Pere{\\l}kiewicz, Micha{\\l} and Po{\\'s}wiata, Rafa{\\l}},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
+  eprint = {2402.13350},
+  month = {may},
+  pages = {12761--12774},
+  publisher = {ELRA and ICCL},
+  title = {{PIRB}: A Comprehensive Benchmark of {P}olish Dense and Hybrid Text Retrieval Methods},
+  url = {https://aclanthology.org/2024.lrec-main.1117/},
+  year = {2024},
 }""",
 )
 
@@ -1323,11 +1378,19 @@ izhx__udever_bloom_1b1 = ModelMeta(
     training_datasets=udever_dataset,
     adapted_from="bigscience/bloom-1b1",
     superseded_by=None,
-    citation="""@article{zhang2023language,
-  title={Language Models are Universal Embedders},
-  author={Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
-  journal={arXiv preprint arXiv:2310.08232},
-  year={2023}
+    citation="""@inproceedings{zhang_language_2025,
+  address = {Vienna, Austria},
+  author = {Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
+  booktitle = {Proceedings of the 1st Joint Workshop on Large Language Models and Structure Modeling ({XLLM} 2025)},
+  doi = {10.18653/v1/2025.xllm-1.21},
+  editor = {Fei, Hao and Tu, Kewei and Zhang, Yuhui and Hu, Xiang and Han, Wenjuan and Jia, Zixia and Zheng, Zilong and Cao, Yixin and Zhang, Meishan and Lu, Wei and Siddharth, N. and {\\O}vrelid, Lilja and Xue, Nianwen and Zhang, Yue},
+  isbn = {979-8-89176-286-2},
+  month = {aug},
+  pages = {252--265},
+  publisher = {Association for Computational Linguistics},
+  title = {Language Models are Universal Embedders},
+  url = {https://aclanthology.org/2025.xllm-1.21/},
+  year = {2025},
 }""",
 )
 izhx__udever_bloom_3b = ModelMeta(
@@ -1353,11 +1416,19 @@ izhx__udever_bloom_3b = ModelMeta(
     training_datasets=udever_dataset,
     adapted_from="bigscience/bloom-3b",
     superseded_by=None,
-    citation="""@article{zhang2023language,
-  title={Language Models are Universal Embedders},
-  author={Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
-  journal={arXiv preprint arXiv:2310.08232},
-  year={2023}
+    citation="""@inproceedings{zhang_language_2025,
+  address = {Vienna, Austria},
+  author = {Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
+  booktitle = {Proceedings of the 1st Joint Workshop on Large Language Models and Structure Modeling ({XLLM} 2025)},
+  doi = {10.18653/v1/2025.xllm-1.21},
+  editor = {Fei, Hao and Tu, Kewei and Zhang, Yuhui and Hu, Xiang and Han, Wenjuan and Jia, Zixia and Zheng, Zilong and Cao, Yixin and Zhang, Meishan and Lu, Wei and Siddharth, N. and {\\O}vrelid, Lilja and Xue, Nianwen and Zhang, Yue},
+  isbn = {979-8-89176-286-2},
+  month = {aug},
+  pages = {252--265},
+  publisher = {Association for Computational Linguistics},
+  title = {Language Models are Universal Embedders},
+  url = {https://aclanthology.org/2025.xllm-1.21/},
+  year = {2025},
 }""",
 )
 izhx__udever_bloom_560m = ModelMeta(
@@ -1383,11 +1454,19 @@ izhx__udever_bloom_560m = ModelMeta(
     training_datasets=udever_dataset,
     adapted_from="bigscience/bloom-560m",
     superseded_by=None,
-    citation="""@article{zhang2023language,
-  title={Language Models are Universal Embedders},
-  author={Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
-  journal={arXiv preprint arXiv:2310.08232},
-  year={2023}
+    citation="""@inproceedings{zhang_language_2025,
+  address = {Vienna, Austria},
+  author = {Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
+  booktitle = {Proceedings of the 1st Joint Workshop on Large Language Models and Structure Modeling ({XLLM} 2025)},
+  doi = {10.18653/v1/2025.xllm-1.21},
+  editor = {Fei, Hao and Tu, Kewei and Zhang, Yuhui and Hu, Xiang and Han, Wenjuan and Jia, Zixia and Zheng, Zilong and Cao, Yixin and Zhang, Meishan and Lu, Wei and Siddharth, N. and {\\O}vrelid, Lilja and Xue, Nianwen and Zhang, Yue},
+  isbn = {979-8-89176-286-2},
+  month = {aug},
+  pages = {252--265},
+  publisher = {Association for Computational Linguistics},
+  title = {Language Models are Universal Embedders},
+  url = {https://aclanthology.org/2025.xllm-1.21/},
+  year = {2025},
 }""",
 )
 izhx__udever_bloom_7b1 = ModelMeta(
@@ -1413,11 +1492,19 @@ izhx__udever_bloom_7b1 = ModelMeta(
     training_datasets=udever_dataset,
     adapted_from="bigscience/bloom-7b1",
     superseded_by=None,
-    citation="""@article{zhang2023language,
-  title={Language Models are Universal Embedders},
-  author={Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
-  journal={arXiv preprint arXiv:2310.08232},
-  year={2023}
+    citation="""@inproceedings{zhang_language_2025,
+  address = {Vienna, Austria},
+  author = {Zhang, Xin and Li, Zehan and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Zhang, Min},
+  booktitle = {Proceedings of the 1st Joint Workshop on Large Language Models and Structure Modeling ({XLLM} 2025)},
+  doi = {10.18653/v1/2025.xllm-1.21},
+  editor = {Fei, Hao and Tu, Kewei and Zhang, Yuhui and Hu, Xiang and Han, Wenjuan and Jia, Zixia and Zheng, Zilong and Cao, Yixin and Zhang, Meishan and Lu, Wei and Siddharth, N. and {\\O}vrelid, Lilja and Xue, Nianwen and Zhang, Yue},
+  isbn = {979-8-89176-286-2},
+  month = {aug},
+  pages = {252--265},
+  publisher = {Association for Computational Linguistics},
+  title = {Language Models are Universal Embedders},
+  url = {https://aclanthology.org/2025.xllm-1.21/},
+  year = {2025},
 }""",
 )
 avsolatorio__gist_embedding_v0 = ModelMeta(
@@ -1460,7 +1547,7 @@ avsolatorio__gist_embedding_v0 = ModelMeta(
     | bge_training_data,
     adapted_from="BAAI/bge-large-en-v1.5",
     superseded_by=None,
-    citation="""@article{solatorio2024gistembed,
+    citation="""@article{solatorio_gistembed_2024,
     title={GISTEmbed: Guided In-sample Selection of Training Negatives for Text Embedding Fine-tuning},
     author={Aivin V. Solatorio},
     journal={arXiv preprint arXiv:2402.16829},
@@ -1511,7 +1598,7 @@ avsolatorio__gist_all_minilm_l6_v2 = ModelMeta(
     | bge_training_data,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{solatorio2024gistembed,
+    citation="""@article{solatorio_gistembed_2024,
     title={GISTEmbed: Guided In-sample Selection of Training Negatives for Text Embedding Fine-tuning},
     author={Aivin V. Solatorio},
     journal={arXiv preprint arXiv:2402.16829},
@@ -1562,7 +1649,7 @@ avsolatorio__gist_large_embedding_v0 = ModelMeta(
     | bge_training_data,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{solatorio2024gistembed,
+    citation="""@article{solatorio_gistembed_2024,
     title={GISTEmbed: Guided In-sample Selection of Training Negatives for Text Embedding Fine-tuning},
     author={Aivin V. Solatorio},
     journal={arXiv preprint arXiv:2402.16829},
@@ -1613,7 +1700,7 @@ avsolatorio__gist_small_embedding_v0 = ModelMeta(
     | bge_training_data,
     adapted_from=None,
     superseded_by=None,
-    citation="""@article{solatorio2024gistembed,
+    citation="""@article{solatorio_gistembed_2024,
     title={GISTEmbed: Guided In-sample Selection of Training Negatives for Text Embedding Fine-tuning},
     author={Aivin V. Solatorio},
     journal={arXiv preprint arXiv:2402.16829},
@@ -1647,7 +1734,7 @@ bigscience__sgpt_bloom_7b1_msmarco = ModelMeta(
     training_datasets=None,
     adapted_from="/gpfsscratch/rech/six/commun/commun/experiments/muennighoff/bloomckpt/6b3/bloom-7b1",
     superseded_by=None,
-    citation="""@article{muennighoff2022sgpt,
+    citation="""@article{muennighoff_sgpt_2022,
   title={SGPT: GPT Sentence Embeddings for Semantic Search},
   author={Muennighoff, Niklas},
   journal={arXiv preprint arXiv:2202.08904},
@@ -1711,12 +1798,6 @@ abhinand__medembed_small_v0_1 = ModelMeta(
     },
     adapted_from="BAAI/bge-base-en-v1.5",
     superseded_by=None,
-    citation="""@software{balachandran2024medembed,
-  author = {Balachandran, Abhinand},
-  title = {MedEmbed: Medical-Focused Embedding Models},
-  year = {2024},
-  url = {https://github.com/abhinand5/MedEmbed}
-}""",
 )
 avsolatorio__noinstruct_small_embedding_v0 = ModelMeta(
     name="avsolatorio/NoInstruct-small-Embedding-v0",
@@ -1813,6 +1894,7 @@ infgrad__stella_base_en_v2 = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     superseded_by=None,
+    output_dtypes=OutputDType.FLOAT16,
 )
 malenia1__ternary_weight_embedding = ModelMeta(
     name="malenia1/ternary-weight-embedding",
@@ -1861,14 +1943,14 @@ omarelshehy__arabic_english_sts_matryoshka = ModelMeta(
     training_datasets=None,
     adapted_from="FacebookAI/xlm-roberta-large",
     superseded_by=None,
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }""",
 )
 openbmb__minicpm_embedding = ModelMeta(
@@ -1876,7 +1958,7 @@ openbmb__minicpm_embedding = ModelMeta(
     loader_kwargs=dict(
         model_kwargs={
             # "attn_implementation": "flash_attention_2",
-            "torch_dtype": torch.float16,
+            "torch_dtype": OutputDType.FLOAT16,
         },
         trust_remote_code=True,
         # https://huggingface.co/openbmb/MiniCPM-Embedding/blob/c0cb2de33fb366e17c30f9d53142ff11bc18e049/README.md?code=true#L405
@@ -1902,6 +1984,7 @@ openbmb__minicpm_embedding = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     superseded_by=None,
+    output_dtypes=OutputDType.FLOAT16,
 )
 
 silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(
@@ -1927,13 +2010,7 @@ silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(
     training_datasets=None,
     adapted_from="/workspace/v3-matryoshka_aubmindlab-bert-base-arabertv02-2024-10-12_13-55-06/checkpoint-26250",
     superseded_by=None,
-    citation="""@misc{silma2024embedding,
-  author = {Abu Bakr Soliman, Karim Ouda, SILMA AI},
-  title = {SILMA Embedding Matryoshka 0.1},
-  year = {2024},
-  publisher = {Hugging Face},
-  howpublished = {https://huggingface.co/silma-ai/silma-embeddding-matryoshka-0.1},
-}""",
+    citation=None,
 )
 
 sbert_chinese_general_v1 = ModelMeta(
@@ -2086,7 +2163,7 @@ conan_embedding = ModelMeta(
     # source: https://arxiv.org/pdf/2408.15710
     training_datasets=None,  # They "scraped" things from the internet, we don't know, could be leakage
     superseded_by=None,
-    citation="""@misc{li2024conanembeddinggeneraltextembedding,
+    citation="""@misc{li_conan-embedding_2024,
   title={Conan-embedding: General Text Embedding with More and Better Negative Samples},
   author={Shiyu Li and Yang Tang and Shizhe Chen and Xi Chen},
   year={2024},
@@ -2119,11 +2196,6 @@ ember_v1 = ModelMeta(
     use_instructions=None,
     training_datasets=None,
     superseded_by=None,
-    citation="""@misc{nur2024emberv1,
-      title={ember-v1: SOTA embedding model},
-      author={Enrike Nur and Anar Aliyev},
-      year={2023},
-}""",
 )
 amgix__static_retrieval_multilingual_69m_v1 = ModelMeta(
     name="amgix/static-retrieval-multilingual-69m-v1",

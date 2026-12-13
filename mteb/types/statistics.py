@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import TypeAlias
+from typing import NotRequired, TypeAlias
 
-from typing_extensions import NotRequired, TypedDict
+from typing_extensions import TypedDict
 
 from mteb.types._result import HFSubset
 
@@ -14,7 +14,12 @@ class SplitDescriptiveStatistics(TypedDict):
     STS, …) inherits from this. The per-task fields are added by each
     subclass; the multilingual subset wrapper is provided separately by
     :class:`DescriptiveStatistics`.
+
+    Attributes:
+        num_samples: Number of samples
     """
+
+    num_samples: int
 
 
 class DescriptiveStatistics(SplitDescriptiveStatistics):
@@ -64,6 +69,7 @@ class ImageStatistics(TypedDict):
         max_image_height: Maximum height of images
 
         unique_images: Number of unique images
+        black_or_white_images: Number of images that are pure black or pure white everywhere
     """
 
     min_image_width: float
@@ -75,6 +81,7 @@ class ImageStatistics(TypedDict):
     max_image_height: float
 
     unique_images: int
+    black_or_white_images: int
 
 
 class AudioStatistics(TypedDict):
@@ -219,6 +226,9 @@ class RelevantDocsStatistics(TypedDict):
         unique_relevant_docs: Number of unique relevant documents across all queries.
         num_missing_query_ids: Number of unique qrel query IDs absent from the loaded queries split.
         num_missing_corpus_ids: Number of unique qrel corpus/document IDs absent from the loaded corpus split.
+        queries_with_all_gold_black_or_white: Number of queries whose every relevant document is
+            a pure black or white image. A stronger signal for manual review than a stray
+            blank image in the corpus, since no other document is judged relevant.
     """
 
     num_relevant_docs: int
@@ -228,6 +238,7 @@ class RelevantDocsStatistics(TypedDict):
     unique_relevant_docs: int
     num_missing_query_ids: int
     num_missing_corpus_ids: int
+    queries_with_all_gold_black_or_white: int
 
 
 class SingleInputModalityStatistics(TypedDict):
@@ -301,7 +312,6 @@ class AnySTSDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
     number_of_characters: int | None
     unique_pairs: int | None
 
@@ -332,7 +342,6 @@ class BitextDescriptiveStatistics(SplitDescriptiveStatistics):
         sentence2_statistics: Statistics for sentence2
     """
 
-    num_samples: int
     number_of_characters: int
     unique_pairs: int
 
@@ -355,7 +364,6 @@ class ClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
     samples_in_train: int | None
 
     text_statistics: TextStatistics | None
@@ -380,7 +388,6 @@ class RegressionDescriptiveStatistics(SplitDescriptiveStatistics):
         values_statistics: Statistics of values
     """
 
-    num_samples: int
     samples_in_train: int | None
 
     text_statistics: TextStatistics | None
@@ -403,8 +410,6 @@ class ClusteringDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
-
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
     audio_statistics: AudioStatistics | None
@@ -424,8 +429,6 @@ class ClusteringFastDescriptiveStatistics(SplitDescriptiveStatistics):
         video_statistics: Statistics for video
         labels_statistics: Statistics for labels
     """
-
-    num_samples: int
 
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
@@ -453,7 +456,6 @@ class PairClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
         labels_statistics: Statistics for labels
     """
 
-    num_samples: int
     number_of_characters: int | None
     unique_pairs: int | None
 
@@ -482,8 +484,6 @@ class ZeroShotClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
 
         candidates_labels_text_statistics: Statistics for candidate labels text
     """
-
-    num_samples: int
 
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
@@ -514,7 +514,6 @@ class RetrievalDescriptiveStatistics(SplitDescriptiveStatistics):
         top_ranked_statistics: Statistics for top ranked documents (if available)
     """
 
-    num_samples: int
     num_queries: int
     num_documents: int
     number_of_characters: int
@@ -548,7 +547,6 @@ class SummarizationDescriptiveStatistics(SplitDescriptiveStatistics):
         score_statistics: Statistics for the relevance scores
     """
 
-    num_samples: int
     number_of_characters: int
 
     text_statistics: TextStatistics
@@ -566,7 +564,6 @@ class ImageTextPairClassificationDescriptiveStatistics(SplitDescriptiveStatistic
         image_statistics: Statistics for images
     """
 
-    num_samples: int
     text_statistics: TextStatistics
     image_statistics: ImageStatistics
 

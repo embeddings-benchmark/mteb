@@ -18,7 +18,7 @@ from .task_metadata import (
 )
 
 if TYPE_CHECKING:
-    from typing_extensions import Self
+    from typing import Self
 
     from mteb.types import (
         ISOLanguageScript,
@@ -68,9 +68,8 @@ class AggregateTaskMetadata(TaskMetadata):
     type: TaskType
     eval_splits: list[str]
     eval_langs: Languages = Field(default_factory=list)
-    prompt: None = None
+    prompt: None = None  # ty: ignore[incompatible-mutable-override]
     reference: str | None = None
-    bibtex_citation: str | None = None
 
     @model_validator(mode="after")
     def _compute_unfilled_cases(self) -> Self:

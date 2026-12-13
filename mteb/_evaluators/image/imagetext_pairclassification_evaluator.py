@@ -1,11 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
-
-import torch
-import torch.nn.functional as F
-from torch.utils.data import DataLoader
+from typing import TYPE_CHECKING, Any, cast
 
 from mteb._create_dataloaders import (
     _create_dataloader_from_texts,
@@ -14,8 +10,9 @@ from mteb._create_dataloaders import (
 from mteb._evaluators.evaluator import Evaluator
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
+    import torch
     from datasets import Dataset
     from PIL.Image import Image
 
@@ -23,30 +20,57 @@ if TYPE_CHECKING:
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.timing import TimingStack
     from mteb.types import EncodeKwargs
+    from mteb.types._encoder_io import ImageInput
 
 
 logger = logging.getLogger(__name__)
 
 
-class CustomImageDataset(torch.utils.data.Dataset[dict[str, Any]]):
-    def __init__(
-        self,
-        images: list[Image],
-    ):
-        self.images = images
+def _build_image_dataset(
+    images: list[Image],
+) -> torch.utils.data.Dataset[dict[str, Any]]:
+    """Wrap `images` in a torch map-style dataset.
 
-    def __len__(self) -> int:
-        return len(self.images)
+    The class is defined here rather than at module scope because subclassing
+    `torch.utils.data.Dataset` executes at import time, which would make importing this module
+    require torch.
+    """
+    import torch
 
-    def __getitem__(self, idx: int) -> dict[str, Image]:
-        return {
-            "image": self.images[idx],
-        }
+    class CustomImageDataset(torch.utils.data.Dataset[dict[str, Any]]):
+        def __init__(
+            self,
+            images: list[Image],
+        ):
+            self.images = images
 
-    @property
-    def features(self) -> dict[str, Any]:
-        # for correct wrapper handling
-        return {"image": []}
+        def __len__(self) -> int:
+            return len(self.images)
+
+        def __getitem__(self, index: int) -> dict[str, Image]:
+            return {
+                "image": self.images[index],
+            }
+
+        def select(self, indices: Iterable[int]) -> CustomImageDataset:
+            return CustomImageDataset([self.images[index] for index in indices])
+
+        def __reduce__(self) -> tuple[Any, ...]:
+            # rebuilt through `_build_image_dataset`, as a local class cannot be pickled into
+            # DataLoader worker processes (`num_proc > 1`)
+            return _build_image_dataset, (self.images,)
+
+        @property
+        def features(self) -> dict[str, Any]:
+            # for correct wrapper handling
+            return {"image": []}
+
+    return CustomImageDataset(images)
+
+
+def _image_collate_fn(batch: list[dict[str, Any]]) -> dict[str, list[Any]]:
+    """Collate function for image batches; module level so worker processes can unpickle it."""
+    return {"image": [item["image"] for item in batch]}
 
 
 class ImageTextPairClassificationEvaluator(Evaluator):
@@ -96,6 +120,10 @@ class ImageTextPairClassificationEvaluator(Evaluator):
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
     ) -> list[torch.Tensor]:
+        import torch
+        import torch.nn.functional as F
+        from torch.utils.data import DataLoader
+
         images = []
         if isinstance(self.images_column_names, str):
             images = self.dataset[self.images_column_names]
@@ -135,19 +163,19 @@ class ImageTextPairClassificationEvaluator(Evaluator):
             dim=-1,
         ).view(len(self.dataset), self.num_texts_per_sample, -1)
 
-        def _image_collate_fn(batch: list[dict[str, Any]]) -> dict[str, list[Any]]:
-            """Collate function for image batches."""
-            return {"image": [item["image"] for item in batch]}
-
-        _image_dl = DataLoader(
-            CustomImageDataset(images),
-            collate_fn=_image_collate_fn,
-            num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,
+        _image_dl = cast(
+            "DataLoader[ImageInput]",
+            DataLoader(
+                _build_image_dataset(images),
+                batch_size=encode_kwargs.get("batch_size", 32),
+                collate_fn=_image_collate_fn,
+                num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,
+            ),
         )
 
         with self.timer("Encoding images", split=self.hf_split, subset=self.hf_subset):
             image_embeddings = model.encode(
-                _image_dl,  # type: ignore[arg-type]
+                _image_dl,
                 task_metadata=self.task_metadata,
                 hf_subset=self.hf_subset,
                 hf_split=self.hf_split,

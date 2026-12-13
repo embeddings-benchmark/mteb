@@ -5,7 +5,6 @@ import sys
 from typing import TYPE_CHECKING, Any, TypedDict
 
 import numpy as np
-import torch
 from scipy.stats import pearsonr, spearmanr
 from tqdm.auto import tqdm
 
@@ -107,6 +106,8 @@ class SummarizationEvaluator(Evaluator):
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
     ) -> SummarizationDistances:
+        import torch
+
         # Get the human & machine summaries for the text in one go for all
         human_lens = [len(human_summaries) for human_summaries in self.human_summaries]
         machine_lens = [
@@ -148,6 +149,7 @@ class SummarizationEvaluator(Evaluator):
                         for machine_summaries in self.machine_summaries
                         for summary in machine_summaries
                     ],
+                    num_proc=num_proc,
                     **encode_kwargs,
                 ),
                 task_metadata=self.task_metadata,
@@ -211,6 +213,7 @@ class SummarizationEvaluator(Evaluator):
                     (len(set(human_scores)) == 1)
                     or (len(set(dot_pred_scores)) == 1)
                     or (len(set(cosine_pred_scores)) == 1)
+                    or (len(set(sim_scores)) == 1)
                 ):
                     logger.info(f"Skipping sample {i} due to equal scores")
                     continue
@@ -304,10 +307,10 @@ class DeprecatedSummarizationEvaluator(SummarizationEvaluator):
             pearson_scores.append(pearsonr(human_scores, sim_scores))
 
         return SummarizationMetrics(
-            pearson=float(np.mean(pearson_scores)),  # type: ignore[arg-type]
-            spearman=float(np.mean(spearman_scores)),  # type: ignore[arg-type]
-            cosine_spearman=float(np.mean(cosine_spearman_scores)),  # type: ignore[arg-type]
-            cosine_pearson=float(np.mean(cosine_pearson_scores)),  # type: ignore[arg-type]
-            dot_pearson=float(np.mean(dot_pearson_scores)),  # type: ignore[arg-type]
-            dot_spearman=float(np.mean(dot_spearman_scores)),  # type: ignore[arg-type]
+            pearson=float(np.mean([tuple(r) for r in pearson_scores])),
+            spearman=float(np.mean([tuple(r) for r in spearman_scores])),
+            cosine_spearman=float(np.mean([tuple(r) for r in cosine_spearman_scores])),
+            cosine_pearson=float(np.mean([tuple(r) for r in cosine_pearson_scores])),
+            dot_pearson=float(np.mean([tuple(r) for r in dot_pearson_scores])),
+            dot_spearman=float(np.mean([tuple(r) for r in dot_spearman_scores])),
         )

@@ -20,20 +20,12 @@ class UrduRomanSentimentClassification(AbsTaskClassification):
         main_score="f1",
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@misc{misc_roman_urdu_data_set_458,
-  author = {Sharf,Zareen},
-  howpublished = {UCI Machine Learning Repository},
-  note = {{DOI}: https://doi.org/10.24432/C58325},
-  title = {{Roman Urdu Data Set}},
-  year = {2018},
-}
-""",
         superseded_by="UrduRomanSentimentClassification.v2",
+        bibtex_citation=None,
     )
 
 
@@ -55,18 +47,10 @@ class UrduRomanSentimentClassificationV2(AbsTaskClassification):
         main_score="f1",
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@misc{misc_roman_urdu_data_set_458,
-  author = {Sharf,Zareen},
-  howpublished = {UCI Machine Learning Repository},
-  note = {{DOI}: https://doi.org/10.24432/C58325},
-  title = {{Roman Urdu Data Set}},
-  year = {2018},
-}
-""",
         adapted_from=["UrduRomanSentimentClassification"],
+        bibtex_citation=None,
     )

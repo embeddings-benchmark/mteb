@@ -25,11 +25,12 @@ class GerDaLIR(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{wrzalik-krechel-2021-gerdalir,
+@inproceedings{wrzalik_gerdalir_2021,
   address = {Punta Cana, Dominican Republic},
   author = {Wrzalik, Marco  and
 Krechel, Dirk},
   booktitle = {Proceedings of the Natural Legal Language Processing Workshop 2021},
+  doi = {10.18653/v1/2021.nllp-1.13},
   month = nov,
   pages = {123--128},
   publisher = {Association for Computational Linguistics},

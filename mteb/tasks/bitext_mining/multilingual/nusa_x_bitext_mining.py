@@ -39,7 +39,7 @@ class NusaXBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{winata2023nusax,
+@inproceedings{winata_nusax_2023,
   author = {Winata, Genta Indra and Aji, Alham Fikri and Cahyawijaya, Samuel and Mahendra, Rahmad and Koto, Fajri and Romadhony, Ade and Kurniawan, Kemal and Moeljadi, David and Prasojo, Radityo Eko and Fung, Pascale and others},
   booktitle = {Proceedings of the 17th Conference of the European Chapter of the Association for Computational Linguistics},
   pages = {815--834},
@@ -47,12 +47,17 @@ class NusaXBitextMining(AbsTaskBitextMining):
   year = {2023},
 }
 
-@misc{winata2024miners,
-  archiveprefix = {arXiv},
-  author = {Genta Indra Winata and Ruochen Zhang and David Ifeoluwa Adelani},
-  eprint = {2406.07424},
-  primaryclass = {cs.CL},
-  title = {MINERS: Multilingual Language Models as Semantic Retrievers},
+@inproceedings{winata_miners_2024,
+  address = {Miami, Florida, USA},
+  author = {Winata, Genta Indra and Zhang, Ruochen and Adelani, David Ifeoluwa},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2024},
+  doi = {10.18653/v1/2024.findings-emnlp.155},
+  editor = {Al-Onaizan, Yaser and Bansal, Mohit and Chen, Yun-Nung},
+  month = {nov},
+  pages = {2742--2766},
+  publisher = {Association for Computational Linguistics},
+  title = {{MINERS}: Multilingual Language Models as Semantic Retrievers},
+  url = {https://aclanthology.org/2024.findings-emnlp.155/},
   year = {2024},
 }
 """,

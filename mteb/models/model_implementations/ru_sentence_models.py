@@ -1,14 +1,12 @@
 """Sentence models for evaluation on the Russian part of MTEB"""
 
-import torch
-
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import PromptType
+from mteb.types import OutputDType, PromptType
 
 from .bge_models import bge_m3_training_data
 from .nomic_models import (
@@ -255,7 +253,7 @@ rubert_tiny = ModelMeta(
     use_instructions=False,
     public_training_code="https://gist.github.com/avidale/7bc6350f26196918bf339c01261f5c60",
     training_datasets={
-        # [Yandex Translate corpus](https://translate.yandex.ru/corpus), [OPUS-100](https://huggingface.co/datasets/opus100)
+        # [Yandex Translate corpus](https://translate.yandex.ru/corpus), [OPUS-100](https://huggingface.co/datasets/Helsinki-NLP/opus-100)
         "Tatoeba",
     },
     adapted_from="google-bert/bert-base-multilingual-cased",
@@ -365,14 +363,6 @@ user_base_ru = ModelMeta(
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
     adapted_from="https://huggingface.co/deepvk/deberta-v1-base",
     use_instructions=True,
-    citation="""@misc{deepvk2024user,
-        title={USER: Universal Sentence Encoder for Russian},
-        author={Malashenko, Boris and  Zemerov, Anton and Spirin, Egor},
-        url={https://huggingface.co/datasets/deepvk/USER-base},
-        publisher={Hugging Face}
-        year={2024},
-    }
-    """,
     training_datasets={
         "BibleNLPBitextMining",
         # https://github.com/unicamp-dl/mMARCO
@@ -451,13 +441,6 @@ user_bge_m3 = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{deepvk2024user,
-    title={USER: Universal Sentence Encoder for Russian},
-    author={Malashenko, Boris and  Zemerov, Anton and Spirin, Egor},
-    url={https://huggingface.co/datasets/deepvk/USER-base},
-    publisher={Hugging Face},
-    year={2024},
-}""",
 )
 
 deberta_v1_ru = ModelMeta(
@@ -518,7 +501,7 @@ rubert_base_cased = ModelMeta(
         "WikipediaRetrievalMultilingual",
         "WikipediaRerankingMultilingual",
     },
-    citation="""@misc{kuratov2019adaptationdeepbidirectionalmultilingual,
+    citation="""@misc{kuratov_adaptation_2019,
       title={Adaptation of Deep Bidirectional Multilingual Transformers for Russian Language},
       author={Yuri Kuratov and Mikhail Arkhipov},
       year={2019},
@@ -553,16 +536,17 @@ distilrubert_small_cased_conversational = ModelMeta(
     training_datasets=set(
         # OpenSubtitles[1], Dirty, Pikabu, and a Social Media segment of Taiga corpus
     ),
-    citation="""@misc{https://doi.org/10.48550/arxiv.2205.02340,
-      doi = {10.48550/ARXIV.2205.02340},
-      url = {https://arxiv.org/abs/2205.02340},
-      author = {Kolesnikova, Alina and Kuratov, Yuri and Konovalov, Vasily and Burtsev, Mikhail},
-      keywords = {Computation and Language (cs.CL), Machine Learning (cs.LG), FOS: Computer and information sciences, FOS: Computer and information sciences},
-      title = {Knowledge Distillation of Russian Language Models with Reduction of Vocabulary},
-      publisher = {arXiv},
-      year = {2022},
-      copyright = {arXiv.org perpetual, non-exclusive license}
-    }""",
+    citation="""@inproceedings{kolesnikova_knowledge_2022,
+  author = {Kolesnikova, Alina and Kuratov, Yuri and Konovalov, Vasily and Mikhail, Mikhail},
+  booktitle = {Computational Linguistics and Intellectual Technologies},
+  doi = {10.28995/2075-7182-2022-21-295-310},
+  month = {June},
+  pages = {295–310},
+  publisher = {RSUH},
+  title = {Knowledge Distillation of Russian Language Models with Reduction of Vocabulary},
+  url = {https://doi.org/10.28995/2075-7182-2022-21-295-310},
+  year = {2022},
+}""",
 )
 
 rubert_base_cased_sentence = ModelMeta(
@@ -761,15 +745,20 @@ rosberta_ru_en = ModelMeta(
     public_training_data=None,
     public_training_code=None,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
-    citation="""@misc{snegirev2024russianfocusedembeddersexplorationrumteb,
-      title={The Russian-focused embedders' exploration: ruMTEB benchmark and Russian embedding model design},
-      author={Artem Snegirev and Maria Tikhonova and Anna Maksimova and Alena Fenogenova and Alexander Abramov},
-      year={2024},
-      eprint={2408.12503},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2408.12503},
-    }
+    citation="""@inproceedings{snegirev_russian-focused_2025,
+  address = {Albuquerque, New Mexico},
+  author = {Snegirev, Artem and Tikhonova, Maria and Anna, Maksimova and Fenogenova, Alena and Abramov, Aleksandr},
+  booktitle = {Proceedings of the 2025 Conference of the Nations of the {A}mericas Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.naacl-long.12},
+  editor = {Chiruzzo, Luis and Ritter, Alan and Wang, Lu},
+  isbn = {979-8-89176-189-6},
+  month = {apr},
+  pages = {236--254},
+  publisher = {Association for Computational Linguistics},
+  title = {The {R}ussian-focused embedders' exploration: ru{MTEB} benchmark and {R}ussian embedding model design},
+  url = {https://aclanthology.org/2025.naacl-long.12/},
+  year = {2025},
+}
     """,
 )
 
@@ -924,7 +913,7 @@ giga_embeddings = ModelMeta(
         apply_instruction_to_passages=True,
         prompts_dict=GIGA_task_prompts,
         model_kwargs={
-            "torch_dtype": torch.bfloat16,
+            "torch_dtype": OutputDType.BF16,
         },
     ),
     name="ai-sage/Giga-Embeddings-instruct",
@@ -1054,13 +1043,6 @@ user2_small = ModelMeta(
     public_training_data=None,
     public_training_code="https://github.com/BlessedTatonka/some_code/tree/2899f27d51efdf4217fc6453799ff197e9792f1e",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
-    citation="""@misc{deepvk2025user,
-    title={USER2},
-    author={Malashenko, Boris and Spirin, Egor and Sokolov Andrey},
-    url={https://huggingface.co/deepvk/USER2-small},
-    publisher={Hugging Face},
-    year={2025},
-}""",
 )
 
 user2_base = ModelMeta(
@@ -1088,13 +1070,6 @@ user2_base = ModelMeta(
     public_training_data=None,
     public_training_code="https://github.com/BlessedTatonka/some_code/tree/2899f27d51efdf4217fc6453799ff197e9792f1e",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
-    citation="""@misc{deepvk2025user,
-    title={USER2},
-    author={Malashenko, Boris and Spirin, Egor and Sokolov Andrey},
-    url={https://huggingface.co/deepvk/USER2-base},
-    publisher={Hugging Face},
-    year={2025},
-}""",
 )
 
 
@@ -1131,4 +1106,146 @@ starse = ModelMeta(
     public_training_code="https://github.com/BlessedTatonka/StaRSE",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
     citation=None,
+)
+
+komaru_embeddings = ModelMeta(
+    name="IIIaHTu/komaru_embeddings",
+    revision="062ab3200531c1894b6ea694d95032cdd4e98569",
+    loader=SentenceTransformerEncoderWrapper,
+    reference="https://huggingface.co/IIIaHTu/komaru_embeddings",
+    languages=["rus-Cyrl"],
+    open_weights=True,
+    release_date="2026-11-20",
+    n_parameters=128_345_088,
+    n_embedding_parameters=42_303_744,
+    memory_usage_mb=490,
+    license="mit",
+    public_training_code=None,
+    public_training_data=None,
+    model_type=["dense"],
+    framework=["Sentence Transformers", "PyTorch", "safetensors"],
+    embed_dim=768,
+    max_tokens=512,
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=True,
+    adapted_from="sergeyzh/LaBSE-ru-turbo",
+    training_datasets={
+        "CEDRClassification",
+        "GeoreviewClassification",
+        "HeadlineClassification",
+        "InappropriatenessClassification",
+        "KinopoiskClassification",
+        "MIRACLRetrieval",
+        "MrTidyRetrieval",
+        "RuReviewsClassification",
+        "RuSciBenchGRNTIClassification",
+        "RuSciBenchOECDClassification",
+        "RuSTSBenchmarkSTS",
+        "RUParaPhraserSTS",
+        "SensitiveTopicsClassification",
+        "TERRa",
+    },
+)
+
+komugi_embeddings = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={},
+    name="IIIaHTu/komugi_embeddings",
+    revision="2c096da70710c96c0d6b15e37355be1749156da7",
+    release_date="2026-11-24",
+    languages=["rus-Cyrl"],
+    n_parameters=29193768,
+    n_active_parameters_override=None,
+    n_embedding_parameters=26154336,
+    memory_usage_mb=111,
+    max_tokens=512.0,
+    embed_dim=312,
+    license="mit",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["Sentence Transformers", "PyTorch", "safetensors"],
+    reference="https://huggingface.co/IIIaHTu/komugi_embeddings",
+    similarity_fn_name="cosine",
+    use_instructions=True,
+    training_datasets={
+        "CEDRClassification",
+        "GeoreviewClassification",
+        "GeoreviewClusteringP2P",
+        "HeadlineClassification",
+        "InappropriatenessClassification",
+        "KinopoiskClassification",
+        "RuReviewsClassification",
+        "RuSTSBenchmarkSTS",
+        "RuSciBenchGRNTIClassification",
+        "RuSciBenchGRNTIClusteringP2P",
+        "RuSciBenchOECDClassification",
+        "RuSciBenchOECDClusteringP2P",
+        "SensitiveTopicsClassification",
+        "TERRa",
+    },
+    adapted_from="cointegrated/rubert-tiny2",
+    superseded_by=None,
+    modalities=["text"],
+    model_type=["dense"],
+    citation=None,
+    contacts=None,
+    output_dtypes="float32",
+    extra_requirements_groups=None,
+)
+
+kasya_embed_training_datasets = {
+    # MTEB(rus, v1.1) tasks whose train splits are used; the model card lists every source
+    "GeoreviewClassification",
+    "GeoreviewClusteringP2P",  # the reviews of GeoreviewClassification
+    "InappropriatenessClassification",
+    "KinopoiskClassification",
+    "MassiveIntentClassification",
+    "MassiveScenarioClassification",
+    "RuReviewsClassification",
+    "RuSciBenchGRNTIClassification",
+    "RuSciBenchGRNTIClusteringP2P",  # the repository of the classification task
+    "RuSciBenchOECDClassification",
+    "RuSciBenchOECDClusteringP2P",  # the repository of the classification task
+    "SensitiveTopicsClassification",
+    "RUParaPhraserSTS",
+    "MIRACLRetrieval",
+    "MIRACLRetrievalHardNegatives",
+    "MIRACLRetrievalHardNegatives.v2",
+    "MIRACLReranking",
+    "MrTidyRetrieval",
+    # other tasks on datasets used in training
+    "WebFAQRetrieval",
+    "CodeSearchNetRetrieval",
+    "CodeSearchNetCCRetrieval",
+    "COIRCodeSearchNetRetrieval",
+    "CosQA",
+    # distilled from ai-sage/Giga-Embeddings-instruct-10B-A1.8B-0826: its papers name these sets,
+    # the rest of the teacher's training data is not public
+    "MSMARCO",
+    "NQ",
+}
+
+kasya_embed_150m = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="Quakeer444/Kasya-embed-150M",
+    model_type=["dense"],
+    languages=["rus-Cyrl"],
+    open_weights=True,
+    revision="5c24c9a2f9055e4696950ea118143b572e5e1bb5",
+    release_date="2026-11-26",
+    n_parameters=149_604_864,  # with the Dense module (2_Dense), which the Hub's counter leaves out
+    n_embedding_parameters=38_682_624,
+    memory_usage_mb=571,
+    embed_dim=768,
+    license="apache-2.0",
+    max_tokens=2048,
+    reference="https://huggingface.co/Quakeer444/Kasya-embed-150M",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    training_datasets=kasya_embed_training_datasets,
+    public_training_code=None,
+    public_training_data=None,
+    adapted_from="deepvk/RuModernBERT-base",
 )

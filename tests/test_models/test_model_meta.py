@@ -5,7 +5,9 @@ from typing import Any
 import pytest
 
 import mteb
-from mteb.models.model_meta import ModelMeta
+from mteb.get_tasks import _TASKS_REGISTRY
+from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.types import OutputDType
 
 # Historic models with n_embedding_parameters=None. Do NOT add new models to this list.
 _MISSING_N_EMBEDDING_MODELS = [
@@ -61,7 +63,7 @@ _MISSING_N_EMBEDDING_MODELS = [
     "vidore/colpali-v1.3",
     "vidore/colqwen2-v1.0",
     "vidore/colqwen2.5-v0.2",
-    "voyageai/voyage-multimodal-3",
+    "mongodb/voyage-multimodal-3",
     "OrlikB/KartonBERT-USE-base-v1",
     "OrlikB/st-polish-kartonberta-base-alpha-v1",
     "jinaai/jina-clip-v2",
@@ -160,6 +162,7 @@ def test_model_similar_tasks(training_datasets):
             "Touche2020-NL",
             "Touche2020-VN",
             "Touche2020-PL",
+            "Touche2020Decontaminated",
             "Touche2020Retrieval.v3",
         ]
     )
@@ -178,10 +181,11 @@ def _openness_meta(**overwrites: Any) -> ModelMeta:
     )
 
 
-def test_openness_score_all_dimensions():
+@pytest.mark.parametrize("license_name", ["apache-2.0", "openmdw-1.1"])
+def test_openness_score_all_dimensions(license_name: str):
     meta = _openness_meta(
         open_weights=True,
-        license="apache-2.0",
+        license=license_name,
         public_training_code="https://github.com/example/train",
         public_training_data="https://huggingface.co/datasets/example",
         citation="@article{example}",
@@ -275,6 +279,40 @@ def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.revision is not None
 
 
+# Models added before this check that set `public_training_data=True`. `True` is still
+# accepted by ModelMeta for backward compatibility, but new models must provide a link.
+_PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST = {
+    "Alibaba-NLP/UEmbed-2B",
+    "Alibaba-NLP/UEmbed-4B",
+    "Alibaba-NLP/UEmbed-9B",
+    "Shuu12121/NightOwl-CodeEmbedding",
+    "kakaobrain/align-base",
+    "naver/splade-v3",
+    "naver/splade_v2_distil",
+    "naver/v-splade-efficient",
+    "naver/v-splade-quality",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
+    "opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
+}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_public_training_code_and_data_are_not_true(model_meta: ModelMeta):
+    """Public training code/data should be a link (or None/False), not just `True`."""
+    if model_meta.name in _PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST:
+        pytest.skip(reason="public_training_data=True kept for backward compatibility")
+    assert model_meta.public_training_code is not True, (
+        f"{model_meta.name}: public_training_code should be a link to the code, not True"
+    )
+    assert model_meta.public_training_data is not True, (
+        f"{model_meta.name}: public_training_data should be a link to the data, not True"
+    )
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # E.g. if a model if adapted_from is set to the model itself, this would cause infinite recursion. This ensures that this attribute can be called
@@ -284,6 +322,29 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
+
+
+_TASK_NAMES_LOWER = {name.lower(): name for name in _TASKS_REGISTRY}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_training_datasets_match_task_name_casing(model_meta: ModelMeta):
+    # Zero-shot checks compare names exactly, so "HotPotQA" would not match the "HotpotQA" task.
+    for dataset in model_meta.training_datasets or []:
+        task_name = _TASK_NAMES_LOWER.get(dataset.lower())
+        assert task_name is None or task_name == dataset, (
+            f"{model_meta.name}: training dataset {dataset!r} should be spelled {task_name!r}"
+        )
+
+
+def test_cross_encoders_declare_no_output_dtypes():
+    """Cross-encoders return scores, not embeddings, so they have no output_dtypes."""
+    declared = {
+        meta.name: meta.output_dtypes
+        for meta in mteb.get_model_metas(model_types=["cross-encoder"])
+        if meta.output_dtypes is not None
+    }
+    assert not declared
 
 
 @pytest.mark.parametrize("model_type", ["dense", "cross-encoder", "late-interaction"])
@@ -344,6 +405,28 @@ def test_get_model_kwargs_does_not_mutate_registry_meta():
 
     current_registry_meta = mteb.get_model_meta(model_name)
     assert current_registry_meta.experiment_kwargs is None
+
+
+def test_get_model_with_only_empty_kwargs_is_not_an_experiment():
+    """`get_model(name, model_kwargs={})` shouldn't spin up a distinct experiment.
+
+    An explicit-but-empty override changes nothing about the run, so it
+    shouldn't generate a separate results folder from the base model.
+    """
+    model_name = "mteb/baseline-random-encoder"
+
+    model = mteb.get_model(model_name, model_kwargs={})
+    assert model.mteb_model_meta.experiment_kwargs is None
+    # The loader still receives it — only experiment identity is affected.
+    assert model.mteb_model_meta.loader_kwargs.get("model_kwargs") == {}
+
+
+def test_get_model_meaningless_kwarg_dropped_alongside_meaningful_one():
+    """A meaningless kwarg is dropped from the experiment identity; a real one stays."""
+    model_name = "mteb/baseline-random-encoder"
+
+    model = mteb.get_model(model_name, model_kwargs={}, not_existing_param=123)
+    assert model.mteb_model_meta.experiment_kwargs == {"not_existing_param": 123}
 
 
 def test_fill_missing_parameter():
@@ -413,9 +496,9 @@ def test_model_to_python():
     superseded_by=None,
     modalities=['text'],
     model_type=['dense'],
-    citation='@inproceedings{reimers-2019-sentence-bert,\\n    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",\\n    author = "Reimers, Nils and Gurevych, Iryna",\\n    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",\\n    month = "11",\\n    year = "2019",\\n    publisher = "Association for Computational Linguistics",\\n    url = "http://arxiv.org/abs/1908.10084",\\n}\\n',
+    citation='@misc{reimers_sentence-bert_2019,\\n  archiveprefix = {arXiv},\\n  author = {Nils Reimers and Iryna Gurevych},\\n  eprint = {1908.10084},\\n  primaryclass = {cs.CL},\\n  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},\\n  url = {https://arxiv.org/abs/1908.10084},\\n  year = {2019},\\n}\\n',
     contacts=None,
-    output_dtypes=None,
+    output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
 )"""
     )
@@ -589,3 +672,120 @@ def test_model_validate_json_resolved():
     json_data_unknown = json.dumps(meta_dict)
     parsed_unknown = ModelMeta.model_validate_json_resolved(json_data_unknown)
     assert parsed_unknown.loader is None
+
+
+@pytest.mark.parametrize("similarity_fn_name", list(ScoringFunction))
+def test_model_meta_json_roundtrip_keeps_similarity_fn_name(
+    similarity_fn_name: ScoringFunction,
+):
+    """The saved `model_meta.json` of a model must load back for every similarity function."""
+    meta = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "revision": "rev",
+            "similarity_fn_name": similarity_fn_name,
+        }
+    )
+
+    parsed = ModelMeta.model_validate_json_resolved(json.dumps(meta.to_dict()))
+
+    assert parsed.similarity_fn_name is similarity_fn_name
+
+
+def test_get_model_metas_n_parameters_lower_bound():
+    """A lower-only range must filter; it used to be ignored without an upper bound."""
+    one_b = 1_000_000_000
+    lower_only = mteb.get_model_metas(n_parameters_range=(one_b, None))
+
+    assert lower_only
+    assert all(meta.n_parameters >= one_b for meta in lower_only)
+    # The same bound with a redundant upper bound already worked, so both must agree.
+    with_upper = mteb.get_model_metas(n_parameters_range=(one_b, 10**13))
+    assert {meta.name for meta in lower_only} == {meta.name for meta in with_upper}
+
+
+def test_get_model_metas_n_parameters_upper_bound_unchanged():
+    """Upper-only filtering, including how it drops an unknown n_parameters."""
+    upper = 10**8
+    upper_only = mteb.get_model_metas(n_parameters_range=(None, upper))
+
+    assert upper_only
+    assert all(meta.n_parameters is not None for meta in upper_only)
+    assert all(meta.n_parameters <= upper for meta in upper_only)
+
+
+def test_get_model_metas_n_parameters_no_bounds_keeps_everything():
+    """(None, None) is documented as "filter is ignored"."""
+    assert (
+        mteb.get_model_metas(n_parameters_range=(None, None)) == mteb.get_model_metas()
+    )
+
+
+@pytest.mark.parametrize("languages", [["eng"], ["eng-Latn"], ["eng", "fra-Latn"]])
+def test_get_model_metas_languages(languages: list[str]):
+    models = mteb.get_model_metas(languages=languages)
+
+    assert len(models) > 0
+    for model in models:
+        assert model.languages is not None
+        for lang in languages:
+            if "-" in lang:
+                assert lang in model.languages
+            else:
+                assert any(code.split("-")[0] == lang for code in model.languages)
+
+
+def test_get_model_metas_iso_code_matches_language_script():
+    iso_models = {m.name for m in mteb.get_model_metas(languages=["eng"])}
+    script_models = {m.name for m in mteb.get_model_metas(languages=["eng-Latn"])}
+
+    assert script_models <= iso_models
+
+
+def test_get_model_metas_invalid_language():
+    with pytest.raises(ValueError, match="Invalid language code"):
+        mteb.get_model_metas(languages=["english"])
+
+
+def test_max_sim_models_are_not_registered_as_dense():
+    """MaxSim scoring means multi-vector output, which `model_type=["dense"]` denies.
+
+    Anything keying off `model_type` (e.g. `Video2ImagesWrapper`, which mean-pools one
+    embedding per input) will mishandle a model that is mislabelled this way.
+    """
+    mislabelled = [
+        m.name
+        for m in mteb.get_model_metas()
+        if m.similarity_fn_name == ScoringFunction.MAX_SIM and "dense" in m.model_type
+    ]
+    assert not mislabelled
+
+
+def test_model_meta_dtypes_are_named_not_torch_objects() -> None:
+    """`ModelMeta` declares load dtypes by name, so metadata stays importable without torch.
+
+    `OutputDType` is a `str` enum, so it resolves through both `getattr(torch, ...)` (the path
+    transformers takes for a string dtype) and `OutputDType.get_dtype()`.
+    """
+    import torch
+
+    meta = mteb.get_model_meta("vidore/colpali-v1.1")
+    declared = meta.loader_kwargs["torch_dtype"]
+
+    assert isinstance(declared, OutputDType)
+    assert declared.get_dtype() is torch.float16
+    assert getattr(torch, declared) is torch.float16
+
+
+@pytest.mark.parametrize(
+    "name", ["model_names", "languages", "frameworks", "model_types", "modalities"]
+)
+def test_get_model_metas_rejects_single_string(name: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        mteb.get_model_metas(**{name: "text"})
+
+
+def test_get_benchmarks_rejects_single_string():
+    with pytest.raises(TypeError, match="`names` must be a list of strings"):
+        mteb.get_benchmarks(names="MTEB(eng, v2)")

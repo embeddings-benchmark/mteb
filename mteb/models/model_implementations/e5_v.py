@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -14,7 +13,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-E5_V_CITATION = """@article{jiang2024e5v,
+E5_V_CITATION = """@article{jiang_e5-v_2024,
       title={E5-V: Universal Embeddings with Multimodal Large Language Models},
       author={Jiang, Ting and Song, Minghui and Zhang, Zihan and Huang, Haizhen and Deng, Weiwei and Sun, Feng and Zhang, Qi and Wang, Deqing and Zhuang, Fuzhen},
       journal={arXiv preprint arXiv:2407.12580},
@@ -34,6 +33,7 @@ class E5VModel(AbsEncoder):
         composed_prompt: str | None = None,
         **kwargs: Any,
     ):
+        import torch
         from transformers import LlavaNextForConditionalGeneration, LlavaNextProcessor
 
         self.model_name = model_name
@@ -66,6 +66,8 @@ class E5VModel(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         all_text_embeddings = []
 
         with torch.no_grad():
@@ -92,6 +94,8 @@ class E5VModel(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         all_image_embeddings = []
 
         with torch.no_grad():
@@ -121,6 +125,8 @@ class E5VModel(AbsEncoder):
         show_progress_bar: bool = True,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         if "image" in inputs.dataset.features and "text" in inputs.dataset.features:
             all_fused_embeddings = []
 

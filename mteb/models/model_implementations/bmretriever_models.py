@@ -2,13 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
-from sentence_transformers import SentenceTransformer
-from sentence_transformers.models import Pooling, Transformer
-
 from mteb.models import ModelMeta
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
-from mteb.types import PromptType
+from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,6 +36,9 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
         prompts_dict: dict[str, str] | None = None,
         **kwargs: Any,
     ):
+        from sentence_transformers import SentenceTransformer
+        from sentence_transformers.models import Pooling, Transformer
+
         self.model_name = model_name
         self.instruction_template = instruction_template
         self.apply_instruction_to_passages = apply_instruction_to_passages
@@ -67,7 +66,7 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
 
 
 BMRETRIEVER_CITATION = """
-@inproceedings{xu-etal-2024-bmretriever,
+@inproceedings{xu_bmretriever_2024,
     title = "{BMR}etriever: Tuning Large Language Models as Better Biomedical Text Retrievers",
     author = "Xu, Ran and Shi, Wenqi and Yu, Yue and Zhuang, Yuchen and Zhu, Yanqiao and Wang, May Dongmei and Ho, Joyce C. and Zhang, Chao and Yang, Carl",
     booktitle = "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing",
@@ -89,7 +88,7 @@ BMRETRIEVER_TRAINING_DATA = {
 BMRetriever_410M = ModelMeta(
     loader=BMRetrieverWrapper,
     loader_kwargs=dict(
-        model_args={"torch_dtype": torch.float32},
+        model_args={"torch_dtype": OutputDType.FLOAT32},
         instruction_template=instruction_template,
         padding_side="left",
         add_eos_token=True,
@@ -120,7 +119,7 @@ BMRetriever_410M = ModelMeta(
 BMRetriever_1B = ModelMeta(
     loader=BMRetrieverWrapper,
     loader_kwargs=dict(
-        model_args={"torch_dtype": torch.float32},
+        model_args={"torch_dtype": OutputDType.FLOAT32},
         instruction_template=instruction_template,
         padding_side="left",
         add_eos_token=True,
@@ -151,7 +150,7 @@ BMRetriever_1B = ModelMeta(
 BMRetriever_2B = ModelMeta(
     loader=BMRetrieverWrapper,
     loader_kwargs=dict(
-        model_args={"torch_dtype": torch.float32},
+        model_args={"torch_dtype": OutputDType.FLOAT32},
         instruction_template=instruction_template,
         padding_side="left",
         add_eos_token=True,
@@ -182,7 +181,7 @@ BMRetriever_2B = ModelMeta(
 BMRetriever_7B = ModelMeta(
     loader=BMRetrieverWrapper,
     loader_kwargs=dict(
-        model_args={"torch_dtype": torch.float32},
+        model_args={"torch_dtype": OutputDType.FLOAT32},
         instruction_template=instruction_template,
         padding_side="left",
         add_eos_token=True,

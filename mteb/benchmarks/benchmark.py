@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -18,6 +17,10 @@ from mteb._helpful_enum import HelpfulStrEnum
 from mteb._hf_integration.eval_model import HFEvalMeta, HFEvalTaskConfig
 from mteb._hf_integration.hf_hub_utils import _get_file_on_hub
 from mteb.abstasks.abstask import AbsTask
+from mteb.benchmarks._benchmark_metrics import (
+    _custom_group_means_from_map,
+    _is_whole_task_ref,
+)
 from mteb.types import StrURL
 
 if TYPE_CHECKING:
@@ -27,6 +30,104 @@ if TYPE_CHECKING:
     from mteb.results.task_result import TaskResult
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class CustomGroup:
+    """One labeled bucket within a [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping] dimension.
+
+    Args:
+        label: Display label (e.g. ``"Episodic"``), unique within its
+            `CustomGrouping` and must not contain ``"::"``.
+        tasks: Initialized `AbsTask` instances (via `mteb.get_task(...)`/
+            `get_tasks(...)`), not bare names. A whole instance contributes
+            its whole-task score; one filtered by ``hf_subsets``/
+            ``eval_splits`` contributes the mean of just those cells, as one
+            data point. A task can appear whole in only one group per
+            dimension, but different groups may claim different scopes of it.
+        description: Optional prose, surfaced as the column tooltip.
+    """
+
+    label: str
+    tasks: Sequence[AbsTask]
+    description: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CustomGrouping:
+    """A named custom dimension bucketing a benchmark's tasks into display groups.
+
+    Args:
+        name: Display name (e.g. ``"Memory Type"``), must not contain
+            ``"::"`` — namespaces every score key/column this dimension
+            produces (``f"{name}::{label}"``).
+        groups: The dimension's groups; labels must be unique within it. A
+            task can't be a whole-task member of more than one group, and
+            two groups can't claim the same (subset, split) cell of a task —
+            but they may each claim a *different* scope of it (e.g.
+            LongEmbed's per-length groups, each an ``eval_splits=[...]``
+            slice of the same two tasks).
+
+    Examples:
+        >>> CustomGrouping(
+        ...     name="Memory Type",
+        ...     groups=(
+        ...         CustomGroup(label="Episodic", tasks=get_tasks(["EPBench", "KnowMeBench"])),
+        ...         CustomGroup(label="Dialogue", tasks=get_tasks(["LoCoMo", "LongMemEval"])),
+        ...     ),
+        ... )
+    """
+
+    name: str
+    groups: Sequence[CustomGroup]
+    task_to_label: dict[str, str] = field(init=False, repr=False, compare=False)
+    has_scoped_refs: bool = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if "::" in self.name:
+            raise ValueError(
+                f"CustomGrouping.name must not contain '::': {self.name!r}"
+            )
+        seen_labels: set[str] = set()
+        seen_whole_tasks: set[str] = set()
+        seen_scope_pairs: dict[str, set[tuple[str, str]]] = {}
+        task_to_label: dict[str, str] = {}
+        has_scoped_refs = False
+        for g in self.groups:
+            if not g.label:
+                raise ValueError(f"group label must not be empty in {self.name!r}")
+            if not g.tasks:
+                raise ValueError(f"group {g.label!r} in {self.name!r} has no tasks")
+            if "::" in g.label:
+                raise ValueError(f"group label must not contain '::': {g.label!r}")
+            if g.label in seen_labels:
+                raise ValueError(f"duplicate group label {g.label!r} in {self.name!r}")
+            seen_labels.add(g.label)
+            for task_ref in g.tasks:
+                name = task_ref.metadata.name
+                if _is_whole_task_ref(task_ref):
+                    if name in seen_whole_tasks or name in seen_scope_pairs:
+                        raise ValueError(
+                            f"task {name!r} assigned to multiple groups in {self.name!r}"
+                        )
+                    seen_whole_tasks.add(name)
+                    task_to_label[name] = g.label
+                else:
+                    has_scoped_refs = True
+                    claimed = {
+                        (subset, split)
+                        for subset in task_ref.hf_subsets
+                        for split in task_ref.eval_splits
+                    }
+                    if name in seen_whole_tasks or claimed & seen_scope_pairs.get(
+                        name, set()
+                    ):
+                        raise ValueError(
+                            f"task {name!r} assigned to multiple groups in {self.name!r}"
+                        )
+                    seen_scope_pairs.setdefault(name, set()).update(claimed)
+        object.__setattr__(self, "task_to_label", task_to_label)
+        object.__setattr__(self, "has_scoped_refs", has_scoped_refs)
 
 
 class BenchmarkAggregation(HelpfulStrEnum):
@@ -80,8 +181,7 @@ class BenchmarkAggregation(HelpfulStrEnum):
     def aggregate(self, task_results: list[TaskResult]) -> dict[str, float | None]:
         """Compute this aggregation's per-model scores in Python.
 
-        Mirrors the polars branch that
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
+        Mirrors the polars branch that _create_summary_table
         would take for this enum value, so
         [Benchmark.get_score][mteb.benchmarks.benchmark.Benchmark.get_score]
         and the leaderboard summary stay numerically consistent on the same
@@ -181,6 +281,8 @@ def _get_benchmarks_on_leaderboard() -> set[str]:
 
 @dataclass
 class Benchmark:
+    # Docstring convention: dataclass constructor fields go under Args;
+    # ClassVars go under Attributes because they are not constructor parameters.
     """A benchmark object intended to run a certain benchmark within MTEB.
 
     Args:
@@ -189,11 +291,19 @@ class Benchmark:
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
         reference: A link reference, to a source containing additional information typically to a paper, leaderboard or github.
-        citation: A bibtex citation
+        citation: A BibTeX citation. As non-existing citations can cause authors citing the work to be
+            penalized, leave it out if the benchmark has no article to cite. It is allowed to cite multiple
+            articles.
         contacts: The people to contact in case of a problem in the benchmark, preferably a GitHub handle.
         superseded_by: Benchmark name with newer version of benchmark
-        aggregations: Which aggregations to use in on leaderboard
-        summary_sort_column: The column to sort benchmarks by on leaderboard
+        aggregations: Which aggregations to use on the leaderboard. Sequence of
+            `BenchmarkAggregation` flags mixed freely with
+            [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping]
+            instances — a `CustomGrouping`'s mere presence in this sequence
+            turns on its dynamic per-group columns, no separate field needed.
+
+    Attributes:
+        summary_sort_column: The column or columns to sort benchmarks by on the leaderboard.
 
     Examples:
         >>> Benchmark(
@@ -218,17 +328,11 @@ class Benchmark:
     language_view: list[str] | Literal["all"] = field(default_factory=list)
     benchmark_hf_repo: str | None = None
     superseded_by: Sequence[str] | None = None
-    # Api aggregation functions
-    aggregations: Sequence[BenchmarkAggregation] = (
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
         BenchmarkAggregation.MEAN_TASK,
         BenchmarkAggregation.MEAN_TASK_TYPE,
         BenchmarkAggregation.TASK_TYPES,
     )
-    # Whether the leaderboard summary table surfaces the Zero-shot column.
-    # Off for benchmarks where model training-data annotations don't cover
-    # the task set (e.g. ViDoRe), so every row would otherwise render as a
-    # misleading 100%. The API echoes this on ``BenchmarkSummarySchema`` and
-    # the frontend hides the column when False.
     show_zero_shot: bool = True
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
@@ -237,6 +341,18 @@ class Benchmark:
     # Name of the 1-indexed rank column added when ``summary_sort_column`` is
     # set. ``None`` falls back to ``"Rank"`` (Borda stays as a trailing col).
     summary_rank_column: ClassVar[str | None] = None
+
+    def __post_init__(self) -> None:
+        seen_names: set[str] = set()
+        for aggregation in self.aggregations:
+            if not isinstance(aggregation, CustomGrouping):
+                continue
+            if aggregation.name in seen_names:
+                raise ValueError(
+                    f"Duplicate CustomGrouping.name detected: {aggregation.name!r}. "
+                    "Custom grouping names must be unique within a benchmark."
+                )
+            seen_names.add(aggregation.name)
 
     @property
     def display_on_leaderboard(self) -> bool:
@@ -269,17 +385,6 @@ class Benchmark:
         return _build_per_task_pivot(pl_df)
 
     def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
-        """Create summary table from a long polars pre-agg frame.
-
-        Thin wrapper around
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
-        that forwards
-        [aggregations][mteb.benchmarks.benchmark.Benchmark.aggregations],
-        [summary_sort_column][mteb.benchmarks.benchmark.Benchmark.summary_sort_column],
-        and
-        [summary_rank_column][mteb.benchmarks.benchmark.Benchmark.summary_rank_column].
-        Called by the leaderboard app.
-        """
         from mteb.benchmarks._create_table import _create_summary_table
 
         return _create_summary_table(
@@ -466,23 +571,19 @@ class Benchmark:
             benchmark_config.merge(existing_eval) if existing_eval else benchmark_config
         )
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(benchmark_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.benchmark_hf_repo,
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=benchmark_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.benchmark_hf_repo,
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(
             name=self.name,
-            description=self.description,
+            description=self.description or "",
             tasks=[
                 HFEvalTaskConfig(
                     id=self.name,
@@ -491,6 +592,27 @@ class Benchmark:
                 )
             ],
         )
+
+    def _score_keys(self) -> list[str]:
+        """The keys of the dict [get_score][mteb.benchmarks.benchmark.Benchmark.get_score] returns for a model.
+
+        Matches the keys that `_get_model_score` produces for a model with all results, so a model with missing
+        results can be filled with `None` under the same keys.
+
+        Returns:
+            The score keys of every aggregation of the benchmark, without the rank.
+        """
+        keys: list[str] = []
+        for aggregation in self.aggregations:
+            if isinstance(aggregation, CustomGrouping):
+                keys.extend(
+                    f"{aggregation.name}::{group.label}" for group in aggregation.groups
+                )
+            elif aggregation is BenchmarkAggregation.TASK_TYPES:
+                keys.extend(dict.fromkeys(task.metadata.type for task in self.tasks))
+            else:
+                keys.extend(aggregation.get_score_keys)
+        return keys
 
     def _get_model_score(
         self,
@@ -522,9 +644,15 @@ class Benchmark:
                 "Some scores of benchmark are missing. Please, run model on full benchmark tasks"
             )
 
+        by_name: dict[str, TaskResult] | None = None
         scores: dict[str, float | None] = {}
         for aggregation in self.aggregations:
-            scores.update(aggregation.aggregate(filtered))
+            if isinstance(aggregation, CustomGrouping):
+                if by_name is None:
+                    by_name = {tr.task.metadata.name: tr for tr in filtered}
+                scores.update(_custom_group_means_from_map(by_name, aggregation))
+            else:
+                scores.update(aggregation.aggregate(filtered))
         return scores
 
     def get_score(
@@ -547,7 +675,8 @@ class Benchmark:
             A dict mapping each model name to a dict whose keys are
             determined by
             [aggregations][mteb.benchmarks.benchmark.Benchmark.aggregations].
-            Possible keys include:
+            Results of an experiment are listed separately under
+            `"<model name> (<experiment name>)"`. Possible keys include:
 
             - `"Mean(Task)"`: mean score across all benchmark tasks (when
                 [MEAN_TASK][mteb.benchmarks.benchmark.BenchmarkAggregation.MEAN_TASK]
@@ -563,56 +692,41 @@ class Benchmark:
                 [PUBLIC_PRIVATE][mteb.benchmarks.benchmark.BenchmarkAggregation.PUBLIC_PRIVATE]
                 is enabled.
             - `"Rank"`: Borda count rank (1 = best). Each model earns
-                `n - rank` points per task; points are summed and the model
-                with the highest total is ranked 1. Matches the leaderboard.
-                Always present.
+                `n - rank` points per scored task, where `n` counts the runs
+                eligible for ranking. The run with the highest total is ranked
+                1. Always present, with `None` for runs without eligible scores.
         """
         from mteb.benchmarks._create_table import _get_borda_rank
+        from mteb.results.model_result import _join_model_parts
 
-        bench_results = results.join_revisions()
         scores: dict[str, dict[str, float | None]] = {}
         per_task_rows: dict[str, dict[str, float | None]] = {}
 
-        for model_result in bench_results:
-            per_task_rows[model_result.model_name] = {}
+        for name, model_result in _join_model_parts(results.join_revisions()).items():
             filtered = model_result.select_tasks(self.tasks).task_results
             try:
-                scores[model_result.model_name] = self._get_model_score(model_result)
+                scores[name] = self._get_model_score(model_result)
             except ValueError:
                 if raise_error:
                     raise
                 logger.warning(
                     "Some task results are missing. Filling results with None"
                 )
-                scores[model_result.model_name] = {
-                    t.metadata.name: None for t in self.tasks
-                }
-                continue
-
-            per_task_rows[model_result.model_name] = {
-                tr.task_name: tr.get_score() for tr in filtered
-            }
+                scores[name] = dict.fromkeys(self._score_keys())
+            per_task_rows[name] = {tr.task_name: tr.get_score() for tr in filtered}
+            scores[name]["Rank"] = None
 
         if per_task_rows:
-            per_task_df = pd.DataFrame.from_dict(per_task_rows, orient="index").reindex(
-                list(per_task_rows.keys())
-            )
-            if per_task_df.shape[1] > 0:
-                per_task_pl = pl.from_pandas(
-                    per_task_df.reset_index(names="model_name")
+            per_task_df = pd.DataFrame.from_dict(per_task_rows, orient="index")
+            task_cols = list(per_task_df.columns)
+            if task_cols:
+                ranked = (
+                    pl.from_pandas(per_task_df.reset_index(names="model_name"))
+                    .filter(pl.any_horizontal(pl.col(task_cols).is_not_null()))
+                    .select("model_name", _get_borda_rank(task_cols).alias("Rank"))
                 )
-                task_cols = list(per_task_df.columns)
-                borda_list = (
-                    per_task_pl.select(_get_borda_rank(task_cols)).to_series().to_list()
-                )
-                for name, rank in zip(per_task_df.index, borda_list, strict=True):
-                    scores[name]["Rank"] = int(rank)
-            else:
-                for model_scores in scores.values():
-                    model_scores["Rank"] = None
-        else:
-            for model_scores in scores.values():
-                model_scores["Rank"] = None
+                for name, rank in ranked.iter_rows():
+                    scores[name]["Rank"] = rank
 
         return scores
 
@@ -629,7 +743,9 @@ class RtebBenchmark(Benchmark):
     only.
     """
 
-    aggregations: Sequence[BenchmarkAggregation] = (BenchmarkAggregation.MEAN_TASK,)
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
+        BenchmarkAggregation.MEAN_TASK,
+    )
     # RTEB task names aren't tracked in model ``training_datasets`` lists,
     # so the computed zero-shot percentage is 100 % for every row. Hide the
     # column rather than render a misleading uniform value.
@@ -652,7 +768,7 @@ class HUMEBenchmark(Benchmark):
     routes to the subset-weighted builder.
     """
 
-    aggregations: Sequence[BenchmarkAggregation] = (
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
         BenchmarkAggregation.MEAN_SUBSET,
         BenchmarkAggregation.TASK_TYPES,
     )
@@ -662,13 +778,13 @@ class HUMEBenchmark(Benchmark):
 class MIEBBenchmark(Benchmark):
     """Wrapper for MIEB benchmark."""
 
-    aggregations: Sequence[BenchmarkAggregation] = (
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
         BenchmarkAggregation.MEAN_TASK_TYPE,
         BenchmarkAggregation.TASK_TYPES,
     )
     # Rank rows by the per-type mean column rather than Borda count. Honoured
     # by ``Benchmark._create_summary_table`` (passed as ``sort_by``).
-    summary_sort_column: ClassVar[str] = "Mean (TaskType)"
+    summary_sort_column = "Mean (TaskType)"
 
 
 @dataclass
@@ -685,7 +801,7 @@ class VidoreBenchmark(Benchmark):
     [summary_rank_column][mteb.benchmarks.benchmark.Benchmark.summary_rank_column].
     """
 
-    aggregations: Sequence[BenchmarkAggregation] = (
+    aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
         BenchmarkAggregation.MEAN_TASK,
         BenchmarkAggregation.PUBLIC_PRIVATE,
     )
@@ -693,9 +809,9 @@ class VidoreBenchmark(Benchmark):
     # so the computed zero-shot percentage is 100 % for every row. Hide the
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
-    summary_sort_column: ClassVar[Sequence[str]] = (
+    summary_sort_column = (
         "Mean (Task)",
         "Mean (Public)",
         "Mean (Private)",
     )
-    summary_rank_column: ClassVar[str] = "Rank (Mean Task)"
+    summary_rank_column = "Rank (Mean Task)"

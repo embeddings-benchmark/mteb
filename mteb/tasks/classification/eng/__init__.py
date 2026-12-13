@@ -216,6 +216,7 @@ from .legal_bench_classification import (
     UnfairTOSLegalBenchClassification,
 )
 from .meld_classification import MELDAudioVideoClassification, MELDVideoClassification
+from .miao import MIAOImageAudioClassification
 from .mnist_classification import MNISTClassification
 from .music_avqa_classification import (
     MusicAVQACLSAudioVideoClassification,
@@ -487,6 +488,7 @@ __all__ = [
     "MAUDLegalBenchClassificationV2",
     "MELDAudioVideoClassification",
     "MELDVideoClassification",
+    "MIAOImageAudioClassification",
     "MNISTClassification",
     "MusicAVQACLSAudioVideoClassification",
     "MusicAVQACLSVideoClassification",
