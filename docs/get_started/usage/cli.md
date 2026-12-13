@@ -92,6 +92,14 @@ mteb create-model-results --model-name sentence-transformers/all-MiniLM-L6-v2 \
 This will create a model card at `model_card.md` containing the metadata for the model on MTEB within the YAML frontmatter. This will make the model
 discoverable on the MTEB leaderboard.
 
+To also add a table with the results to the model card, name one or more benchmarks:
+
+```bash
+mteb create-model-results --model-name sentence-transformers/all-MiniLM-L6-v2 \
+                          --results-folder mteb_output \
+                          --benchmarks "MTEB(eng, v2)"
+```
+
 ## Running the Leaderboard
 
 !!! warning
