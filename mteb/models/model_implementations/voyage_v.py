@@ -113,6 +113,9 @@ def _voyage_video_from_frames(frames: Any, *, model: str, fps: float) -> Any:  #
 
     from mteb.models.model_implementations.google_gemini import _video_to_mp4_bytes
 
+    if frames.shape[0] == 1:
+        # Voyage rejects a one-frame MP4 as "invalid or corrupt" (seen on a 0.57 s CameraBench clip)
+        frames = frames.repeat(2, 1, 1, 1)
     frames = _voyage_video_frames_fit(frames)
     for _ in range(8):
         data = _video_to_mp4_bytes(frames, fps=fps)
@@ -133,7 +136,12 @@ def _voyage_video_from_frames(frames: Any, *, model: str, fps: float) -> Any:  #
 def voyage_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
     import torch
     import voyageai
-    from tenacity import retry, stop_after_attempt, wait_exponential
+    from tenacity import (
+        retry,
+        retry_if_not_exception_type,
+        stop_after_attempt,
+        wait_exponential,
+    )
 
     class VoyageMultiModalModelWrapper(AbsEncoder):
         def __init__(
@@ -148,6 +156,8 @@ def voyage_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
         @retry(
             stop=stop_after_attempt(6),  # Stop after 6 attempts
             wait=wait_exponential(multiplier=1, max=60),  # Exponential backoff
+            # a rejected request (bad input) fails the same way every time: do not retry it
+            retry=retry_if_not_exception_type(voyageai.error.InvalidRequestError),
         )
         def _multimodal_embed(
             self,
@@ -240,7 +250,7 @@ def voyage_v_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                     f"Video input is only supported by voyage-multimodal-3.5, got {self.model_name}"
                 )
             inputs.collate_fn = FramesCollator(
-                fps=VOYAGE_VIDEO_FPS, max_frames=VOYAGE_MAX_VIDEO_FRAMES
+                fps=VOYAGE_VIDEO_FPS, max_frames=VOYAGE_MAX_VIDEO_FRAMES, min_frames=2
             )
             features = inputs.dataset.features
             all_embeddings = []
