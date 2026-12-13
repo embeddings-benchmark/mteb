@@ -26,6 +26,7 @@ from mteb.mocks.mock_tasks import (
     MockMultilingualClassificationTask,
     MockMultilingualRetrievalTask,
     MockPairClassificationTask,
+    MockRerankingTask,
     MockRetrievalTask,
     MockSTSTask,
     MockSummarizationTask,
@@ -798,6 +799,7 @@ def test_precision_arg(tmp_path: Path):
         MockClassificationTask(),
         MockMultilabelClassification(),
         MockPairClassificationTask(),
+        MockRerankingTask(),  # retrieval with top_ranked: corpus encoded via the rerank path
         MockSTSTask(),
         MockSummarizationTask(),
         MockTextZeroShotClassificationTask(),
