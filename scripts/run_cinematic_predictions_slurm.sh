@@ -75,6 +75,8 @@ if [[ "${SMOKE:-0}" == "1" ]]; then
 fi
 mkdir -p "${PRED_DIR}"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# Hub video URLs (CameraBench, CHAI, CineCap) are read from this local mirror, see scripts/prefetch_hf_urls.py
+export HF_URL_MIRROR="${HF_URL_MIRROR:-/home/niklas/isaac/hf-url-mirror}"
 export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a; fi
 
