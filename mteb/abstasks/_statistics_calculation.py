@@ -1,12 +1,18 @@
 from __future__ import annotations
 
-import hashlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from tqdm.auto import tqdm
 
+from mteb._content_hashes import (
+    MODALITY_HASH_FNS,
+    compute_audio_hashes,
+    compute_image_hashes,
+    compute_text_hashes,
+    compute_video_hashes,
+)
 from mteb.types.statistics import (
     AudioStatistics,
     ImageStatistics,
@@ -21,7 +27,7 @@ from mteb.types.statistics import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Container, Iterable, Mapping
 
     from PIL import Image
     from torchcodec.decoders import VideoDecoder  # type: ignore[attr-defined]
@@ -30,73 +36,28 @@ if TYPE_CHECKING:
     from mteb.types._encoder_io import AudioInputItem
 
 
-def compute_text_hashes(texts: list[str], max_workers: int | None = None) -> list[str]:
-    """Return a hash per text — for text, the string itself is the identity key."""
-    return texts
+def _audio_duration_seconds(audio: AudioInputItem) -> float:
+    """The duration of an audio clip in seconds."""
+    return len(audio["array"]) / audio["sampling_rate"]
 
 
-def compute_image_hashes(
-    images: list[Image.Image], max_workers: int | None = None
-) -> list[str]:
-    """Return a per-image MD5 hash of the raw pixel bytes."""
-
-    def _hash_one(img: Image.Image) -> str:
-        return hashlib.md5(img.tobytes(), usedforsecurity=False).hexdigest()
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        return list(executor.map(_hash_one, images))
+_T = TypeVar("_T")
 
 
-def compute_audio_hashes(
-    audios: list[AudioInputItem], max_workers: int | None = None
-) -> list[str]:
-    """Return a per-audio MD5 hash of the raw sample array bytes."""
-
-    def _hash_one(audio: AudioInputItem) -> str:
-        return hashlib.md5(audio["array"].tobytes(), usedforsecurity=False).hexdigest()
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        return list(executor.map(_hash_one, audios))
+def _all_or_none(values: list[_T | None]) -> list[_T] | None:
+    """Return `values` if none of them is missing, otherwise None."""
+    known = [value for value in values if value is not None]
+    return known if len(known) == len(values) else None
 
 
-def compute_video_hashes(
-    videos: list[VideoDecoder], max_workers: int | None = None
-) -> list[str]:
-    """Return a per-video MD5 hash derived from the first decoded frame.
-
-    Decoding a frame is the most expensive part of video statistics; this function
-    is extracted so callers can pass the resulting list to ``calculate_video_statistics``
-    and avoid repeating the decode.
-    """
-
-    def _hash_one(video: VideoDecoder) -> str:
-        meta = video.metadata
-        # Drop the last frame index because some container metadata over-counts
-        # by one (the final claimed frame fails to decode).
-        num_frames = meta.num_frames - 1 if meta.num_frames else meta.num_frames
-        avg_fps = meta.average_fps
-
-        if num_frames is None or num_frames == 0:
-            raise ValueError(f"Number of frames is {num_frames}")
-
-        if num_frames is not None and avg_fps is not None and avg_fps > 0:
-            step = max(1, round(avg_fps))
-            frame_indices = list(range(0, num_frames, step))
-        else:
-            frame_indices = [0]
-
-        frames = video.get_frames_at(frame_indices).data
-        return hashlib.md5(frames.numpy().tobytes(), usedforsecurity=False).hexdigest()
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = list(
-            tqdm(
-                executor.map(_hash_one, videos),
-                total=len(videos),
-                desc="Computing video hashes",
-            )
-        )
-    return futures
+def _video_duration_seconds(video: VideoDecoder) -> float | None:
+    """The duration of a video in seconds, from its container or else from its frame count and rate, if known."""
+    meta = video.metadata
+    if meta.duration_seconds is not None:
+        return meta.duration_seconds
+    if meta.num_frames is not None and meta.average_fps:
+        return meta.num_frames / meta.average_fps
+    return None
 
 
 def calculate_text_statistics(
@@ -125,9 +86,42 @@ def calculate_text_statistics(
     )
 
 
+def is_black_or_white_image(image: Image.Image) -> bool:
+    """Return whether the image is pure black or pure white once converted to RGB."""
+    extrema = image.convert("RGB").getextrema()
+    return all(band == (0, 0) for band in extrema) or all(
+        band == (255, 255) for band in extrema
+    )
+
+
+def compute_black_or_white_image_flags(
+    images: list[Image.Image], max_workers: int | None = None
+) -> list[bool]:
+    """Return a per-image flag saying whether that image is pure black or white.
+
+    The flags can be matched to corpus IDs to inspect relevant documents.
+    """
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        return list(executor.map(is_black_or_white_image, images))
+
+
+def count_queries_with_all_gold_black_or_white(
+    relevant_docs: Mapping[str, Mapping[str, int]],
+    black_or_white_doc_ids: Container[str],
+) -> int:
+    """Count queries whose positive judgments all reference pure black/white images."""
+    count = 0
+    for docs in relevant_docs.values():
+        gold = [doc_id for doc_id, score in docs.items() if score > 0]
+        if gold and all(doc_id in black_or_white_doc_ids for doc_id in gold):
+            count += 1
+    return count
+
+
 def calculate_image_statistics(
     images: list[Image.Image],
     hashes: list[str] | None = None,
+    black_or_white_flags: list[bool] | None = None,
     max_workers: int | None = None,
 ) -> ImageStatistics:
     """Calculate descriptive statistics for a list of images.
@@ -137,6 +131,9 @@ def calculate_image_statistics(
             attribute returning ``(width, height)``.
         hashes: Optional pre-computed MD5 hashes (from `compute_image_hashes`).
             When provided the function skips recomputing them.
+        black_or_white_flags: Optional pre-computed flags (from
+            `compute_black_or_white_image_flags`). When provided the function
+            skips recomputing them.
         max_workers: Maximum number of worker threads for parallel hash computation.
 
     Returns:
@@ -144,6 +141,10 @@ def calculate_image_statistics(
     """
     if hashes is None:
         hashes = compute_image_hashes(images, max_workers=max_workers)
+    if black_or_white_flags is None:
+        black_or_white_flags = compute_black_or_white_image_flags(
+            images, max_workers=max_workers
+        )
     img_widths, img_heights = [], []
     for img in tqdm(images, desc="Computing image statistics"):
         width, height = img.size
@@ -158,6 +159,7 @@ def calculate_image_statistics(
         average_image_height=sum(img_heights) / len(img_heights),
         max_image_height=max(img_heights),
         unique_images=len(set(hashes)),
+        black_or_white_images=sum(black_or_white_flags),
     )
 
 
@@ -184,10 +186,8 @@ def calculate_audio_statistics(
     sampling_rates: dict[int, int] = defaultdict(int)
 
     for audio in tqdm(audios, desc="Computing audio statistics"):
-        array = audio["array"]
-        sampling_rate = audio["sampling_rate"]
-        audio_lengths.append(len(array) / sampling_rate)
-        sampling_rates[sampling_rate] += 1
+        audio_lengths.append(_audio_duration_seconds(audio))
+        sampling_rates[audio["sampling_rate"]] += 1
 
     return AudioStatistics(
         total_duration_seconds=sum(audio_lengths),
@@ -233,16 +233,8 @@ def calculate_video_statistics(  # noqa: PLR0914
 
         num_frames = meta.num_frames
         avg_fps = meta.average_fps
-        duration = meta.duration_seconds
-        if (
-            duration is None
-            and num_frames is not None
-            and avg_fps is not None
-            and avg_fps > 0
-        ):
-            duration = num_frames / avg_fps
 
-        durations.append(duration)
+        durations.append(_video_duration_seconds(video))
         frames_counts.append(num_frames)
         widths.append(meta.width)
         heights.append(meta.height)
@@ -252,10 +244,10 @@ def calculate_video_statistics(  # noqa: PLR0914
             resolution_counts[f"{meta.width}x{meta.height}"] += 1
 
     n = len(videos)
-    all_durations = durations if None not in durations else None
-    all_frames = frames_counts if None not in frames_counts else None
-    all_widths = widths if None not in widths else None
-    all_heights = heights if None not in heights else None
+    all_durations = _all_or_none(durations)
+    all_frames = _all_or_none(frames_counts)
+    all_widths = _all_or_none(widths)
+    all_heights = _all_or_none(heights)
     has_all_fps = len(fps_counts) > 0 and sum(fps_counts.values()) == n
     has_all_resolutions = sum(resolution_counts.values()) == n
 
@@ -274,30 +266,34 @@ def calculate_video_statistics(  # noqa: PLR0914
         max_resolution = None
 
     return VideoStatistics(
-        total_duration_seconds=sum(all_durations)  # type: ignore[arg-type]
-        if all_durations is not None
-        else None,
-        total_frames=sum(all_frames) if all_frames is not None else None,  # type: ignore[arg-type]
-        min_width=min(all_widths) if all_widths is not None else None,  # type: ignore[type-var]
-        average_width=sum(all_widths) / n if all_widths is not None else None,  # type: ignore[arg-type]
-        max_width=max(all_widths) if all_widths is not None else None,  # type: ignore[type-var]
-        min_height=min(all_heights) if all_heights is not None else None,  # type: ignore[type-var]
-        average_height=sum(all_heights) / n if all_heights is not None else None,  # type: ignore[arg-type]
-        max_height=max(all_heights) if all_heights is not None else None,  # type: ignore[type-var]
-        min_duration_seconds=min(all_durations) if all_durations is not None else None,  # type: ignore[type-var]
-        average_duration_seconds=sum(all_durations) / n  # type: ignore[arg-type]
-        if all_durations is not None
-        else None,
-        max_duration_seconds=max(all_durations) if all_durations is not None else None,  # type: ignore[type-var]
+        total_duration_seconds=(
+            sum(all_durations) if all_durations is not None else None
+        ),
+        total_frames=sum(all_frames) if all_frames is not None else None,
+        min_width=min(all_widths) if all_widths is not None else None,
+        average_width=sum(all_widths) / n if all_widths is not None else None,
+        max_width=max(all_widths) if all_widths is not None else None,
+        min_height=min(all_heights) if all_heights is not None else None,
+        average_height=sum(all_heights) / n if all_heights is not None else None,
+        max_height=max(all_heights) if all_heights is not None else None,
+        min_duration_seconds=min(all_durations) if all_durations is not None else None,
+        average_duration_seconds=(
+            sum(all_durations) / n if all_durations is not None else None
+        ),
+        max_duration_seconds=max(all_durations) if all_durations is not None else None,
         unique_videos=len(set(hashes)),
-        average_fps=sum(rate * count for rate, count in fps_counts.items()) / n
-        if has_all_fps
-        else None,
+        average_fps=(
+            sum(rate * count for rate, count in fps_counts.items()) / n
+            if has_all_fps
+            else None
+        ),
         fps=dict(fps_counts),
         min_resolution=min_resolution,
-        average_resolution=(sum(all_widths) / n, sum(all_heights) / n)  # type: ignore[arg-type]
-        if all_widths is not None and all_heights is not None
-        else None,
+        average_resolution=(
+            (sum(all_widths) / n, sum(all_heights) / n)
+            if all_widths is not None and all_heights is not None
+            else None
+        ),
         max_resolution=max_resolution,
         resolutions=dict(resolution_counts),
     )
@@ -314,32 +310,23 @@ def calculate_label_statistics(labels: list[int | list[int]]) -> LabelStatistics
 
     """
     total_labels: list[int | None] = []
-
-    if not isinstance(labels[0], list):
-        # single label classification
-        single_label = cast("list[int]", labels)
-        label_len = [1] * len(single_label)
-        total_label_len = len(single_label)
-        total_labels.extend(single_label)
-    elif isinstance(labels[0], list):
-        # multilabel classification
-        multilabel_labels = cast("list[list[int]]", labels)
-        label_len = [len(l) for l in multilabel_labels]
-        total_label_len = sum(label_len)
-        for l in multilabel_labels:
-            if l and len(l) > 0:
-                total_labels.extend(l)
+    label_len: list[int] = []
+    for label in labels:
+        if isinstance(label, list):
+            # multilabel classification, where a text without labels counts as a `None` label
+            label_len.append(len(label))
+            if label:
+                total_labels.extend(label)
             else:
                 total_labels.append(None)
-    else:
-        raise ValueError(
-            "Labels must be a list of integers or a list of lists of integers."
-        )
+        else:
+            label_len.append(1)
+            total_labels.append(label)
 
     label_count = Counter(total_labels)
     return LabelStatistics(
         min_labels_per_text=min(label_len),
-        average_label_per_text=total_label_len / len(labels),
+        average_label_per_text=sum(label_len) / len(labels),
         max_labels_per_text=max(label_len),
         unique_labels=len(label_count),
         labels={
@@ -400,6 +387,7 @@ def calculate_relevant_docs_statistics(
     relevant_docs: Mapping[str, Mapping[str, int]],
     query_ids: Iterable[str],
     corpus_ids: Iterable[str],
+    black_or_white_doc_ids: Container[str] | None = None,
 ) -> RelevantDocsStatistics:
     qrel_query_ids = set(relevant_docs)
     qrel_corpus_ids = {doc for qid in relevant_docs for doc in relevant_docs[qid]}
@@ -418,37 +406,58 @@ def calculate_relevant_docs_statistics(
         unique_relevant_docs=len(qrel_corpus_ids),
         num_missing_query_ids=len(qrel_query_ids.difference(query_ids)),
         num_missing_corpus_ids=len(qrel_corpus_ids.difference(corpus_ids)),
+        queries_with_all_gold_black_or_white=(
+            count_queries_with_all_gold_black_or_white(
+                relevant_docs, black_or_white_doc_ids
+            )
+            if black_or_white_doc_ids is not None
+            else 0
+        ),
     )
 
 
 def calculate_single_input_modality_statistics(
     col_inputs: dict[Modalities, list[Any]],
     hashes: dict[str, list[str]] | None = None,
+    image_black_or_white_flags: list[bool] | None = None,
     max_workers: int | None = None,
 ) -> SingleInputModalityStatistics:
     """Compute per-modality statistics for a single-input dataset."""
     _hashes = hashes or {}
     return SingleInputModalityStatistics(
-        text_statistics=calculate_text_statistics(
-            col_inputs["text"], hashes=_hashes.get("text")
-        )
-        if "text" in col_inputs
-        else None,
-        image_statistics=calculate_image_statistics(
-            col_inputs["image"], hashes=_hashes.get("image"), max_workers=max_workers
-        )
-        if "image" in col_inputs
-        else None,
-        audio_statistics=calculate_audio_statistics(
-            col_inputs["audio"], hashes=_hashes.get("audio"), max_workers=max_workers
-        )
-        if "audio" in col_inputs
-        else None,
-        video_statistics=calculate_video_statistics(
-            col_inputs["video"], hashes=_hashes.get("video"), max_workers=max_workers
-        )
-        if "video" in col_inputs
-        else None,
+        text_statistics=(
+            calculate_text_statistics(col_inputs["text"], hashes=_hashes.get("text"))
+            if "text" in col_inputs
+            else None
+        ),
+        image_statistics=(
+            calculate_image_statistics(
+                col_inputs["image"],
+                hashes=_hashes.get("image"),
+                black_or_white_flags=image_black_or_white_flags,
+                max_workers=max_workers,
+            )
+            if "image" in col_inputs
+            else None
+        ),
+        audio_statistics=(
+            calculate_audio_statistics(
+                col_inputs["audio"],
+                hashes=_hashes.get("audio"),
+                max_workers=max_workers,
+            )
+            if "audio" in col_inputs
+            else None
+        ),
+        video_statistics=(
+            calculate_video_statistics(
+                col_inputs["video"],
+                hashes=_hashes.get("video"),
+                max_workers=max_workers,
+            )
+            if "video" in col_inputs
+            else None
+        ),
     )
 
 
@@ -488,7 +497,7 @@ def _compute_side_statistics(
     all_hashes: list[list[str]] = [[] for _ in range(n)]
     for col, modality in col_modalities.items():
         data = load_col(col)
-        hashes = _HASH_FN[modality](data, max_workers=max_workers)
+        hashes = MODALITY_HASH_FNS[modality](data, max_workers=max_workers)
         stats[f"{modality}_statistics"] = _STAT_FN[modality](data, hashes=hashes)
         for i, h in enumerate(hashes):
             all_hashes[i].append(h)
@@ -540,30 +549,6 @@ def calculate_pair_modality_statistics(
         video2_statistics=s2["video_statistics"],
         unique_pairs=unique_pairs,
     )
-
-
-_HASH_FN: dict[str, Any] = {
-    "text": compute_text_hashes,
-    "image": compute_image_hashes,
-    "audio": compute_audio_hashes,
-    "video": compute_video_hashes,
-}
-
-
-def _compute_modality_hashes(
-    col_inputs: dict[Modalities, list[Any]],
-    max_workers: int | None = None,
-) -> dict[str, list[str]]:
-    """Compute per-sample hashes for each modality using the shared hash functions.
-
-    Reuses the same hashing logic as the ``calculate_*_statistics`` functions so that
-    callers can pass the result to both statistics functions and intersection checks
-    without decoding the data twice.
-    """
-    return {
-        mod: _HASH_FN[mod](values, max_workers=max_workers)
-        for mod, values in col_inputs.items()
-    }
 
 
 def _count_samples_in_train(

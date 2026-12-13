@@ -3,17 +3,22 @@ from __future__ import annotations
 import logging
 import time
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Literal, get_args
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, get_args
 
 import numpy as np
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType, PromptType
 
+T = TypeVar("T")
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    import cohere
+    import torch
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -143,6 +148,7 @@ EmbeddingType = Literal[
 ]
 
 OUTPUT_TYPES = [
+    OutputDType.FLOAT32,  # default; the quantized types are opt-in via the API
     OutputDType.INT8,
     OutputDType.UINT8,
     OutputDType.BINARY,
@@ -157,7 +163,7 @@ def retry_with_rate_limit(
     max_retries: int = 5,
     max_rpm: int = 300,
     initial_delay: float = 1.0,
-):
+) -> Callable[[Callable[..., T]], Callable[..., T | None]]:
     """Combined retry and rate limiting decorator.
 
     This decorator handles both proactive rate limiting (spacing requests)
@@ -173,14 +179,15 @@ def retry_with_rate_limit(
     """
     previous_call_ts: float | None = None
 
-    def decorator(func):
+    def decorator(func: Callable[..., T]) -> Callable[..., T | None]:
         @wraps(func)
-        def wrapper(self, *args, **kwargs):
+        def wrapper(self: AbsEncoder, *args: Any, **kwargs: Any) -> T | None:
             import cohere
 
             nonlocal previous_call_ts
 
-            request_interval = 60.0 / max_rpm
+            retries = getattr(self, "max_retries", max_retries)
+            request_interval = 60.0 / getattr(self, "max_rpm", max_rpm)
 
             # Rate limiting: wait before making request if needed
             current_time = time.time()
@@ -191,28 +198,29 @@ def retry_with_rate_limit(
                 time.sleep(request_interval - (current_time - previous_call_ts))
 
             # Retry logic with exponential backoff
-            for attempt in range(max_retries):
+            for attempt in range(retries + 1):
                 try:
                     result = func(self, *args, **kwargs)
                     previous_call_ts = time.time()
                     return result
                 except cohere.errors.TooManyRequestsError as e:
-                    if attempt == max_retries - 1:
+                    if attempt == retries:
                         raise
                     # For rate limits, wait longer (30s minimum to respect API limits)
                     delay = max(30, initial_delay * (2**attempt))
                     logger.warning(
-                        f"Cohere rate limit (attempt {attempt + 1}/{max_retries}): {e}. Retrying in {delay}s..."
+                        f"Cohere rate limit (attempt {attempt + 1}/{retries + 1}): {e}. Retrying in {delay}s..."
                     )
                     time.sleep(delay)
                 except Exception as e:
-                    if attempt == max_retries - 1:
+                    if attempt == retries:
                         raise
                     delay = initial_delay * (2**attempt)
                     logger.warning(
-                        f"Cohere API error (attempt {attempt + 1}/{max_retries}): {e}. Retrying in {delay}s..."
+                        f"Cohere API error (attempt {attempt + 1}/{retries + 1}): {e}. Retrying in {delay}s..."
                     )
                     time.sleep(delay)
+            return None
 
         return wrapper
 
@@ -229,7 +237,9 @@ class CohereTextEmbeddingModel(AbsEncoder):
         model_prompts: dict[str, str] | None = None,
         embedding_type: EmbeddingType = "float",
         output_dimension: int | None = None,
-        **kwargs,
+        max_retries: int = 5,
+        max_rpm: int = 300,
+        **kwargs: Any,
     ) -> None:
         import cohere
 
@@ -242,11 +252,13 @@ class CohereTextEmbeddingModel(AbsEncoder):
             )
         self.embedding_type = embedding_type
         self.output_dimension = output_dimension
+        self.max_retries = max_retries
+        self.max_rpm = max_rpm
 
         self._client = cohere.Client()
 
     @retry_with_rate_limit(max_retries=5, max_rpm=300)
-    def _embed_func(self, **kwargs):
+    def _embed_func(self, **kwargs: Any) -> cohere.EmbedResponse:
         """Call Cohere embed API with retry and rate limiting."""
         return self._client.embed(**kwargs)
 
@@ -256,6 +268,8 @@ class CohereTextEmbeddingModel(AbsEncoder):
         cohere_task_type: str,
         show_progress_bar: bool = False,
     ) -> torch.Tensor:
+        import torch
+
         all_embeddings = []
         index = 0
 
@@ -490,6 +504,63 @@ cohere_eng_light_3 = ModelMeta(
     use_instructions=True,
     public_training_code=None,
     public_training_data=None,  # assumed
+    training_datasets=None,
+    output_dtypes=OUTPUT_TYPES,
+    extra_requirements_groups=["cohere"],
+)
+
+
+cohere_embed_v5_pro = ModelMeta(
+    loader=CohereTextEmbeddingModel,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="Cohere/Cohere-embed-v5.0-pro",
+    model_type=["dense"],
+    languages=supported_languages,
+    open_weights=False,
+    revision="1",
+    release_date=None,
+    n_parameters=None,
+    n_embedding_parameters=None,
+    memory_usage_mb=None,
+    max_tokens=8192,
+    embed_dim=2048,
+    reference="https://docs.cohere.com/docs/cohere-embed",
+    license=None,
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["API"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    output_dtypes=OUTPUT_TYPES,
+    extra_requirements_groups=["cohere"],
+)
+
+cohere_embed_v5_fast = ModelMeta(
+    loader=CohereTextEmbeddingModel,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="Cohere/Cohere-embed-v5.0-fast",
+    model_type=["dense"],
+    languages=supported_languages,
+    open_weights=False,
+    revision="1",
+    release_date=None,
+    n_parameters=None,
+    n_embedding_parameters=None,
+    memory_usage_mb=None,
+    max_tokens=8192,
+    embed_dim=2048,
+    reference="https://docs.cohere.com/docs/cohere-embed",
+    license=None,
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["API"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
     extra_requirements_groups=["cohere"],

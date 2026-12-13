@@ -4,9 +4,7 @@ import logging
 import warnings
 from typing import TYPE_CHECKING, Any, cast
 
-import torch
 from datasets import Dataset, Image
-from torch.utils.data import DataLoader, default_collate
 
 from mteb.types import (
     ConversationTurn,
@@ -15,6 +13,9 @@ from mteb.types import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+
+    from torch.utils.data import DataLoader
+    from torch.utils.data import Dataset as TorchDataset
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
@@ -45,9 +46,11 @@ def _create_dataloader_from_texts(
     Returns:
         A dataloader with the text.
     """
+    from torch.utils.data import DataLoader
+
     dataset = Dataset.from_dict({"text": text})
     return DataLoader(
-        dataset,
+        cast("TorchDataset[TextInput]", dataset),
         batch_size=batch_size,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,
     )
@@ -101,9 +104,16 @@ def _convert_conv_history_to_query(
     conversation = row["text"]
     # if it's a list of strings, just join them
     if isinstance(conversation, list) and isinstance(conversation[0], str):
-        conv_str = "; ".join(conversation)
+        messages: list[str] = []
+        for i, message in enumerate(conversation):
+            if not isinstance(message, str):
+                raise ValueError(
+                    f"Turn {i} is not a string. A conversation must be a list of only strings or only dictionaries."
+                )
+            messages.append(message)
+        conv_str = "; ".join(messages)
         current_conversation = [
-            ConversationTurn(role="user", content=message) for message in conversation
+            ConversationTurn(role="user", content=message) for message in messages
         ]
         warnings.warn(
             "Conversations are a list of strings. Used 'user' role for all turns.",
@@ -139,19 +149,45 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    row["query"] = conv_str
-
+    text = conv_str
     if "instruction" in row:
-        conv_str = f"{row['instruction']} {conv_str}"
+        text = f"{row['instruction']} {conv_str}"
 
-    row["text"] = conv_str
-    row["conversation"] = current_conversation
-    return cast("dict[str, str | list[ConversationTurn]]", row)
+    return {"query": conv_str, "text": text, "conversation": current_conversation}
 
 
+def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
+    """The text of each corpus entry or query of a retrieval task, as the model reads it.
+
+    A document is its title and text joined, a query is its text followed by its instruction, and a conversation is
+    flattened into a single string, with its instruction in front. Conversations are handled first, as the dataloader
+    does, because an instruction cannot be appended to the list of turns a conversation arrives as.
+
+    Args:
+        dataset: The corpus or the queries.
+        prompt_type: `PromptType.document` for the corpus, `PromptType.query` for the queries.
+
+    Returns:
+        One text per entry of `dataset`.
+    """
+    if len(dataset) == 0:
+        return []
+    if prompt_type == PromptType.document:
+        dataset = dataset.map(_corpus_to_dict)
+    # a query is either a conversation or a text with an optional instruction
+    elif isinstance(dataset["text"][0], dict | list):
+        dataset = dataset.map(_convert_conv_history_to_query)
+    elif "instruction" in dataset.column_names:
+        dataset = _combine_queries_with_instruction_text(dataset)
+    return cast("list[str]", dataset["text"])
+
+
+# Duck-typed: accepts a PIL image or a tensor (narrowed via `hasattr`), and the
+# caller-supplied `transform` decides the output type.
 def _transform_image_to_rgb(
-    image: Any, transform: Callable[[Any], Any] | None = None
-) -> Any:
+    image: Any,  # noqa: ANN401
+    transform: Callable[[Any], Any] | None = None,
+) -> Any:  # noqa: ANN401
     """Convert image to RGB and apply a transformation (e.g. PILToTensor).
 
     Args:
@@ -161,6 +197,8 @@ def _transform_image_to_rgb(
     Returns:
         The transformed image in RGB format.
     """
+    import torch
+
     # For PIL images: ensure RGB format.
     if hasattr(image, "mode") and image.mode != "RGB":
         image = image.convert("RGB")
@@ -222,6 +260,8 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
     Returns:
         A collated dictionary.
     """
+    from torch.utils.data import default_collate
+
     collated = {}
     for key in batch[0]:
         if key in (  # noqa: PLR6201
@@ -276,19 +316,20 @@ def _prepare_dataset(
                 dataset = _combine_queries_with_instruction_text(dataset)
 
     if "image" in modalities:
-        dataset = _prepare_image_dataset(
-            dataset,
-            image_column_name=input_column if input_column else "image",
-            num_proc=num_proc,
-        )
+        image_column_name = "image" if input_column is None else input_column
+        if input_column in dataset.column_names:
+            dataset = _prepare_image_dataset(
+                dataset,
+                image_column_name=image_column_name,
+                num_proc=num_proc,
+            )
     for modality in ("audio", "video"):
-        if modality in modalities:
-            if (
-                input_column
-                and input_column in dataset.column_names
-                and modality not in dataset.column_names
-            ):
-                dataset = dataset.rename_column(input_column, modality)
+        if modality in modalities and (
+            input_column
+            and input_column in dataset.column_names
+            and modality not in dataset.column_names
+        ):
+            dataset = dataset.rename_column(input_column, modality)
 
     # Drop modality columns not needed for this prompt type to avoid
     # None values in the collate function (e.g. text=None in image-only corpus)
@@ -328,6 +369,8 @@ def create_dataloader(
     Returns:
         A dataloader for the dataset.
     """
+    from torch.utils.data import DataLoader
+
     # Sequence means columns already match modality names, no renaming needed
     _input_column = input_column if isinstance(input_column, str) else None
 
@@ -339,6 +382,7 @@ def create_dataloader(
         return _create_dataloader_from_texts(
             dataset[_input_column],
             batch_size=batch_size,
+            num_proc=num_proc,
         )
 
     prepared = _prepare_dataset(
@@ -350,7 +394,7 @@ def create_dataloader(
     )
 
     return DataLoader(
-        prepared,
+        cast("TorchDataset[BatchedInput]", prepared),
         batch_size=batch_size,
         collate_fn=_custom_collate_fn,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,

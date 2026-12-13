@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import concatenate_datasets, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -8,13 +10,13 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _REFERENCE = "https://github.com/visipedia/ssw60"
 _BIBTEX = r"""
-@inproceedings{van2022exploring,
+@inproceedings{vanhorn_exploring_2022,
   author = {Van Horn, Grant and Qian, Rui and Wilber, Kimberly and Adam, Hartwig and Mac Aodha, Oisin and Belongie, Serge},
   title = {Exploring Fine-Grained Audiovisual Categorization with the SSW60 Dataset},
-  booktitle={European Conference on Computer Vision},
-  pages={271--289},
-  year={2022},
-  organization={Springer}
+  booktitle = {European Conference on Computer Vision},
+  pages = {271--289},
+  year = {2022},
+  organization = {Springer},
 }
 """
 
@@ -58,7 +60,7 @@ class SSW60A2IRetrieval(AbsTaskRetrieval):
         },
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
 
@@ -134,7 +136,7 @@ class SSW60I2ARetrieval(AbsTaskRetrieval):
         },
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
 

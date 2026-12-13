@@ -16,9 +16,9 @@ class TestOpenAIAPIRerankWrapper:
     """Test OpenAIAPIRerankWrapper functionality."""
 
     @patch("requests.get")
-    def test_initialization(self, mock_get):
+    def test_initialization(self, mock_get: MagicMock):
         """Test that wrapper initializes and connects to server."""
-        # Mock the /v1/models endpoint
+        # Mock the /models endpoint
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -31,10 +31,10 @@ class TestOpenAIAPIRerankWrapper:
         mock_get.return_value = mock_response
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-reranker",
         )
-        assert wrapper.endpoint_url == "http://localhost:8001"
+        assert wrapper.endpoint_url == "http://localhost:8001/v1"
         assert wrapper.mteb_model_meta.name == "test-reranker"
 
     def test_invalid_endpoint(self):
@@ -51,7 +51,7 @@ class TestOpenAIAPIRerankWrapper:
 
     @patch("requests.post")
     @patch("requests.get")
-    def test_basic_reranking(self, mock_get, mock_post):
+    def test_basic_reranking(self, mock_get: MagicMock, mock_post: MagicMock):
         """Test basic reranking functionality with mocked responses."""
         # Mock server initialization
         mock_get_response = MagicMock()
@@ -72,7 +72,7 @@ class TestOpenAIAPIRerankWrapper:
         mock_post.return_value = mock_post_response
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-reranker",
         )
 
@@ -92,7 +92,7 @@ class TestOpenAIAPIRerankWrapper:
 
     @patch("requests.post")
     @patch("requests.get")
-    def test_predict_pairwise(self, mock_get, mock_post):
+    def test_predict_pairwise(self, mock_get: MagicMock, mock_post: MagicMock):
         """Test predict with pairwise query-document scoring."""
         from mteb.abstasks.task_metadata import TaskMetadata
         from mteb.types import PromptType
@@ -119,7 +119,7 @@ class TestOpenAIAPIRerankWrapper:
         ]
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test",
         )
 
@@ -147,7 +147,7 @@ class TestOpenAIAPIRerankWrapper:
 
     @patch("requests.post")
     @patch("requests.get")
-    def test_top_k_parameter(self, mock_get, mock_post):
+    def test_top_k_parameter(self, mock_get: MagicMock, mock_post: MagicMock):
         """Test that top_k parameter can be passed to predict()."""
         mock_response = MagicMock()
         mock_response.status_code = 200
@@ -166,7 +166,7 @@ class TestOpenAIAPIRerankWrapper:
         from mteb.types import PromptType
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test-model",
         )
 
@@ -193,7 +193,7 @@ class TestOpenAIAPIRerankWrapper:
 
     @patch("requests.post")
     @patch("requests.get")
-    def test_predict_invalid_sizes(self, mock_get, mock_post):
+    def test_predict_invalid_sizes(self, mock_get: MagicMock, mock_post: MagicMock):
         """Test predict with invalid input sizes raises ValueError."""
         from mteb.abstasks.task_metadata import TaskMetadata
         from mteb.types import PromptType
@@ -203,7 +203,7 @@ class TestOpenAIAPIRerankWrapper:
         )
 
         wrapper = OpenAIAPIRerankWrapper(
-            endpoint_url="http://localhost:8001",
+            endpoint_url="http://localhost:8001/v1",
             model_name="test",
         )
 

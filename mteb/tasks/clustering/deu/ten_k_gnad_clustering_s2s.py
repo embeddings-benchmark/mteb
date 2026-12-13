@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.clustering import AbsTaskClustering, _convert_to_fast
 from mteb.abstasks.clustering_legacy import AbsTaskClusteringLegacy
 from mteb.abstasks.task_metadata import TaskMetadata
@@ -28,8 +30,8 @@ class TenKGnadClusteringS2S(AbsTaskClusteringLegacy):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",  # none found
         superseded_by="TenKGnadClusteringS2S.v2",
+        bibtex_citation=None,
     )
 
 
@@ -61,11 +63,11 @@ class TenKGnadClusteringS2SFast(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",  # none found
         adapted_from=["TenKGnadClusteringS2S"],
+        bibtex_citation=None,
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         ds = _convert_to_fast(
             self.dataset, self.input_column_name, self.label_column_name, self.seed
         )

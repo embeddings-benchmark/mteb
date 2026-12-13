@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 BIBTEX = r"""
-@inproceedings{dong2023simmmdg,
+@inproceedings{dong_simmmdg_2023,
   author = {Dong, Hao and Nejjar, Ismail and Sun, Han and Chatzi, Eleni and Fink, Olga},
   booktitle = {Advances in Neural Information Processing Systems},
   title = {Sim{MMDG}: A Simple and Effective Framework for Multi-modal Domain Generalization},
@@ -48,7 +48,6 @@ class HumanAnimalCartoonVPairClassification(AbsTaskPairClassification):
         modalities=["video"],
         sample_creation="found",
         bibtex_citation=BIBTEX,
-        is_beta=True,
     )
 
     input1_column_name: str = "video1"
@@ -79,7 +78,6 @@ class HumanAnimalCartoonVAPairClassification(AbsTaskPairClassification):
         modalities=["video", "audio"],
         sample_creation="found",
         bibtex_citation=BIBTEX,
-        is_beta=True,
     )
 
     input1_column_name: ClassVar[Mapping[str, str]] = {

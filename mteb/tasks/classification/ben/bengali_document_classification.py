@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -25,7 +27,7 @@ class BengaliDocumentClassification(AbsTaskClassification):
         annotations_creators="derived",
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{akash-etal-2023-shironaam,
+@inproceedings{akash_shironaam_2023,
   address = {Dubrovnik, Croatia},
   author = {Akash, Abu Ubaida  and
 Nayeem, Mir Tafseer  and
@@ -43,7 +45,7 @@ Islam, Tanvir},
         superseded_by="BengaliDocumentClassification.v2",
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.dataset.rename_columns(
             {"article": "text", "category": "label"}
         )
@@ -75,7 +77,7 @@ class BengaliDocumentClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{akash-etal-2023-shironaam,
+@inproceedings{akash_shironaam_2023,
   address = {Dubrovnik, Croatia},
   author = {Akash, Abu Ubaida  and
 Nayeem, Mir Tafseer  and
@@ -92,7 +94,7 @@ Islam, Tanvir},
 """,
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.stratified_subsampling(
             self.dataset, seed=self.seed, splits=["test"]
         )

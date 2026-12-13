@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
-from transformers.modeling_outputs import BaseModelOutputWithPooling
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
@@ -15,13 +13,16 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-SIGLIP_CITATION = """@misc{zhai2023sigmoid,
-      title={Sigmoid Loss for Language Image Pre-Training},
-      author={Xiaohua Zhai and Basil Mustafa and Alexander Kolesnikov and Lucas Beyer},
-      year={2023},
-      eprint={2303.15343},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV}
+SIGLIP_CITATION = """@inproceedings{zhai_sigmoid_2023,
+  author = {Zhai, Xiaohua and Mustafa, Basil and Kolesnikov, Alexander and Beyer, Lucas},
+  booktitle = {2023 IEEE/CVF International Conference on Computer Vision (ICCV)},
+  doi = {10.1109/iccv51070.2023.01100},
+  month = {Oct},
+  pages = {11941–11952},
+  publisher = {IEEE},
+  title = {Sigmoid Loss for Language Image Pre-Training},
+  url = {https://doi.org/10.1109/iccv51070.2023.01100},
+  year = {2023},
 }"""
 
 
@@ -30,9 +31,14 @@ class SiglipModelWrapper(AbsEncoder):
         self,
         model_name: str,
         revision: str,
-        device: str = "cuda" if torch.cuda.is_available() else "cpu",
+        device: str | None = None,
         **kwargs: Any,
     ):
+        import torch
+
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+
         from transformers import AutoModel, AutoProcessor
 
         self.model_name = model_name
@@ -47,7 +53,10 @@ class SiglipModelWrapper(AbsEncoder):
         texts: DataLoader[BatchedInput],
         show_progress_bar: bool = True,
         **kwargs: Any,
-    ):
+    ) -> Array:
+        import torch
+        from transformers.modeling_outputs import BaseModelOutputWithPooling
+
         all_text_embeddings = []
 
         with torch.no_grad():
@@ -76,7 +85,10 @@ class SiglipModelWrapper(AbsEncoder):
         images: DataLoader[BatchedInput],
         show_progress_bar: bool = True,
         **kwargs: Any,
-    ):
+    ) -> Array:
+        import torch
+        from transformers.modeling_outputs import BaseModelOutputWithPooling
+
         all_image_embeddings = []
 
         with torch.no_grad():
@@ -119,9 +131,9 @@ class SiglipModelWrapper(AbsEncoder):
                 )
             fused_embeddings = text_embeddings + image_embeddings
             return fused_embeddings
-        elif text_embeddings is not None:
+        if text_embeddings is not None:
             return text_embeddings
-        elif image_embeddings is not None:
+        if image_embeddings is not None:
             return image_embeddings
         raise ValueError
 
@@ -420,7 +432,7 @@ siglip_large_patch16_384 = ModelMeta(
     ],
 )
 
-SIGLIP2_CITATION = """@misc{tschannen2025siglip2multilingualvisionlanguage,
+SIGLIP2_CITATION = """@misc{tschannen_siglip_2025,
       title={SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features},
       author={Michael Tschannen and Alexey Gritsenko and Xiao Wang and Muhammad Ferjad Naeem and Ibrahim Alabdulmohsin and Nikhil Parthasarathy and Talfan Evans and Lucas Beyer and Ye Xia and Basil Mustafa and Olivier Henaff and Jeremiah Harmsen and Andreas Steiner and Xiaohua Zhai},
       year={2025},

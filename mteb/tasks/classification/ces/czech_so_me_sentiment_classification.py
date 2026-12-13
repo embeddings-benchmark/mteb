@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -25,7 +27,7 @@ class CzechSoMeSentimentClassification(AbsTaskClassification):
         annotations_creators="derived",
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{habernal-etal-2013-sentiment,
+@inproceedings{habernal_sentiment_2013,
   address = {Atlanta, Georgia},
   author = {Habernal, Ivan  and
 Pt{\'a}{\v{c}}ek, Tom{\'a}{\v{s}}  and
@@ -46,7 +48,7 @@ Montoyo, Andres},
     )
     samples_per_label = 16
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.dataset.rename_columns(
             {"comment": "text", "sentiment_int": "label"}
         )
@@ -75,7 +77,7 @@ class CzechSoMeSentimentClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{habernal-etal-2013-sentiment,
+@inproceedings{habernal_sentiment_2013,
   address = {Atlanta, Georgia},
   author = {Habernal, Ivan  and
 Pt{\'a}{\v{c}}ek, Tom{\'a}{\v{s}}  and

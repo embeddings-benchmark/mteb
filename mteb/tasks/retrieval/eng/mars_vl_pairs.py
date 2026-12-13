@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from datasets import load_dataset
 
@@ -13,7 +13,7 @@ _DATASET_REVISION = "f0084ab0ba2f584b15dc72a82502b38ee490f58d"
 _FROZEN_PAIRS = 2_247
 _REFERENCE = "https://arxiv.org/abs/2602.13961"
 _BIBTEX = r"""
-@article{wang2026marsretrieval,
+@article{wang_marsretrieval_2026,
   author = {Wang, Shuoyuan and Wang, Yiran and Wei, Hongxin},
   journal = {arXiv preprint arXiv:2602.13961},
   title = {MarsRetrieval: Benchmarking Vision-Language Models for Planetary-Scale Geospatial Retrieval on Mars},
@@ -106,7 +106,7 @@ class MarsVLPairsT2IRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_mars_vl_pairs(self, "t2i", num_proc)
 
 
@@ -140,5 +140,5 @@ class MarsVLPairsI2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_mars_vl_pairs(self, "i2t", num_proc)

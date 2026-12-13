@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -19,7 +21,7 @@ class MMDocIRT2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="MMDocIRT2IRetrieval",
         description="MMDocIR evaluation set includes 313 long documents averaging 65.1 pages, categorized into ten main domains: research reports, administration&industry, tutorials&workshops, academic papers, brochures, financial reports, guidebooks, government documents, laws, and news articles. Different domains feature distinct distributions of multi-modal information. Overall, the modality distribution is: Text (60.4%), Image (18.8%), Table (16.7%), and other modalities (4.1%).",
-        reference="https://arxiv.org/abs/2501.08828",
+        reference="https://doi.org/10.18653/v1/2025.emnlp-main.1576",
         dataset={
             "path": "mteb/MMDocIRT2ITRetrieval",
             "revision": "ef97f91ffcd80abf10dda2f72f5971c18c5d5e74",
@@ -38,19 +40,20 @@ class MMDocIRT2IRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{dong2025mmdocirbenchmarkingmultimodalretrieval,
-  archiveprefix = {arXiv},
-  author = {Kuicai Dong and Yujing Chang and Xin Deik Goh and Dexun Li and Ruiming Tang and Yong Liu},
-  eprint = {2501.08828},
-  primaryclass = {cs.IR},
-  title = {MMDocIR: Benchmarking Multi-Modal Retrieval for Long Documents},
-  url = {https://arxiv.org/abs/2501.08828},
+@inproceedings{dong_mmdocir_2025,
+  author = {Dong, Kuicai and Chang, Yujing and Goh Xin Deik, Derrick and Li, Dexun and Tang, Ruiming and Liu, Yong},
+  booktitle = {Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/v1/2025.emnlp-main.1576},
+  pages = {30959–30993},
+  publisher = {Association for Computational Linguistics},
+  title = {MMDocIR: Benchmarking Multimodal Retrieval for Long Documents},
+  url = {https://doi.org/10.18653/v1/2025.emnlp-main.1576},
   year = {2025},
 }
 """,
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 if "corpus" in self.dataset[subset][split]:

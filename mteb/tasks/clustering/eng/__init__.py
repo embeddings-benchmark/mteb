@@ -18,8 +18,15 @@ from .built_bench_clustering_s2s import BuiltBenchClusteringS2S
 from .cifar import CIFAR10Clustering, CIFAR100Clustering
 from .clus_trec_covid import ClusTrecCovid
 from .crema_d_clustering import CREMADClustering
+from .epic_kitchens100_clustering import (
+    EPICKitchens100Clustering,
+    EPICKitchens100ClusteringMini,
+)
 from .hmdb51_clustering import HMDB51Clustering
-from .human_concepts_clustering import HumanConceptsClustering
+from .human_concepts_clustering import (
+    HumanConceptsClustering,
+    HumanConceptsClusteringV2,
+)
 from .hume_arxiv_clustering_p2p import HUMEArxivClusteringP2P
 from .hume_reddit_clustering_p2p import HUMERedditClusteringP2P
 from .hume_wiki_cities_clustering import HUMEWikiCitiesClustering
@@ -88,11 +95,14 @@ __all__ = [
     "CIFAR100Clustering",
     "CREMADClustering",
     "ClusTrecCovid",
+    "EPICKitchens100Clustering",
+    "EPICKitchens100ClusteringMini",
     "HMDB51Clustering",
     "HUMEArxivClusteringP2P",
     "HUMERedditClusteringP2P",
     "HUMEWikiCitiesClustering",
     "HumanConceptsClustering",
+    "HumanConceptsClusteringV2",
     "ImageNet10Clustering",
     "ImageNetDog15Clustering",
     "MELDEmotionAudioVideoClustering",

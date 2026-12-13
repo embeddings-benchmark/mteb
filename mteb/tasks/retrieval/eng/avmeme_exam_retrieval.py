@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -9,8 +11,8 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "mteb/AVMeme-Exam"
 _DATASET_REVISION = "7070d1979d9a4943dd49b2e72858eb1e54f6bd5b"
 _BIBTEX = r"""
-@article{jiang2026avmeme,
-  author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and others},
+@inproceedings{jiang_avmeme_2026,
+  author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and He, Xiaomin and Xu, Zhongweiyang and Ma, Yinghao and Piao, Minshuo and Yang, Kaiyi and Zheng, Xiuwen and Shimizu, Riki and others},
   journal = {arXiv preprint arXiv:2601.17645},
   title = {AVMeme Exam: A Multimodal Multilingual Multicultural Benchmark for LLMs' Contextual and Cultural Knowledge and Thinking},
   year = {2026},
@@ -80,7 +82,7 @@ class AVMemeExamV2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(self, query_columns=["video"], corpus_columns=["summary"])
 
 
@@ -110,10 +112,9 @@ class AVMemeExamT2VRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=_BIBTEX,
         prompt={"query": "Find the meme video clip that matches the given summary."},
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(self, query_columns=["summary"], corpus_columns=["video"])
 
 
@@ -146,7 +147,7 @@ class AVMemeExamVA2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(
             self, query_columns=["video", "audio"], corpus_columns=["summary"]
         )
@@ -181,7 +182,7 @@ class AVMemeExamT2VARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(
             self, query_columns=["summary"], corpus_columns=["video", "audio"]
         )
@@ -218,7 +219,7 @@ class AVMemeExamV2ARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(self, query_columns=["video"], corpus_columns=["audio"])
 
 
@@ -253,7 +254,7 @@ class AVMemeExamA2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(self, query_columns=["audio"], corpus_columns=["video"])
 
 
@@ -288,7 +289,7 @@ class AVMemeExamVT2ARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(
             self, query_columns=["video", "summary"], corpus_columns=["audio"]
         )
@@ -322,10 +323,9 @@ class AVMemeExamAT2VRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Find the meme video that corresponds to the following audio and its description."
         },
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_avmeme_exam(
             self, query_columns=["audio", "summary"], corpus_columns=["video"]
         )

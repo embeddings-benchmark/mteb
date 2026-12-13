@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -25,7 +27,7 @@ class IEMOCAPEmotionClassification(AbsTaskClassification):
         modalities=["audio"],
         sample_creation="created",
         bibtex_citation=r"""
-@article{busso2008iemocap,
+@article{busso_iemocap_2008,
   author = {Busso, Carlos and Bulut, Murtaza and Lee, Chi-Chun and Kazemzadeh, Abe and Mower, Emily and Kim, Samuel and Chang, Jeannette N and Lee, Sungbok and Narayanan, Shrikanth S},
   journal = {Language resources and evaluation},
   number = {4},
@@ -43,7 +45,7 @@ class IEMOCAPEmotionClassification(AbsTaskClassification):
 
     is_cross_validation: bool = True
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any):
         # Define emotion labels and their mapping to indices
         labels = [
             "angry",  # 0

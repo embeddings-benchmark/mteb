@@ -96,9 +96,7 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
     # Specify which languages to load
     tasks = [
         mteb.get_task("AmazonReviewsClassification", languages=["eng", "fra"]),
-        mteb.get_task(
-            "BUCCBitextMining", languages=["deu"]
-        ),  # all subsets containing "deu"
+        mteb.get_task("BUCC.v2", languages=["deu"]),  # all subsets containing "deu"
     ]
 
     # Filter tasks supporting multiple languages
@@ -155,8 +153,12 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
         task
         for task in benchmark.tasks
         if task.metadata.type == "Retrieval"
-        and hasattr(task, "metadata_dict")
-        and task.metadata_dict.get("n_documents", float("inf")) < 10000
+        and task.metadata.descriptive_stats
+        and sum(
+            split.get("num_documents", float("inf"))
+            for split in task.metadata.descriptive_stats.values()
+        )
+        < 10_000
     ]
 
     # Filter by task name patterns
@@ -190,7 +192,7 @@ When using a benchmark from MTEB please cite `mteb` along with the citations of 
 
 ## Selecting a Task
 
-`mteb` comes with the utility function [`get_task`](../../api/task.md#mteb.get_task) and [`get_tasks`](../../api/task.md#mteb.get_tasks) for fetching and analysing the tasks of interest.
+`mteb` comes with the utility function [`get_task`](../../api/task.md#mteb.get_task) and [`get_tasks`](../../api/task.md#mteb.get_tasks.get_tasks) for fetching and analysing the tasks of interest.
 
 This can be done in multiple ways, e.g.:
 

@@ -27,7 +27,7 @@ def gritlm_instruction(
 
 
 GRITLM_CITATION = """
-@misc{muennighoff2024generative,
+@misc{muennighoff_generative_2024,
       title={Generative Representational Instruction Tuning},
       author={Niklas Muennighoff and Hongjin Su and Liang Wang and Nan Yang and Furu Wei and Tao Yu and Amanpreet Singh and Douwe Kiela},
       year={2024},
@@ -85,7 +85,7 @@ gritlm8x7b = ModelMeta(
     n_embedding_parameters=None,
     n_active_parameters_override=13_000_000_000,
     memory_usage_mb=89079,
-    embed_dim=32768,
+    embed_dim=4096,
     license="apache-2.0",
     max_tokens=32768,
     reference="https://huggingface.co/GritLM/GritLM-8x7B",

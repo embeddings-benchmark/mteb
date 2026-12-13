@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -9,11 +11,13 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "mteb/VGGSound_AV_RETRIEVAL"
 _DATASET_REVISION = "5bfb8eb997282004d1c3b322fd081b03e2011344"
 _BIBTEX = r"""
-@inproceedings{chen2020vggsound,
+@inproceedings{chen_vggsound_2020,
   author = {Chen, Honglie and Xie, Weidi and Vedaldi, Andrea and Zisserman, Andrew},
-  booktitle = {ICASSP 2020-2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
+  booktitle = {ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
+  doi = {10.1109/ICASSP40776.2020.9053174},
   organization = {IEEE},
-  title = {Vggsound: A Large-Scale Audio-Visual Dataset},
+  pages = {721-725},
+  title = {VGGSound: A Large-Scale Audio-Visual Dataset},
   year = {2020},
 }
 """
@@ -93,7 +97,7 @@ class VGGSoundAVV2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["video"], corpus_columns=["video_caption"]
         )
@@ -128,7 +132,7 @@ class VGGSoundAVT2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["video_caption"], corpus_columns=["video"]
         )
@@ -165,7 +169,7 @@ class VGGSoundAVVA2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["video", "audio"], corpus_columns=["av_caption"]
         )
@@ -202,7 +206,7 @@ class VGGSoundAVT2VARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["av_caption"], corpus_columns=["video", "audio"]
         )
@@ -237,7 +241,7 @@ class VGGSoundAVV2ARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(self, query_columns=["video"], corpus_columns=["audio"])
 
 
@@ -267,10 +271,9 @@ class VGGSoundAVA2VRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=_BIBTEX,
         prompt={"query": "Find the video that corresponds to the following audio."},
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(self, query_columns=["audio"], corpus_columns=["video"])
 
 
@@ -305,7 +308,7 @@ class VGGSoundAVVT2ARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["video", "av_caption"], corpus_columns=["audio"]
         )
@@ -342,7 +345,7 @@ class VGGSoundAVAT2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_vggsound_av(
             self, query_columns=["audio", "av_caption"], corpus_columns=["video"]
         )

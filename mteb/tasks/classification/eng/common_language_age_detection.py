@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -25,7 +27,7 @@ class CommonLanguageAgeDetection(AbsTaskClassification):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@dataset{ganesh_sinisetty_2021_5036977,
+@dataset{sinisetty_commonlanguage_2021,
   author = {Ganesh Sinisetty and
 Pavlo Ruban and
 Oleksandr Dymov and
@@ -44,9 +46,9 @@ Mirco Ravanelli},
     input_column_name: str = "audio"
     label_column_name: str = "age"
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any):
         # remove rows where age is "not_defined" or "eighties" <- only 1 label so messes up stratified subsampling
-        for split in self.dataset.keys():
+        for split in self.dataset:
             self.dataset[split] = self.dataset[split].filter(
                 lambda example: example["age"] not in ["not_defined", "eighties"]  # noqa: PLR6201
             )

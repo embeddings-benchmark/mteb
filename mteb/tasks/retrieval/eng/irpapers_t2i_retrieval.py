@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -25,7 +27,7 @@ class IRPapersT2IRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{shorten2026,
+@misc{shorten_irpapers_2026,
   archiveprefix = {arXiv},
   author = {Connor Shorten and Augustas Skaburskas and Daniel M. Jones and Charles Pierse and Roberto Esposito and John Trengrove and Etienne Dilocker and Bob van Luijt},
   eprint = {2602.17687},
@@ -37,7 +39,7 @@ class IRPapersT2IRetrieval(AbsTaskRetrieval):
 """,
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset["default"]["train"]["corpus"] = self.dataset["default"]["train"][
             "corpus"
         ].remove_columns("transcription")

@@ -2,14 +2,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
-from transformers import AutoModel, AutoProcessor
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.types import OutputDType
 
 if TYPE_CHECKING:
+    import torch
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -26,8 +26,10 @@ class OpsColQwen3Wrapper(AbsEncoder):
         device: str | None = None,
         attn_implementation: str | None = None,
         trust_remote_code: bool = True,
-        **kwargs,
+        **kwargs: Any,
     ):
+        import torch
+        from transformers import AutoModel, AutoProcessor
         from transformers.utils.import_utils import is_flash_attn_2_available
 
         if attn_implementation is None:
@@ -49,6 +51,7 @@ class OpsColQwen3Wrapper(AbsEncoder):
 
         self.processor = AutoProcessor.from_pretrained(
             model_name,
+            revision=revision,
             trust_remote_code=trust_remote_code,
         )
 
@@ -77,21 +80,22 @@ class OpsColQwen3Wrapper(AbsEncoder):
                 )
             fused_embeddings = text_embeddings + image_embeddings
             return fused_embeddings
-        elif text_embeddings is not None:
+        if text_embeddings is not None:
             return text_embeddings
-        elif image_embeddings is not None:
+        if image_embeddings is not None:
             return image_embeddings
         raise ValueError("No text or image inputs found")
 
-    def encode_input(self, inputs):
+    def encode_input(self, inputs: dict[str, Any]) -> torch.Tensor:
         return self.mdl(**inputs)
 
     def get_image_embeddings(
         self,
         images: DataLoader,
         batch_size: int = 32,
-        **kwargs,
+        **kwargs: Any,
     ) -> torch.Tensor:
+        import torch
         import torchvision.transforms.functional as F
         from PIL import Image
 
@@ -120,8 +124,10 @@ class OpsColQwen3Wrapper(AbsEncoder):
         self,
         texts: DataLoader,
         batch_size: int = 32,
-        **kwargs,
+        **kwargs: Any,
     ) -> torch.Tensor:
+        import torch
+
         all_embeds = []
 
         with torch.no_grad():
@@ -233,18 +239,11 @@ multilingual_langs = [
     "zho-Hans",
 ]
 
-OPS_COLQWEN3_CITATION = """
-@misc{ops_colqwen3_4b,
-  author       = {OpenSearch-AI},
-  title        = {Ops-ColQwen3: State-of-the-Art Multimodal Embedding Model for Visual Document Retrieval},
-  year         = {2026},
-  url          = {https://huggingface.co/OpenSearch-AI/Ops-ColQwen3-4B},
-}"""
 
 ops_colqwen3_4b = ModelMeta(
     loader=OpsColQwen3Wrapper,
     name="OpenSearch-AI/Ops-Colqwen3-4B",
-    loader_kwargs=dict(dtype=torch.float16, trust_remote_code=True),
+    loader_kwargs=dict(dtype=OutputDType.FLOAT16, trust_remote_code=True),
     languages=multilingual_langs,
     revision="4894b7d451ff33981650acc693bb482dbef302d3",
     release_date="2026-01-24",
@@ -263,6 +262,5 @@ ops_colqwen3_4b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=True,
     training_datasets=OPS_COLQWEN3_TRAINING_DATA,
-    citation=OPS_COLQWEN3_CITATION,
     model_type=["late-interaction"],
 )

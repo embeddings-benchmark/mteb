@@ -5,7 +5,6 @@ import warnings
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
-import torch
 
 from mteb._requires_package import _is_package_available
 from mteb.models.model_meta import ScoringFunction
@@ -64,6 +63,7 @@ class FaissSearchIndex:
     def add_documents(self, embeddings: Array, idxs: list[str]) -> None:
         """Add all document embeddings and their IDs to FAISS index."""
         import faiss
+        import torch
 
         if isinstance(embeddings, torch.Tensor):
             embeddings = embeddings.detach().cpu().numpy()
@@ -91,6 +91,7 @@ class FaissSearchIndex:
     ) -> tuple[list[list[float]], list[list[int]]]:
         """Search using FAISS."""
         import faiss
+        import torch
 
         if self.index is None:
             raise ValueError("No index built. Call add_document() first.")
@@ -108,6 +109,7 @@ class FaissSearchIndex:
                 raise ValueError("query_idx_to_id must be provided when reranking.")
 
             similarities, ids = self._reranking(
+                self.index,
                 embeddings_f32,
                 top_k,
                 top_ranked=top_ranked,
@@ -120,12 +122,15 @@ class FaissSearchIndex:
             ids = id_array.tolist()
 
         if issubclass(self.index_type, faiss.IndexFlatL2):
-            similarities = (-np.sqrt(np.maximum(similarities, 0))).tolist()
+            similarities = [
+                (-np.sqrt(np.maximum(scores, 0))).tolist() for scores in similarities
+            ]
 
         return similarities, ids
 
     def _reranking(
         self,
+        index: faiss.Index,
         embeddings: Array,
         top_k: int,
         top_ranked: TopRankedDocumentsType,
@@ -147,11 +152,10 @@ class FaissSearchIndex:
                 continue
 
             candidate_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
-            d = self.index.d  # type: ignore[union-attr]
             candidate_embs = np.vstack(
-                [self.index.reconstruct(idx) for idx in candidate_indices]  # type: ignore[union-attr]
+                [index.reconstruct(idx) for idx in candidate_indices]
             )
-            sub_reranking_index = self.index_type(d)
+            sub_reranking_index = self.index_type(index.d)
             sub_reranking_index.add(candidate_embs)
 
             # Search returns scores and indices in one call

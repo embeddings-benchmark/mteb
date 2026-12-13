@@ -1,13 +1,18 @@
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+if TYPE_CHECKING:
+    from mteb.types import Array
 
 
 class BekkoEncoderWrapper(SentenceTransformerEncoderWrapper):
     """Sentence Transformers loader with Bekko's documented L2 normalization."""
 
-    def encode(self, *args: Any, **kwargs: Any) -> Any:
+    def encode(self, *args: Any, **kwargs: Any) -> Array:
         kwargs["normalize_embeddings"] = True
         return super().encode(*args, **kwargs)
 
@@ -168,7 +173,7 @@ BEKKO_COMMON_KWARGS = {
     "adapted_from": "jhu-clsp/mmBERT-small",
     "modalities": ["text"],
     "model_type": ["dense"],
-    "citation": """@misc{tateno2026bekko,
+    "citation": """@misc{tateno_bekko_2026,
   title={Bekko Embedding: Parameter-Efficient Multilingual Retrieval with Ultra-Compact Encoders},
   author={Yuichi Tateno},
   year={2026},

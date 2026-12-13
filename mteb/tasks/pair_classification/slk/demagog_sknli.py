@@ -1,3 +1,5 @@
+from typing import Any
+
 from datasets import DatasetDict
 
 from mteb.abstasks.pair_classification import AbsTaskPairClassification
@@ -32,11 +34,11 @@ class DemagogSKNLI(AbsTaskPairClassification):
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Given a fact-checker's analysis (evidence), determine if it supports or refutes the political claim",
+        bibtex_citation=None,
     )
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any):
         """Transform DemagogSK into evidence-claim NLI pairs."""
         _dataset = {}
 

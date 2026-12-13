@@ -13,7 +13,7 @@ from ._statistics_calculation import (
     calculate_pair_modality_statistics,
     calculate_score_statistics,
 )
-from .abstask import AbsTask
+from .abstask import AbsTask, _input_column_modalities, _pair_content_columns
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,6 +90,9 @@ class AbsTaskSTS(AbsTask):
     max_score: int = 5
     input1_prompt_type: PromptType | None = None
     input2_prompt_type: PromptType | None = None
+
+    def _get_content_columns(self) -> dict[str, Modalities]:
+        return _pair_content_columns(self.column_names, self.modalities)
 
     def _evaluate_subset(
         self,
@@ -183,71 +186,70 @@ class AbsTaskSTS(AbsTask):
         compute_overall: bool = False,
         num_proc: int | None = None,
     ) -> AnySTSDescriptiveStatistics:
-        self.dataset = cast("dict[str, dict[str, Dataset]]", self.dataset)
-
-        # Pick a representative split dataset to inspect available column names.
-        _ref_split: Dataset = (
-            self.dataset[hf_subset][split]
-            if hf_subset
-            else (
-                self.dataset[next(iter(self.metadata.eval_langs))][split]
-                if compute_overall
-                else self.dataset[split]
+        dataset = self.dataset
+        if dataset is None:
+            raise RuntimeError(
+                "Dataset not loaded. To load dataset run `task.load_data()`."
             )
-        )
 
+        score: list[float]
         if hf_subset:
-            score = self.dataset[hf_subset][split]["score"]
+            subset_split = dataset[hf_subset][split]
+            score = subset_split["score"]
             n = len(score)
 
             def _load_col(col: str) -> list[Any]:
-                return list(self.dataset[hf_subset][split][col])
+                return list(subset_split[col])
 
         elif compute_overall:
             score = []
             for _subset in self.metadata.eval_langs:
-                score.extend(self.dataset[_subset][split]["score"])
+                score.extend(dataset[_subset][split]["score"])
             n = len(score)
 
             def _load_col(col: str) -> list[Any]:
                 result: list[Any] = []
                 for subset in self.metadata.eval_langs:
-                    result.extend(self.dataset[subset][split][col])
+                    result.extend(dataset[subset][split][col])
                 return result
 
         else:
-            score = self.dataset[split]["score"]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            mono_split = cast("Dataset", dataset[split])
+            score = mono_split["score"]
             n = len(score)
 
             def _load_col(col: str) -> list[Any]:
-                return list(self.dataset[split][col])
+                return list(mono_split[col])
 
-        if isinstance(self.column_names[0], str) and len(self.metadata.modalities) == 1:
-            modality = self.metadata.modalities[0]
-            col_modalities1 = {str(self.column_names[0]): modality}
-            col_modalities2 = {str(self.column_names[1]): modality}
-        else:
-            col_modalities1 = self.column_names[0]  # type: ignore[assignment]
-            col_modalities2 = self.column_names[1]  # type: ignore[assignment]
-
+        modalities = self.metadata.modalities
         pair_stats = calculate_pair_modality_statistics(
-            col_modalities1,
-            col_modalities2,
+            _input_column_modalities(self.column_names[0], modalities),
+            _input_column_modalities(self.column_names[1], modalities),
             _load_col,
             n,
             max_workers=num_proc,
             symmetric=True,
         )
         labels_statistics = calculate_score_statistics(score)
+        number_of_characters = None
+
+        if (
+            pair_stats["text1_statistics"] is not None
+            and pair_stats["text2_statistics"] is not None
+        ):
+            number_of_characters = (
+                pair_stats["text1_statistics"]["total_text_length"]
+                + pair_stats["text2_statistics"]["total_text_length"]
+            )
+        elif pair_stats["text1_statistics"] is not None:
+            number_of_characters = pair_stats["text1_statistics"]["total_text_length"]
+        elif pair_stats["text2_statistics"] is not None:
+            number_of_characters = pair_stats["text2_statistics"]["total_text_length"]
 
         return AnySTSDescriptiveStatistics(
             num_samples=n,
-            number_of_characters=(
-                pair_stats["text1_statistics"]["total_text_length"]
-                + pair_stats["text2_statistics"]["total_text_length"]
-                if pair_stats["text1_statistics"]
-                else None
-            ),
+            number_of_characters=number_of_characters,
             unique_pairs=pair_stats["unique_pairs"],
             text1_statistics=pair_stats["text1_statistics"],
             text2_statistics=pair_stats["text2_statistics"],
@@ -266,12 +268,16 @@ class AbsTaskSTS(AbsTask):
         num_proc: int | None = None,
         **kwargs: Any,
     ) -> None:
-        if isinstance(self.column_names[0], str):
-            cols = [self.column_names[0], self.column_names[1]]
-        else:
-            cols = list(self.column_names[0]) + list(self.column_names[1])
+        cols = [
+            col
+            for column in self.column_names
+            for col in ([column] if isinstance(column, str) else column)
+        ]
         self._upload_dataset_to_hub(
-            repo_name, [*cols, "score"], num_proc=num_proc, **kwargs
+            repo_name,
+            [*cols, "score"],
+            num_proc=num_proc,
+            **kwargs,
         )
 
     def _normalize(self, x: float) -> float:

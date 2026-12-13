@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -31,16 +33,19 @@ class WorldSense1MinVideoCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{hong2025worldsense,
-  author = {Hong, Jack and Yan, Shilin and Cai, Jiayin and Jiang, Xiaolong and Hu, Yao and Xie, Weidi},
-  journal = {arXiv preprint arXiv:2502.04326},
+@misc{hong_worldsense_2025,
+  archiveprefix = {arXiv},
+  author = {Jack Hong and Shilin Yan and Jiayin Cai and Xiaolong Jiang and Yao Hu and Weidi Xie},
+  eprint = {2502.04326},
+  primaryclass = {cs.CV},
   title = {WorldSense: Evaluating Real-world Omnimodal Understanding for Multimodal LLMs},
+  url = {https://arxiv.org/abs/2502.04326},
   year = {2025},
 }
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,16 +109,19 @@ class WorldSense1MinVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{hong2025worldsense,
-  author = {Hong, Jack and Yan, Shilin and Cai, Jiayin and Jiang, Xiaolong and Hu, Yao and Xie, Weidi},
-  journal = {arXiv preprint arXiv:2502.04326},
+@misc{hong_worldsense_2025,
+  archiveprefix = {arXiv},
+  author = {Jack Hong and Shilin Yan and Jiayin Cai and Xiaolong Jiang and Yao Hu and Weidi Xie},
+  eprint = {2502.04326},
+  primaryclass = {cs.CV},
   title = {WorldSense: Evaluating Real-world Omnimodal Understanding for Multimodal LLMs},
+  url = {https://arxiv.org/abs/2502.04326},
   year = {2025},
 }
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

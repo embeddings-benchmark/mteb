@@ -59,6 +59,10 @@ from .breakfast_classification import BreakfastClassification
 from .caltech101_classification import Caltech101Classification
 from .cifar import CIFAR10Classification, CIFAR100Classification
 from .country211_classification import Country211Classification
+from .crisismmd import (
+    CrisisMMDHumanitarianClassification,
+    CrisisMMDInformativeClassification,
+)
 from .dbpedia_classification import DBpediaClassification, DBpediaClassificationV2
 from .dtd_classification import DTDClassification
 from .emotion_classification import EmotionClassification, EmotionClassificationV2
@@ -212,6 +216,7 @@ from .legal_bench_classification import (
     UnfairTOSLegalBenchClassification,
 )
 from .meld_classification import MELDAudioVideoClassification, MELDVideoClassification
+from .miao import MIAOImageAudioClassification
 from .mnist_classification import MNISTClassification
 from .music_avqa_classification import (
     MusicAVQACLSAudioVideoClassification,
@@ -409,6 +414,8 @@ __all__ = [
     "ContractNLISurvivalOfObligationsLegalBenchClassification",
     "CorporateLobbyingLegalBenchClassification",
     "Country211Classification",
+    "CrisisMMDHumanitarianClassification",
+    "CrisisMMDInformativeClassification",
     "DBpediaClassification",
     "DBpediaClassificationV2",
     "DTDClassification",
@@ -481,6 +488,7 @@ __all__ = [
     "MAUDLegalBenchClassificationV2",
     "MELDAudioVideoClassification",
     "MELDVideoClassification",
+    "MIAOImageAudioClassification",
     "MNISTClassification",
     "MusicAVQACLSAudioVideoClassification",
     "MusicAVQACLSVideoClassification",

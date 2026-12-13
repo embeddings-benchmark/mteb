@@ -15,7 +15,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -24,8 +23,10 @@ from mteb.models.model_implementations.colpali_models import (
     COLPALI_TRAINING_DATA,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 
 if TYPE_CHECKING:
+    import torch
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -42,6 +43,20 @@ SUPPORTED_LANGUAGES = [
     "ita-Latn",  # Italian
     "por-Latn",  # Portuguese
 ]
+
+MOEDERN_COLBERT_LANGUAGES = [
+    "deu-Latn",
+    "eng-Latn",
+    "spa-Latn",
+    "nld-Latn",
+    "fra-Latn",
+    "ita-Latn",
+    "por-Latn",
+]
+
+_MOEDERN_COLBERT_LOADER_KWARGS = dict(
+    trust_remote_code=True,
+)
 
 
 class SLMBaseWrapper(AbsEncoder):
@@ -61,14 +76,18 @@ class SLMBaseWrapper(AbsEncoder):
         revision: str | None = None,
         device: str | None = None,
         use_flash_attn: bool = True,
-        **kwargs,
+        **kwargs: Any,
     ):
+        import torch
+
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self._load_model_and_processor(model_name, revision, use_flash_attn, **kwargs)
         self.mdl = self.mdl.to(self.device)
         self.mdl.eval()
 
-    def _load_model_and_processor(self, model_name, revision, use_flash_attn, **kwargs):
+    def _load_model_and_processor(
+        self, model_name: str, revision: str | None, use_flash_attn: bool, **kwargs: Any
+    ):
         """Override in subclasses to load specific model/processor."""
         raise NotImplementedError
 
@@ -97,18 +116,20 @@ class SLMBaseWrapper(AbsEncoder):
                 )
             fused_embeddings = text_embeddings + image_embeddings
             return fused_embeddings
-        elif text_embeddings is not None:
+        if text_embeddings is not None:
             return text_embeddings
-        elif image_embeddings is not None:
+        if image_embeddings is not None:
             return image_embeddings
         raise ValueError("No text or image features found in inputs")
 
-    def encode_input(self, inputs):
+    def encode_input(self, inputs: dict[str, Any]) -> torch.Tensor:
         """Forward pass through the model."""
         return self.mdl(**inputs)
 
     def _move_to_device(self, inputs: dict) -> dict:
         """Move all tensor inputs to the model's device."""
+        import torch
+
         result = {}
         for k, v in inputs.items():
             if isinstance(v, torch.Tensor):
@@ -121,8 +142,9 @@ class SLMBaseWrapper(AbsEncoder):
         self,
         images: DataLoader,
         batch_size: int = 32,
-        **kwargs,
+        **kwargs: Any,
     ) -> torch.Tensor:
+        import torch
         import torchvision.transforms.functional as F
 
         all_embeds = []
@@ -149,8 +171,10 @@ class SLMBaseWrapper(AbsEncoder):
         self,
         texts: DataLoader,
         batch_size: int = 32,
-        **kwargs,
+        **kwargs: Any,
     ) -> torch.Tensor:
+        import torch
+
         all_embeds = []
 
         with torch.no_grad():
@@ -176,7 +200,10 @@ class SLMBaseWrapper(AbsEncoder):
 class SLMColQwen3Wrapper(SLMBaseWrapper):
     """Wrapper for SLM-ColQwen3 models (Qwen3-VL backbone)."""
 
-    def _load_model_and_processor(self, model_name, revision, use_flash_attn, **kwargs):
+    def _load_model_and_processor(
+        self, model_name: str, revision: str | None, use_flash_attn: bool, **kwargs: Any
+    ):
+        import torch
         from sauerkrautlm_colpali.models.qwen3.colqwen3 import (
             ColQwen3,
             ColQwen3Processor,
@@ -201,7 +228,10 @@ class SLMColQwen3Wrapper(SLMBaseWrapper):
 class SLMColLFM2Wrapper(SLMBaseWrapper):
     """Wrapper for SLM-ColLFM2 models (LFM2 backbone)."""
 
-    def _load_model_and_processor(self, model_name, revision, use_flash_attn, **kwargs):
+    def _load_model_and_processor(
+        self, model_name: str, revision: str | None, use_flash_attn: bool, **kwargs: Any
+    ):
+        import torch
         from sauerkrautlm_colpali.models.lfm2.collfm2 import ColLFM2, ColLFM2Processor
 
         self.mdl = ColLFM2.from_pretrained(
@@ -222,7 +252,10 @@ class SLMColLFM2Wrapper(SLMBaseWrapper):
 class SLMColMinistral3Wrapper(SLMBaseWrapper):
     """Wrapper for SLM-ColMinistral3 models (Ministral3 backbone)."""
 
-    def _load_model_and_processor(self, model_name, revision, use_flash_attn, **kwargs):
+    def _load_model_and_processor(
+        self, model_name: str, revision: str | None, use_flash_attn: bool, **kwargs: Any
+    ):
+        import torch
         from sauerkrautlm_colpali.models.ministral3.colministral3 import (
             ColMinistral3,
             ColMinistral3Processor,
@@ -238,17 +271,6 @@ class SLMColMinistral3Wrapper(SLMBaseWrapper):
         logger.info(
             f"SLM-ColMinistral3 loaded: dim={self.mdl.dim}, device={self.device}"
         )
-
-
-SAUERKRAUTLM_CITATION = """
-@misc{sauerkrautlm-colpali-2025,
-  title={SauerkrautLM-ColPali: Multi-Vector Vision Retrieval Models},
-  author={David Golchinfar},
-  organization={VAGO Solutions},
-  year={2025},
-  url={https://github.com/VAGOsolutions/sauerkrautlm-colpali}
-}
-"""
 
 
 slm_colqwen3_1_7b_turbo = ModelMeta(
@@ -274,7 +296,7 @@ slm_colqwen3_1_7b_turbo = ModelMeta(
     use_instructions=True,
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
 )
 
@@ -301,7 +323,7 @@ slm_colqwen3_2b = ModelMeta(
     use_instructions=True,
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
 )
 
@@ -328,7 +350,7 @@ slm_colqwen3_4b = ModelMeta(
     use_instructions=True,
     adapted_from="Qwen/Qwen3-VL-4B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
 )
 
@@ -355,7 +377,7 @@ slm_colqwen3_8b = ModelMeta(
     use_instructions=True,
     adapted_from="Qwen/Qwen3-VL-8B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
 )
 
@@ -381,7 +403,7 @@ slm_collfm2_450m = ModelMeta(
     use_instructions=True,
     adapted_from="LiquidAI/LFM2-VL-450M",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
 )
 
@@ -408,6 +430,87 @@ slm_colministral3_3b = ModelMeta(
     use_instructions=True,
     adapted_from="mistralai/Ministral-3B-Instruct-2410",
     training_datasets=COLPALI_TRAINING_DATA,
-    citation=SAUERKRAUTLM_CITATION + COLPALI_CITATION,
+    citation=COLPALI_CITATION,
     extra_requirements_groups=["sauerkrautlm-colpali"],
+)
+
+slm_moederncolbert_1_5m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-1.5M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="9d360b8b88ae11bea5784bf9012ff509fdd5c2da",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=1_468_064,
+    n_embedding_parameters=480_032,
+    n_active_parameters_override=880_000,
+    memory_usage_mb=6,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-1.5M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
+)
+
+slm_moederncolbert_27m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="d2b7b1feaaac1bf87510ca9525208c3daeabcc5a",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=27_042_080,
+    n_embedding_parameters=2_400_160,
+    n_active_parameters_override=12_300_000,
+    memory_usage_mb=103,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
+)
+
+slm_moederncolbert_115m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-115M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="66380d2ade3b5027bba83bdcdba052d0bb86dcdb",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=114_565_504,
+    n_embedding_parameters=5_760_384,
+    n_active_parameters_override=67_400_000,
+    memory_usage_mb=437,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-115M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
 )

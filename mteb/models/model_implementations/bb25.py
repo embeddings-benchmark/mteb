@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from mteb._create_dataloaders import _combine_queries_with_instruction_text
 from mteb.models.model_meta import ModelMeta
 
 if TYPE_CHECKING:
+    from bm25s.tokenization import Tokenized
+
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models.models_protocols import SearchProtocol
     from mteb.types import (
@@ -52,9 +53,14 @@ def _composite_prior(
     return np.clip(prior, 0.1, 0.9)
 
 
-def bb25_loader(model_name, **kwargs) -> SearchProtocol:
+def bb25_loader(model_name: str, **kwargs: Any) -> SearchProtocol:
     import bm25s
     import Stemmer
+
+    from mteb.models.model_implementations.bm25 import (
+        _retrieve_bm25s,
+        _token_pattern,
+    )
 
     class BB25Search:
         """Bayesian BM25 search using bm25s as the BM25 backend.
@@ -93,7 +99,7 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
             b: float = 0.75,
             alpha: float = 1.0,
             prior_weight: float = 0.0,
-            **kwargs,
+            **kwargs: Any,
         ):
             self.k1 = k1
             self.b = b
@@ -104,9 +110,14 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
                 Stemmer.Stemmer(stemmer_language) if stemmer_language else None
             )
 
-        def _encode(self, texts: list[str]):
+        def _encode(self, texts: list[str]) -> Tokenized:
             """Tokenize texts using bm25s. Not to be confused with EncoderProtocol.encode()."""
-            return bm25s.tokenize(texts, stopwords=self.stopwords, stemmer=self.stemmer)
+            return bm25s.tokenize(
+                texts,
+                stopwords=self.stopwords,
+                stemmer=self.stemmer,
+                token_pattern=_token_pattern(),
+            )
 
         def index(
             self,
@@ -117,6 +128,7 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
             hf_subset: str,
             encode_kwargs: EncodeKwargs,
             num_proc: int | None = None,
+            **kwargs: Any,
         ) -> None:
             logger.info("Encoding Corpus...")
             corpus_texts = [
@@ -160,19 +172,26 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
             encode_kwargs: EncodeKwargs,
             top_ranked: TopRankedDocumentsType | None = None,
             num_proc: int | None = None,
+            **kwargs: Any,
         ) -> RetrievalOutputType:
             logger.info("Encoding Queries...")
             query_ids = list(queries["id"])
             results: RetrievalOutputType = {qid: {} for qid in query_ids}
+            from mteb._create_dataloaders import _combine_queries_with_instruction_text
+
             processed = _combine_queries_with_instruction_text(queries)
             queries_texts = processed["text"]
             query_tokenized = self._encode(queries_texts)
 
             logger.info(f"Retrieving Results... {len(queries):,} queries")
 
-            queries_results, queries_scores = self.retriever.retrieve(
+            queries_results, queries_scores = _retrieve_bm25s(
+                self.retriever,
                 query_tokenized,
-                k=min(top_k, len(self.corpus_idx_to_id)),
+                query_ids,
+                self.corpus_idx_to_id,
+                top_k,
+                top_ranked,
             )
 
             use_prior = self.prior_weight > 0
@@ -182,10 +201,6 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
             for qi, qid in enumerate(query_ids):
                 doc_indices = queries_results[qi]
                 bm25_scores = queries_scores[qi].astype(np.float64)
-
-                query_documents = (
-                    top_ranked[qid] if top_ranked and qid in top_ranked else None
-                )
 
                 doc_id_to_score: dict[str, float] = {}
 
@@ -254,14 +269,12 @@ def bb25_loader(model_name, **kwargs) -> SearchProtocol:
 
                     for ci in range(len(cand_doc_indices)):
                         doc_id = self.corpus_idx_to_id[cand_doc_indices[ci]]
-                        if query_documents is None or doc_id in query_documents:
-                            doc_id_to_score[doc_id] = float(posterior[ci])
+                        doc_id_to_score[doc_id] = float(posterior[ci])
 
                 # Include zero-score documents with score 0.0
                 for vi in np.where(~positive_mask)[0]:
                     doc_id = self.corpus_idx_to_id[doc_indices[vi]]
-                    if query_documents is None or doc_id in query_documents:
-                        doc_id_to_score[doc_id] = 0.0
+                    doc_id_to_score[doc_id] = 0.0
 
                 results[qid] = doc_id_to_score
 
@@ -276,7 +289,7 @@ bb25_model = ModelMeta(
     model_type=["sparse"],
     languages=None,
     open_weights=True,
-    revision="0_1_1",
+    revision="0_3_0",
     release_date="2026-02-06",
     n_parameters=0,
     n_embedding_parameters=0,
@@ -291,14 +304,14 @@ bb25_model = ModelMeta(
     public_training_code="https://github.com/instructkr/bb25",
     public_training_data=None,
     training_datasets=None,
-    citation="""@software{jeong2026bayesianbm25,
+    citation="""@software{jeong_bayesian_2026,
   title={Bayesian BM25: A Probabilistic Framework for Hybrid Text and Vector Search},
   author={Jeong, Jaepil},
   year={2026},
   doi={10.5281/zenodo.18414941},
   url={https://doi.org/10.5281/zenodo.18414941},
 }
-@software{jeong2026neural,
+@software{jeong_bayesian_2026a,
   title={From Bayesian Inference to Neural Computation: The Analytical Emergence of Neural Network Structure from Probabilistic Relevance Estimation},
   author={Jeong, Jaepil},
   year={2026},
@@ -306,4 +319,5 @@ bb25_model = ModelMeta(
   url={https://doi.org/10.5281/zenodo.18512411},
 }""",
     extra_requirements_groups=["bm25s"],
+    output_dtypes=None,
 )

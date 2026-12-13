@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -31,7 +33,7 @@ class AVQAVideoCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{yang2022avqa,
+@inproceedings{yang_avqa_2022,
   author = {Yang, Pinci and Wang, Xin and Duan, Xuguang and Chen, Hong and Hou, Runze and Jin, Cong and Zhu, Wenwu},
   booktitle = {Proceedings of the 30th ACM International Conference on Multimedia},
   title = {AVQA: A Dataset for Audio-Visual Question Answering on Videos},
@@ -40,7 +42,7 @@ class AVQAVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,7 +106,7 @@ class AVQAVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{yang2022avqa,
+@inproceedings{yang_avqa_2022,
   author = {Yang, Pinci and Wang, Xin and Duan, Xuguang and Chen, Hong and Hou, Runze and Jin, Cong and Zhu, Wenwu},
   booktitle = {Proceedings of the 30th ACM International Conference on Multimedia},
   title = {AVQA: A Dataset for Audio-Visual Question Answering on Videos},
@@ -113,7 +115,7 @@ class AVQAVideoAudioCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

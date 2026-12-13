@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, ClassVar
+
 from datasets import Dataset, DatasetDict
 
 from mteb.abstasks.regression import AbsTaskRegression
@@ -72,7 +74,7 @@ class MockRegressionTask(AbsTaskRegression):
         **general_args,
     )
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         train_texts = ["This is a test sentence", "This is another train sentence"]
         test_texts = ["This is a test sentence", "This is another test sentence"]
         train_values = [1.0, 0.0]
@@ -97,6 +99,64 @@ class MockRegressionTask(AbsTaskRegression):
         self.data_loaded = True
 
 
+class MockLargeRegressionTask(AbsTaskRegression):
+    """Regression mock task with a train split larger than `n_samples`, to exercise real subsampling.
+
+    `MockRegressionTask`'s own train split (2 rows) is always smaller than `n_samples`, so it never
+    reaches the undersampling code; this one does. `train_values` repeats 5 distinct values, like
+    the publication years of `RuSciBenchYearPublRegression`: undersampling per distinct value caps
+    the split at `5 * samples_per_label = 40` rows instead of `n_samples`. `n_samples` cannot go
+    below the 10 quantile bins of `AbsTaskRegression.stratified_subsampling`.
+    """
+
+    metadata = TaskMetadata(
+        type="Regression",
+        name="MockLargeRegressionTask",
+        main_score="kendalltau",
+        **general_args,
+    )
+
+    n_experiments: int = 2
+    n_samples: int = 10
+    train_values: ClassVar[list[float]] = [float(2010 + (i % 5)) for i in range(200)]
+
+    def load_data(self, **kwargs: Any) -> None:
+        self.dataset = DatasetDict(
+            {
+                "train": Dataset.from_dict(
+                    {
+                        "text": [f"train {i}" for i in range(len(self.train_values))],
+                        "value": self.train_values,
+                    }
+                ),
+                "test": Dataset.from_dict(
+                    {
+                        "text": [f"test {i}" for i in range(10)],
+                        "value": [float(i) for i in range(10)],
+                    }
+                ),
+            }
+        )
+        self.data_loaded = True
+
+
+class MockLargeContinuousRegressionTask(MockLargeRegressionTask):
+    """`MockLargeRegressionTask` with a distinct target value per row.
+
+    Undersampling per distinct value keeps every row here, so every experiment would train on the
+    same full split; stratified subsampling bins the values instead.
+    """
+
+    metadata = TaskMetadata(
+        type="Regression",
+        name="MockLargeContinuousRegressionTask",
+        main_score="kendalltau",
+        **general_args,
+    )
+
+    train_values: ClassVar[list[float]] = [i / 200 for i in range(200)]
+
+
 class MockImageRegressionTask(AbsTaskRegression):
     expected_stats = {
         "test": {
@@ -111,6 +171,7 @@ class MockImageRegressionTask(AbsTaskRegression):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "audio_statistics": None,
             "video_statistics": None,
@@ -128,6 +189,7 @@ class MockImageRegressionTask(AbsTaskRegression):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "audio_statistics": None,
             "video_statistics": None,
@@ -145,7 +207,7 @@ class MockImageRegressionTask(AbsTaskRegression):
     metadata.category = "i2c"
     input_column_name = "image"
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         train_images = create_mock_images(self.np_rng)
         test_images = create_mock_images(self.np_rng)
 

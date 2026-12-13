@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -28,7 +30,7 @@ class MELDAudioVideoClassification(AbsTaskClassification):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{poria2019meld,
+@inproceedings{poria_meld_2019,
   author = {Poria, Soujanya and Hazarika, Devamanyu and Majumder, Navonil and Naik, Gautam and Cambria, Erik and Mihalcea, Rada},
   booktitle = {Proceedings of the 57th annual meeting of the association for computational linguistics},
   pages = {527--536},
@@ -42,7 +44,7 @@ class MELDAudioVideoClassification(AbsTaskClassification):
     is_cross_validation: bool = True
     train_split: str = "test"
 
-    def dataset_transform(self, num_proc=None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.stratified_subsampling(
             self.dataset,
             seed=self.seed,
@@ -74,9 +76,8 @@ class MELDVideoClassification(AbsTaskClassification):
         dialect=[],
         modalities=["video"],
         sample_creation="found",
-        is_beta=True,
         bibtex_citation=r"""
-@inproceedings{poria2019meld,
+@inproceedings{poria_meld_2019,
   author = {Poria, Soujanya and Hazarika, Devamanyu and Majumder, Navonil and Naik, Gautam and Cambria, Erik and Mihalcea, Rada},
   booktitle = {Proceedings of the 57th annual meeting of the association for computational linguistics},
   pages = {527--536},
@@ -90,7 +91,7 @@ class MELDVideoClassification(AbsTaskClassification):
     is_cross_validation: bool = True
     train_split: str = "test"
 
-    def dataset_transform(self, num_proc=None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.stratified_subsampling(
             self.dataset,
             seed=self.seed,

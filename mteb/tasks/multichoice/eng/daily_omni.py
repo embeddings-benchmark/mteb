@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -31,7 +33,7 @@ class DailyOmniVideoCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{zhou2025dailyomni,
+@article{zhou_daily-omni_2025,
   author = {Zhou, Ziwei and Wang, Rui and Wu, Zuxuan and Jiang, Yu-Gang},
   journal = {arXiv preprint arXiv:2505.17862},
   title = {Daily-Omni: Towards Audio-Visual Reasoning with Temporal Alignment across Modalities},
@@ -40,7 +42,7 @@ class DailyOmniVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,7 +106,7 @@ class DailyOmniVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{zhou2025dailyomni,
+@article{zhou_daily-omni_2025,
   author = {Zhou, Ziwei and Wang, Rui and Wu, Zuxuan and Jiang, Yu-Gang},
   journal = {arXiv preprint arXiv:2505.17862},
   title = {Daily-Omni: Towards Audio-Visual Reasoning with Temporal Alignment across Modalities},
@@ -113,7 +115,7 @@ class DailyOmniVideoAudioCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

@@ -1,3 +1,5 @@
+from typing import Any
+
 import datasets
 import numpy as np
 from datasets import Dataset, DatasetDict
@@ -41,17 +43,24 @@ class MLSUMClusteringS2S(AbsTaskClusteringLegacy):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{scialom2020mlsum,
+@inproceedings{scialom_mlsum_2020,
+  address = {Online},
   author = {Scialom, Thomas and Dray, Paul-Alexis and Lamprier, Sylvain and Piwowarski, Benjamin and Staiano, Jacopo},
-  journal = {arXiv preprint arXiv:2004.14900},
-  title = {MLSUM: The Multilingual Summarization Corpus},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing ({EMNLP})},
+  doi = {10.18653/v1/2020.emnlp-main.647},
+  editor = {Webber, Bonnie and Cohn, Trevor and He, Yulan and Liu, Yang},
+  month = {nov},
+  pages = {8051--8067},
+  publisher = {Association for Computational Linguistics},
+  title = {{MLSUM}: The Multilingual Summarization Corpus},
+  url = {https://aclanthology.org/2020.emnlp-main.647/},
   year = {2020},
 }
 """,
         superseded_by="MLSUMClusteringS2S.v2",
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         """Load dataset from HuggingFace hub and convert it to the standard format."""
         if self.data_loaded:
             return
@@ -64,7 +73,7 @@ class MLSUMClusteringS2S(AbsTaskClusteringLegacy):
             self.dataset_transform(lang)
         self.data_loaded = True
 
-    def dataset_transform(self, lang):
+    def dataset_transform(self, lang: str) -> None:
         """Convert to standard format"""
         _dataset = self.dataset[lang]
         _dataset.pop("train")
@@ -109,17 +118,24 @@ class MLSUMClusteringS2SFast(AbsTaskClustering):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{scialom2020mlsum,
+@inproceedings{scialom_mlsum_2020,
+  address = {Online},
   author = {Scialom, Thomas and Dray, Paul-Alexis and Lamprier, Sylvain and Piwowarski, Benjamin and Staiano, Jacopo},
-  journal = {arXiv preprint arXiv:2004.14900},
-  title = {MLSUM: The Multilingual Summarization Corpus},
+  booktitle = {Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing ({EMNLP})},
+  doi = {10.18653/v1/2020.emnlp-main.647},
+  editor = {Webber, Bonnie and Cohn, Trevor and He, Yulan and Liu, Yang},
+  month = {nov},
+  pages = {8051--8067},
+  publisher = {Association for Computational Linguistics},
+  title = {{MLSUM}: The Multilingual Summarization Corpus},
+  url = {https://aclanthology.org/2020.emnlp-main.647/},
   year = {2020},
 }
 """,
         adapted_from=["MLSUMClusteringS2S"],
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         """Load dataset from HuggingFace hub and convert it to the standard format."""
         if self.data_loaded:
             return
@@ -132,7 +148,7 @@ class MLSUMClusteringS2SFast(AbsTaskClustering):
             self.dataset_transform(lang)
         self.data_loaded = True
 
-    def dataset_transform(self, lang):
+    def dataset_transform(self, lang: str) -> None:
         """Convert to standard format"""
         _dataset = self.dataset[lang]
         _dataset.pop("train")

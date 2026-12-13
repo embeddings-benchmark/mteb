@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -26,7 +28,7 @@ class CREMADClustering(AbsTaskClustering):
         modalities=["audio"],
         sample_creation="created",
         bibtex_citation=r"""
-@article{Cao2014-ih,
+@article{cao_crema-d_2014,
   author = {Cao, Houwei and Cooper, David G and Keutmann, Michael K and Gur,
 Ruben C and Nenkova, Ani and Verma, Ragini},
   copyright = {https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html},
@@ -47,7 +49,7 @@ voice expression},
     max_fraction_of_documents_to_embed = None
     input_column_name: str = "audio"
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any):
         self.dataset = self.stratified_subsampling(
             self.dataset, seed=self.seed, splits=["train"], label=self.label_column_name
         )

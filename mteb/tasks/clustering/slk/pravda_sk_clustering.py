@@ -1,3 +1,5 @@
+from typing import Any
+
 from datasets import Dataset, DatasetDict
 
 from mteb.abstasks.clustering import AbsTaskClustering
@@ -31,11 +33,11 @@ class PravdaSKTagClustering(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Identify the topic or theme of the given text.",
+        bibtex_citation=None,
     )
 
-    def dataset_transform(self, **kwargs) -> None:
+    def dataset_transform(self, **kwargs: Any) -> None:
         """Transform the dataset to create sentences (title + summary) and labels (assigned_label)."""
         ds = {}
         for split in self.metadata.eval_splits:
@@ -80,11 +82,11 @@ class PravdaSKURLClustering(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Identify the topic or theme of the given text.",
+        bibtex_citation=None,
     )
 
-    def dataset_transform(self, **kwargs) -> None:
+    def dataset_transform(self, **kwargs: Any) -> None:
         """Transform the dataset to create sentences (title + summary) and labels (url_category)."""
         ds = {}
         for split in self.metadata.eval_splits:

@@ -2,27 +2,37 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 
 if TYPE_CHECKING:
+    import torch
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-VISTA_CITATION = """@article{zhou2024vista,
-  title={VISTA: Visualized Text Embedding For Universal Multi-Modal Retrieval},
-  author={Zhou, Junjie and Liu, Zheng and Xiao, Shitao and Zhao, Bo and Xiong, Yongping},
-  journal={arXiv preprint arXiv:2406.04292},
-  year={2024}
+VISTA_CITATION = """@inproceedings{zhou_vista_2024,
+  address = {Bangkok, Thailand},
+  author = {Zhou, Junjie and Liu, Zheng and Xiao, Shitao and Zhao, Bo and Xiong, Yongping},
+  booktitle = {Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2024.acl-long.175},
+  editor = {Ku, Lun-Wei and Martins, Andre and Srikumar, Vivek},
+  month = {aug},
+  pages = {3185--3200},
+  publisher = {Association for Computational Linguistics},
+  title = {{VISTA}: Visualized Text Embedding For Universal Multi-Modal Retrieval},
+  url = {https://aclanthology.org/2024.acl-long.175/},
+  year = {2024},
 }"""
 
 
-def vista_loader(model_name, **kwargs):
+def vista_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
+    import torch
+
     try:  # a temporal fix for the dependency issues of vista models.
         from visual_bge.modeling import Visualized_BGE
     except ImportError:
@@ -61,12 +71,12 @@ def vista_loader(model_name, **kwargs):
         def __init__(
             self,
             model_name_bge: str | None = None,
-            model_weight=None,
+            model_weight: str | None = None,
             normlized: bool = True,
             sentence_pooling_method: str = "cls",
             negatives_cross_device: bool = False,
             temperature: float = 0.02,
-            from_pretrained=None,
+            from_pretrained: str | None = None,
             image_tokens_num: int | None = None,
             **kwargs: Any,
         ):
@@ -147,7 +157,7 @@ def vista_loader(model_name, **kwargs):
             prompt_type: PromptType | None = None,
             input_type: Literal["document", "query"] | None = None,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_text_embeddings = []
             for batch in tqdm(
                 texts, disable=not show_progress_bar, desc="Text Encoding"
@@ -170,7 +180,7 @@ def vista_loader(model_name, **kwargs):
             prompt_type: PromptType | None = None,
             input_type: Literal["document", "query"] | None = None,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_image_embeddings = []
             with torch.no_grad():
                 for batch in tqdm(images):
@@ -219,14 +229,14 @@ def vista_loader(model_name, **kwargs):
                             .to(torch.float32)
                         )
                 return torch.cat(all_fused_embeddings, dim=0)
-            elif "text" in inputs.dataset.features:
+            if "text" in inputs.dataset.features:
                 return self.get_text_embeddings(
                     inputs,
                     task_metadata=task_metadata,
                     prompt_type=prompt_type,
                     **kwargs,
                 )
-            elif "image" in inputs.dataset.features:
+            if "image" in inputs.dataset.features:
                 return self.get_image_embeddings(
                     inputs,
                     task_metadata=task_metadata,

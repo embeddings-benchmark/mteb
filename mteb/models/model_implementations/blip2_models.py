@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -12,17 +11,24 @@ if TYPE_CHECKING:
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-BLIP2_CITATION = """@inproceedings{li2023blip2,
-    title={{BLIP-2:} Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models},
-    author={Junnan Li and Dongxu Li and Silvio Savarese and Steven Hoi},
-    year={2023},
-    booktitle={ICML},
+BLIP2_CITATION = """@inproceedings{li_blip-2_2023,
+    author = {Li, Junnan and Li, Dongxu and Savarese, Silvio and Hoi, Steven},
+    title = {BLIP-2: bootstrapping language-image pre-training with frozen image encoders and large language models},
+    year = {2023},
+    publisher = {JMLR.org},
+    booktitle = {Proceedings of the 40th International Conference on Machine Learning},
+    articleno = {814},
+    numpages = {13},
+    location = {Honolulu, Hawaii, USA},
+    series = {ICML'23}
 }"""
 
 
-def blip2_loader(model_name, **kwargs):
+def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
+    import torch
     from lavis.models.blip2_models.blip2_image_text_matching import (
         Blip2ITM,
     )
@@ -32,9 +38,14 @@ def blip2_loader(model_name, **kwargs):
             self,
             model_name: str,
             revision: str,
-            device: str = "cuda" if torch.cuda.is_available() else "cpu",
+            device: str | None = None,
             **kwargs: Any,
         ):
+            import torch
+
+            if device is None:
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+
             from transformers import Blip2Processor
 
             self.model_name = model_name
@@ -54,7 +65,7 @@ def blip2_loader(model_name, **kwargs):
             texts: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_text_embeddings = []
 
             with torch.no_grad():
@@ -78,7 +89,7 @@ def blip2_loader(model_name, **kwargs):
             images: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_image_embeddings = []
 
             with torch.no_grad():
@@ -102,7 +113,7 @@ def blip2_loader(model_name, **kwargs):
             inputs: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_multimodal_embeddings = []
 
             with torch.no_grad():
@@ -149,9 +160,9 @@ def blip2_loader(model_name, **kwargs):
                     )
                 fused_embeddings = text_embeddings + image_embeddings
                 return fused_embeddings
-            elif text_embeddings is not None:
+            if text_embeddings is not None:
                 return text_embeddings
-            elif image_embeddings is not None:
+            if image_embeddings is not None:
                 return image_embeddings
             raise ValueError
 

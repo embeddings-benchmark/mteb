@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -31,7 +33,7 @@ class PerceptionTestVideoCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{patraucean2024perception,
+@inproceedings{patraucean_perception_2024,
   author = {Patraucean, Viorica and Smaira, Lucas and Gupta, Ankush and Recasens, Adria and Markeeva, Larisa and Banarse, Dylan and Koppula, Skanda and Malinowski, Mateusz and Yang, Yi and Doersch, Carl and others},
   booktitle = {Advances in Neural Information Processing Systems},
   title = {Perception Test: A Diagnostic Benchmark for Multimodal Video Models},
@@ -40,7 +42,7 @@ class PerceptionTestVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,7 +106,7 @@ class PerceptionTestVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{patraucean2024perception,
+@inproceedings{patraucean_perception_2024,
   author = {Patraucean, Viorica and Smaira, Lucas and Gupta, Ankush and Recasens, Adria and Markeeva, Larisa and Banarse, Dylan and Koppula, Skanda and Malinowski, Mateusz and Yang, Yi and Doersch, Carl and others},
   booktitle = {Advances in Neural Information Processing Systems},
   title = {Perception Test: A Diagnostic Benchmark for Multimodal Video Models},
@@ -113,7 +115,7 @@ class PerceptionTestVideoAudioCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

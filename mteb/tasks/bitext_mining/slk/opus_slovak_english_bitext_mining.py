@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.abstasks.text.bitext_mining import AbsTaskBitextMining
 
@@ -26,7 +28,7 @@ class OpusSlovakEnglishBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{zhang2020improving,
+@inproceedings{zhang_improving_2020,
   address = {Online},
   author = {Zhang, Biao  and
 Williams, Philip  and
@@ -45,7 +47,7 @@ Sennrich, Rico},
         prompt="Retrieve parallel sentences.",
     )
 
-    def dataset_transform(self, **kwargs) -> None:
+    def dataset_transform(self, **kwargs: Any) -> None:
         # Convert from OPUS-100 format to standard bitext format
         # OPUS-100 has structure: {"translation": {"en": "...", "sk": "..."}}
         # We need: {"sentence1": "...", "sentence2": "..."}

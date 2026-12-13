@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
@@ -99,7 +99,7 @@ multilingual_langs = [
     "zho-Hans",
 ]
 
-QWEN3_CITATION = """@article{qwen3embedding,
+QWEN3_CITATION = """@article{zhang_qwen3_2025,
   title={Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models},
   author={Zhang, Yanzhao and Li, Mingxin and Long, Dingkun and Zhang, Xin and Lin, Huan and Yang, Baosong and Xie, Pengjun and Yang, An and Liu, Dayiheng and Lin, Junyang and Huang, Fei and Zhou, Jingren},
   journal={arXiv preprint arXiv:2506.05176},
@@ -122,7 +122,7 @@ training_data = {
 
 
 def q3e_instruct_loader(
-    model_name_or_path: str, revision: str, **kwargs
+    model_name_or_path: str, revision: str, **kwargs: Any
 ) -> EncoderProtocol:
     model = InstructSentenceTransformerModel(
         model_name_or_path,

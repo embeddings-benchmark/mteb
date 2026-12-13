@@ -8,11 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
-from mteb._create_dataloaders import (
-    _combine_queries_with_instruction_text,
-    _convert_conv_history_to_query,
-    _corpus_to_dict,
-)
+from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
 from mteb.models import (
@@ -32,17 +28,18 @@ from ._statistics_calculation import (
     calculate_relevant_docs_statistics,
     calculate_single_input_modality_statistics,
     calculate_top_ranked_statistics,
+    compute_black_or_white_image_flags,
 )
 from .abstask import AbsTask
 from .retrieval_dataset_loaders import (
     RetrievalDatasetLoader,
+    RetrievalSplitData,
     _combine_queries_with_instructions_datasets,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
-
-    from typing_extensions import Self
+    from typing import Self
 
     from mteb.models import (
         MTEBModels,
@@ -57,19 +54,19 @@ if TYPE_CHECKING:
         ScoresDict,
     )
 
-    from .retrieval_dataset_loaders import (
-        RetrievalSplitData,
-    )
-
 logger = logging.getLogger(__name__)
 
 
 def _filter_queries_without_positives(
     relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
+    """Drop qrels with no relevant document, and qrels for query ids not in this split's queries."""
+    query_ids = set(queries["id"])
     _relevant_docs = {}
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
+            continue
+        if idx not in query_ids:  # not one of this split's queries
             continue
         _relevant_docs[idx] = relevant_docs[idx]
 
@@ -95,16 +92,22 @@ class AbsTaskRetrieval(AbsTask):
         k_values: A sequence of integers representing the k values for evaluation metrics.
         skip_first_result: If True, the first result is skipped during evaluation
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
+        query_prompt_type: Prompt type the model gets when encoding queries. Set it to `PromptType.document` (or
+            `document_prompt_type` to `PromptType.query`) for symmetric tasks, or to `None` to encode without a
+            prompt type. Passed to the model's `index` and `search`; cross-encoders ignore it.
+        document_prompt_type: Prompt type the model gets when encoding documents. See `query_prompt_type`.
     """
 
     ignore_identical_ids: bool = False
     abstask_prompt = "Retrieve text based on user query."
     k_values: Sequence[int] = (1, 3, 5, 10, 20, 100, 1000)
-    dataset: dict[str, dict[str, RetrievalSplitData]]
+    dataset: dict[str, dict[str, RetrievalSplitData]]  # ty: ignore[incompatible-attribute-override]
     _support_cross_encoder: bool = True
     _support_search: bool = True
     _previous_results_model_meta: dict[str, Any] | None = None
     skip_first_result: bool = False
+    query_prompt_type: PromptType | None = PromptType.query
+    document_prompt_type: PromptType | None = PromptType.document
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -155,70 +158,49 @@ class AbsTaskRetrieval(AbsTask):
             return queries, corpus
 
         if self.metadata.is_multilingual:
-            for subset in self.queries:
+            for subset in self.queries:  # ty: ignore[not-iterable]
                 if subset not in self.dataset:
                     self.dataset[subset] = {}
                 for split in self.queries[subset]:
-                    if split not in self.dataset[subset]:
-                        self.dataset[subset][split] = {}  # type: ignore[typeddict-item]
-                    queries = self.queries[subset][split]
-                    corpus = self.corpus[subset][split]
-
-                    (
-                        self.dataset[subset][split]["queries"],
-                        self.dataset[subset][split]["corpus"],
-                    ) = _process_split(queries, corpus)
-
-                    self.dataset[subset][split]["relevant_docs"] = self.relevant_docs[
-                        subset
-                    ][split]
+                    queries, corpus = _process_split(
+                        self.queries[subset][split], self.corpus[subset][split]
+                    )
                     if hasattr(self, "instructions"):
-                        instructions = self.instructions[subset][split]
-                        self.dataset[subset][split]["queries"] = (
-                            _combine_queries_with_instructions_datasets(
-                                self.dataset[subset][split]["queries"],
-                                instructions,
-                                num_proc,
-                            )
+                        queries = _combine_queries_with_instructions_datasets(
+                            queries, self.instructions[subset][split], num_proc
                         )
-                    if hasattr(self, "top_ranked"):
-                        self.dataset[subset][split]["top_ranked"] = self.top_ranked[
-                            subset
-                        ][split]
-                    else:
-                        self.dataset[subset][split]["top_ranked"] = None
+                    self.dataset[subset][split] = RetrievalSplitData(
+                        queries=queries,
+                        corpus=corpus,
+                        relevant_docs=self.relevant_docs[subset][split],
+                        top_ranked=(
+                            self.top_ranked[subset][split]
+                            if hasattr(self, "top_ranked")
+                            else None
+                        ),
+                    )
         else:
             subset = "default"
             if subset not in self.dataset:
                 self.dataset[subset] = {}
-            for split in self.queries:
-                if split not in self.dataset[subset]:
-                    self.dataset[subset][split] = {}  # type: ignore[typeddict-item]
-                queries = self.queries[split]
-                corpus = self.corpus[split]
-                (
-                    self.dataset[subset][split]["queries"],
-                    self.dataset[subset][split]["corpus"],
-                ) = _process_split(queries, corpus)
-
-                self.dataset[subset][split]["relevant_docs"] = self.relevant_docs[
-                    split
-                ].copy()
+            for split in self.queries:  # ty: ignore[not-iterable]
+                queries, corpus = _process_split(
+                    self.queries[split], self.corpus[split]
+                )
                 if hasattr(self, "instructions"):
-                    instructions = self.instructions[split]
-                    self.dataset[subset][split]["queries"] = (
-                        _combine_queries_with_instructions_datasets(
-                            self.dataset[subset][split]["queries"],
-                            instructions,
-                            num_proc,
-                        )
+                    queries = _combine_queries_with_instructions_datasets(
+                        queries, self.instructions[split], num_proc
                     )
-                if hasattr(self, "top_ranked") and self.top_ranked:
-                    self.dataset[subset][split]["top_ranked"] = self.top_ranked[
-                        split
-                    ].copy()
-                else:
-                    self.dataset[subset][split]["top_ranked"] = None
+                self.dataset[subset][split] = RetrievalSplitData(
+                    queries=queries,
+                    corpus=corpus,
+                    relevant_docs=self.relevant_docs[split].copy(),
+                    top_ranked=(
+                        self.top_ranked[split].copy()
+                        if hasattr(self, "top_ranked") and self.top_ranked
+                        else None
+                    ),
+                )
 
         del self.queries
         del self.corpus
@@ -279,6 +261,15 @@ class AbsTaskRetrieval(AbsTask):
             self.dataset_transform(num_proc=num_proc)
         self.data_loaded = True
 
+    def _get_content_columns(self) -> dict[str, Modalities]:
+        """The corpus and query columns holding the documents, mapped to their modality.
+
+        Retrieval stores each modality in a column named after the modality itself. `text` stands for the text the
+        model reads, which for a document includes its optional `title` and for a query its instruction. The corpus
+        and the queries are each compared on the modalities the task's category gives them.
+        """
+        return {modality: modality for modality in self.metadata.modalities}
+
     def evaluate(
         self,
         model: MTEBModels,
@@ -336,7 +327,7 @@ class AbsTaskRetrieval(AbsTask):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> ScoresDict:
+    ) -> ScoresDict:  # ty: ignore[incompatible-method-override]
         """Evaluate a model on a specific subset of the data.
 
         Args:
@@ -366,8 +357,17 @@ class AbsTaskRetrieval(AbsTask):
             hf_split=hf_split,
             hf_subset=hf_subset,
             top_ranked=data_split["top_ranked"],
-            top_k=self._top_k,
+            # Search one extra document for each result dropped at evaluation
+            # (the query's own document, the first result), so each query
+            # still has `top_k` results after that.
+            top_k=(
+                self._top_k
+                + int(self.ignore_identical_ids)
+                + int(self.skip_first_result)
+            ),
             timer=timer,
+            query_prompt_type=self.query_prompt_type,
+            document_prompt_type=self.document_prompt_type,
             **kwargs,
         )
 
@@ -415,6 +415,7 @@ class AbsTaskRetrieval(AbsTask):
                 mrr,
                 naucs_mrr,
                 hit_rate,
+                classification,
             ) = retriever.evaluate(
                 data_split["relevant_docs"],
                 results,
@@ -441,6 +442,7 @@ class AbsTaskRetrieval(AbsTask):
             naucs_mrr=naucs_mrr,
             hit_rate=hit_rate,
             task_scores=task_specific_scores,
+            classification=classification,
             previous_results_model_meta=self._previous_results_model_meta,
         )
 
@@ -479,13 +481,15 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs = split_data["relevant_docs"]
             top_ranked = split_data["top_ranked"]
             query_ids = set(queries["id"])
-            corpus_ids = set(corpus["id"])
+            corpus_id_list = list(corpus["id"])
+            corpus_ids = set(corpus_id_list)
         elif compute_overall:
             queries = None
             corpus = None
             relevant_docs = {}
             top_ranked = {}
             query_ids = set()
+            corpus_id_list = []
             corpus_ids = set()
             for hf_subset in self.metadata.eval_langs:  # noqa: PLR1704
                 split_data = self.dataset[hf_subset][split]
@@ -502,10 +506,12 @@ class AbsTaskRetrieval(AbsTask):
                     f"{split}_{hf_subset}_{query_id}"
                     for query_id in split_data["queries"]["id"]
                 )
-                corpus_ids.update(
+                prefixed_corpus_ids = [
                     f"{split}_{hf_subset}_{corpus_id}"
                     for corpus_id in split_data["corpus"]["id"]
-                )
+                ]
+                corpus_id_list.extend(prefixed_corpus_ids)
+                corpus_ids.update(prefixed_corpus_ids)
                 relevant_docs.update(
                     _process_relevant_docs(
                         split_data["relevant_docs"], hf_subset, split
@@ -519,6 +525,10 @@ class AbsTaskRetrieval(AbsTask):
                             for k, v in split_data["top_ranked"].items()
                         }
                     )
+            if queries is None or corpus is None:
+                raise ValueError(
+                    f"Task '{self.metadata.name}' has no subsets to compute the overall statistics of split '{split}' from."
+                )
         else:
             if "default" in self.dataset and split != "default":
                 return self._calculate_descriptive_statistics_from_split(
@@ -530,7 +540,8 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs = split_data["relevant_docs"]
             top_ranked = split_data["top_ranked"]
             query_ids = set(queries["id"])
-            corpus_ids = set(corpus["id"])
+            corpus_id_list = list(corpus["id"])
+            corpus_ids = set(corpus_id_list)
 
         num_documents = len(corpus)
         num_queries = len(queries)
@@ -549,7 +560,7 @@ class AbsTaskRetrieval(AbsTask):
         # Build corpus col_inputs — text needs special mapping from the corpus dict format.
         corpus_col_inputs: dict[Modalities, list[Any]] = {}
         if "text" in corpus_modalities:
-            corpus_col_inputs["text"] = corpus.map(_corpus_to_dict)["text"]
+            corpus_col_inputs["text"] = _retrieval_texts(corpus, PromptType.document)
         if "image" in corpus_modalities:
             corpus_col_inputs["image"] = corpus["image"]
         if "audio" in corpus_modalities:
@@ -560,12 +571,7 @@ class AbsTaskRetrieval(AbsTask):
         # Build queries col_inputs — text may need instruction/conversation transformations.
         queries_col_inputs: dict[Modalities, list[Any]] = {}
         if "text" in queries_modalities:
-            queries_ = queries
-            if "instruction" in queries_[0]:
-                queries_ = _combine_queries_with_instruction_text(queries_)
-            if isinstance(queries_["text"][0], dict | list):
-                queries_ = queries_.map(_convert_conv_history_to_query)
-            queries_col_inputs["text"] = queries_["text"]
+            queries_col_inputs["text"] = _retrieval_texts(queries, PromptType.query)
         if "image" in queries_modalities:
             queries_col_inputs["image"] = queries["image"]
         if "audio" in queries_modalities:
@@ -573,8 +579,29 @@ class AbsTaskRetrieval(AbsTask):
         if "video" in queries_modalities:
             queries_col_inputs["video"] = queries["video"]
 
+        black_or_white_image_flags = (
+            compute_black_or_white_image_flags(
+                corpus_col_inputs["image"], max_workers=num_proc
+            )
+            if "image" in corpus_col_inputs
+            else None
+        )
+        black_or_white_doc_ids = (
+            {
+                doc_id
+                for doc_id, is_black_or_white in zip(
+                    corpus_id_list, black_or_white_image_flags, strict=True
+                )
+                if is_black_or_white
+            }
+            if black_or_white_image_flags is not None
+            else None
+        )
+
         corpus_stats = calculate_single_input_modality_statistics(
-            corpus_col_inputs, max_workers=num_proc
+            corpus_col_inputs,
+            image_black_or_white_flags=black_or_white_image_flags,
+            max_workers=num_proc,
         )
         queries_stats = calculate_single_input_modality_statistics(
             queries_col_inputs, max_workers=num_proc
@@ -590,7 +617,7 @@ class AbsTaskRetrieval(AbsTask):
         )
 
         relevant_docs_statistics = calculate_relevant_docs_statistics(
-            relevant_docs, query_ids, corpus_ids
+            relevant_docs, query_ids, corpus_ids, black_or_white_doc_ids
         )
         top_ranked_statistics = (
             calculate_top_ranked_statistics(top_ranked, num_queries)
@@ -637,18 +664,15 @@ class AbsTaskRetrieval(AbsTask):
                 hf_subset_name: Name of the current item on HF
                 converter: Function to convert dict to datasets format
             """
-            sections = {}
+            sections = DatasetDict()
             for split, split_data in data.items():
+                subset_data = split_data.get(subset_item)
                 # skip empty instructions and top ranked
-                if subset_item not in split_data or split_data[subset_item] is None:
+                if subset_data is None:
                     continue
-                if isinstance(split_data[subset_item], Dataset):
-                    sections[split] = split_data[subset_item]
+                if isinstance(subset_data, Dataset):
+                    sections[split] = subset_data
                 elif converter is not None:
-                    subset_data = split_data[subset_item]
-                    if subset_data is None:
-                        continue
-
                     sections[split] = Dataset.from_list(
                         [converter(idx, item) for idx, item in subset_data.items()]
                     )
@@ -657,7 +681,7 @@ class AbsTaskRetrieval(AbsTask):
                         f"Unexpected subset item type {subset_item} without converter"
                     )
             if len(sections) > 0:
-                DatasetDict(sections).push_to_hub(
+                sections.push_to_hub(
                     repo_name,
                     hf_subset_name,
                     commit_message=f"Add {hf_subset_name}-{subset_item}",
@@ -678,7 +702,7 @@ class AbsTaskRetrieval(AbsTask):
                 f"{subset}-corpus" if subset != "default" else "corpus",
             )
             # Handle relevant_docs separately since one entry expands to multiple records.
-            relevant_sections = {}
+            relevant_sections = DatasetDict()
             for split, values in self.dataset[subset].items():
                 relevant_docs = values["relevant_docs"]
                 entries = []
@@ -692,7 +716,7 @@ class AbsTaskRetrieval(AbsTask):
                             }
                         )
                 relevant_sections[split] = Dataset.from_list(entries)
-            DatasetDict(relevant_sections).push_to_hub(
+            relevant_sections.push_to_hub(
                 repo_name,
                 f"{subset}-qrels" if subset != "default" else "qrels",
                 commit_message=f"Add {subset}-qrels",
@@ -735,7 +759,7 @@ class AbsTaskRetrieval(AbsTask):
                 f"Can't find previous results for this task. File {top_ranked_path} does not exist."
             )
 
-        with top_ranked_path.open("r") as previous_results_file:
+        with top_ranked_path.open("r", encoding="utf-8") as previous_results_file:
             previous_results = json.load(previous_results_file)
 
         if not self.data_loaded:

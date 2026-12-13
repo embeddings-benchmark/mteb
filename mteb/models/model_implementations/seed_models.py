@@ -5,7 +5,6 @@ import time
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -18,7 +17,10 @@ from .nvidia_models import nvidia_training_datasets
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mteb.types import Array
+    from torch.utils.data import DataLoader
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +47,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
         tokenizer_name: str = "cl100k_base",
         embed_dim: int | None = None,
         available_embed_dims: Sequence[int | None] = (None,),
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         """Wrapper for Seed embedding API."""
         import tiktoken
@@ -69,7 +71,9 @@ class SeedTextEmbeddingModel(AbsEncoder):
 
     def _encode(
         self, inputs: list[str], task_name: str, prompt_type: PromptType | None = None
-    ):
+    ) -> list[list[float]]:
+        import torch
+
         if (
             self._embed_dim is not None
             and self._embed_dim not in self._available_embed_dims
@@ -79,10 +83,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
             )
 
         if prompt_type == PromptType("query") or prompt_type is None:
-            if task_name in TASK_NAME_TO_INSTRUCTION:
-                instruction = TASK_NAME_TO_INSTRUCTION[task_name]
-            else:
-                instruction = DEFAULT_INSTRUCTION
+            instruction = TASK_NAME_TO_INSTRUCTION.get(task_name, DEFAULT_INSTRUCTION)
             inputs = [instruction + i for i in inputs]
 
         response = self._client.embeddings.create(
@@ -100,12 +101,17 @@ class SeedTextEmbeddingModel(AbsEncoder):
 
     def encode(
         self,
-        sentences: list[str],
-        task_name: str,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
         prompt_type: PromptType | None = None,
         retries: int = 5,
         **kwargs: Any,
     ) -> Array:
+        task_name = task_metadata.name
+        sentences = [text for batch in inputs for text in batch["text"]]
         trimmed_sentences = []
         for sentence in sentences:
             encoded_sentence = self._encoding.encode(sentence)

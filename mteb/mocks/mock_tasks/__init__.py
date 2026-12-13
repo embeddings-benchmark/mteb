@@ -12,6 +12,7 @@ from .classification import (
     MockClassificationTask,
     MockImageClassificationTask,
     MockImageMultilabelClassificationTask,
+    MockLargeClassificationTask,
     MockMultilabelClassification,
     MockMultilingualClassificationTask,
     MockMultilingualImageClassificationTask,
@@ -30,6 +31,7 @@ from .clustering import (
     MockVideoClusteringTask,
 )
 from .pair_classification import (
+    MockAsymCustomTextImagePairClassificationTaskV2,
     MockAsymVideoAudioPairClassificationTask,
     MockAsymVideoAudioPairClassificationTaskV2,
     MockAudioPairClassification,
@@ -42,7 +44,12 @@ from .pair_classification import (
     MockVideoAudioPairClassificationTask,
     MockVideoPairClassificationTask,
 )
-from .regression import MockImageRegressionTask, MockRegressionTask
+from .regression import (
+    MockImageRegressionTask,
+    MockLargeContinuousRegressionTask,
+    MockLargeRegressionTask,
+    MockRegressionTask,
+)
 from .reranking import (
     MockAggregatedTask,
     MockAudioReranking,
@@ -94,6 +101,7 @@ __all__ = [
     "MockAny2AnyRetrievalI2TTask",
     "MockAny2AnyRetrievalT2ATask",
     "MockAny2AnyRetrievalT2ITask",
+    "MockAsymCustomTextImagePairClassificationTaskV2",
     "MockAsymVideoAudioPairClassificationTask",
     "MockAsymVideoAudioPairClassificationTaskV2",
     "MockAudioClassification",
@@ -112,6 +120,9 @@ __all__ = [
     "MockImageTextPairClassificationTask",
     "MockInstructionReranking",
     "MockInstructionRetrieval",
+    "MockLargeClassificationTask",
+    "MockLargeContinuousRegressionTask",
+    "MockLargeRegressionTask",
     "MockMultiChoiceTask",
     "MockMultilabelClassification",
     "MockMultilingualBitextMiningTask",

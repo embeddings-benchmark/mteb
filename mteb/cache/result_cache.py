@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import gzip
 import io
 import json
@@ -9,8 +10,8 @@ import shutil
 import subprocess
 import warnings
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
+from collections.abc import Mapping
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -19,12 +20,14 @@ import requests
 from pydantic import ValidationError
 
 from mteb._helpful_enum import HelpfulStrEnum
+from mteb._reject_str import _reject_str
 from mteb._reversible_workflow.git_actions import (
     CommitAction,
     CreateBranchAction,
 )
 from mteb._reversible_workflow.git_utils import (
     check_detached_head,
+    check_pr_requirements,
     check_uncommitted_changes,
     get_current_branch,
     handle_pr_creation_with_cleanup,
@@ -37,7 +40,11 @@ from mteb.benchmarks.benchmark import Benchmark
 from mteb.benchmarks.get_benchmark import get_benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
-from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
+from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.task_result import (
     _read_run_settings_from_file,
@@ -46,7 +53,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -99,6 +106,14 @@ class CopyResultsAction:
 
     def do(self) -> None:
         """Copy listed json result files and optional model_meta.json to remote paths."""
+        try:
+            self._copy()
+        except Exception:
+            # the workflow only undoes completed steps, so revert the files copied before the failure here
+            self.undo()
+            raise
+
+    def _copy(self) -> None:
         for model_meta, result_files in self.unsubmitted.items():
             if model_meta.name is None or model_meta.revision is None:
                 logger.warning(
@@ -106,13 +121,7 @@ class CopyResultsAction:
                 )
                 continue
 
-            model_name_path = model_meta.model_name_as_path()
-            revision = model_meta.revision
-            dest_dir = self.remote_path / model_name_path / revision
-            if model_meta.experiment_name:
-                dest_dir = (
-                    dest_dir / _EXPERIMENTS_FOLDER_NAME / model_meta.experiment_name
-                )
+            dest_dir = _remote_model_dir(self.remote_path, model_meta)
             dest_dir.mkdir(parents=True, exist_ok=True)
 
             for result_file in result_files:
@@ -361,9 +370,9 @@ class ResultCache:
                 remote=True,
                 experiment_name=experiment_name,
             )
-            if remote_result_path.exists() and prioritize_remote:
-                result_path = remote_result_path
-            elif not result_path.exists():
+            if (
+                remote_result_path.exists() and prioritize_remote
+            ) or not result_path.exists():
                 result_path = remote_result_path
 
         if not result_path.exists():
@@ -382,6 +391,7 @@ class ResultCache:
         model_revision: str | None = None,
         *,
         encode_kwargs: Mapping[str, Any] | None = None,
+        evaluated_splits: Mapping[str, Sequence[str]] | None = None,
     ) -> None:
         """Save the task results to the local cache directory in the location {model_name}/{model_revision}/{task_name}.json.
 
@@ -393,6 +403,9 @@ class ResultCache:
             model_name: The name of the model as a valid directory name or a ModelMeta object.
             model_revision: The revision of the model. Must be specified if model_name is a string.
             encode_kwargs: The keyword arguments passed to the model's encode method during evaluation.
+            evaluated_splits: A mapping from each split to the subsets evaluated in this run. Only these are
+                recorded in run_settings.jsonl, so subsets loaded from the cache keep their original settings.
+                If None, all splits and subsets in the task result are recorded.
         """
         result_path = self.get_task_result_path(
             model_name=model_name,
@@ -405,13 +418,20 @@ class ResultCache:
         model_meta_path = result_path.parent / "model_meta.json"
         if isinstance(model_name, ModelMeta):
             meta = model_name
-            with model_meta_path.open("w") as f:
+            with model_meta_path.open("w", encoding="utf-8") as f:
                 json.dump(meta.to_dict(), f, default=str, indent=4)
 
         version_dict = _get_package_versions()
 
         run_settings_list: list[dict[str, Any]] = []
         for split, split_scores in task_result.scores.items():
+            subsets = {
+                score_entry.get("hf_subset", "default") for score_entry in split_scores
+            }
+            if evaluated_splits is not None:
+                subsets &= set(evaluated_splits.get(split, []))
+            if not subsets:
+                continue
             run_settings = {
                 "task": task_result.task_name,
                 "splits": [split],
@@ -419,12 +439,7 @@ class ResultCache:
                 "encode_kwargs": json.loads(json.dumps(encode_kwargs, default=str))
                 if encode_kwargs is not None
                 else {},
-                "subsets": sorted(
-                    {
-                        score_entry.get("hf_subset", "default")
-                        for score_entry in split_scores
-                    }
-                ),
+                "subsets": sorted(subsets),
             }
             run_settings_list.append(run_settings)
 
@@ -528,7 +543,7 @@ class ResultCache:
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
                 subprocess.run(
-                    ["git", "reset", "--hard", default_branch],
+                    ["git", "reset", "--keep", default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
@@ -710,6 +725,8 @@ class ResultCache:
         self,
         cache_filename: str = "__cached_results.json",
         rebuild: bool = False,
+        *,
+        save_rebuilt_to_disk: bool = False,
     ) -> BenchmarkResults:
         """Load benchmark results using the best available strategy.
 
@@ -718,13 +735,16 @@ class ResultCache:
                 {cache_path}/leaderboard/{cache_filename}.
             rebuild: If True, force a full rebuild from the results repository, bypassing any
                      pre-computed JSON cache.
+            save_rebuilt_to_disk: Whether a full rebuild (strategy 3, or
+                forced via ``rebuild=True``) persists its result to
+                ``cache_path`` in ``__cached_results.json``
 
         Strategy:
             1. If rebuild=False and local cache exists at cache_path → load and return
             2. If rebuild=False, try downloading pre-computed cache from 'cached-data' branch
                → save to cache_path and return
             3. Fallback (or if rebuild=True): clone the full results repository, build from
-               individual model files, call results.to_disk(cache_path), and return.
+               individual model files, optionally call results.to_disk(cache_path), and return.
 
         Returns:
             BenchmarkResults ready for leaderboard display
@@ -736,7 +756,9 @@ class ResultCache:
             logger.info(
                 "Rebuild requested, forcing full repository clone and rebuild..."
             )
-            return self._rebuild_from_full_repository(cache_path)
+            return self._rebuild_from_full_repository(
+                cache_path, save_to_disk=save_rebuilt_to_disk
+            )
 
         # Strategy 1: Try loading from existing local quick cache
         if cache_path.exists():
@@ -763,19 +785,32 @@ class ResultCache:
 
         # Strategy 3: Fallback to full repository clone
         logger.info("Falling back to full repository clone and rebuild...")
-        return self._rebuild_from_full_repository(cache_path)
+        return self._rebuild_from_full_repository(
+            cache_path,
+            save_to_disk=save_rebuilt_to_disk,
+        )
 
-    def _rebuild_from_full_repository(self, quick_cache_path: Path) -> BenchmarkResults:
+    def _rebuild_from_full_repository(
+        self,
+        quick_cache_path: Path,
+        *,
+        save_to_disk: bool = False,
+    ) -> BenchmarkResults:
         """Clone/pull the full results repository and build BenchmarkResults from individual files.
 
         This method performs a full rebuild by:
         1. Downloading or updating the full results repository
         2. Loading results from all individual model files
-        3. Saving the aggregated results to the quick cache path
+        3. Saving the aggregated results to the quick cache path (optional)
         4. Returning the BenchmarkResults object
 
         Args:
             quick_cache_path: Path where the rebuilt cache should be saved
+                when ``save_to_disk`` is ``True``.
+            save_to_disk: Whether to persist the rebuilt results to
+                ``quick_cache_path``. Defaults to ``False`` — most callers
+                only need the in-memory result; pass ``True`` to also
+                refresh the on-disk quick cache for future runs.
 
         Returns:
             BenchmarkResults built from the full repository
@@ -794,11 +829,12 @@ class ResultCache:
             only_main_score=True,
             require_model_meta=False,
             include_remote=True,
+            load_experiments=LoadExperimentEnum.MATCH_NAME,
         )
 
-        # Save to disk for future use
-        logger.info(f"Saving rebuilt cache to {quick_cache_path}")
-        all_results.to_disk(quick_cache_path)
+        if save_to_disk:
+            logger.info(f"Saving rebuilt cache to {quick_cache_path}")
+            all_results.to_disk(quick_cache_path)
 
         return all_results
 
@@ -848,6 +884,7 @@ class ResultCache:
             >>> model_meta = mteb.get_model_meta("sentence-transformers/all-MiniLM-L6-v2")
             >>> paths = cache.get_cache_paths(models=[model_meta])
         """
+        _reject_str(models=models, tasks=tasks)
         if isinstance(load_experiments, str):
             load_experiments = LoadExperimentEnum.from_str(load_experiments)
 
@@ -867,12 +904,21 @@ class ResultCache:
 
         def _get_paths(base_path: Path, experiments: LoadExperimentEnum) -> list[Path]:
             paths = _cache_paths(base_path)
-            if not experiments == LoadExperimentEnum.NO_EXPERIMENTS:
+            if experiments != LoadExperimentEnum.NO_EXPERIMENTS:
                 paths += _experiments_paths(base_path)
             return paths
 
         results_path = self.cache_path / "results"
         remote_path = self.remote_results_path
+
+        # materialize once so generators/iterators are not consumed by inspection
+        model_list = (
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
+            if models is not None
+            else None
+        )
+        if tasks is not None and not isinstance(tasks, Benchmark):
+            tasks = cast("list[str] | list[AbsTask]", list(tasks))  # ty: ignore[disjoint-cast]
 
         cache_paths = _get_paths(results_path, load_experiments)
 
@@ -881,7 +927,7 @@ class ResultCache:
 
         cache_paths = self._filter_paths_by_model_and_revision(
             cache_paths,
-            models=models,
+            models=model_list,
             load_experiments=load_experiments,
         )
         cache_paths = self._filter_paths_by_task(cache_paths, tasks=tasks)
@@ -941,43 +987,53 @@ class ResultCache:
         return list(set(tasks))
 
     @staticmethod
+    @functools.lru_cache(maxsize=4096)
     def _get_model_name_and_revision_from_path(
         revision_path: Path,
-    ) -> tuple[ModelName, Revision, str | None]:
-        """Get model name, revision and experiment name from the given path.
+    ) -> tuple[ModelName, Revision, str | None, ModelMeta | None] | None:
+        """Get model name, revision, experiment name, and ModelMeta from ``revision_path``.
 
-        Args:
-            revision_path: The path to the revision folder, which should contain a model_meta.json file. If the file is not found, it will attempt to extract the model name and revision from the path.
+        Cached per ``revision_path`` (lru_cache) since every task result
+        file in a folder shares the same ``model_meta.json``, and the
+        caller invokes this once per task file.
 
         Returns:
-            A tuple containing the model name, revision and experiment name (if available).
-
+            ``(model_name, revision, experiment_name, model_meta)``, or
+            ``None`` for an experiment folder missing its own
+            model_meta.json (its kwargs-derived name isn't reliable enough
+            to guess identity from). A plain revision folder without
+            model_meta.json still resolves via its path
+            (``results/<model>/<revision>/`` is unambiguous), falling back
+            to the static ``MODEL_REGISTRY`` entry for ``model_meta``.
         """
-        model_meta = revision_path / "model_meta.json"
-        model_path = revision_path.parent
-
-        if not model_meta.exists():
-            logger.debug(
-                f"model_meta.json not found in {revision_path}, extracting model_name and revision from the path"
-            )
+        model_meta_path = revision_path / "model_meta.json"
+        if not model_meta_path.exists():
             if _EXPERIMENTS_FOLDER_NAME in revision_path.parts:
-                logger.debug(
-                    f"Path {revision_path} contains an experiment folder, extracting model_name and revision accordingly"
+                logger.warning(
+                    f"No model_meta.json in experiment folder {revision_path} "
+                    "— skipping every result file under it."
                 )
-                experiment_name = revision_path.name
-                revision = revision_path.parent.parent.name
-                model_name = revision_path.parent.parent.parent.name.replace("__", "/")
-                return model_name, revision, experiment_name
-            model_name = model_path.name.replace("__", "/")
+                return None
+            model_name = revision_path.parent.name.replace("__", "/")
             revision = revision_path.name
-            return model_name, revision, None
-        with model_meta.open("r") as f:
-            model_meta_json = json.load(f)
+            return model_name, revision, None, MODEL_REGISTRY.get(model_name)
+
+        with model_meta_path.open("r", encoding="utf-8") as f:
+            raw = f.read()
+        model_meta_json = json.loads(raw)
         model_name = model_meta_json["name"]
         revision = model_meta_json["revision"]
-        experiment_kwargs = model_meta_json.get("experiment_kwargs", None)
-        experiment_name_ = _serialize_experiment_kwargs_to_name(experiment_kwargs)
-        return model_name, revision, experiment_name_
+        # files may hold no-op kwargs such as `model_kwargs={}`, which
+        # must not make the folder a run of its own.
+        experiment_kwargs = {
+            k: v
+            for k, v in (model_meta_json.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        } or None
+        model_meta_json["experiment_kwargs"] = experiment_kwargs
+        experiment_name = _serialize_experiment_kwargs_to_name(experiment_kwargs)
+        meta = ModelMeta.model_construct(**model_meta_json)
+        return model_name, revision, experiment_name, meta
 
     @staticmethod
     def _filter_paths_by_model_and_revision(
@@ -1062,20 +1118,23 @@ class ResultCache:
         self,
         model_name: str,
         revision: str,
+        experiment_name: str | None = None,
     ) -> ModelMeta | None:
         """Load ModelMeta from cache directory.
 
         Args:
             model_name: The model name.
             revision: The model revision.
+            experiment_name: The name of the experiment folder. If None, the model's default ModelMeta is loaded.
 
         Returns:
             ModelMeta object if found, None otherwise.
         """
         model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        meta_file = (
-            self.cache_path / "results" / model_name_path / revision / "model_meta.json"
-        )
+        model_dir = self.cache_path / "results" / model_name_path / revision
+        if experiment_name is not None:
+            model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment_name
+        meta_file = model_dir / "model_meta.json"
 
         if not meta_file.exists():
             logger.warning(
@@ -1084,22 +1143,58 @@ class ResultCache:
             return None
 
         try:
-            with meta_file.open("r") as f:
+            with meta_file.open("r", encoding="utf-8") as f:
                 meta_dict = f.read()
             return ModelMeta.model_validate_json_resolved(meta_dict)
         except Exception as e:
             logger.warning(f"Failed to load ModelMeta from {meta_file}: {e}")
             return None
 
+    def _load_experiment_metas_from_cache(
+        self,
+        model_name: str,
+        revision: str,
+    ) -> list[ModelMeta]:
+        """Load the ModelMeta of every experiment stored for a model revision in the cache directory.
+
+        Args:
+            model_name: The model name.
+            revision: The model revision.
+
+        Returns:
+            List of ModelMeta objects, one per experiment folder with a model_meta.json file.
+        """
+        model_name_path = model_name.replace("/", "__").replace(" ", "_")
+        experiments_dir = (
+            self.cache_path
+            / "results"
+            / model_name_path
+            / revision
+            / _EXPERIMENTS_FOLDER_NAME
+        )
+        if not experiments_dir.is_dir():
+            return []
+
+        metas = [
+            self._load_model_meta_from_cache(model_name, revision, exp_dir.name)
+            for exp_dir in sorted(experiments_dir.iterdir())
+            if exp_dir.is_dir()
+        ]
+        return [meta for meta in metas if meta is not None]
+
     def _normalize_models(
         self,
         models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
+        load_experiments: LoadExperimentEnum = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> list[ModelMeta]:
         """Normalize model input to list of ModelMeta objects.
 
         Args:
             models: Model(s) to normalize. Can either a list of string or ModelMeta objects.
             If None it will get all models from local cache.
+            load_experiments: Which experiments to include. For models loaded from the cache (`models` is None or a string), any value
+                other than NO_EXPERIMENTS includes all their experiments. A ModelMeta is used as given, and with MATCH_NAME all
+                experiments of its model and revision are included as well.
 
         Returns:
             List of ModelMeta objects.
@@ -1107,6 +1202,8 @@ class ResultCache:
         Raises:
             ValueError: If no models found or invalid input.
         """
+        include_experiments = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+
         if models is None:
             local_models = self.get_models(
                 require_model_meta=True, include_remote=False
@@ -1120,6 +1217,10 @@ class ResultCache:
                 model_meta = self._load_model_meta_from_cache(model_name, revision)
                 if model_meta:
                     normalized.append(model_meta)
+                if include_experiments:
+                    normalized.extend(
+                        self._load_experiment_metas_from_cache(model_name, revision)
+                    )
             return normalized
 
         if isinstance(models, (str, ModelMeta)):
@@ -1136,14 +1237,21 @@ class ResultCache:
                         "Cannot submit results without both."
                     )
                 normalized.append(model)
+                if load_experiments is LoadExperimentEnum.MATCH_NAME:
+                    normalized.extend(
+                        experiment
+                        for experiment in self._load_experiment_metas_from_cache(
+                            model.name, model.revision
+                        )
+                        if experiment.experiment_name != model.experiment_name
+                    )
             elif isinstance(model, str):
                 local_models = self.get_models(
                     require_model_meta=False, include_remote=False
                 )
+                model_dir_name = model.replace("/", "__").replace(" ", "_")
                 matching = [
-                    (name, rev)
-                    for name, rev in local_models
-                    if name == model.replace("/", "__")
+                    (name, rev) for name, rev in local_models if name == model_dir_name
                 ]
                 if not matching:
                     raise ValueError(
@@ -1154,6 +1262,10 @@ class ResultCache:
                     model_meta = self._load_model_meta_from_cache(model_name, revision)
                     if model_meta:
                         normalized.append(model_meta)
+                    if include_experiments:
+                        normalized.extend(
+                            self._load_experiment_metas_from_cache(model_name, revision)
+                        )
             else:
                 raise TypeError(f"Invalid model type: {type(model)}")
 
@@ -1165,30 +1277,69 @@ class ResultCache:
     def _get_unsubmitted_results(
         self,
         models: list[ModelMeta],
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
     ) -> dict[ModelMeta, list[Path]]:
-        """Find unsubmitted results.
+        """Find local results with scores that the results repository does not have yet.
 
         Args:
             models: List of ModelMeta objects.
+            tasks: Tasks to restrict the results to. If None, results for all tasks are returned.
 
         Returns:
-            Dict mapping ModelMeta to list of unsubmitted result file paths.
+            Dict mapping ModelMeta to list of unsubmitted result file paths. Models without unsubmitted results are left out.
         """
-        return {
-            model: self.get_cache_paths(
-                models=[model],
-                require_model_meta=False,
-                include_remote=False,
-                load_experiments=LoadExperimentEnum.MATCH_KWARGS,
-            )
-            for model in models
-        }
+        unsubmitted = {}
+        for model in models:
+            remote_dir = _remote_model_dir(self.remote_results_path, model)
+            result_files = [
+                path
+                for path in self.get_cache_paths(
+                    models=[model],
+                    tasks=tasks,
+                    require_model_meta=False,
+                    include_remote=False,
+                    load_experiments=LoadExperimentEnum.MATCH_KWARGS,
+                )
+                if _has_unsubmitted_scores(path, remote_dir / path.name)
+            ]
+            if result_files:
+                unsubmitted[model] = result_files
+        return unsubmitted
+
+    def _warn_skipped_experiments(
+        self,
+        models: list[ModelMeta],
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
+    ) -> None:
+        """Warn about experiments of the models with scores that the results repository does not have and that are not submitted."""
+        included = {(m.name, m.revision, m.experiment_name) for m in models}
+        for model in models:
+            if model.experiment_name is not None or model.name is None:
+                continue
+            experiments = [
+                experiment
+                for experiment in self._load_experiment_metas_from_cache(
+                    model.name, cast("str", model.revision)
+                )
+                if (experiment.name, experiment.revision, experiment.experiment_name)
+                not in included
+            ]
+            skipped = self._get_unsubmitted_results(experiments, tasks)
+            if skipped:
+                logger.warning(
+                    f"{model.name} (revision: {model.revision}) has {len(skipped)} experiment(s) with results "
+                    "that are not included in this submission. Use load_experiments='match_name' "
+                    "(`--load-experiments match_name` in the CLI) to include them."
+                )
 
     def submit_results(
         self,
         models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
         *,
+        tasks: Sequence[str] | Iterable[AbsTask] | None = None,
         create_pr: bool = False,
+        message: str | None = None,
+        load_experiments: LoadExperimentEnum | str = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> SubmitResultsResponse:
         """Create a commit of the results to the official MTEB results repository (https://github.com/embeddings-benchmark/results).
 
@@ -1196,15 +1347,25 @@ class ResultCache:
         submitting the diff from the local result to the repository. Requires PyGithub
         to be installed if `create_pr=True`.
 
+        Only results with scores that the repository does not have yet are submitted. Results computed on a different
+        dataset revision than the results in the repository are skipped with a warning, as they cannot be merged.
+
         Args:
             models: Model(s) whose results should be submitted. Can either a list of string or ModelMeta objects.
                 If None it will get all models from local cache.
+            tasks: Tasks whose results should be submitted. If None, results for all tasks of the models are submitted.
             create_pr: If True, create a PR directly to the remote. If False, prints
                   instructions for manual submission.
+            message: Title of the commit and PR. If None, a title listing the submitted models is used.
+            load_experiments: Whether to include experiment results (results with non-default model keyword arguments).
+                If NO_EXPERIMENTS (default), only results with default keyword arguments are submitted. If `models` is None or a string, any other value also submits
+                all their experiments. A ModelMeta is submitted as given (its own kwargs are matched); with MATCH_NAME all
+                experiments of its model and revision are submitted as well. Skipped experiments with unsubmitted results are
+                reported in a warning.
 
         Returns:
             Dictionary containing submission metadata:
-                - status: "ready_for_submission" or "pr_created"
+                - status: "ready_for_submission", "pr_created" or "no_changes"
                 - models_submitted: list of (model_name, revision) tuples
                 - result_count: number of result files submitted
                 - pr_url: URL to created PR (only if create_pr=True)
@@ -1213,7 +1374,7 @@ class ResultCache:
 
         Raises:
             ValueError: If no models found or invalid input.
-            RuntimeError: If git operations fail.
+            RuntimeError: If git operations fail, or if create_pr=True and no GitHub token is found.
             ImportError: If create_pr=True and PyGithub is not installed.
             GithubException: If GitHub API operations fail.
 
@@ -1232,13 +1393,23 @@ class ResultCache:
             >>> submission = cache.submit_results(model_meta, create_pr=True)
             >>> print(f"PR created: {submission['pr_url']}")
         """
+        if create_pr:
+            # fail before downloading the results repository and committing, if a PR cannot be created
+            check_pr_requirements()
+
         # Always create a new branch to keep the original branch clean
-        branch_name = f"mteb-results-{int(datetime.now(timezone.utc).timestamp())}"
-        normalized_models = self._normalize_models(models)
+        branch_name = f"mteb-results-{int(datetime.now(UTC).timestamp())}"
+        if isinstance(load_experiments, str):
+            load_experiments = LoadExperimentEnum.from_str(load_experiments)
+        normalized_models = self._normalize_models(
+            models,
+            load_experiments=load_experiments,
+        )
 
         try:
             self.download_from_remote()
-            unsubmitted = self._get_unsubmitted_results(normalized_models)
+            unsubmitted = self._get_unsubmitted_results(normalized_models, tasks)
+            self._warn_skipped_experiments(normalized_models, tasks)
 
             if not unsubmitted:
                 logger.warning("No unsubmitted results found.")
@@ -1268,8 +1439,10 @@ class ResultCache:
             CopyResultsAction(unsubmitted, self.remote_results_path),
         ]
 
+        # only the models with unsubmitted results are submitted
+        normalized_models = list(unsubmitted)
         commit_message, result_count = _build_commit_message(
-            normalized_models, unsubmitted
+            normalized_models, unsubmitted, message
         )
 
         actions.append(CommitAction(remote_path, commit_message))
@@ -1299,10 +1472,12 @@ class ResultCache:
             branch_name=branch_name,
             models=normalized_models,
             result_count=result_count,
+            pr_title=message
+            or f"MTEB Evaluation Results: {_format_model_names(normalized_models)}",
             pr_body=pr_body,
         )
 
-    def load_results(
+    def load_results(  # noqa: PLR0914
         self,
         models: Sequence[str] | Iterable[ModelMeta] | None = None,
         tasks: Sequence[str]
@@ -1328,7 +1503,7 @@ class ResultCache:
                 If None it will load the results for all tasks.
             require_model_meta: If True it will ignore results that do not have a model_meta.json file. If false it attempt to
                 extract the model name and revision from the path.
-            include_remote: If True, it will include results from the remote repository.
+            include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
@@ -1349,13 +1524,31 @@ class ResultCache:
             ...     require_model_meta=True,
             ... )
         """
+        _reject_str(models=models)
         if isinstance(tasks, str):
             tasks = get_benchmark(tasks)
 
+        # materialize once so generators/iterators are not consumed by inspection
+        model_list = (
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
+            if models is not None
+            else None
+        )
         benchmarks: Sequence[Benchmark] | Benchmark | None = None
-        if isinstance(tasks, Sequence) and isinstance(tasks[0], Benchmark):
-            benchmarks = tasks  # type: ignore[assignment]
-            tasks = [sub for task in tasks for sub in cast("Benchmark", task).tasks]
+        if tasks is not None and not isinstance(tasks, Benchmark):
+            task_items = list(tasks)
+            if task_items and isinstance(task_items[0], Benchmark):
+                benchmark_list = [
+                    item for item in task_items if isinstance(item, Benchmark)
+                ]
+                if len(benchmark_list) != len(task_items):
+                    raise TypeError(
+                        "`tasks` cannot mix benchmarks with tasks or task names."
+                    )
+                benchmarks = benchmark_list
+                tasks = [task for bench in benchmark_list for task in bench.tasks]
+            else:
+                tasks = cast("list[str] | list[AbsTask]", task_items)  # ty: ignore[disjoint-cast]
 
         if isinstance(tasks, Benchmark):
             benchmarks = tasks
@@ -1373,18 +1566,20 @@ class ResultCache:
                 stacklevel=2,
             )
 
-        models_as_model_meta = models is not None and isinstance(
-            next(iter(models)), ModelMeta
+        models_as_model_meta = model_list is not None and isinstance(
+            next(iter(model_list), None), ModelMeta
         )
 
         paths = self.get_cache_paths(
-            models=models,
-            tasks=tasks,  # type: ignore[arg-type]
+            models=model_list,
+            tasks=tasks,
             require_model_meta=require_model_meta,
             include_remote=include_remote,
             load_experiments=load_experiments,
         )
-        models_results = defaultdict(list)
+        models_results: dict[
+            tuple[ModelName, Revision, str | None], dict[str, TaskResult]
+        ] = defaultdict(dict)
 
         task_names: dict[str, AbsTask | None] = {}
         if tasks is not None:
@@ -1392,7 +1587,7 @@ class ResultCache:
                 if isinstance(task, AbsTask):
                     task_names[task.metadata.name] = task
                 else:
-                    task_names[cast("str", task)] = None
+                    task_names[task] = None
 
         experiment_names = set()
         if isinstance(experiment_kwargs, Mapping):
@@ -1402,17 +1597,20 @@ class ResultCache:
                 _serialize_experiment_kwargs_to_name(params)
                 for params in experiment_kwargs
             }
+        model_metas: dict[tuple[ModelName, Revision, str | None], ModelMeta | None] = {}
         for path in paths:
             task_result = TaskResult.from_disk(path)
 
             if only_main_score:
                 task_result = task_result.only_main_score()
-            model_name, revision, experiment_name = (
-                self._get_model_name_and_revision_from_path(path.parent)
-            )
+
+            identity = self._get_model_name_and_revision_from_path(path.parent)
+            if identity is None:
+                continue
+            model_name, revision, experiment_name, model_meta = identity
 
             if validate_and_filter:
-                task_instance = task_names[task_result.task_name]
+                task_instance = task_names.get(task_result.task_name)
                 try:
                     task_result = task_result.validate_and_filter_scores(
                         task=task_instance
@@ -1437,15 +1635,18 @@ class ResultCache:
             ):
                 continue
 
-            models_results[(model_name, revision, experiment_name)].append(task_result)
+            key = (model_name, revision, experiment_name)
+            models_results[key].setdefault(task_result.task_name, task_result)
+            model_metas.setdefault(key, model_meta)
 
         # create BenchmarkResults object
         models_results_object = [
             ModelResult(
                 model_name=model_name,
                 model_revision=revision,
-                task_results=task_results,
+                task_results=list(task_results.values()),
                 experiment_name=experiment_name,
+                model_meta=model_metas.get((model_name, revision, experiment_name)),
             )
             for (
                 model_name,
@@ -1480,8 +1681,13 @@ def _prepare_pr_body(
         if model in unsubmitted:
             result_count = len(unsubmitted[model])
             total_results += result_count
+            experiment = (
+                f", experiment: `{model.experiment_name}`, kwargs: `{json.dumps(model.experiment_kwargs, default=str)}`"
+                if model.experiment_name
+                else ""
+            )
             model_details.append(
-                f"- **{model.name}** (revision: `{model.revision}`): {result_count} results"
+                f"- **{model.name}** (revision: `{model.revision}`{experiment}): {result_count} results"
             )
 
     model_details_str = "\n".join(model_details)
@@ -1547,22 +1753,89 @@ def _build_manual_submission_message(
 def _build_commit_message(
     normalized_models: list[ModelMeta],
     unsubmitted: dict[ModelMeta, list[Path]],
+    message: str | None = None,
 ) -> tuple[str, int]:
     """Build the commit message for submitted results.
 
     Args:
         normalized_models: Models being submitted.
         unsubmitted: Result files grouped by model.
+        message: Title of the commit. If None, a title listing the models is used.
 
     Returns:
         Tuple containing the formatted commit message and result count.
     """
-    model_str = ", ".join(model.name for model in normalized_models if model.name)
+    model_str = ", ".join(
+        _model_label(model) for model in normalized_models if model.name
+    )
     result_count = sum(len(files) for files in unsubmitted.values())
+    title = (
+        message
+        or f"Add MTEB evaluation results for {_format_model_names(normalized_models)}"
+    )
     commit_message = (
-        f"Add MTEB evaluation results for {model_str}\n\n"
+        f"{title}\n\n"
         f"Models: {model_str}\n"
         f"Total results: {result_count}\n"
         f"Submitted by MTEB ResultCache"
     )
     return commit_message, result_count
+
+
+def _model_label(model: ModelMeta) -> str:
+    """The model name, followed by the experiment folder name for experiments, e.g. "org/model (experiment: a_test)"."""
+    if model.experiment_name:
+        return f"{model.name} (experiment: {model.experiment_name})"
+    return cast("str", model.name)
+
+
+def _format_model_names(models: list[ModelMeta], max_names: int = 2) -> str:
+    """Join the unique model names, e.g. "model1, model2 (+1 more) with 3 experiments", so that titles stay short."""
+    names = list(dict.fromkeys(model.name for model in models if model.name))
+    title = ", ".join(names[:max_names])
+    if len(names) > max_names:
+        title += f" (+{len(names) - max_names} more)"
+    n_experiments = sum(1 for model in models if model.experiment_name)
+    if n_experiments:
+        title += f" with {n_experiments} experiment{'s' if n_experiments > 1 else ''}"
+    return title
+
+
+def _remote_model_dir(remote_results_path: Path, model_meta: ModelMeta) -> Path:
+    """The folder containing the results of a model in the results repository."""
+    model_dir = (
+        remote_results_path
+        / model_meta.model_name_as_path()
+        / cast("str", model_meta.revision)
+    )
+    if model_meta.experiment_name:
+        model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / model_meta.experiment_name
+    return model_dir
+
+
+def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
+    """Whether the result file has scores (split and subset) that the results repository does not have yet.
+
+    Results computed on a different dataset revision than the results in the repository cannot be merged, so they are
+    skipped with a warning.
+    """
+    if not remote_file.exists():
+        return True
+    local_result = TaskResult.from_disk(result_file)
+    remote_result = TaskResult.from_disk(remote_file)
+    if not remote_result.is_mergeable(local_result):
+        logger.warning(
+            f"Skipping {result_file}: it was computed on dataset revision {local_result.dataset_revision}, but the "
+            f"results repository has results for revision {remote_result.dataset_revision}. Rerun the task to submit it."
+        )
+        return False
+    remote_scores = {
+        (split, score["hf_subset"])
+        for split, scores in remote_result.scores.items()
+        for score in scores
+    }
+    return any(
+        (split, score["hf_subset"]) not in remote_scores
+        for split, scores in local_result.scores.items()
+        for score in scores
+    )

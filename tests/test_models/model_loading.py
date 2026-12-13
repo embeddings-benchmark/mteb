@@ -28,7 +28,7 @@ def get_model_below_n_param_threshold(model_name: str, threshold: float = 2e9) -
     if model_meta.n_parameters is not None:
         if model_meta.n_parameters >= threshold:
             return "Over threshold. Not tested."
-        elif "API" in model_meta.framework:
+        if "API" in model_meta.framework:
             try:
                 m = get_model(model_name)
                 if m is not None:
@@ -47,6 +47,7 @@ def get_model_below_n_param_threshold(model_name: str, threshold: float = 2e9) -
         except Exception as e:
             logger.warning(f"Failed to load model {model_name} with error {e}")
             return str(e)
+    return "n_parameters not specified. Not tested."
 
 
 def parse_args():
@@ -74,7 +75,7 @@ def parse_args():
         "--model_name_file",
         type=str,
         default=None,
-        help="Filename containing space-separated model names to test.",
+        help="Filename containing newline-separated model names to test.",
     )
 
     return parser.parse_args()
@@ -88,7 +89,7 @@ if __name__ == "__main__":
     # Load existing results if the file exists
     results = {}
     if output_file.exists():
-        with output_file.open("r") as f:
+        with output_file.open("r", encoding="utf-8") as f:
             results = json.load(f)
 
     if args.model_name:
@@ -97,8 +98,10 @@ if __name__ == "__main__":
         all_model_names = []
         model_name_file = Path(args.model_name_file)
         if model_name_file.exists():
-            with model_name_file.open() as f:  # noqa: PLW1514
-                all_model_names = f.read().strip().split()
+            with model_name_file.open(encoding="utf-8") as f:
+                all_model_names = [
+                    line.strip() for line in f.read().splitlines() if line.strip()
+                ]
         else:
             logger.warning(
                 f"Model name file {args.model_name_file} does not exist. Exiting."
@@ -120,5 +123,5 @@ if __name__ == "__main__":
         results = dict(sorted(results.items()))
 
         # Write the results to the file after each iteration
-        with output_file.open("w") as f:
+        with output_file.open("w", encoding="utf-8") as f:
             json.dump(results, f, indent=4)

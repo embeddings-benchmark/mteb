@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -7,10 +9,13 @@ from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _BIBTEX = r"""
-@inproceedings{wu2024star,
+@misc{wu_star_2024,
+  archiveprefix = {arXiv},
+  doi = {10.48550/arXiv.2405.09711},
+  eprint = {2405.09711},
   author = {Wu, Bo and Yu, Shoubin and Chen, Zhenfang and Tenenbaum, Joshua B and Gan, Chuang},
-  booktitle = {Advances in Neural Information Processing Systems},
-  title = {STAR: Situated Reasoning in Real-World Videos},
+  title = {STAR: A Benchmark for Situated Reasoning in Real-World Videos},
+  url = {https://arxiv.org/abs/2405.09711},
   year = {2024},
 }
 """
@@ -23,7 +28,9 @@ _DATASET = {
 _DATE = ("2023-01-19", "2023-01-19")
 
 
-def _load_split(path, revision, config, split, modalities):
+def _load_split(
+    path: str, revision: str | None, config: str, split: str, modalities: list[str]
+) -> RetrievalSplitData:
     ds = load_dataset(path, config, revision=revision, split=split)
     ds = ds.add_column("id", [f"q{i}" for i in range(len(ds))])
 
@@ -78,7 +85,7 @@ class STARBenchFeasibilityVideoCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -116,7 +123,7 @@ class STARBenchFeasibilityVideoAudioCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -154,7 +161,7 @@ class STARBenchInteractionVideoCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -192,7 +199,7 @@ class STARBenchInteractionVideoAudioCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -230,7 +237,7 @@ class STARBenchPredictionVideoCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -268,7 +275,7 @@ class STARBenchPredictionVideoAudioCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -306,7 +313,7 @@ class STARBenchSequenceVideoCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -344,7 +351,7 @@ class STARBenchSequenceVideoAudioCentricQA(AbsTaskRetrieval):
         bibtex_citation=_BIBTEX,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -9,7 +11,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "myang333/CaReBench"
 _DATASET_REVISION = "2871160f7089bc22d1f9c16f1af43e11a80efb91"
 _BIBTEX = r"""
-@article{xu2025carebench,
+@article{xu_carebench_2025,
   author = {Xu, Yifan and Li, Xinhao and Yang, Yichun and Meng, Desen and Huang, Rui and Wang, Limin},
   journal = {arXiv preprint arXiv:2501.00513},
   title = {CaReBench: A Fine-grained Benchmark for Video Captioning and Retrieval},
@@ -81,7 +83,7 @@ class CaReBenchT2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_carebench(self, query_columns=["caption"], corpus_columns=["video"])
 
 
@@ -115,5 +117,5 @@ class CaReBenchV2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_carebench(self, query_columns=["video"], corpus_columns=["caption"])

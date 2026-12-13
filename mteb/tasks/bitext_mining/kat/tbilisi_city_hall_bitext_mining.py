@@ -1,3 +1,5 @@
+from typing import Any
+
 from datasets import DatasetDict, load_dataset
 
 from mteb.abstasks.task_metadata import TaskMetadata
@@ -37,10 +39,10 @@ class TbilisiCityHallBitextMining(AbsTaskBitextMining):
         license="not specified",
         annotations_creators="derived",
         dialect=[],
-        bibtex_citation="",
+        bibtex_citation=None,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {}

@@ -21,20 +21,11 @@ class KorSarcasmClassification(AbsTaskClassification):
         domains=["Social", "Written"],
         task_subtypes=["Topic classification"],
         license="mit",
-        annotations_creators="expert-annotated",
+        annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@misc{kim2019kocasm,
-  author = {Kim, Jiwon and Cho, Won Ik},
-  howpublished = {https://github.com/SpellOnYou/korean-sarcasm},
-  journal = {GitHub repository},
-  publisher = {GitHub},
-  title = {Kocasm: Korean Automatic Sarcasm Detection},
-  year = {2019},
-}
-""",
         superseded_by="KorSarcasmClassification.v2",
+        bibtex_citation=None,
     )
 
 
@@ -57,20 +48,11 @@ class KorSarcasmClassificationV2(AbsTaskClassification):
         domains=["Social", "Written"],
         task_subtypes=["Topic classification"],
         license="mit",
-        annotations_creators="expert-annotated",
+        annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@misc{kim2019kocasm,
-  author = {Kim, Jiwon and Cho, Won Ik},
-  howpublished = {https://github.com/SpellOnYou/korean-sarcasm},
-  journal = {GitHub repository},
-  publisher = {GitHub},
-  title = {Kocasm: Korean Automatic Sarcasm Detection},
-  year = {2019},
-}
-""",
         adapted_from=["KorSarcasmClassification"],
+        bibtex_citation=None,
     )
 
     def dataset_transform(

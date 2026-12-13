@@ -65,7 +65,7 @@ def _get_column_widths(df: pd.DataFrame) -> list[str]:
     return widths
 
 
-def _format_zero_shot(zero_shot_percentage: int):
+def _format_zero_shot(zero_shot_percentage: int) -> str:
     if zero_shot_percentage == -1:
         return "⚠️ NA"
     return f"{zero_shot_percentage:.0f}%"
@@ -85,6 +85,8 @@ def apply_summary_styling_from_benchmark(
     Returns:
         Tuple of (styled gr.DataFrame for display, raw pd.DataFrame with metadata for plots)
     """
+    from mteb.benchmarks._create_table import _BT_SCORE_COLS
+
     t0 = time.time()
     summary = benchmark_instance._create_summary_table(pl_df)
     t1 = time.time()
@@ -97,7 +99,8 @@ def apply_summary_styling_from_benchmark(
         )
         return gr.DataFrame(summary.df), summary.df.to_pandas()
 
-    summary_df = summary.df.to_pandas()
+    # The BT score is only shown by the API-backed leaderboard.
+    summary_df = summary.df.drop(_BT_SCORE_COLS, strict=False).to_pandas()
     display_df = summary_df.drop(columns=["Release Date"], errors="ignore")
     result = _apply_summary_table_styling(display_df), summary_df
     t2 = time.time()
@@ -191,8 +194,7 @@ def _style_number_of_parameters(num_params: float) -> str:
     """Anything bigger than 1B is shown in billions with 1 decimal (e.g. 1.712 > 1.7) while anything smaller as 0.xxx B (e.g. 0.345 remains 0.345)"""
     if num_params >= 1:
         return f"{num_params:.1f}"
-    else:
-        return f"{num_params:.3f}"
+    return f"{num_params:.3f}"
 
 
 def _apply_summary_table_styling(joint_table: pd.DataFrame) -> gr.DataFrame:

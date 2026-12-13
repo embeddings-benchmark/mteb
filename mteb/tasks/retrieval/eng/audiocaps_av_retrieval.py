@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -9,7 +11,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "mteb/AudioCaps_AV"
 _DATASET_REVISION = "5fd062d13a1ea8cdf36923faaacc32c43e6de14e"
 _BIBTEX = r"""
-@inproceedings{kim2019audiocaps,
+@inproceedings{kim_audiocaps_2019,
   author = {Kim, Chris Dongjoo and Kim, Byeongchang and Lee, Hyunmin and Kim, Gunhee},
   booktitle = {Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long and Short Papers)},
   pages = {119--132},
@@ -81,7 +83,7 @@ class AudioCapsAVV2TRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(self, query_columns=["video"], corpus_columns=["caption"])
 
 
@@ -111,10 +113,9 @@ class AudioCapsAVT2VRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=_BIBTEX,
         prompt={"query": "Find the video clip that matches the given caption."},
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(self, query_columns=["caption"], corpus_columns=["video"])
 
 
@@ -144,10 +145,9 @@ class AudioCapsAVVA2TRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=_BIBTEX,
         prompt={"query": "Find the caption that describes the following video."},
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(
             self, query_columns=["video", "audio"], corpus_columns=["caption"]
         )
@@ -182,7 +182,7 @@ class AudioCapsAVT2VARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(
             self, query_columns=["caption"], corpus_columns=["video", "audio"]
         )
@@ -218,7 +218,7 @@ class AudioCapsAVV2ARetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(self, query_columns=["video"], corpus_columns=["audio"])
 
 
@@ -252,7 +252,7 @@ class AudioCapsAVA2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(self, query_columns=["audio"], corpus_columns=["video"])
 
 
@@ -284,10 +284,9 @@ class AudioCapsAVVT2ARetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Find the audio that corresponds to the following video and its description."
         },
-        is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(
             self, query_columns=["video", "caption"], corpus_columns=["audio"]
         )
@@ -324,7 +323,7 @@ class AudioCapsAVAT2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_audiocaps_av(
             self, query_columns=["audio", "caption"], corpus_columns=["video"]
         )

@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import torch
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
@@ -13,16 +12,22 @@ if TYPE_CHECKING:
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-LLM2CLIP_CITATION = """@misc{huang2024llm2clippowerfullanguagemodel,
-  title={LLM2CLIP: Powerful Language Model Unlock Richer Visual Representation},
-  author={Weiquan Huang and Aoqi Wu and Yifan Yang and Xufang Luo and Yuqing Yang and Liang Hu and Qi Dai and Xiyang Dai and Dongdong Chen and Chong Luo and Lili Qiu},
-  year={2024},
-  eprint={2411.04997},
-  archivePrefix={arXiv},
-  primaryClass={cs.CV},
-  url={https://arxiv.org/abs/2411.04997}
+LLM2CLIP_CITATION = """@article{huang_llm2clip_2026,
+  author = {Huang, Weiquan and Wu, Aoqi and Yang, Yifan and Luo, Xufang and Yang, Yuqing and Naseem, Usman and Wang, Chunyu and Dai, Qi and Dai, Xiyang and Chen, Dongdong and Luo, Chong and Qiu, Lili and Hu, Liang},
+  doi = {10.1609/aaai.v40i7.37427},
+  issn = {2159-5399},
+  journal = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  month = {Mar},
+  number = {7},
+  pages = {5131–5139},
+  publisher = {Association for the Advancement of Artificial Intelligence (AAAI)},
+  title = {LLM2CLIP: Powerful Language Model Unlocks Richer Cross-Modality Representation},
+  url = {https://doi.org/10.1609/aaai.v40i7.37427},
+  volume = {40},
+  year = {2026},
 }"""
 
 MODEL2PROCESSOR = {
@@ -32,7 +37,8 @@ MODEL2PROCESSOR = {
 }
 
 
-def llm2clip_loader(model_name, **kwargs):
+def llm2clip_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
+    import torch
     from llm2vec import LLM2Vec
     from transformers import AutoConfig, AutoModel, AutoTokenizer, CLIPImageProcessor
     from transformers.modeling_outputs import BaseModelOutputWithPooling
@@ -41,9 +47,14 @@ def llm2clip_loader(model_name, **kwargs):
         def __init__(
             self,
             model_name: str,
-            device: str = "cuda" if torch.cuda.is_available() else "cpu",
+            device: str | None = None,
             **kwargs: Any,
         ):
+            import torch
+
+            if device is None:
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+
             if model_name not in MODEL2PROCESSOR:
                 raise Exception(
                     f"This model {model_name} is not in the supported mode list: {list(MODEL2PROCESSOR.keys())}."
@@ -98,7 +109,7 @@ def llm2clip_loader(model_name, **kwargs):
             texts: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_text_embeddings = []
 
             with torch.no_grad(), torch.amp.autocast("cuda"):
@@ -123,7 +134,7 @@ def llm2clip_loader(model_name, **kwargs):
             images: DataLoader[BatchedInput],
             show_progress_bar: bool = True,
             **kwargs: Any,
-        ):
+        ) -> Array:
             all_image_embeddings = []
 
             with torch.no_grad(), torch.amp.autocast("cuda"):
@@ -167,9 +178,9 @@ def llm2clip_loader(model_name, **kwargs):
                     )
                 fused_embeddings = text_embeddings + image_embeddings
                 return fused_embeddings
-            elif text_embeddings is not None:
+            if text_embeddings is not None:
                 return text_embeddings
-            elif image_embeddings is not None:
+            if image_embeddings is not None:
                 return image_embeddings
             raise ValueError
 

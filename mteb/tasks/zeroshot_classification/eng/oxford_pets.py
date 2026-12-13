@@ -1,17 +1,18 @@
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class OxfordPetsZeroShotClassification(AbsTaskZeroShotClassification):
+class OxfordPetsZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="OxfordPetsZeroShot",
         description="Classifying animal images.",
         reference="https://arxiv.org/abs/1306.5151",
         dataset={
-            "path": "mteb/OxfordPets",
-            "revision": "557b480fae8d69247be74d9503b378a09425096f",
+            "path": "mteb/OxfordPetsZeroShot",
+            "revision": "706cc8449a8dbe975b09a50010d0238c57781230",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -30,7 +31,7 @@ class OxfordPetsZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@misc{maji2013finegrainedvisualclassificationaircraft,
+@misc{maji_fine-grained_2013,
   archiveprefix = {arXiv},
   author = {Subhransu Maji and Esa Rahtu and Juho Kannala and Matthew Blaschko and Andrea Vedaldi},
   eprint = {1306.5151},
@@ -41,9 +42,3 @@ class OxfordPetsZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    def get_candidate_labels(self) -> list[str]:
-        return [
-            f"a photo of a {name}, a type of pet."
-            for name in self.dataset["test"].features[self.label_column_name].names
-        ]

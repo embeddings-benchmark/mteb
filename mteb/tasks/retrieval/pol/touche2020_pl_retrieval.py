@@ -6,7 +6,7 @@ class Touche2020PL(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Touche2020-PL",
         description="Touché Task 1: Argument Retrieval for Controversial Questions",
-        reference="https://webis.de/events/touche-20/shared-task-1.html",
+        reference="https://touche.webis.de/clef20/touche20-web/argument-retrieval-for-controversial-questions.html",
         dataset={
             "path": "mteb/Touche2020-PL",
             "revision": "ec535fbc3776cfc96d72ad0cb5e8f81e74b2fd4e",
@@ -28,12 +28,18 @@ class Touche2020PL(AbsTaskRetrieval):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@misc{wojtasik2024beirpl,
+@inproceedings{wojtasik_beir-pl_2024,
+  address = {Torino, Italia},
   archiveprefix = {arXiv},
-  author = {Konrad Wojtasik and Vadim Shishkin and Kacper Wołowiec and Arkadiusz Janz and Maciej Piasecki},
+  author = {Wojtasik, Konrad and Wo{\l}owiec, Kacper and Shishkin, Vadim and Janz, Arkadiusz and Piasecki, Maciej},
+  booktitle = {Proceedings of the 2024 Joint International Conference on Computational Linguistics, Language Resources and Evaluation ({LREC}-{COLING} 2024)},
+  editor = {Calzolari, Nicoletta and Kan, Min-Yen and Hoste, Veronique and Lenci, Alessandro and Sakti, Sakriani and Xue, Nianwen},
   eprint = {2305.19840},
-  primaryclass = {cs.IR},
-  title = {BEIR-PL: Zero Shot Information Retrieval Benchmark for the Polish Language},
+  month = {may},
+  pages = {2149--2160},
+  publisher = {ELRA and ICCL},
+  title = {{BEIR}-{PL}: Zero Shot Information Retrieval Benchmark for the {P}olish Language},
+  url = {https://aclanthology.org/2024.lrec-main.194/},
   year = {2024},
 }
 """,

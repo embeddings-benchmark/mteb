@@ -104,9 +104,9 @@ def format_task_entry(task: mteb.AbsTask) -> str:  # noqa: PLR0914
         description += f" Contributed by {task.metadata.contributed_by}."
     raw_license = task.metadata.license or "not specified"
     if raw_license.startswith(("http://", "https://")):
-        license = f"[custom]({raw_license})"
+        license_str = f"[custom]({raw_license})"
     else:
-        license = raw_license
+        license_str = raw_license
     reference = task.metadata.reference
     dataset_name = task.metadata.dataset["path"]
     if not reference and not isinstance(task, AbsTaskAggregate):
@@ -135,10 +135,10 @@ def format_task_entry(task: mteb.AbsTask) -> str:  # noqa: PLR0914
     if not isinstance(task, AbsTaskAggregate):
         dataset_line = (
             f"**Dataset:** [`{dataset_name}`](https://huggingface.co/datasets/{dataset_name}) "
-            f"• **License:** {license}{learn_more}"
+            f"• **License:** {license_str}{learn_more}"
         )
     else:
-        dataset_line = f"**License:** {license}{learn_more}"
+        dataset_line = f"**License:** {license_str}{learn_more}"
 
     entry = task_entry.format(
         task_name=task.metadata.name,
@@ -175,7 +175,7 @@ def insert_content(input_path: Path, output_path: Path, content: str, tag: str) 
     end_tag = f"<!-- END-{tag} -->"
 
     if input_path.exists():
-        doc_content = input_path.read_text()  # noqa: PLW1514
+        doc_content = input_path.read_text(encoding="utf-8")
         if start_tag in doc_content and end_tag in doc_content:
             before = doc_content.split(start_tag)[0]
             after = doc_content.split(end_tag)[1]
@@ -189,7 +189,7 @@ def insert_content(input_path: Path, output_path: Path, content: str, tag: str) 
         # Create new file with content between tags
         new_content = start_tag + "\n" + content + "\n" + end_tag
 
-    output_path.write_text(new_content)  # noqa: PLW1514
+    output_path.write_text(new_content, encoding="utf-8")
 
 
 def main(input_path: Path, output_path: Path) -> None:

@@ -1,16 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import torch
 from tqdm.auto import tqdm
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-)
 
 from mteb.models.model_meta import ModelMeta
+from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -30,8 +26,11 @@ class Qwen3RerankerWrapper:
         model_name_or_path: str,
         device: str | None = None,
         max_length: int = 8192,
-        **kwargs,
+        **kwargs: Any,
     ):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
         self.model_name_or_path = model_name_or_path
         self.device = device or (
             "cuda"
@@ -53,6 +52,25 @@ class Qwen3RerankerWrapper:
 
         self.token_false_id = self.tokenizer.convert_tokens_to_ids("no")
         self.token_true_id = self.tokenizer.convert_tokens_to_ids("yes")
+
+        output_embeddings = self.model.get_output_embeddings()
+        if output_embeddings is None:
+            msg = f"Model {model_name_or_path!r} does not expose output embeddings."
+            raise ValueError(msg)
+        lm_weight = output_embeddings.weight.detach()
+        self.diff_head = (
+            lm_weight[self.token_true_id].float()
+            - lm_weight[self.token_false_id].float()
+        ).contiguous()
+        lm_bias = getattr(output_embeddings, "bias", None)
+        self.diff_bias = (
+            (
+                lm_bias.detach()[self.token_true_id].float()
+                - lm_bias.detach()[self.token_false_id].float()
+            )
+            if lm_bias is not None
+            else None
+        )
 
         self.prefix = (
             "<|im_start|>system\nJudge whether the Document meets the requirements "
@@ -95,17 +113,32 @@ class Qwen3RerankerWrapper:
             inputs[key] = inputs[key].to(self.device)
         return inputs
 
-    @torch.no_grad()
-    def compute_logits(self, inputs: dict) -> list[float]:
-        batch_scores = self.model(**inputs).logits[:, -1, :]
-        true_vector = batch_scores[:, self.token_true_id]
-        false_vector = batch_scores[:, self.token_false_id]
-        batch_scores = torch.stack([false_vector, true_vector], dim=1)
-        # upcast the logits to float32 before the softmax
-        batch_scores = torch.nn.functional.log_softmax(batch_scores.float(), dim=1)
-        return batch_scores[:, 1].exp().tolist()
+    def compute_logits(self, inputs: dict[str, Any]) -> list[float]:
+        import torch
 
-    @torch.inference_mode()
+        model_inputs = dict(inputs)
+        if (
+            model_inputs.get("position_ids") is None
+            and model_inputs.get("attention_mask") is not None
+            and model_inputs["attention_mask"].ndim == 2
+        ):
+            model_inputs["position_ids"] = (
+                model_inputs["attention_mask"].long().cumsum(dim=-1) - 1
+            ).clamp(min=0)
+        if model_inputs.get("use_cache") is None:
+            model_inputs["use_cache"] = False
+
+        with torch.no_grad():
+            last_hidden = (
+                self.model.base_model(**model_inputs)
+                .last_hidden_state[:, -1, :]
+                .float()
+            )
+            margin = (last_hidden * self.diff_head.to(last_hidden.device)).sum(dim=-1)
+            if self.diff_bias is not None:
+                margin += self.diff_bias.to(last_hidden.device)
+            return torch.sigmoid(margin.cpu().double()).tolist()
+
     def predict(
         self,
         inputs1: DataLoader[BatchedInput],
@@ -118,38 +151,43 @@ class Qwen3RerankerWrapper:
         batch_size: int = 32,
         show_progress_bar: bool = True,
     ) -> Array:
-        queries = [text for batch in inputs1 for text in batch["text"]]
-        instructions = None
-        if "instruction" in inputs1.dataset.features:
-            instructions = [text for batch in inputs1 for text in batch["instruction"]]
-        passages = [text for batch in inputs2 for text in batch["text"]]
+        import torch
 
-        all_scores = []
-        for i in tqdm(
-            range(0, len(queries), batch_size),
-            disable=not show_progress_bar,
-            desc="Computing relevance scores",
-        ):
-            batch_queries = queries[i : i + batch_size]
-            batch_passages = passages[i : i + batch_size]
-            batch_instructions = (
-                instructions[i : i + batch_size]
-                if instructions is not None
-                else [None] * len(batch_queries)
-            )
+        with torch.inference_mode():
+            queries = [text for batch in inputs1 for text in batch["text"]]
+            instructions = None
+            if "instruction" in inputs1.dataset.features:
+                instructions = [
+                    text for batch in inputs1 for text in batch["instruction"]
+                ]
+            passages = [text for batch in inputs2 for text in batch["text"]]
 
-            pairs = [
-                self.format_instruction(instr, query, doc)
-                for instr, query, doc in zip(
-                    batch_instructions, batch_queries, batch_passages, strict=True
+            all_scores = []
+            for i in tqdm(
+                range(0, len(queries), batch_size),
+                disable=not show_progress_bar,
+                desc="Computing relevance scores",
+            ):
+                batch_queries = queries[i : i + batch_size]
+                batch_passages = passages[i : i + batch_size]
+                batch_instructions = (
+                    instructions[i : i + batch_size]
+                    if instructions is not None
+                    else [None] * len(batch_queries)
                 )
-            ]
 
-            inputs = self.process_inputs(pairs)
-            scores = self.compute_logits(inputs)
-            all_scores.extend(scores)
+                pairs = [
+                    self.format_instruction(instr, query, doc)
+                    for instr, query, doc in zip(
+                        batch_instructions, batch_queries, batch_passages, strict=True
+                    )
+                ]
 
-        return np.array(all_scores)
+                inputs = self.process_inputs(pairs)
+                scores = self.compute_logits(inputs)
+                all_scores.extend(scores)
+
+            return np.array(all_scores)
 
 
 qwen3_reranker_training_data = {
@@ -169,7 +207,7 @@ qwen3_reranker_training_data = {
     # + synthetic data
 }
 
-QWEN3_CITATION = """@article{qwen3embedding,
+QWEN3_CITATION = """@article{zhang_qwen3_2025,
   title={Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models},
   author={Zhang, Yanzhao and Li, Mingxin and Long, Dingkun and Zhang, Xin and Lin, Huan and Yang, Baosong and Xie, Pengjun and Yang, An and Liu, Dayiheng and Lin, Junyang and Huang, Fei and Zhou, Jingren},
   journal={arXiv preprint arXiv:2506.05176},
@@ -180,7 +218,7 @@ QWEN3_CITATION = """@article{qwen3embedding,
 qwen3_reranker_0_6b = ModelMeta(
     loader=Qwen3RerankerWrapper,
     loader_kwargs=dict(
-        dtype=torch.bfloat16,
+        dtype=OutputDType.BF16,
     ),
     name="Qwen/Qwen3-Reranker-0.6B",
     revision="6e9e69830b95c52b5fd889b7690dda3329508de3",
@@ -211,7 +249,7 @@ qwen3_reranker_0_6b = ModelMeta(
 qwen3_reranker_4b = ModelMeta(
     loader=Qwen3RerankerWrapper,
     loader_kwargs=dict(
-        dtype=torch.bfloat16,
+        dtype=OutputDType.BF16,
     ),
     name="Qwen/Qwen3-Reranker-4B",
     revision="f16fc5d5d2b9b1d0db8280929242745d79794ef5",
@@ -242,7 +280,7 @@ qwen3_reranker_4b = ModelMeta(
 qwen3_reranker_8b = ModelMeta(
     loader=Qwen3RerankerWrapper,
     loader_kwargs=dict(
-        dtype=torch.bfloat16,
+        dtype=OutputDType.BF16,
     ),
     name="Qwen/Qwen3-Reranker-8B",
     revision="5fa94080caafeaa45a15d11f969d7978e087a3db",

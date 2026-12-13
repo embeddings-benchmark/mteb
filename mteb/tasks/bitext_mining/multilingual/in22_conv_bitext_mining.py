@@ -1,3 +1,5 @@
+from typing import Any
+
 import datasets
 
 from mteb.abstasks.task_metadata import TaskMetadata
@@ -48,18 +50,17 @@ def extend_lang_pairs() -> dict[str, list[str]]:
 _LANGUAGES_MAPPING = extend_lang_pairs()
 
 
-def get_hash(text):
+def get_hash(text: str) -> dict[str, int]:
     """Get hash of text field."""
     return {"hash": hash(text)}
 
 
-def check_uniques(example, uniques):
+def check_uniques(example: dict[str, Any], uniques: set[str]) -> bool:
     """Check if current hash is still in set of unique hashes and remove if true."""
     if example["hash"] in uniques:
         uniques.remove(example["hash"])
         return True
-    else:
-        return False
+    return False
 
 
 class IN22ConvBitextMining(AbsTaskBitextMining):
@@ -87,7 +88,7 @@ class IN22ConvBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@article{gala2023indictrans,
+@article{gala_indictrans2_2023,
   author = {Jay Gala and Pranjal A Chitale and A K Raghavan and Varun Gumma and Sumanth Doddapaneni and Aswanth Kumar M and Janki Atul Nawale and Anupama Sujatha and Ratish Puduppully and Vivek Raghavan and Pratyush Kumar and Mitesh M Khapra and Raj Dabre and Anoop Kunchukuttan},
   issn = {2835-8856},
   journal = {Transactions on Machine Learning Research},
@@ -99,7 +100,7 @@ class IN22ConvBitextMining(AbsTaskBitextMining):
 """,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         if self.data_loaded:
             return
 

@@ -7,7 +7,7 @@ _LANGUAGES = {
     "eng": ["eng-Latn"],
     "deu": ["deu-Latn"],
     "fra": ["fra-Latn"],
-    "hin": ["hin-Deva"],
+    "hin": ["hin-Latn"],
     "ita": ["ita-Latn"],
     "nld": ["nld-Latn"],
     "pol": ["pol-Latn"],
@@ -40,7 +40,7 @@ class MultiHateClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{rottger-etal-2021-hatecheck,
+@inproceedings{rottger_hatecheck_2021,
   address = {Online},
   author = {R{\"o}ttger, Paul  and
 Vidgen, Bertie  and
@@ -62,7 +62,7 @@ Navigli, Roberto},
   year = {2021},
 }
 
-@inproceedings{rottger-etal-2022-multilingual,
+@inproceedings{rottger_multilingual_2022,
   address = {Seattle, Washington (Hybrid)},
   author = {R{\"o}ttger, Paul  and
 Seelawi, Haitham  and
@@ -91,7 +91,7 @@ Talat, Zeerak},
         num_proc: int | None = None,
     ):
         # for each language perform some transforms
-        for lang in self.dataset.keys():
+        for lang in self.dataset:
             _dataset = self.dataset[lang]
             _dataset = _dataset.rename_columns({"is_hateful": "label"})
             for label in ["label", "functionality"]:

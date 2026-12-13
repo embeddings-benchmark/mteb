@@ -3,6 +3,7 @@ from .afri_senti_classification import AfriSentiClassification
 from .afri_senti_lang_classification import AfriSentiLangClassification
 from .amazon_counterfactual_classification import AmazonCounterfactualClassification
 from .amazon_reviews_classification import AmazonReviewsClassification
+from .cameo_emotion_classification import CAMEOEmotionClassification
 from .catalonia_tweet_classification import CataloniaTweetClassification
 from .cyrillic_turkic_lang_classification import CyrillicTurkicLangClassification
 from .hin_dialect_classification import HinDialectClassification
@@ -10,7 +11,10 @@ from .hume_multilingual_sentiment_classification import (
     HUMEMultilingualSentimentClassification,
 )
 from .indic_lang_classification import IndicLangClassification
-from .indic_nlp_news_classification import IndicNLPNewsClassification
+from .indic_nlp_news_classification import (
+    IndicNLPNewsClassification,
+    IndicNLPNewsClassificationV2,
+)
 from .indic_sentiment_classification import IndicSentimentClassification
 from .injongo_intent import InjongoIntent
 from .kin_news_classification import KinNewsClassification
@@ -37,7 +41,11 @@ from .ru_sci_bench_classification import (
 )
 from .scala_classification import ScalaClassification
 from .scandi_sent_classification import ScandiSentClassification
-from .sib200_classification import SIB200Classification, SIB200ClassificationV2
+from .sib200_classification import (
+    SIB200Classification,
+    SIB200ClassificationV2,
+    SIB200ClassificationV3,
+)
 from .sibfleurs import SIBFLEURSMultilingualClassification
 from .south_african_lang_classification import SouthAfricanLangClassification
 from .swiss_judgement_classification import SwissJudgementClassification
@@ -52,12 +60,14 @@ __all__ = [
     "AfriSentiLangClassification",
     "AmazonCounterfactualClassification",
     "AmazonReviewsClassification",
+    "CAMEOEmotionClassification",
     "CataloniaTweetClassification",
     "CyrillicTurkicLangClassification",
     "HUMEMultilingualSentimentClassification",
     "HinDialectClassification",
     "IndicLangClassification",
     "IndicNLPNewsClassification",
+    "IndicNLPNewsClassificationV2",
     "IndicSentimentClassification",
     "InjongoIntent",
     "KinNewsClassification",
@@ -82,6 +92,7 @@ __all__ = [
     "RuSciBenchPubTypeClassification",
     "SIB200Classification",
     "SIB200ClassificationV2",
+    "SIB200ClassificationV3",
     "SIBFLEURSMultilingualClassification",
     "ScalaClassification",
     "ScandiSentClassification",

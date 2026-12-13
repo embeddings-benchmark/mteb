@@ -6,18 +6,19 @@ serialises as ``camelCase`` via ``alias_generator=to_camel``.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
+from mteb.benchmarks._benchmark_metrics import _is_whole_task_ref
 from mteb.benchmarks._create_table import (
     _format_max_tokens,
     _format_n_parameters,
     _get_embedding_size,
 )
-from mteb.benchmarks.benchmark import Benchmark
+from mteb.benchmarks.benchmark import Benchmark, CustomGrouping
 from mteb.languages import language_label
 from mteb.models.model_meta import MODEL_TYPES
 from mteb.types import Modalities
@@ -42,6 +43,41 @@ class _CamelModel(BaseModel):
     )
 
 
+class CustomGroupSchema(_CamelModel):
+    """One labeled group within a custom-grouping dimension.
+
+    ``tasks`` is the group's *whole-task* membership only — lets the
+    frontend recompute ``scoresByCustomGroup`` client-side under the
+    sidebar filters, same as ``scoresByTaskType``.
+
+    ``tasks_complete`` is `False` when the group has a subset-/split-scoped
+    entry too, which can't be named in `tasks`. The frontend must not
+    recompute or drop an incomplete group — it freezes the server's value.
+    """
+
+    label: str
+    description: str | None = None
+    tasks: list[str] = Field(default_factory=list)
+    tasks_complete: bool = True
+
+
+class CustomGroupingSchema(_CamelModel):
+    """One named custom-grouping dimension a benchmark declares.
+
+    Mirrors [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping]. Shows
+    up in two places with different provenance:
+
+    - `BenchmarkSchema.custom_groupings` — the full static declaration
+      (every group the benchmark author defined, with descriptions).
+    - `BenchmarkSummarySchema.custom_groupings` — data-driven, built from
+      whichever groups actually have computed scores (same relationship
+      `task_types` already has to the per-task-type summary columns).
+    """
+
+    name: str
+    groups: list[CustomGroupSchema]
+
+
 class BenchmarkSchema(_CamelModel):
     """Top-level benchmark metadata."""
 
@@ -61,6 +97,8 @@ class BenchmarkSchema(_CamelModel):
     display_on_leaderboard: bool = True
     new_version: list[str] | None = None
     aggregations: list[str]
+    # Static declaration of every CustomGrouping in `benchmark.aggregations`.
+    custom_groupings: list[CustomGroupingSchema] = Field(default_factory=list)
     # False on benchmarks whose tasks aren't tracked in training-data annotations (e.g. ViDoRe).
     show_zero_shot: bool = True
     # Distinct models evaluated on every task in this benchmark.
@@ -76,7 +114,7 @@ class BenchmarkSchema(_CamelModel):
         simplified_types: set[str] = set()
         task_names: list[str] = []
         domains: set[str] = set()
-        modalities: set[str] = set()
+        modalities: set[Modalities] = set()
         for task in benchmark.tasks:
             for lang in task.languages:
                 languages.add(language_label(lang))
@@ -86,7 +124,7 @@ class BenchmarkSchema(_CamelModel):
             for dom in task.metadata.domains or []:
                 domains.add(str(dom))
             for mod in task.metadata.modalities:
-                modalities.add(str(mod))
+                modalities.add(mod)
         # URLs go through the /icon proxy; emoji/text pass through verbatim.
         icon_value: str | None
         if benchmark.icon and _is_url(benchmark.icon):
@@ -100,6 +138,12 @@ class BenchmarkSchema(_CamelModel):
             language_view = sorted({language_label(c) for c in benchmark.language_view})
         else:
             language_view = None
+
+        agg_values: list[str] = []
+        for a in benchmark.aggregations:
+            value = "custom_groups" if isinstance(a, CustomGrouping) else a.value
+            if value not in agg_values:
+                agg_values.append(value)
         return cls(
             name=benchmark.name,
             display_name=benchmark.display_name or benchmark.name,
@@ -117,7 +161,27 @@ class BenchmarkSchema(_CamelModel):
             new_version=list(benchmark.superseded_by)
             if benchmark.superseded_by
             else None,
-            aggregations=[a.value for a in benchmark.aggregations],
+            aggregations=agg_values,
+            custom_groupings=[
+                CustomGroupingSchema(
+                    name=g.name,
+                    groups=[
+                        CustomGroupSchema(
+                            label=cg.label,
+                            description=cg.description,
+                            tasks=[
+                                t.metadata.name
+                                for t in cg.tasks
+                                if _is_whole_task_ref(t)
+                            ],
+                            tasks_complete=all(_is_whole_task_ref(t) for t in cg.tasks),
+                        )
+                        for cg in g.groups
+                    ],
+                )
+                for g in benchmark.aggregations
+                if isinstance(g, CustomGrouping)
+            ],
             show_zero_shot=bool(benchmark.show_zero_shot),
             language_view=language_view,
         )
@@ -170,7 +234,11 @@ class TaskMetaSchema(_CamelModel):
             modalities=metadata.modalities,
             description=metadata.description,
             reference=metadata.reference,
-            citation=metadata.bibtex_citation,
+            citation=(
+                metadata.bibtex_citation
+                if isinstance(metadata.bibtex_citation, str)
+                else None
+            ),
             is_public=metadata.is_public,
             source_dataset=metadata.dataset["path"],
             license=metadata.license,
@@ -285,9 +353,14 @@ class SummaryRowSchema(_CamelModel):
     mean_task_type: float | None
     mean_public: float | None = None
     mean_private: float | None = None
+    bt_score: float | None = None
+    bt_score_low: float | None = None
+    bt_score_high: float | None = None
     scores_by_task_type: dict[str, float]
     scores_by_task: dict[str, float]
+    scores_by_custom_group: dict[str, dict[str, float]] = Field(default_factory=dict)
     trained_on_tasks: list[str] = Field(default_factory=list)
+    experiments: dict[str, Any] | None = None
 
 
 class BenchmarkSummarySchema(_CamelModel):
@@ -299,14 +372,21 @@ class BenchmarkSummarySchema(_CamelModel):
     tasks_meta: list[TaskMetaSchema]
     rows: list[SummaryRowSchema]
     aggregations: list[str] = Field(default_factory=list)
+    custom_groupings: list[CustomGroupingSchema] = Field(default_factory=list)
     show_zero_shot: bool = True
 
 
 class BenchmarkPerLanguageRowSchema(_CamelModel):
-    """One model's per-language scores; keys are human labels (``"English"``)."""
+    """One model's per-language scores; keys are human labels (``"English"``).
+
+    One row per (model, experiment variant), matching ``SummaryRowSchema``'s
+    granularity. ``experiments`` mirrors ``SummaryRowSchema.experiments`` —
+    match a row to its summary by model name and ``experiments``.
+    """
 
     model_name: str
     scores_by_language: dict[str, float]
+    experiments: dict[str, Any] | None = None
 
 
 class BenchmarkPerLanguageSchema(_CamelModel):
@@ -319,6 +399,7 @@ class BenchmarkPerLanguageSchema(_CamelModel):
 class LeaderModelSchema(_CamelModel):
     """Slim model identity for the leaders endpoint — just name + type for home-tile rendering."""
 
+    experiments: dict[str, Any] | None = None
     name: str
     model_type: MODEL_TYPES
 
@@ -350,11 +431,12 @@ class BenchmarkLeadersSchema(_CamelModel):
 class TaskScoreRowSchema(_CamelModel):
     """One row of `/tasks/{name}/scores`.
 
-    ``score`` is mean across subsets (each subset = max across splits the model
-    ran), or ``null`` for partial coverage. ``subset_scores[subset][split]``
+    ``score`` is mean across subsets (each subset = mean across its splits), or
+    ``null`` for partial coverage. ``subset_scores[subset][split]``
     lets the frontend pivot either way without a second request.
     """
 
+    experiments: dict[str, Any] | None = None
     rank: int
     model: ModelMetaSchema
     score: float | None
@@ -376,6 +458,7 @@ class TaskScoresSchema(_CamelModel):
 class ModelScoreRowSchema(_CamelModel):
     """Per-benchmark score for one model."""
 
+    experiments: dict[str, Any] | None = None
     benchmark_name: str
     benchmark_display_name: str
     rank: int

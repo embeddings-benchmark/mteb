@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -31,7 +33,7 @@ class WorldQAVideoCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{zhang2024worldqa,
+@article{zhang_worldqa_2024,
   author = {Zhang, Yuanhan and Zhang, Kaichen and Li, Bo and Pu, Fanyi and Setiadharma, Christopher Arif and Yang, Jingkang and Liu, Ziwei},
   journal = {arXiv preprint arXiv:2405.03272},
   title = {WorldQA: Multimodal World Knowledge in Videos through Long-Chain Reasoning},
@@ -40,7 +42,7 @@ class WorldQAVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,7 +106,7 @@ class WorldQAVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{zhang2024worldqa,
+@article{zhang_worldqa_2024,
   author = {Zhang, Yuanhan and Zhang, Kaichen and Li, Bo and Pu, Fanyi and Setiadharma, Christopher Arif and Yang, Jingkang and Liu, Ziwei},
   journal = {arXiv preprint arXiv:2405.03272},
   title = {WorldQA: Multimodal World Knowledge in Videos through Long-Chain Reasoning},
@@ -113,7 +115,7 @@ class WorldQAVideoAudioCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

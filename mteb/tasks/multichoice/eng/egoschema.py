@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -29,9 +31,8 @@ class EgoSchemaVideoCentricQA(AbsTaskRetrieval):
         dialect=[],
         modalities=["video", "text"],
         sample_creation="found",
-        is_beta=True,
         bibtex_citation=r"""
-@article{mangalam2023egoschema,
+@article{mangalam_egoschema_2023,
   author = {Mangalam, Karttikeya and Akshulakov, Raiymbek and Malik, Jitendra},
   journal = {Advances in Neural Information Processing Systems},
   title = {EgoSchema: A Diagnostic Benchmark for Very Long-form Video Language Understanding},
@@ -40,7 +41,7 @@ class EgoSchemaVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}

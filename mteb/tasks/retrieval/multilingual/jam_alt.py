@@ -1,6 +1,11 @@
-from datasets import Audio, DatasetDict, load_dataset
+from __future__ import annotations
+
+from typing import Any
+
+from datasets import Audio, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _EVAL_LANGS = {
@@ -12,14 +17,14 @@ _EVAL_LANGS = {
 
 
 def _load_jam_alt_data(
-    splits,
-    langs,
-    dataset_args,
+    splits: list[str],
+    langs: list[str],
+    dataset_args: dict[str, Any],
     query_column: str,
     corpus_column: str,
     qrels_column: str,
-    **kwargs,
-):
+    **kwargs: Any,
+) -> dict[str, dict[str, RetrievalSplitData]]:
     corpus = {lang: dict.fromkeys(splits) for lang in langs}
     queries = {lang: dict.fromkeys(splits) for lang in langs}
     relevant_docs = {lang: dict.fromkeys(splits) for lang in langs}
@@ -46,11 +51,11 @@ def _load_jam_alt_data(
         lang_ds = ds.select(indices)
 
         # Generate IDs using map (avoids creating new dataset)
-        def add_corpus_id(example, idx):
+        def add_corpus_id(example: dict[str, Any], idx: int) -> dict[str, Any]:
             example["id"] = f"corpus-{example['song_name']}{example['line_indices'][0]}"
             return example
 
-        def add_query_id(example, idx):
+        def add_query_id(example: dict[str, Any], idx: int) -> dict[str, Any]:
             example["id"] = f"query-{example['song_name']}{example['line_indices'][0]}"
             return example
 
@@ -90,13 +95,18 @@ def _load_jam_alt_data(
 
         relevant_docs[lang][split] = qrels
 
-    corpus = DatasetDict({lang: DatasetDict(splits) for lang, splits in corpus.items()})
-    queries = DatasetDict(
-        {lang: DatasetDict(splits) for lang, splits in queries.items()}
-    )
-    relevant_docs = DatasetDict(relevant_docs)
-
-    return corpus, queries, relevant_docs
+    return {
+        lang: {
+            split: RetrievalSplitData(
+                corpus=corpus[lang][split],
+                queries=queries[lang][split],
+                relevant_docs=relevant_docs[lang][split],
+                top_ranked=None,
+            )
+            for split in splits
+        }
+        for lang in langs
+    }
 
 
 class JamAltArtistA2ARetrieval(AbsTaskRetrieval):
@@ -123,7 +133,7 @@ class JamAltArtistA2ARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{cifka-2024-jam-alt,
+@inproceedings{cifka_lyrics_2024,
   author = {Ond{\v{r}}ej C{\'{\i}}fka and
 Hendrik Schreiber and
 Luke Miner and
@@ -143,11 +153,11 @@ Music Information Retrieval Conference},
         },
     )
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         if self.data_loaded:
             return
 
-        self.corpus, self.queries, self.relevant_docs = _load_jam_alt_data(
+        self.dataset = _load_jam_alt_data(
             splits=self.metadata.eval_splits,
             langs=self.hf_subsets,
             dataset_args=self.metadata.dataset,
@@ -183,7 +193,7 @@ class JamAltLyricT2ARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{cifka-2024-jam-alt,
+@inproceedings{cifka_lyrics_2024,
   author = {Ond{\v{r}}ej C{\'{\i}}fka and
 Hendrik Schreiber and
 Luke Miner and
@@ -201,11 +211,11 @@ Music Information Retrieval Conference},
         prompt={"query": "Retrieve audio clip for the lyrics: {query}"},
     )
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         if self.data_loaded:
             return
 
-        self.corpus, self.queries, self.relevant_docs = _load_jam_alt_data(
+        self.dataset = _load_jam_alt_data(
             splits=self.metadata.eval_splits,
             langs=self.hf_subsets,
             dataset_args=self.metadata.dataset,
@@ -241,7 +251,7 @@ class JamAltLyricA2TRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{cifka-2024-jam-alt,
+@inproceedings{cifka_lyrics_2024,
   author = {Ond{\v{r}}ej C{\'{\i}}fka and
 Hendrik Schreiber and
 Luke Miner and
@@ -261,11 +271,11 @@ Music Information Retrieval Conference},
         },
     )
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         if self.data_loaded:
             return
 
-        self.corpus, self.queries, self.relevant_docs = _load_jam_alt_data(
+        self.dataset = _load_jam_alt_data(
             splits=self.metadata.eval_splits,
             langs=self.hf_subsets,
             dataset_args=self.metadata.dataset,

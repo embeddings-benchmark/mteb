@@ -24,15 +24,8 @@ class MovieReviewSentimentClassification(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@software{blard2020,
-  author = {Théophile Blard},
-  title = {French sentiment analysis with BERT},
-  url = {https://github.com/TheophileBlard/french-sentiment-analysis-with-bert},
-  year = {2020},
-}
-""",
         superseded_by="MovieReviewSentimentClassification.v2",
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -67,15 +60,8 @@ class MovieReviewSentimentClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@software{blard2020,
-  author = {Théophile Blard},
-  title = {French sentiment analysis with BERT},
-  url = {https://github.com/TheophileBlard/french-sentiment-analysis-with-bert},
-  year = {2020},
-}
-""",
         adapted_from=["MovieReviewSentimentClassification"],
+        bibtex_citation=None,
     )
 
     def dataset_transform(

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Audio, Dataset, DatasetDict
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -138,6 +140,7 @@ class MockRetrievalTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         },
@@ -174,6 +177,7 @@ class MockRetrievalTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         },
@@ -186,7 +190,7 @@ class MockRetrievalTask(AbsTaskRetrieval):
         **dict(general_args | {"eval_splits": ["val", "test"]}),
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         base_datasplit = base_retrieval_datasplit()
 
         base_datasplit["top_ranked"] = None
@@ -229,6 +233,7 @@ class MockRetrievalDialogTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         },
@@ -265,6 +270,7 @@ class MockRetrievalDialogTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         },
@@ -277,7 +283,7 @@ class MockRetrievalDialogTask(AbsTaskRetrieval):
         **dict(general_args | {"eval_splits": ["val", "test"]}),
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         base_datasplit = base_retrieval_datasplit()
 
         base_datasplit["top_ranked"] = None
@@ -338,6 +344,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 4,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
             "hf_subset_descriptive_stats": {
@@ -374,6 +381,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -410,6 +418,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -448,6 +457,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 4,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
             "hf_subset_descriptive_stats": {
@@ -484,6 +494,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -520,6 +531,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -535,7 +547,7 @@ class MockMultilingualRetrievalTask(AbsTaskRetrieval):
     )
     metadata.eval_langs = multilingual_eval_langs
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         base_datasplit = base_retrieval_datasplit()
 
         base_datasplit["top_ranked"] = None
@@ -581,6 +593,7 @@ class MockInstructionRetrieval(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
@@ -593,7 +606,7 @@ class MockInstructionRetrieval(AbsTaskRetrieval):
         **general_args,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         base_datasplit = instruction_retrieval_datasplit()
         base_datasplit["top_ranked"] = None
 
@@ -636,6 +649,7 @@ class MockMultilingualInstructionRetrieval(AbsTaskRetrieval):
                 "unique_relevant_docs": 4,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
             "hf_subset_descriptive_stats": {
@@ -672,6 +686,7 @@ class MockMultilingualInstructionRetrieval(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -708,6 +723,7 @@ class MockMultilingualInstructionRetrieval(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": None,
                 },
@@ -723,7 +739,7 @@ class MockMultilingualInstructionRetrieval(AbsTaskRetrieval):
     )
     metadata.eval_langs = multilingual_eval_langs
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         base_datasplit = instruction_retrieval_datasplit()
         base_datasplit["top_ranked"] = None
         self.dataset = {
@@ -749,6 +765,7 @@ class MockMultiChoiceTask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "documents_audio_statistics": None,
             "documents_video_statistics": None,
@@ -767,6 +784,7 @@ class MockMultiChoiceTask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "queries_audio_statistics": None,
             "queries_video_statistics": None,
@@ -778,6 +796,7 @@ class MockMultiChoiceTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": {
                 "num_top_ranked": 4,
@@ -797,7 +816,7 @@ class MockMultiChoiceTask(AbsTaskRetrieval):
     metadata.modalities = ["image", "text"]
     metadata.category = "it2i"
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         images = create_mock_images(self.np_rng)
         retrieval_split_data = RetrievalSplitData(
             queries=Dataset.from_dict(
@@ -845,6 +864,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "documents_audio_statistics": None,
             "documents_video_statistics": None,
@@ -863,6 +883,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "queries_audio_statistics": None,
             "queries_video_statistics": None,
@@ -874,6 +895,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 4,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": {
                 "num_top_ranked": 8,
@@ -896,6 +918,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "average_image_height": 100.0,
                         "max_image_height": 100,
                         "unique_images": 2,
+                        "black_or_white_images": 0,
                     },
                     "documents_audio_statistics": None,
                     "documents_video_statistics": None,
@@ -914,6 +937,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "average_image_height": 100.0,
                         "max_image_height": 100,
                         "unique_images": 2,
+                        "black_or_white_images": 0,
                     },
                     "queries_audio_statistics": None,
                     "queries_video_statistics": None,
@@ -925,6 +949,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": {
                         "num_top_ranked": 4,
@@ -947,6 +972,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "average_image_height": 100.0,
                         "max_image_height": 100,
                         "unique_images": 2,
+                        "black_or_white_images": 0,
                     },
                     "documents_audio_statistics": None,
                     "documents_video_statistics": None,
@@ -965,6 +991,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "average_image_height": 100.0,
                         "max_image_height": 100,
                         "unique_images": 2,
+                        "black_or_white_images": 0,
                     },
                     "queries_audio_statistics": None,
                     "queries_video_statistics": None,
@@ -976,6 +1003,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                         "unique_relevant_docs": 2,
                         "num_missing_query_ids": 0,
                         "num_missing_corpus_ids": 0,
+                        "queries_with_all_gold_black_or_white": 0,
                     },
                     "top_ranked_statistics": {
                         "num_top_ranked": 4,
@@ -997,7 +1025,7 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
     metadata.modalities = ["image", "text"]
     metadata.category = "it2i"
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         images = create_mock_images(self.np_rng)
 
         split_data = RetrievalSplitData(
@@ -1064,6 +1092,7 @@ class MockAny2AnyRetrievalI2TTask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "queries_audio_statistics": None,
             "queries_video_statistics": None,
@@ -1075,6 +1104,7 @@ class MockAny2AnyRetrievalI2TTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
@@ -1089,7 +1119,7 @@ class MockAny2AnyRetrievalI2TTask(AbsTaskRetrieval):
     metadata.modalities = ["image", "text"]
     metadata.category = "i2t"
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         images = create_mock_images(self.np_rng)
 
         retrieval_split_data = RetrievalSplitData(
@@ -1134,6 +1164,7 @@ class MockAny2AnyRetrievalT2ITask(AbsTaskRetrieval):
                 "average_image_height": 100.0,
                 "max_image_height": 100,
                 "unique_images": 2,
+                "black_or_white_images": 0,
             },
             "documents_audio_statistics": None,
             "documents_video_statistics": None,
@@ -1155,6 +1186,7 @@ class MockAny2AnyRetrievalT2ITask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
@@ -1168,7 +1200,7 @@ class MockAny2AnyRetrievalT2ITask(AbsTaskRetrieval):
     metadata.modalities = ["image", "text"]
     metadata.category = "t2i"
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         images = create_mock_images(self.np_rng)
 
         retrieval_split_data = RetrievalSplitData(
@@ -1242,12 +1274,13 @@ class MockAny2AnyRetrievalT2ATask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         mock_audio = create_mock_audio(self.np_rng)
 
         self.queries = DatasetDict(
@@ -1332,12 +1365,13 @@ class MockAny2AnyRetrievalA2TTask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         mock_audio = create_mock_audio(self.np_rng)
 
         self.queries = DatasetDict(
@@ -1423,12 +1457,13 @@ class MockAny2AnyRetrievalA2ATask(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         mock_audio = create_mock_audio(self.np_rng)
 
         self.queries = DatasetDict(
@@ -1525,12 +1560,13 @@ class MockVideoRetrievalV2T(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         from datasets import Video
 
         mock_videos = create_mock_video_bytes(self.np_rng)
@@ -1628,12 +1664,13 @@ class MockVideoRetrievalT2V(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         from datasets import Video
 
         mock_videos = create_mock_video_bytes(self.np_rng)
@@ -1739,12 +1776,13 @@ class MockVideoAudioRetrievalVA2T(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         from datasets import Video
 
         mock_videos = create_mock_video_bytes(self.np_rng)
@@ -1853,12 +1891,13 @@ class MockVideoAudioRetrievalT2VA(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         from datasets import Video
 
         mock_videos = create_mock_video_bytes(self.np_rng)
@@ -1973,12 +2012,13 @@ class MockVideoAudioTextRetrievalVAT2T(AbsTaskRetrieval):
                 "unique_relevant_docs": 2,
                 "num_missing_query_ids": 0,
                 "num_missing_corpus_ids": 0,
+                "queries_with_all_gold_black_or_white": 0,
             },
             "top_ranked_statistics": None,
         }
     }
 
-    def load_data(self, **kwargs):
+    def load_data(self, **kwargs: Any):
         from datasets import Video
 
         mock_videos = create_mock_video_bytes(self.np_rng)

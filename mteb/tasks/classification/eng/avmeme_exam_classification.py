@@ -44,14 +44,13 @@ class AVMemeAudioVideoClassification(AbsTaskClassification):
         modalities=["video", "audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{jiang2026avmeme,
+@inproceedings{jiang_avmeme_2026,
   author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and He, Xiaomin and Xu, Zhongweiyang and Ma, Yinghao and Piao, Minshuo and Yang, Kaiyi and Zheng, Xiuwen and Shimizu, Riki and others},
   journal = {arXiv preprint arXiv:2601.17645},
   title = {AVMeme Exam: A Multimodal Multilingual Multicultural Benchmark for LLMs' Contextual and Cultural Knowledge and Thinking},
   year = {2026},
 }
 """,
-        is_beta=True,
     )
     input_column_name = ("video", "audio")
     label_column_name: str = "category"
@@ -99,14 +98,13 @@ class AVMemeVideoClassification(AbsTaskClassification):
         modalities=["video"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{jiang2026avmeme,
+@inproceedings{jiang_avmeme_2026,
   author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and He, Xiaomin and Xu, Zhongweiyang and Ma, Yinghao and Piao, Minshuo and Yang, Kaiyi and Zheng, Xiuwen and Shimizu, Riki and others},
   journal = {arXiv preprint arXiv:2601.17645},
   title = {AVMeme Exam: A Multimodal Multilingual Multicultural Benchmark for LLMs' Contextual and Cultural Knowledge and Thinking},
   year = {2026},
 }
 """,
-        is_beta=True,
     )
     input_column_name = "video"
     label_column_name: str = "category"

@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 from collections import defaultdict
+from typing import Any
 
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
@@ -11,7 +15,7 @@ def _load_data(
     splits: list[str],
     revision: str | None = None,
     subtask: str = "Count",
-):
+) -> dict[str, RetrievalSplitData]:
     corpus = {}
     queries = {}
     relevant_docs = {}
@@ -82,10 +86,18 @@ def _load_data(
             for corpus_id in relevant:
                 top_ranked[split][query_id].append(corpus_id)
 
-    return corpus, queries, relevant_docs, top_ranked
+    return {
+        split: RetrievalSplitData(
+            corpus=corpus[split],
+            queries=queries[split],
+            relevant_docs=relevant_docs[split],
+            top_ranked=top_ranked[split],
+        )
+        for split in splits
+    }
 
 
-def transform_choices(example):
+def transform_choices(example: dict[str, Any]) -> dict[str, Any]:
     mapping = {"(A)": 0, "(B)": 1, "(C)": 2, "(D)": 3, "(E)": 4, "(F)": 5}
     example["answer"] = mapping[example["answer"]]
     return example
@@ -95,7 +107,7 @@ class CVBenchCount(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CVBenchCount",
         description="count the number of objects in the image.",
-        reference="https://arxiv.org/pdf/2406.16860",
+        reference="https://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html",
         dataset={
             "path": "mteb/CV-Bench",
             "revision": "9926abb226c15b55dd8cce8c91cac1abf2326a61",
@@ -114,22 +126,27 @@ class CVBenchCount(AbsTaskRetrieval):
         modalities=["image", "text"],
         sample_creation="found",
         bibtex_citation=r"""
-@article{tong2024cambrian,
-  author = {Tong, Shengbang and Brown, Ellis and Wu, Penghao and Woo, Sanghyun and Middepogu, Manoj and Akula, Sai Charitha and Yang, Jihan and Yang, Shusheng and Iyer, Adithya and Pan, Xichen and others},
-  journal = {arXiv preprint arXiv:2406.16860},
-  title = {Cambrian-1: A fully open, vision-centric exploration of multimodal llms},
+@inproceedings{tong_cambrian-1_2024,
+  archiveprefix = {arXiv},
+  author = {Peter Tong and Ellis Brown and Penghao Wu and Sanghyun Woo and Adithya Iyer and Sai Charitha Akula and Shusheng Yang and Jihan Yang and Manoj Middepogu and Ziteng Wang and Xichen Pan and Rob Fergus and Yann LeCun and Saining Xie},
+  booktitle = {NeurIPS},
+  eprint = {2406.16860},
+  title = {Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs},
+  url = {http://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html},
   year = {2024},
 }
 """,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
-        self.corpus, self.queries, self.relevant_docs, self.top_ranked = _load_data(
-            path=self.metadata.dataset["path"],
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-            subtask="Count",
-        )
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = {
+            "default": _load_data(
+                path=self.metadata.dataset["path"],
+                splits=self.metadata.eval_splits,
+                revision=self.metadata.dataset["revision"],
+                subtask="Count",
+            )
+        }
         self.data_loaded = True
 
 
@@ -137,7 +154,7 @@ class CVBenchRelation(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CVBenchRelation",
         description="decide the relation of the objects in the image.",
-        reference="https://arxiv.org/pdf/2406.16860",
+        reference="https://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html",
         dataset={
             "path": "mteb/CV-Bench",
             "revision": "9926abb226c15b55dd8cce8c91cac1abf2326a61",
@@ -156,22 +173,27 @@ class CVBenchRelation(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@article{tong2024cambrian,
-  author = {Tong, Shengbang and Brown, Ellis and Wu, Penghao and Woo, Sanghyun and Middepogu, Manoj and Akula, Sai Charitha and Yang, Jihan and Yang, Shusheng and Iyer, Adithya and Pan, Xichen and others},
-  journal = {arXiv preprint arXiv:2406.16860},
-  title = {Cambrian-1: A fully open, vision-centric exploration of multimodal llms},
+@inproceedings{tong_cambrian-1_2024,
+  archiveprefix = {arXiv},
+  author = {Peter Tong and Ellis Brown and Penghao Wu and Sanghyun Woo and Adithya Iyer and Sai Charitha Akula and Shusheng Yang and Jihan Yang and Manoj Middepogu and Ziteng Wang and Xichen Pan and Rob Fergus and Yann LeCun and Saining Xie},
+  booktitle = {NeurIPS},
+  eprint = {2406.16860},
+  title = {Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs},
+  url = {http://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html},
   year = {2024},
 }
 """,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
-        self.corpus, self.queries, self.relevant_docs, self.top_ranked = _load_data(
-            path=self.metadata.dataset["path"],
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-            subtask="Relation",
-        )
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = {
+            "default": _load_data(
+                path=self.metadata.dataset["path"],
+                splits=self.metadata.eval_splits,
+                revision=self.metadata.dataset["revision"],
+                subtask="Relation",
+            )
+        }
         self.data_loaded = True
 
 
@@ -179,7 +201,7 @@ class CVBenchDepth(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CVBenchDepth",
         description="judge the depth of the objects in the image with similarity matching.",
-        reference="https://arxiv.org/pdf/2406.16860",
+        reference="https://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html",
         dataset={
             "path": "mteb/CV-Bench",
             "revision": "9926abb226c15b55dd8cce8c91cac1abf2326a61",
@@ -198,22 +220,27 @@ class CVBenchDepth(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@article{tong2024cambrian,
-  author = {Tong, Shengbang and Brown, Ellis and Wu, Penghao and Woo, Sanghyun and Middepogu, Manoj and Akula, Sai Charitha and Yang, Jihan and Yang, Shusheng and Iyer, Adithya and Pan, Xichen and others},
-  journal = {arXiv preprint arXiv:2406.16860},
-  title = {Cambrian-1: A fully open, vision-centric exploration of multimodal llms},
+@inproceedings{tong_cambrian-1_2024,
+  archiveprefix = {arXiv},
+  author = {Peter Tong and Ellis Brown and Penghao Wu and Sanghyun Woo and Adithya Iyer and Sai Charitha Akula and Shusheng Yang and Jihan Yang and Manoj Middepogu and Ziteng Wang and Xichen Pan and Rob Fergus and Yann LeCun and Saining Xie},
+  booktitle = {NeurIPS},
+  eprint = {2406.16860},
+  title = {Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs},
+  url = {http://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html},
   year = {2024},
 }
 """,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
-        self.corpus, self.queries, self.relevant_docs, self.top_ranked = _load_data(
-            path=self.metadata.dataset["path"],
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-            subtask="Depth",
-        )
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = {
+            "default": _load_data(
+                path=self.metadata.dataset["path"],
+                splits=self.metadata.eval_splits,
+                revision=self.metadata.dataset["revision"],
+                subtask="Depth",
+            )
+        }
         self.data_loaded = True
 
 
@@ -221,7 +248,7 @@ class CVBenchDistance(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CVBenchDistance",
         description="judge the distance of the objects in the image with similarity matching.",
-        reference="https://arxiv.org/pdf/2406.16860",
+        reference="https://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html",
         dataset={
             "path": "mteb/CV-Bench",
             "revision": "9926abb226c15b55dd8cce8c91cac1abf2326a61",
@@ -240,20 +267,25 @@ class CVBenchDistance(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@article{tong2024cambrian,
-  author = {Tong, Shengbang and Brown, Ellis and Wu, Penghao and Woo, Sanghyun and Middepogu, Manoj and Akula, Sai Charitha and Yang, Jihan and Yang, Shusheng and Iyer, Adithya and Pan, Xichen and others},
-  journal = {arXiv preprint arXiv:2406.16860},
-  title = {Cambrian-1: A fully open, vision-centric exploration of multimodal llms},
+@inproceedings{tong_cambrian-1_2024,
+  archiveprefix = {arXiv},
+  author = {Peter Tong and Ellis Brown and Penghao Wu and Sanghyun Woo and Adithya Iyer and Sai Charitha Akula and Shusheng Yang and Jihan Yang and Manoj Middepogu and Ziteng Wang and Xichen Pan and Rob Fergus and Yann LeCun and Saining Xie},
+  booktitle = {NeurIPS},
+  eprint = {2406.16860},
+  title = {Cambrian-1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs},
+  url = {http://papers.nips.cc/paper_files/paper/2024/hash/9ee3a664ccfeabc0da16ac6f1f1cfe59-Abstract-Conference.html},
   year = {2024},
 }
 """,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs) -> None:
-        self.corpus, self.queries, self.relevant_docs, self.top_ranked = _load_data(
-            path=self.metadata.dataset["path"],
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-            subtask="Distance",
-        )
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        self.dataset = {
+            "default": _load_data(
+                path=self.metadata.dataset["path"],
+                splits=self.metadata.eval_splits,
+                revision=self.metadata.dataset["revision"],
+                subtask="Distance",
+            )
+        }
         self.data_loaded = True

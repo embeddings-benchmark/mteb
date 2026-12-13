@@ -4,16 +4,18 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, TypeAlias, TypedDict, cast
 
 import numpy as np
-import torch
-from datasets import Dataset
 from numpy.typing import NDArray
 
 from mteb._helpful_enum import HelpfulStrEnum
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import NotRequired
+
     import numpy.typing as npt
+    import torch
+    from datasets import Dataset
     from PIL import Image
-    from typing_extensions import NotRequired
 
 
 class EncodeKwargs(TypedDict):
@@ -31,8 +33,14 @@ class EncodeKwargs(TypedDict):
 
 
 # --- Output types ---
-Array = NDArray[np.floating | np.integer | np.bool_] | torch.Tensor
-"""General array type, can be a numpy array (float, int, or bool) or a torch tensor."""
+if TYPE_CHECKING:
+    Array: TypeAlias = NDArray[np.floating | np.integer | np.bool_] | torch.Tensor
+    """General array type, can be a numpy array (float, int, or bool) or a torch tensor."""
+else:
+    # Importing torch here would make `import mteb` pull in the full torch stack, which
+    # results-only users do not need. `Array` is only ever used as an annotation (never
+    # introspected at runtime), so the runtime value can drop the `torch.Tensor` arm.
+    Array: TypeAlias = NDArray[np.floating | np.integer | np.bool_]
 
 
 # --- Input types ---
@@ -74,7 +82,20 @@ class TextInput(TypedDict):
     text: list[str]
 
 
-class CorpusInput(TextInput):
+# Corpus and query specific fields are kept in separate TypedDicts, so that `MultimodalInput` can combine them
+# without inheriting the `text` field from `TextInput` twice.
+class _CorpusFields(TypedDict):
+    title: list[str]
+    body: list[str]
+
+
+class _QueryFields(TypedDict):
+    query: list[str]
+    conversation: NotRequired[list[Conversation]]
+    instruction: NotRequired[list[str]]
+
+
+class CorpusInput(TextInput, _CorpusFields):
     """The input to the encoder for retrieval corpus.
 
     Attributes:
@@ -84,11 +105,8 @@ class CorpusInput(TextInput):
             list of lists of bodies.
     """
 
-    title: list[str]
-    body: list[str]
 
-
-class QueryInput(TextInput):
+class QueryInput(TextInput, _QueryFields):
     """The input to the encoder for queries.
 
     Attributes:
@@ -96,10 +114,6 @@ class QueryInput(TextInput):
         conversation: Optional. A list of conversations, each conversation is a list of messages.
         instruction: Optional. A list of instructions to encode.
     """
-
-    query: list[str]
-    conversation: NotRequired[list[Conversation]]
-    instruction: NotRequired[list[str]]
 
 
 class ImageInput(TypedDict):
@@ -136,29 +150,53 @@ class AudioInput(TypedDict):
     audio: list[AudioInputItem]
 
 
+class VideoMetadata(TypedDict):
+    """Timing of a video's sampled frames, in the format of transformers' ``VideoMetadata``.
+
+    https://github.com/huggingface/transformers/blob/9fb4b5a9458a83a0bb9d8ddb6d4443a7bd146a62/src/transformers/video_utils.py#L80
+
+    Attributes:
+        fps: Frame rate of the source video.
+        total_num_frames: Number of frames in the source video.
+        duration: Duration of the source video in seconds.
+        frames_indices: Indices of the sampled frames in the source video.
+    """
+
+    fps: float | None
+    total_num_frames: int
+    duration: float | None
+    frames_indices: Sequence[int]
+
+
 class VideoInput(TypedDict):
     """The input to the encoder for video frames. Audio is currently included in the AudioInput.
 
     Attributes:
         video: The video frames as Tensor.
+        video_metadata: The timing of the sampled frames.
     """
 
     video: torch.Tensor
+    video_metadata: VideoMetadata
 
 
-class MultimodalInput(  # type: ignore[misc]
-    TextInput, CorpusInput, QueryInput, ImageInput, AudioInput, VideoInput
+class MultimodalInput(
+    TextInput, _CorpusFields, _QueryFields, ImageInput, AudioInput, VideoInput
 ):
     """The input to the encoder for multimodal data."""
 
 
 class OutputDType(HelpfulStrEnum):
-    """Enum for valid compression levels.
+    """Named output/compression and model-loading dtype values, referred to by name rather than a `torch.dtype` object.
 
     Used by the CompressionWrapper class and specified by models to indicate the dtypes of output embeddings they
-    support internally.
+    support internally, and by `ModelMeta` entries to declare the dtype a model should be loaded in -- naming the
+    dtype keeps model metadata importable without torch. Most members share their name with a `torch.dtype`, but
+    some (`INT4`, `UINT4`, `BINARY`) are compression-only levels with no matching native torch dtype. Call
+    `get_dtype()` to resolve any member to the real `torch.dtype` used to hold its values.
     """
 
+    FLOAT32 = "float32"
     FLOAT16 = "float16"
     BF16 = "bfloat16"
     INT8 = "int8"
@@ -178,11 +216,13 @@ class OutputDType(HelpfulStrEnum):
         Output types that are not natively supported by PyTorch like 4-bit integers require specific mapping to the
         desired dtype.
         """
+        import torch
+
         if self == OutputDType.UINT4:
             return torch.uint8
-        elif self == OutputDType.INT4:
+        if self == OutputDType.INT4:
             return torch.int8
-        elif self == OutputDType.BINARY:
+        if self == OutputDType.BINARY:
             return torch.bool
         return cast("torch.dtype", getattr(torch, self.value))
 
@@ -244,7 +284,7 @@ Each type is defined as a separate structured input with its own fields.
 TextBatchedInput = TextInput | CorpusInput | QueryInput
 """The input to the encoder for a batch of text data."""
 
-QueryDatasetType = Dataset
+QueryDatasetType: TypeAlias = "Dataset"
 """Retrieval query dataset, containing queries. Should have columns:
 1. `id`, `text`, `instruction` (optionally) for text queries
 2. `id`, `image` for image queries
@@ -252,7 +292,7 @@ QueryDatasetType = Dataset
 4. `id`, `video` for video queries
 or a combination of these for multimodal queries.
  """
-CorpusDatasetType = Dataset
+CorpusDatasetType: TypeAlias = "Dataset"
 """Retrieval corpus dataset, containing documents. Should have columns:
  1. `id`, `title` (optionally), `body` for text corpus
  2. `id`, `image` for image corpus
@@ -260,7 +300,7 @@ CorpusDatasetType = Dataset
  4. `id`, `video` for video corpus
  or a combination of these for multimodal corpus.
  """
-InstructionDatasetType = Dataset
+InstructionDatasetType: TypeAlias = "Dataset"
 """Retrieval instruction dataset, containing instructions. Should have columns `query-id`, `instruction`."""
 RelevantDocumentsType = Mapping[str, Mapping[str, int]]
 """Relevant documents for each query, mapping query IDs to a mapping of document IDs and their relevance

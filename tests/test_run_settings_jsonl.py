@@ -1,9 +1,17 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+
+import pytest
 
 import mteb
+from mteb.abstasks import AbsTask
 from mteb.cache import ResultCache
+from mteb.mocks.mock_tasks.bitext_mining import (
+    MockMultilingualParallelBitextMiningTask,
+)
+from mteb.mocks.mock_tasks.classification import MockMultilingualClassificationTask
 from mteb.results import TaskResult
 
 
@@ -12,7 +20,7 @@ def _read_jsonl(path):
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def test_save_to_cache_replaces_existing_run_settings_entry(tmp_path):
+def test_save_to_cache_replaces_existing_run_settings_entry(tmp_path: Path):
     cache = ResultCache(cache_path=tmp_path)
     task_result = TaskResult.from_task_results(
         task=mteb.get_task("STS12"),
@@ -43,7 +51,7 @@ def test_save_to_cache_replaces_existing_run_settings_entry(tmp_path):
     assert entries[0]["encode_kwargs"]["batch_size"] == 32
 
 
-def test_save_to_cache_combines_subsets_with_same_settings(tmp_path):
+def test_save_to_cache_combines_subsets_with_same_settings(tmp_path: Path):
     cache = ResultCache(cache_path=tmp_path)
     for subset in ["en", "de"]:
         cache.save_to_cache(
@@ -84,7 +92,7 @@ def test_save_to_cache_combines_subsets_with_same_settings(tmp_path):
     assert entries[1]["encode_kwargs"]["batch_size"] == 32
 
 
-def test_save_to_cache_combines_splits_evaluated_on_the_same_subsets(tmp_path):
+def test_save_to_cache_combines_splits_evaluated_on_the_same_subsets(tmp_path: Path):
     cache = ResultCache(cache_path=tmp_path)
     scores = {"en": {"main_score": 0.5}, "de": {"main_score": 0.5}}
     cache.save_to_cache(
@@ -125,7 +133,7 @@ def test_save_to_cache_combines_splits_evaluated_on_the_same_subsets(tmp_path):
     assert entries[1]["subsets"] == ["de", "en"]
 
 
-def test_save_to_cache_serializes_non_json_serializable_encode_kwargs(tmp_path):
+def test_save_to_cache_serializes_non_json_serializable_encode_kwargs(tmp_path: Path):
     cache = ResultCache(cache_path=tmp_path)
     task_result = TaskResult.from_task_results(
         task=mteb.get_task("STS13"),
@@ -145,3 +153,52 @@ def test_save_to_cache_serializes_non_json_serializable_encode_kwargs(tmp_path):
 
     assert len(entries) == 1
     assert isinstance(entries[0]["encode_kwargs"]["custom"], str)
+
+
+@pytest.mark.parametrize(
+    ("task_cls", "expected_batch_sizes"),
+    [
+        (MockMultilingualClassificationTask, (8, 16)),
+        (MockMultilingualParallelBitextMiningTask, (8, 16)),
+    ],
+    ids=["classification", "parallel-bitext"],
+)
+def test_resume_records_settings_for_evaluated_subsets(
+    tmp_path: Path, task_cls: type[AbsTask], expected_batch_sizes: tuple[int, int]
+):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(cache_path=tmp_path)
+    task = task_cls()
+    first_run_task = task_cls().filter_languages(
+        languages=None, hf_subsets=task.hf_subsets[:1]
+    )
+    mteb.evaluate(model, first_run_task, cache=cache, encode_kwargs={"batch_size": 8})
+    mteb.evaluate(model, task, cache=cache, encode_kwargs={"batch_size": 16})
+
+    (run_settings_path,) = tmp_path.rglob("run_settings.jsonl")
+    batch_sizes = {
+        subset: entry["encode_kwargs"]["batch_size"]
+        for entry in _read_jsonl(run_settings_path)
+        for subset in entry["subsets"]
+    }
+    assert batch_sizes == dict(zip(task.hf_subsets, expected_batch_sizes, strict=True))
+
+
+def test_save_to_cache_records_only_evaluated_splits(tmp_path: Path):
+    cache = ResultCache(cache_path=tmp_path)
+    score = {"main_score": 0.5}
+    cache.save_to_cache(
+        TaskResult.from_task_results(
+            task=MockMultilingualClassificationTask(),
+            scores={"test": {"eng": score, "fra": score}, "validation": {"eng": score}},
+            evaluation_time=0,
+        ),
+        "model",
+        model_revision="rev1",
+        evaluated_splits={"test": ["fra"]},
+    )
+
+    run_settings_path = tmp_path / "results" / "model" / "rev1" / "run_settings.jsonl"
+    (entry,) = _read_jsonl(run_settings_path)
+    assert entry["splits"] == ["test"]
+    assert entry["subsets"] == ["fra"]

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from typing import Any
+
 from mteb.abstasks import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
 BIBTEX = r"""
-@inproceedings{Tian_2018_ECCV,
+@inproceedings{tian_audio-visual_2018,
   author = {Tian, Yapeng and Shi, Jing and Li, Bochen and Duan, Zhiyao and Xu, Chenliang},
   booktitle = {The European Conference on Computer Vision (ECCV)},
   month = {September},
@@ -52,7 +54,7 @@ class AVEDatasetAudioVideoClustering(AbsTaskClustering):
     input_column_name = ("video", "audio")
     label_column_name: str = "label"
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         for split in self.metadata.eval_splits:
             self.dataset[split] = self.dataset[split].select_columns(
                 ["video", "audio", "label"],
@@ -86,7 +88,7 @@ class AVEDatasetVideoClustering(AbsTaskClustering):
     input_column_name: str = "video"
     label_column_name: str = "label"
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         for split in self.metadata.eval_splits:
             self.dataset[split] = self.dataset[split].select_columns(
                 ["video", "label"],

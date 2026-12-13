@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from datasets import concatenate_datasets, load_dataset
 
@@ -43,7 +43,7 @@ class VELOCITIPairClassification(AbsTaskPairClassification):
         sample_creation="LM-generated and verified",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{saravanan2025velociti,
+@inproceedings{saravanan_velociti_2025,
   author = {Saravanan, Darshana and Gupta, Varun and Singh, Darshan and Khan, Zeeshan and Gandhi, Vineet and Tapaswi, Makarand},
   booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
   title = {VELOCITI: Benchmarking Video-Language Compositional Reasoning with Strict Entailment},
@@ -56,7 +56,7 @@ class VELOCITIPairClassification(AbsTaskPairClassification):
     input2_column_name: ClassVar[Mapping[str, str]] = {"text": "text"}
     label_column_name: str = "label"
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         path = self.metadata.dataset["path"]

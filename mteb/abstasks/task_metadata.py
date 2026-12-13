@@ -4,8 +4,16 @@ import json
 import logging
 import re
 from collections.abc import Sequence
+from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Final,
+    Literal,
+    Required,
+    cast,
+)
 
 from huggingface_hub import (
     DatasetCard,
@@ -19,7 +27,7 @@ from pydantic import (
     ConfigDict,
     field_validator,
 )
-from typing_extensions import Required, TypedDict  # noqa: TC002
+from typing_extensions import TypedDict
 
 from mteb.languages import check_language_code
 from mteb.types import (
@@ -114,6 +122,7 @@ TaskSubtype = Literal[
     "Song Lyrics Retrieval",
     "Natural Sound Retrieval",
     "Music Caption Retrieval",
+    "Music Stem Retrieval",
     "Speech Transcription Retrieval",
     "Emotional Speech Retrieval",
     "Environment Sound Retrieval",
@@ -153,7 +162,6 @@ TaskDomain = Literal[
     "E-commerce",
     "AudioScene",
     "Speech",
-    "Spoken",
     "Music",
     "Bioacoustics",
     "Sport",
@@ -186,7 +194,21 @@ SampleCreationMethod = Literal[
 ]
 """How the text was created. It can be an important factor for understanding the quality of a dataset. E.g. used to filter out machine-translated datasets."""
 
-MIEB_TASK_TYPE = (
+TaskType = Literal[
+    "BitextMining",
+    "Classification",
+    "MultilabelClassification",
+    "Clustering",
+    "PairClassification",
+    "Regression",
+    "Reranking",
+    "Retrieval",
+    "STS",
+    "Summarization",
+    "InstructionRetrieval",
+    "InstructionReranking",
+    # MIEB
+    "Any2AnyReranking",
     "Any2AnyRetrieval",
     "Any2AnyMultilingualRetrieval",
     "VisionCentricQA",
@@ -197,50 +219,21 @@ MIEB_TASK_TYPE = (
     "VisualSTS(multi)",
     "ZeroShotClassification",
     "Compositionality",
-)
-
-MAEB_TASK_TYPE = (
+    # MAEB
     "AudioClustering",
     "AudioMultilabelClassification",
     "AudioReranking",
     "AudioZeroshotClassification",
     "AudioClassification",
     "AudioPairClassification",
-    "Any2AnyRetrieval",
-)
-
-MVEB_TASK_TYPE = (
+    # MVEB
     "VideoClassification",
     "VideoClustering",
     "VideoMultilabelClassification",
     "VideoPairClassification",
     "VideoZeroshotClassification",
     "VideoCentricQA",
-    "Any2AnyRetrieval",
-)
-
-
-_TASK_TYPE = (
-    (
-        "BitextMining",
-        "Classification",
-        "MultilabelClassification",
-        "Clustering",
-        "PairClassification",
-        "Regression",
-        "Reranking",
-        "Retrieval",
-        "STS",
-        "Summarization",
-        "InstructionRetrieval",
-        "InstructionReranking",
-    )
-    + MIEB_TASK_TYPE
-    + MAEB_TASK_TYPE
-    + MVEB_TASK_TYPE
-)
-
-TaskType = Literal[_TASK_TYPE]  # type: ignore[valid-type]
+]
 """The type of the task. E.g. includes "Classification", "Retrieval" and "Clustering"."""
 
 
@@ -261,6 +254,7 @@ TaskCategory = Literal[
     "a2t",
     "t2a",
     "at2t",
+    "at2i",
     "at2a",
     "a2at",
     "t2at",
@@ -282,6 +276,7 @@ TaskCategory = Literal[
     "v2a",
     "a2v",
     "vt2a",
+    "it2a",
     "at2v",
     "a2i",
     "i2a",
@@ -289,6 +284,8 @@ TaskCategory = Literal[
     "i2va",
     "it2v",
     "v2i",
+    "it2c",
+    "ia2c",
 ]
 """The category of the task.
 
@@ -308,32 +305,38 @@ TaskCategory = Literal[
 14. a2t: audio to text
 15. t2a: text to audio
 16. at2t: audio+text to text
-17. at2a: audio+text to audio
-18. a2at: audio to audio+text
-19. t2at: text to audio+text
-20. at2at: audio+text to audio+text
-21. v2v: video to video
-22. v2c: video to category
-23. v2t: video to text
-24. t2v: text to video
-25. vt2t: video+text to text
-26. vt2v: video+text to video
-27. v2vt: video to video+text
-28. t2vt: text to video+text
-29. vt2vt: video+text to video+text
-30. va2c: video+audio to category
-31. va2t: video+audio to text
-32. t2va: text to video+audio
-33. vat2t: video+audio+text to text
-34. va2va: video+audio to video+audio
-35. v2a: video to audio
-36. a2v: audio to video
-37. a2i: audio to image
-38. i2a: image to audio
-39. i2v: image to video
-40. i2va: image to video+audio
-41. it2v: image+text to video
-42. v2i: video to image
+17. at2i: audio+text to image
+18. at2a: audio+text to audio
+19. a2at: audio to audio+text
+20. t2at: text to audio+text
+21. at2at: audio+text to audio+text
+22. v2v: video to video
+23. v2c: video to category
+24. v2t: video to text
+25. t2v: text to video
+26. vt2t: video+text to text
+27. vt2v: video+text to video
+28. v2vt: video to video+text
+29. t2vt: text to video+text
+30. vt2vt: video+text to video+text
+31. va2c: video+audio to category
+32. va2t: video+audio to text
+33. t2va: text to video+audio
+34. vat2t: video+audio+text to text
+35. va2va: video+audio to video+audio
+36. v2a: video to audio
+37. a2v: audio to video
+38. vt2a: video+text to audio
+39. it2a: image+text to audio
+40. at2v: audio+text to video
+41. a2i: audio to image
+42. i2a: image to audio
+43. i2v: image to video
+44. i2va: image to video+audio
+45. it2v: image+text to video
+46. v2i: video to image
+47. it2c: image+text to category
+48. ia2c: image+audio to category
 """
 
 _MODALITY_CODES: dict[str, str] = {
@@ -359,7 +362,7 @@ AnnotatorType = Literal[
 
 PromptDict = TypedDict(  # type: ignore[misc]
     "PromptDict",
-    {prompt_type.value: str for prompt_type in PromptType},
+    {prompt_type.value: str for prompt_type in PromptType},  # ty: ignore[invalid-argument-type]
     total=False,
 )
 """A dictionary containing the prompt used for the task.
@@ -379,6 +382,7 @@ SimplifiedTaskType = Literal[
 ]
 
 _TASKTYPE2SIMPLIFIEDTASKTYPE: dict[TaskType, SimplifiedTaskType] = {
+    "Any2AnyReranking": "retrieval",
     "Any2AnyRetrieval": "retrieval",
     "Any2AnyMultilingualRetrieval": "retrieval",
     "VisionCentricQA": "retrieval",
@@ -435,6 +439,15 @@ class MetadataDatasetDict(TypedDict, total=False):
     trust_remote_code: bool
 
 
+class CitationStatus(Enum):
+    """Status of a task citation that has not been checked."""
+
+    UNSPECIFIED = -1
+
+
+NoBibtexSpecified: Final = CitationStatus.UNSPECIFIED
+
+
 class TaskMetadata(BaseModel):
     """Metadata for a task.
 
@@ -463,8 +476,10 @@ class TaskMetadata(BaseModel):
         sample_creation: The method of text creation. Includes "found", "created", "machine-translated", "machine-translated and verified", and
             "machine-translated and localized".
         prompt: The prompt used for the task. Can be a string or a dictionary containing the query and passage prompts.
-        bibtex_citation: The BibTeX citation for the dataset. Should be an empty string if no citation is available.
-        adapted_from: Datasets adapted (translated, sampled from, etc.) from other datasets.
+        bibtex_citation: The BibTeX citation for the dataset. Use None if no article exists after checking,
+            rather than citing the dataset website. The default, NoBibtexSpecified, means the citation
+            has not been checked and fails citation validation. It is allowed to cite multiple articles.
+        adapted_from: Registered MTEB task names this task is adapted (translated, sampled, etc.) from.
         is_public: Whether the dataset is publicly available. If False (closed/private), a HuggingFace token is required to run the datasets.
         contributed_by: The name of the organization or individual who contributed the dataset. This is especially useful for private datasets
             where it may be harder to gather information about the source.
@@ -500,7 +515,7 @@ class TaskMetadata(BaseModel):
     dialect: list[str] | None = None
 
     sample_creation: SampleCreationMethod | None = None
-    bibtex_citation: str | None = None
+    bibtex_citation: str | None | CitationStatus = NoBibtexSpecified
     adapted_from: Sequence[str] | None = None
     is_public: bool = True
     contributed_by: str | None = None
@@ -509,6 +524,17 @@ class TaskMetadata(BaseModel):
 
     def _validate_metadata(self) -> None:
         self._eval_langs_are_valid(self.eval_langs)
+        self._date_is_valid(self.date)
+
+    def _date_is_valid(self, date: tuple[StrDate, StrDate] | None) -> None:  # noqa: PLR6301
+        """This method checks that the start date is not after the end date."""
+        if date is None:
+            return
+        start, end = date
+        if start > end:
+            raise ValueError(
+                f"The date range {date} is invalid: the start date is after the end date."
+            )
 
     @field_validator("prompt")
     @classmethod
@@ -599,7 +625,13 @@ class TaskMetadata(BaseModel):
             getattr(self, field_name) is not None
             for field_name in self.__class__.model_fields
             if field_name
-            not in ["prompt", "adapted_from", "contributed_by", "superseded_by"]  # noqa: PLR6201
+            not in [  # noqa: PLR6201
+                "prompt",
+                "adapted_from",
+                "contributed_by",
+                "superseded_by",
+                "bibtex_citation",
+            ]
         )
 
     @property
@@ -612,7 +644,7 @@ class TaskMetadata(BaseModel):
     def intext_citation(self, include_cite: bool = True) -> str:
         """Create an in-text citation for the dataset."""
         cite = ""
-        if self.bibtex_citation:
+        if isinstance(self.bibtex_citation, str) and self.bibtex_citation.strip():
             cite = f"{self.bibtex_citation.split(',')[0].split('{')[1]}"
         if include_cite and cite:
             # check for whitespace in the citation
@@ -626,7 +658,7 @@ class TaskMetadata(BaseModel):
     def descriptive_stats(self) -> dict[str, DescriptiveStatistics] | None:
         """The descriptive statistics for the dataset."""
         if self.descriptive_stat_path.exists():
-            with self.descriptive_stat_path.open("r") as f:
+            with self.descriptive_stat_path.open("r", encoding="utf-8") as f:
                 js = cast("dict[str, DescriptiveStatistics]", json.load(f))
                 return js
         return None
@@ -635,10 +667,11 @@ class TaskMetadata(BaseModel):
     def descriptive_stat_path(self) -> Path:
         """The path to the descriptive statistics file."""
         descriptive_stat_base_dir = Path(__file__).parent.parent / "descriptive_stats"
-        if self.type in MIEB_TASK_TYPE:
-            descriptive_stat_base_dir = descriptive_stat_base_dir / "Image"  # noqa: PLR6104
-        task_type_dir = descriptive_stat_base_dir / str(self.type)
-        return task_type_dir / f"{self.name}.json"
+        # Image task types (and Any2Any types) keep their stats under an extra "Image/" folder
+        image_task_type_dir = descriptive_stat_base_dir / "Image" / str(self.type)
+        if image_task_type_dir.is_dir():
+            return image_task_type_dir / f"{self.name}.json"
+        return descriptive_stat_base_dir / str(self.type) / f"{self.name}.json"
 
     @property
     def n_samples(self) -> dict[str, int] | None:
@@ -651,7 +684,7 @@ class TaskMetadata(BaseModel):
         for subset, subset_value in stats.items():
             if subset == "hf_subset_descriptive_stats":
                 continue
-            n_samples[subset] = subset_value["num_samples"]  # type: ignore[typeddict-item]
+            n_samples[subset] = subset_value["num_samples"]
         return n_samples
 
     @property
@@ -692,6 +725,8 @@ class TaskMetadata(BaseModel):
             "i": "image",
             "a": "audio",
             "v": "video",
+            # categories (labels) are represented as text, e.g. the candidate labels of zero-shot classification
+            "c": "text",
         }
         if prompt_type == PromptType.query:
             return [
@@ -737,7 +772,7 @@ class TaskMetadata(BaseModel):
             ]
             source_datasets.append(self.dataset["path"])
         else:
-            source_datasets = None if not self.dataset else [self.dataset["path"]]
+            source_datasets = [self.dataset["path"]]
 
         tags = ["mteb"] + self.modalities
 
@@ -780,7 +815,9 @@ class TaskMetadata(BaseModel):
             DatasetCardData(**dataset_card_data_params),
             # parameters for readme generation
             dict(
-                citation=self.bibtex_citation,
+                citation=self.bibtex_citation
+                if isinstance(self.bibtex_citation, str)
+                else None,
                 dataset_description=self.description,
                 dataset_reference=formatted_reference,
                 descriptive_stats=descriptive_stats,
@@ -803,16 +840,30 @@ class TaskMetadata(BaseModel):
 
     @staticmethod
     def _extract_bibtex_title(bibtex_citation: str) -> str | None:
-        """Extract the title from a BibTeX citation string."""
-        match = re.search(r"title\s*=\s*\{([^}]+)\}", bibtex_citation)
-        if match:
-            return match.group(1).strip()
+        """Extract the title from a BibTeX citation string.
+
+        Only the `title` field matches, not fields such as `booktitle`. Inner braces,
+        as in `{S}em{E}val`, are removed and whitespace is collapsed.
+        """
+        match = re.search(r"\btitle\s*=\s*\{", bibtex_citation, flags=re.IGNORECASE)
+        if match is None:
+            return None
+        start = match.end()
+        depth = 1  # count nested braces to find the one that closes the title
+        for i, char in enumerate(bibtex_citation[start:], start):
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    title = bibtex_citation[start:i].replace("{", "").replace("}", "")
+                    return " ".join(title.split()) or None
         return None
 
     def _format_reference(self) -> str | None:
         """Format the reference as a markdown link with the paper title from BibTeX."""
         title = None
-        if self.bibtex_citation:
+        if isinstance(self.bibtex_citation, str):
             title = self._extract_bibtex_title(self.bibtex_citation)
 
         if title and self.reference:
@@ -949,6 +1000,7 @@ class TaskMetadata(BaseModel):
             "Song Lyrics Retrieval": [],
             "Natural Sound Retrieval": [],
             "Music Caption Retrieval": [],
+            "Music Stem Retrieval": [],
             "Speech Transcription Retrieval": [],
             "Emotional Speech Retrieval": ["audio-emotion-recognition"],
             "Environment Sound Retrieval": [],
@@ -973,6 +1025,7 @@ class TaskMetadata(BaseModel):
             "MultilabelClassification": ["text-classification"],
             "Clustering": ["text-classification"],
             "PairClassification": ["text-classification"],
+            "Regression": ["text-classification"],
             "Reranking": ["text-ranking"],
             "Retrieval": ["text-retrieval"],
             "STS": ["sentence-similarity"],
@@ -981,6 +1034,7 @@ class TaskMetadata(BaseModel):
             "InstructionReranking": ["text-ranking"],
             # Image
             "Any2AnyMultiChoice": ["visual-question-answering"],
+            "Any2AnyReranking": ["visual-question-answering"],
             "Any2AnyMultilingualRetrieval": ["visual-document-retrieval"],
             "VisionCentricQA": ["visual-question-answering"],
             "ImageClustering": ["image-feature-extraction"],
@@ -999,6 +1053,10 @@ class TaskMetadata(BaseModel):
             "AudioPairClassification": ["audio-classification"],
             # video
             "VideoCentricQA": ["visual-question-answering"],
+            "VideoClassification": ["video-classification"],
+            "VideoMultilabelClassification": ["video-classification"],
+            "VideoClustering": ["video-classification"],
+            "VideoPairClassification": ["video-classification"],
             "VideoZeroshotClassification": ["video-classification"],
         }
         if self.type == "ZeroShotClassification":
@@ -1017,13 +1075,32 @@ class TaskMetadata(BaseModel):
         dataset_type = []
         if self.category in ["i2i", "it2i", "i2it", "it2it"]:  # noqa: PLR6201
             dataset_type.append("image-to-image")
-        if self.category in ["i2t", "t2i", "it2t", "it2i", "t2it", "i2it", "it2it"]:  # noqa: PLR6201
+        if self.category in {
+            "i2t",
+            "t2i",
+            "it2t",
+            "it2i",
+            "t2it",
+            "i2it",
+            "it2it",
+            "at2i",
+            "it2a",
+        }:
             dataset_type.extend(["image-to-text", "text-to-image"])
         if self.category in ["it2t", "it2i", "t2it", "i2it", "it2it"]:  # noqa: PLR6201
             dataset_type.extend(["image-text-to-text"])
         if self.category in ["a2a", "at2a", "a2at", "at2at"]:  # noqa: PLR6201
             dataset_type.append("audio-to-audio")
-        if self.category in ["a2t", "t2a", "at2t", "t2at", "at2at", "a2at"]:  # noqa: PLR6201
+        if self.category in {
+            "a2t",
+            "t2a",
+            "at2t",
+            "at2i",
+            "it2a",
+            "t2at",
+            "at2at",
+            "a2at",
+        }:
             dataset_type.extend(["text-to-audio"])
         if self.category in {"i2v", "i2va"}:
             dataset_type.append("image-to-video")

@@ -1,3 +1,5 @@
+from typing import Any
+
 from datasets import Audio, DatasetDict
 from sklearn.linear_model import LogisticRegression
 from sklearn.multioutput import MultiOutputClassifier
@@ -30,14 +32,14 @@ class BirdSetMultilabelClassification(AbsTaskMultilabelClassification):
         modalities=["audio"],
         sample_creation="created",
         bibtex_citation=r"""
-@misc{rauch2024birdsetlargescaledatasetaudio,
+@inproceedings{rauch_birdset_2025,
   archiveprefix = {arXiv},
-  author = {Lukas Rauch and Raphael Schwinger and Moritz Wirth and René Heinrich and Denis Huseljic and Marek Herde and Jonas Lange and Stefan Kahl and Bernhard Sick and Sven Tomforde and Christoph Scholz},
+  author = {Lukas Rauch and Raphael Schwinger and Moritz Wirth and Ren{\'e} Heinrich and Denis Huseljic and Marek Herde and Jonas Lange and Stefan Kahl and Bernhard Sick and Sven Tomforde and Christoph Scholz},
+  booktitle = {The Thirteenth International Conference on Learning Representations},
   eprint = {2403.10380},
-  primaryclass = {cs.SD},
   title = {BirdSet: A Large-Scale Dataset for Audio Classification in Avian Bioacoustics},
-  url = {https://arxiv.org/abs/2403.10380},
-  year = {2024},
+  url = {https://openreview.net/forum?id=dRXxFEY8ZE},
+  year = {2025},
 }
 """,
     )
@@ -47,7 +49,7 @@ class BirdSetMultilabelClassification(AbsTaskMultilabelClassification):
     label_column_name: str = "labels"
     samples_per_label: int = 21
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any):
         if "ebird_code_multilabel" in self.dataset.column_names[self.eval_splits[0]]:
             self.dataset = self.dataset.rename_column(
                 original_column_name="ebird_code_multilabel",

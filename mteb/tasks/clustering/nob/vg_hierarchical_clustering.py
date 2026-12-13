@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.clustering import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -35,9 +37,9 @@ class VGHierarchicalClusteringP2P(AbsTaskClustering):
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
         bibtex_citation=r"""
-@mastersthesis{navjord2023beyond,
-  author = {Navjord, J{\\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\\AA}s},
+@mastersthesis{navjord_extractive_2023,
+  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
+  school = {Norwegian University of Life Sciences, {\AA}s},
   title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
   year = {2023},
 }
@@ -45,7 +47,7 @@ class VGHierarchicalClusteringP2P(AbsTaskClustering):
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.dataset.rename_columns(
             {"article": "sentences", "classes": "labels"}
         )
@@ -82,9 +84,9 @@ class VGHierarchicalClusteringS2S(AbsTaskClustering):
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
         bibtex_citation=r"""
-@mastersthesis{navjord2023beyond,
-  author = {Navjord, J{\\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\\AA}s},
+@mastersthesis{navjord_extractive_2023,
+  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
+  school = {Norwegian University of Life Sciences, {\AA}s},
   title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
   year = {2023},
 }
@@ -92,7 +94,7 @@ class VGHierarchicalClusteringS2S(AbsTaskClustering):
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
     )
 
-    def dataset_transform(self, num_proc: int | None = None, **kwargs) -> None:
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.dataset.rename_columns(
             {"ingress": "sentences", "classes": "labels"}
         )

@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks import AbsTaskClustering
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -33,7 +35,7 @@ class VoxPopuliGenderClustering(AbsTaskClustering):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{wang-etal-2021-voxpopuli,
+@inproceedings{wang_voxpopuli_2021,
   address = {Online},
   author = {Wang, Changhan  and
 Riviere, Morgane  and
@@ -46,11 +48,15 @@ Pino, Juan  and
 Dupoux, Emmanuel},
   booktitle = {Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (Volume 1: Long Papers)},
   doi = {10.18653/v1/2021.acl-long.80},
+  editor = {Zong, Chengqing  and
+Xia, Fei  and
+Li, Wenjie  and
+Navigli, Roberto},
   month = aug,
   pages = {993--1003},
   publisher = {Association for Computational Linguistics},
   title = {{V}ox{P}opuli: A Large-Scale Multilingual Speech Corpus for Representation Learning, Semi-Supervised Learning and Interpretation},
-  url = {https://aclanthology.org/2021.acl-long.80},
+  url = {https://aclanthology.org/2021.acl-long.80/},
   year = {2021},
 }
 """,
@@ -59,14 +65,14 @@ Dupoux, Emmanuel},
     max_fraction_of_documents_to_embed = None
     input_column_name: str = "audio"
 
-    def dataset_transform(self, **kwargs):
+    def dataset_transform(self, **kwargs: Any) -> None:
         # Define label mapping
         label2id = {"female": 0, "male": 1}
 
         # Apply transformation to all dataset splits
         for split in self.dataset:
             # Define transform function to add numeric labels
-            def add_gender_id(example):
+            def add_gender_id(example: dict[str, Any]) -> dict[str, Any]:
                 example["gender_id"] = label2id[example["gender"]]
                 return example
 

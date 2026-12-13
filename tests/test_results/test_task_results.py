@@ -1,5 +1,5 @@
-from importlib.metadata import version
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,6 +12,8 @@ from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.results import TaskResult
 from mteb.timing import PhaseTiming
+
+pytestmark = pytest.mark.core
 
 tests_folder = Path(__file__).parent.parent
 
@@ -45,7 +47,7 @@ class DummyTask(AbsTask):
     def evaluate(self, model, split: str = "test"):
         pass
 
-    def _evaluate_subset(self, **kwargs):
+    def _evaluate_subset(self, **kwargs: Any):
         pass
 
     def _calculate_descriptive_statistics_from_split(
@@ -87,8 +89,27 @@ def test_task_results_get_score(task_result: TaskResult):
     assert task_result.get_score(languages=["fra"]) == 0.6
 
 
+def test_task_results_get_score_scripts():
+    task_result = TaskResult.from_validated(
+        task_name="dummy_task",
+        dataset_revision="1.0",
+        mteb_version="2.0.0",
+        evaluation_time=1.0,
+        scores={
+            "test": [
+                {"hf_subset": "srp-Cyrl", "languages": ["srp-Cyrl"], "main_score": 0.2},
+                {"hf_subset": "srp-Latn", "languages": ["srp-Latn"], "main_score": 0.8},
+            ]
+        },
+    )
+    assert task_result.get_score(scripts=["Cyrl"]) == 0.2
+    assert task_result.get_score(scripts=["Latn"]) == 0.8
+    assert task_result.get_score(scripts=["Cyrl", "Latn"]) == 0.5
+    assert task_result.get_score(languages=["srp"], scripts=["Latn"]) == 0.8
+
+
 def test_task_results_to_dict(task_result: TaskResult):
-    mteb_ver = version("mteb")
+    mteb_ver = mteb.__version__
     dict_repr = {
         "dataset_revision": "1.0",
         "task_name": "dummy_task",
@@ -164,7 +185,7 @@ def test_task_results_validate_and_filter():
 
 def test_per_subset_mteb_version(task_result: TaskResult):
     """Test that each subset score dict includes mteb_version."""
-    mteb_ver = version("mteb")
+    mteb_ver = mteb.__version__
     for split_scores in task_result.scores.values():
         for subset_scores in split_scores:
             assert "mteb_version" in subset_scores
@@ -368,6 +389,44 @@ def test_to_hf_result(mock_mteb_cache: ResultCache):
     user: test_user
 """
     )
+
+
+@pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
+def test_to_hf_result_requires_full_split_subset_coverage(
+    mock_mteb_cache: ResultCache, complete: bool
+):
+    task_name = "CataloniaTweetClassification"
+    (model_result,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
+    )
+    (task_result,) = model_result.task_results
+    expected = {
+        f"{task_name}_spanish_validation": 33.3102,
+        f"{task_name}_catalan_test": 33.9453,
+    }
+    if complete:
+        expected.update(
+            {
+                f"{task_name}_catalan_validation": 33.8905,
+                f"{task_name}_spanish_test": 33.7946,
+                task_name: 33.73515,
+            }
+        )
+    else:
+        subsets = {"validation": "spanish", "test": "catalan"}
+        task_result = task_result.model_copy(
+            update={
+                "scores": {
+                    split: [s for s in scores if s["hf_subset"] == subsets[split]]
+                    for split, scores in task_result.scores.items()
+                }
+            }
+        )
+
+    assert {
+        result.dataset.task_id: result.value
+        for result in task_result._to_hf_benchmark_result().root
+    } == pytest.approx(expected)
 
 
 def test_task_result_timings():

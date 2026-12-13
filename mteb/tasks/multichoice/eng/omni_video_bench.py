@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from datasets import Dataset, load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
@@ -29,9 +31,8 @@ class OmniVideoBenchVideoCentricQA(AbsTaskRetrieval):
         dialect=[],
         modalities=["video", "text"],
         sample_creation="found",
-        is_beta=True,
         bibtex_citation=r"""
-@article{li2025omnivideobench,
+@article{li_omnivideobench_2025,
   author = {Li, Caorui and Chen, Yu and Ji, Yiyan and Xu, Jin and Cui, Zhenyu and Li, Shihao and Zhang, Yuanxing and Wang, Wentao and Song, Zhenghao and Zhang, Dingling and others},
   journal = {arXiv preprint arXiv:2510.10689},
   title = {OmniVideoBench: Towards Audio-Visual Understanding Evaluation for Omni MLLMs},
@@ -40,7 +41,7 @@ class OmniVideoBenchVideoCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
@@ -104,7 +105,7 @@ class OmniVideoBenchVideoAudioCentricQA(AbsTaskRetrieval):
         sample_creation="found",
         is_beta=True,
         bibtex_citation=r"""
-@article{li2025omnivideobench,
+@article{li_omnivideobench_2025,
   author = {Li, Caorui and Chen, Yu and Ji, Yiyan and Xu, Jin and Cui, Zhenyu and Li, Shihao and Zhang, Yuanxing and Wang, Wentao and Song, Zhenghao and Zhang, Dingling and others},
   journal = {arXiv preprint arXiv:2510.10689},
   title = {OmniVideoBench: Towards Audio-Visual Understanding Evaluation for Omni MLLMs},
@@ -113,7 +114,7 @@ class OmniVideoBenchVideoAudioCentricQA(AbsTaskRetrieval):
 """,
     )
 
-    def load_data(self, **kwargs) -> None:
+    def load_data(self, **kwargs: Any) -> None:
         if self.data_loaded:
             return
         self.dataset = {"default": {}}
