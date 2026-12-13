@@ -53,7 +53,7 @@ class FineCVRVT2VRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@article{yue25finecvr,
+@article{wu_learning_2025,
   author = {Yue Wu and Zhaobo Qi and Yiling Wu and Junshu Sun and Yaowei Wang and Shuhui Wang},
   journal = {ICLR},
   title = {Learning Fine-Grained Representations through Textual Token Disentanglement in Composed Video Retrieval},
