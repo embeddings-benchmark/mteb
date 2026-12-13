@@ -27,7 +27,7 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from datasets import Dataset, DatasetDict, Video
+from datasets import Dataset, DatasetDict, Features, Value, Video
 
 N_TRIPLETS = 10_043
 N_QUERIES = 10_038
@@ -230,20 +230,34 @@ def find_clip_dirs(
     return dirs, aliases
 
 
+def _video(path: Path) -> dict:
+    # Embed the bytes: recent `datasets` releases keep only the local path
+    # for Video columns built from file paths, which breaks the Hub copy.
+    return {"bytes": path.read_bytes(), "path": path.name}
+
+
 def build_datasets(clip_ids, queries, qrels, triplets, video_dir: Path):
-    corpus = Dataset.from_list(
-        [{"id": c, "video": str(video_path(video_dir, c))} for c in clip_ids]
-    ).cast_column("video", Video())
-    query_ds = Dataset.from_list(
-        [
-            {
+    def corpus_rows():
+        for c in clip_ids:
+            yield {"id": c, "video": _video(video_path(video_dir, c))}
+
+    def query_rows():
+        for q in queries:
+            yield {
                 "id": q["id"],
                 "text": q["text"],
-                "video": str(video_path(video_dir, q["reference-id"])),
+                "video": _video(video_path(video_dir, q["reference-id"])),
             }
-            for q in queries
-        ]
-    ).cast_column("video", Video())
+
+    corpus = Dataset.from_generator(
+        corpus_rows, features=Features({"id": Value("string"), "video": Video()})
+    )
+    query_ds = Dataset.from_generator(
+        query_rows,
+        features=Features(
+            {"id": Value("string"), "text": Value("string"), "video": Video()}
+        ),
+    )
     return {
         "corpus": corpus,
         "queries": query_ds,

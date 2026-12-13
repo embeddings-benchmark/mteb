@@ -37,7 +37,7 @@ class FineCVRVT2VRetrieval(AbsTaskRetrieval):
         reference="https://github.com/May2333/FDCA",
         dataset={
             "path": "myang333/FineCVRVT2VRetrieval",
-            "revision": "24e057a45717a3c62fe7e7a87232379ab8d75327",
+            "revision": "7ba2d57075335d3d6ffd300845dc0c8bc962f145",
         },
         type="Any2AnyRetrieval",
         category="vt2v",
