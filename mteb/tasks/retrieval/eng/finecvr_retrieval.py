@@ -1,11 +1,14 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from datasets import load_dataset
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 # Cut-offs reported by the official FDCA evaluation (R@1, R@5, R@10, R@50).
 _OFFICIAL_K_VALUES = (1, 5, 10, 50)
@@ -91,7 +94,7 @@ class FineCVRVT2VRetrieval(AbsTaskRetrieval):
 
 
 def ref_excluded_recall(
-    triplets: Any,
+    triplets: Iterable[Mapping[str, str]],
     results: dict[str, dict[str, float]],
     k_values: tuple[int, ...] = _OFFICIAL_K_VALUES,
 ) -> dict[str, float]:
