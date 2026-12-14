@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, TypeVar, overload
 
 from mteb._reject_str import _reject_str
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from mteb.types import Modalities
 
 logger = logging.getLogger(__name__)
+
+_TaskT = TypeVar("_TaskT", "AbsTask", "type[AbsTask]")
 
 
 @overload
@@ -58,7 +60,7 @@ def filter_tasks(
 
 
 def filter_tasks(  # noqa: PLR0913
-    tasks: Iterable[AbsTask] | Iterable[type[AbsTask]],
+    tasks: Iterable[_TaskT],
     *,
     languages: Sequence[str] | None = None,
     script: Sequence[str] | None = None,
@@ -71,7 +73,7 @@ def filter_tasks(  # noqa: PLR0913
     exclude_aggregate: bool = False,
     exclude_private: bool = False,
     exclude_beta: bool = False,
-) -> list[AbsTask] | list[type[AbsTask]]:
+) -> list[_TaskT]:
     """Filter tasks based on the specified criteria.
 
     Args:
@@ -141,7 +143,7 @@ def filter_tasks(  # noqa: PLR0913
     if modalities:
         modalities_to_keep = set(modalities)
 
-    _tasks = []
+    _tasks: list[_TaskT] = []
     for t in tasks:
         # For metadata and superseded_by, we can access them directly
         metadata = t.metadata
@@ -184,4 +186,4 @@ def filter_tasks(  # noqa: PLR0913
             continue
         _tasks.append(t)
 
-    return _tasks  # type: ignore[return-value]  # type checker cannot infer the overload return type
+    return _tasks

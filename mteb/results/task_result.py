@@ -273,9 +273,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         if self.mteb_version is None:
             return self
         for split_scores in self.scores.values():
-            for subset_scores in split_scores:
+            for i, subset_scores in enumerate(split_scores):
                 if "mteb_version" not in subset_scores:
-                    subset_scores["mteb_version"] = self.mteb_version  # type: ignore[index]
+                    split_scores[i] = {
+                        **subset_scores,
+                        "mteb_version": self.mteb_version,
+                    }
         return self
 
     @staticmethod
@@ -378,7 +381,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         """
         return cls.model_validate(data)
 
-    def _round_scores(self, scores: dict[SplitName, list[ScoresDict]], n: int) -> None:
+    def _round_scores(self, scores: dict[str, Any], n: int) -> None:
         """Recursively round scores to n decimal places"""
         for key, value in scores.items():
             if isinstance(value, dict):
@@ -388,7 +391,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                     if isinstance(v, dict):
                         self._round_scores(v, n)
                     elif isinstance(v, float):
-                        value[i] = round(v, n)  # type: ignore[call-overload]
+                        value[i] = round(v, n)
 
             elif isinstance(value, float):
                 scores[key] = round(value, n)
@@ -464,13 +467,15 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         if task.metadata.type == "PairClassification":  # noqa: PLR1702
             for split_scores in obj.scores.values():
-                for hf_subset_scores in split_scores:
+                for i, subset_scores in enumerate(split_scores):
+                    hf_subset_scores = dict(subset_scores)
                     # concatenate score e.g. ["max"]["ap"] -> ["max_ap"]
                     for key in list(hf_subset_scores.keys()):
                         if isinstance(hf_subset_scores[key], dict):
                             for k, v in hf_subset_scores[key].items():
-                                hf_subset_scores[f"{key}_{k}"] = v  # type: ignore[index]
-                            hf_subset_scores.pop(key)  # type: ignore[attr-defined]
+                                hf_subset_scores[f"{key}_{k}"] = v
+                            hf_subset_scores.pop(key)
+                    split_scores[i] = hf_subset_scores
 
     @classmethod
     def _convert_from_before_v1_11_0(cls, data: dict[str, Any]) -> TaskResult:
@@ -1028,8 +1033,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         dataset_id = task_metadata.dataset["path"]
         dataset_revision = task_metadata.dataset["revision"]
         eval_results = []
-        evaluated_splits = set(self.scores.keys())
-        evaluated_subsets = set()
+        evaluated_pairs = set()
 
         notes = f"Obtained using MTEB v{self.mteb_version}"
         source = HFEvalResultSource(
@@ -1055,12 +1059,14 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                         notes=notes,
                     )
                 )
-                evaluated_subsets.add(subset_name)
+                evaluated_pairs.add((split, subset_name))
 
-        if len(evaluated_splits) == len(task_metadata.eval_splits) and len(
-            evaluated_subsets
-        ) == len(task_metadata.hf_subsets):
-            # overall score
+        expected_pairs = {
+            (split, subset)
+            for split in task_metadata.eval_splits
+            for subset in task_metadata.hf_subsets
+        }
+        if evaluated_pairs == expected_pairs:
             eval_results.append(
                 HFEvalResult(
                     dataset=HFEvalResultDataset(

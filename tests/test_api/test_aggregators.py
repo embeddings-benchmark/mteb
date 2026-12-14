@@ -199,6 +199,30 @@ def test_build_task_scores_ignores_subsets_outside_hf_subsets():
     assert scores == pytest.approx({FULL_MODEL: 0.6, other_model: 0.7})
 
 
+def test_build_summary_rows_reads_bt_score():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_summary_rows
+
+    task = "Banking77Classification"
+    bench = Benchmark(name="bt-test", tasks=mteb.get_tasks([task]))
+    summary = bench._create_summary_table(
+        pl.DataFrame(
+            {
+                "model_name": [FULL_MODEL, "mteb/baseline-bm25s"],
+                "task_name": [task] * 2,
+                "split": ["test"] * 2,
+                "subset": ["default"] * 2,
+                "score": [0.8, 0.2],
+            }
+        )
+    )
+
+    rows = _build_summary_rows(summary.df, summary, [], {}, {}, {}, False)
+
+    assert [r.bt_score for r in rows] == summary.df["BT Score"].to_list()
+    assert rows[0].bt_score > rows[1].bt_score
+
+
 def test_build_task_scores_averages_splits():
     pytest.importorskip("fastapi")
     from mteb.api.aggregators import build_task_scores

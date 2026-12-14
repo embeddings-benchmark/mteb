@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import warnings
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -20,6 +20,7 @@ import requests
 from pydantic import ValidationError
 
 from mteb._helpful_enum import HelpfulStrEnum
+from mteb._reject_str import _reject_str
 from mteb._reversible_workflow.git_actions import (
     CommitAction,
     CreateBranchAction,
@@ -40,7 +41,10 @@ from mteb.benchmarks.get_benchmark import get_benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
+from mteb.models.model_meta import (
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.task_result import (
     _read_run_settings_from_file,
@@ -49,7 +53,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -539,7 +543,7 @@ class ResultCache:
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
                 subprocess.run(
-                    ["git", "reset", "--hard", default_branch],
+                    ["git", "reset", "--keep", default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
@@ -880,6 +884,7 @@ class ResultCache:
             >>> model_meta = mteb.get_model_meta("sentence-transformers/all-MiniLM-L6-v2")
             >>> paths = cache.get_cache_paths(models=[model_meta])
         """
+        _reject_str(models=models, tasks=tasks)
         if isinstance(load_experiments, str):
             load_experiments = LoadExperimentEnum.from_str(load_experiments)
 
@@ -908,12 +913,12 @@ class ResultCache:
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
         if tasks is not None and not isinstance(tasks, Benchmark):
-            tasks = cast("list[str] | list[AbsTask]", list(tasks))
+            tasks = cast("list[str] | list[AbsTask]", list(tasks))  # ty: ignore[disjoint-cast]
 
         cache_paths = _get_paths(results_path, load_experiments)
 
@@ -1018,7 +1023,14 @@ class ResultCache:
         model_meta_json = json.loads(raw)
         model_name = model_meta_json["name"]
         revision = model_meta_json["revision"]
-        experiment_kwargs = model_meta_json.get("experiment_kwargs", None)
+        # files may hold no-op kwargs such as `model_kwargs={}`, which
+        # must not make the folder a run of its own.
+        experiment_kwargs = {
+            k: v
+            for k, v in (model_meta_json.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        } or None
+        model_meta_json["experiment_kwargs"] = experiment_kwargs
         experiment_name = _serialize_experiment_kwargs_to_name(experiment_kwargs)
         meta = ModelMeta.model_construct(**model_meta_json)
         return model_name, revision, experiment_name, meta
@@ -1491,7 +1503,7 @@ class ResultCache:
                 If None it will load the results for all tasks.
             require_model_meta: If True it will ignore results that do not have a model_meta.json file. If false it attempt to
                 extract the model name and revision from the path.
-            include_remote: If True, it will include results from the remote repository.
+            include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
@@ -1512,22 +1524,31 @@ class ResultCache:
             ...     require_model_meta=True,
             ... )
         """
+        _reject_str(models=models)
         if isinstance(tasks, str):
             tasks = get_benchmark(tasks)
 
         # materialize once so generators/iterators are not consumed by inspection
         model_list = (
-            cast("list[str] | list[ModelMeta]", list(models))
+            cast("list[str] | list[ModelMeta]", list(models))  # ty: ignore[disjoint-cast]
             if models is not None
             else None
         )
-        if tasks is not None and not isinstance(tasks, Benchmark):
-            tasks = cast("list[str] | list[AbsTask]", list(tasks))
-
         benchmarks: Sequence[Benchmark] | Benchmark | None = None
-        if isinstance(tasks, Sequence) and tasks and isinstance(tasks[0], Benchmark):
-            benchmarks = tasks  # type: ignore[assignment]
-            tasks = [sub for task in tasks for sub in cast("Benchmark", task).tasks]
+        if tasks is not None and not isinstance(tasks, Benchmark):
+            task_items = list(tasks)
+            if task_items and isinstance(task_items[0], Benchmark):
+                benchmark_list = [
+                    item for item in task_items if isinstance(item, Benchmark)
+                ]
+                if len(benchmark_list) != len(task_items):
+                    raise TypeError(
+                        "`tasks` cannot mix benchmarks with tasks or task names."
+                    )
+                benchmarks = benchmark_list
+                tasks = [task for bench in benchmark_list for task in bench.tasks]
+            else:
+                tasks = cast("list[str] | list[AbsTask]", task_items)  # ty: ignore[disjoint-cast]
 
         if isinstance(tasks, Benchmark):
             benchmarks = tasks
@@ -1556,7 +1577,9 @@ class ResultCache:
             include_remote=include_remote,
             load_experiments=load_experiments,
         )
-        models_results = defaultdict(list)
+        models_results: dict[
+            tuple[ModelName, Revision, str | None], dict[str, TaskResult]
+        ] = defaultdict(dict)
 
         task_names: dict[str, AbsTask | None] = {}
         if tasks is not None:
@@ -1613,7 +1636,7 @@ class ResultCache:
                 continue
 
             key = (model_name, revision, experiment_name)
-            models_results[key].append(task_result)
+            models_results[key].setdefault(task_result.task_name, task_result)
             model_metas.setdefault(key, model_meta)
 
         # create BenchmarkResults object
@@ -1621,7 +1644,7 @@ class ResultCache:
             ModelResult(
                 model_name=model_name,
                 model_revision=revision,
-                task_results=task_results,
+                task_results=list(task_results.values()),
                 experiment_name=experiment_name,
                 model_meta=model_metas.get((model_name, revision, experiment_name)),
             )

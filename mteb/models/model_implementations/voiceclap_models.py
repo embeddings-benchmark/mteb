@@ -170,6 +170,7 @@ voiceclap_large = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     adapted_from="LCO-Embedding/LCO-Embedding-Omni-7B",
+    superseded_by="laion/voiceclap-large-v2",
     extra_requirements_groups=["multimodal-sbert"],
 )
 
@@ -194,4 +195,73 @@ voiceclap_small = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
+    superseded_by="laion/voiceclap-small-v2",
+)
+
+# Unlike v1, v2's `encode_waveform` zero-pads <=30 s clips and chunks longer
+# clips into non-overlapping 30 s windows, averages, and re-normalises:
+# https://huggingface.co/laion/voiceclap-small-v2/blob/0fc94023344829000e4bcb8dadf10825ca995b67/modeling_voiceclap.py#L140-L165
+_VOICECLAP_V2_LANGUAGES = [
+    "eng-Latn",
+    "deu-Latn",
+    "fra-Latn",
+    "spa-Latn",
+    "zho-Hans",
+]
+
+voiceclap_small_v2 = ModelMeta(
+    loader=VoiceCLAPSmallWrapper,
+    loader_kwargs={"max_audio_length_seconds": None},
+    name="laion/voiceclap-small-v2",
+    languages=_VOICECLAP_V2_LANGUAGES,
+    revision="0fc94023344829000e4bcb8dadf10825ca995b67",
+    release_date="2026-06-11",
+    modalities=["text", "audio"],
+    n_parameters=113_170_898,
+    n_embedding_parameters=11_720_448,
+    memory_usage_mb=432,
+    max_tokens=512,
+    embed_dim=768,
+    license="cc-by-nc-4.0",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["PyTorch", "Transformers", "safetensors"],
+    reference="https://huggingface.co/laion/voiceclap-small-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    training_datasets={
+        "ExpressoConv",
+        "ExpressoRead",
+        "VoiceGenderClustering",
+        "VoxCelebClustering",
+        "VoxCelebSA",
+        # Also trained on Emilia, LAION's Got Talent, Majestrino, vocal bursts, EARS
+    },
+)
+
+voiceclap_commercial = ModelMeta(
+    loader=VoiceCLAPSmallWrapper,
+    loader_kwargs={"max_audio_length_seconds": None},
+    name="laion/voiceclap-commercial",
+    languages=_VOICECLAP_V2_LANGUAGES,
+    revision="4e0170bf9a7e29704dd3a26ca92855b3cdd8706c",
+    release_date="2026-06-15",
+    modalities=["text", "audio"],
+    n_parameters=113_170_898,
+    n_embedding_parameters=11_720_448,
+    memory_usage_mb=432,
+    max_tokens=512,
+    embed_dim=768,
+    license="cc-by-4.0",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["PyTorch", "Transformers", "safetensors"],
+    reference="https://huggingface.co/laion/voiceclap-commercial",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    training_datasets=set(
+        # Emilia-YODAS (CC BY 4.0 subset), LAION's Got Talent, Majestrino
+    ),
 )

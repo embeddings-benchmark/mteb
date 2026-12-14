@@ -45,7 +45,7 @@ To learn more about how to run models on `mteb` task check out the [GitHub repos
 
 ## Citation
 
-If you use this dataset, please cite the dataset as well as [mteb](https://github.com/embeddings-benchmark/mteb), as this dataset likely includes additional processing as a part of the [MMTEB Contribution](https://github.com/embeddings-benchmark/mteb/tree/main/docs/mmteb).
+If you use this dataset, please cite the dataset as well as [mteb](https://github.com/embeddings-benchmark/mteb), as this dataset likely includes additional processing as a part of the [MMTEB Contribution](https://huggingface.co/papers/2502.13595).
 
 ```bibtex
 {{ citation }}

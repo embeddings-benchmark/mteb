@@ -68,7 +68,7 @@ class AggregateTaskMetadata(TaskMetadata):
     type: TaskType
     eval_splits: list[str]
     eval_langs: Languages = Field(default_factory=list)
-    prompt: None = None
+    prompt: None = None  # ty: ignore[incompatible-mutable-override]
     reference: str | None = None
 
     @model_validator(mode="after")

@@ -41,7 +41,7 @@ Complete example: evaluate, cache, and submit results:
 
     ```bash
     # 1. Evaluate model
-    mteb run -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
+    mteb evaluate -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna
 
     # 2. Submit results
     mteb submit-results -m sentence-transformers/all-MiniLM-L6-v2 -t ArguAna  # manual review before pushing

@@ -8,6 +8,10 @@ from datasets import Dataset
 
 import mteb
 from mteb._evaluators import RetrievalEvaluator
+from mteb._evaluators.retrieval_metrics import (
+    calculate_retrieval_scores,
+    classification_scores,
+)
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
@@ -104,6 +108,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            classification,
         ) = self.evaluator.evaluate(
             relevant_docs,
             results,
@@ -115,6 +120,25 @@ class TestRetrievalEvaluator:
         assert _map == expected_metrics["map"]
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
+
+    def test_repeated_cutoffs_count_each_query_once(self):
+        class RepeatedCutoffsTask(MockRetrievalTask):
+            k_values = (5, 1, 5)
+
+        task = RepeatedCutoffsTask()
+        assert task.k_values == (1, 5)
+
+        qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+        results = {"q1": {"a": 1.0}, "q2": {"a": 1.0}}
+
+        scores = self.evaluator.evaluate(qrels, results, task.k_values)
+
+        assert scores.naucs_mrr["nAUC_MRR@5_max"] == pytest.approx(0.0)
+        assert scores.ndcg == {"NDCG@5": 0.5, "NDCG@1": 0.5}
+        assert scores.recall["Recall@5"] == 0.5
+        assert scores.map["MAP@5"] == 0.5
+        assert scores.precision["P@5"] == 0.1
+        assert scores.hit_rate["HitRate@5"] == 0.5
 
     @pytest.mark.parametrize(
         ("results", "expected_docs"),
@@ -181,6 +205,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            _classification,
         ) = self.evaluator.evaluate(
             {"q": {"gold": 1}},
             results,
@@ -249,6 +274,7 @@ class TestRetrievalEvaluator:
             mrr,
             naucs_mrr,
             hit_rate,
+            classification,
         ) = self.evaluator.evaluate(
             relevant_docs,
             results,
@@ -337,6 +363,18 @@ class _PlainSearchModel:
 
     def search(self, queries, **kwargs: Any):
         return {qid: {self.corpus_ids[0]: 1.0} for qid in queries["id"]}
+
+
+def test_retrieval_without_cutoff_one() -> None:
+    class RetrievalAtTen(MockRetrievalTask):
+        k_values = (10,)
+
+    scores = RetrievalAtTen().evaluate(_PlainSearchModel(), encode_kwargs={})["default"]
+
+    assert scores["main_score"] == scores["ndcg_at_10"] == 0.5
+    assert scores["recall_at_10"] == 0.5
+    assert "recall_at_1" not in scores
+    assert "accuracy" not in scores
 
 
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
@@ -551,3 +589,108 @@ def test_full_corpus_search_chunking_matches_exact_top_k():
             )
         }
         assert results[qid] == pytest.approx(expected)
+
+
+def test_classification_scores_break_ties_like_accuracy():
+    """Tied top scores pick the same document as trec_eval's Recall@1 (descending document id)."""
+    qrels = {"q1": {"a": 1}, "q2": {"b": 1}, "q3": {"10": 1}}
+    results = {
+        "q1": {"a": 0.5, "b": 0.5},
+        "q2": {"b": 0.5, "a": 0.5},
+        "q3": {"10": 0.5, "9": 0.5},
+    }
+    scores = calculate_retrieval_scores(results, qrels, [1])
+
+    # only q2 is correct: "b" > "a" and "9" > "10"
+    assert scores.recall["Recall@1"] == pytest.approx(1 / 3, abs=1e-4)
+    assert scores.classification["recall_weighted"] == pytest.approx(1 / 3)
+
+
+def test_classification_scores_without_relevant_documents():
+    assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
+
+
+def test_classification_scores_skip_queries_that_were_not_searched():
+    """Qrels of a query that is not in the task's queries (e.g. another language's query) are not scored."""
+    # q2 is searched but has no results, so it still counts as wrong
+    model = _FixedResultsSearch({"q1": {"d1": 1.0}, "q2": {}})
+    model.mteb_model_meta = None
+    scores = []
+    for extra_qrels in ({}, {"unsearched": {"d1": 1}}):
+        task = MockRetrievalTask()
+        task.load_data()
+        task.dataset["default"]["test"]["relevant_docs"].update(extra_qrels)
+        scores.append(task.evaluate(model, encode_kwargs={})["default"])
+
+    for key in ("f1", "precision", "recall", "ap"):
+        assert scores[1][key] == scores[0][key]
+        assert scores[1][f"{key}_weighted"] == scores[0][f"{key}_weighted"]
+    assert scores[0]["recall_weighted"] == 0.5
+
+
+def test_filter_queries_without_positives_drops_qrels_for_unsearched_queries():
+    """A qrels entry for a query id outside this split's queries is dropped too."""
+    from mteb.abstasks.retrieval import _filter_queries_without_positives
+
+    queries = Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]})
+    relevant_docs = {
+        "q1": {"d1": 1},
+        "q2": {},  # no relevant docs
+        "unsearched": {"d1": 1},  # not one of this split's queries
+    }
+
+    filtered_docs, filtered_queries = _filter_queries_without_positives(
+        relevant_docs, queries
+    )
+
+    assert filtered_docs == {"q1": {"d1": 1}}
+    assert filtered_queries["id"] == ["q1"]
+
+
+class _FixedResultsSearch:
+    """A custom search model that returns the given results."""
+
+    def __init__(self, output: dict[str, dict[str, float]]) -> None:
+        self.output = output
+
+    def index(self, **kwargs: Any) -> None:
+        pass
+
+    def search(self, **kwargs: Any) -> dict[str, dict[str, float]]:
+        return self.output
+
+
+def test_query_left_out_by_the_model_raises() -> None:
+    """A query the model leaves out would otherwise drop out of every average."""
+    queries = Dataset.from_dict({"id": ["q0", "q1"], "text": ["a", "b"]})
+    evaluator = RetrievalEvaluator(
+        corpus=None,
+        queries=queries,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        hf_split="test",
+        hf_subset="default",
+        top_k=10,
+        timer=TimingStack(),
+    )
+
+    with pytest.raises(ValueError, match="1 of 2 queries have no entry"):
+        evaluator(_FixedResultsSearch({"q0": {"d0": 1.0}}), encode_kwargs={})
+
+    complete = {"q0": {"d0": 1.0}, "q1": {}}
+    assert evaluator(_FixedResultsSearch(complete), encode_kwargs={}) == complete
+
+
+def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    task.dataset["default"]["test"]["relevant_docs"]["unsearched"] = {"d1": 1}
+    # Both searched queries rank their relevant document first.
+    model = _FixedResultsSearch(
+        {"q1": {"d1": 1.0}, "q2": {"d2": 1.0}, "unsearched": {"d2": 1.0}}
+    )
+    model.mteb_model_meta = None
+
+    scores = task.evaluate(model, encode_kwargs={})["default"]
+
+    assert scores["ndcg_at_1"] == 1.0
+    assert scores["mrr_at_1"] == 1.0

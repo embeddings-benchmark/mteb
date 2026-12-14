@@ -30,10 +30,9 @@ logger = logging.getLogger(__name__)
 class AbsTaskAggregate(AbsTask):
     """Abstract class for aggregate tasks."""
 
-    metadata: AggregateTaskMetadata
+    metadata: AggregateTaskMetadata  # ty: ignore[incompatible-mutable-override]
     superseded_by: None | str = None
     hf_subset = "default"  # since there is no subset we use the "default" naming scheme
-    _eval_splits: list[str] | None = None
 
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)

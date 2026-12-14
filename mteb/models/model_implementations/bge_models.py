@@ -1,8 +1,10 @@
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from mteb.types import OutputDType
 
 from .e5_instruct import E5_MISTRAL_TRAINING_DATA
 
@@ -950,4 +952,71 @@ manu__bge_m3_custom_fr = ModelMeta(
     training_datasets=bge_m3_training_data,
     adapted_from="BAAI/bge-m3",
     superseded_by=None,
+)
+
+# https://github.com/FlagOpen/FlagEmbedding/blob/53240c52833b2818cca77017ec732ce40c9f3a0e/FlagEmbedding/evaluation/bright/prompts.py#L1-L31
+bge_reasoner_prompts = {
+    "BrightBiologyRetrieval": "Given a Biology post, retrieve relevant passages that help answer the post.",
+    "BrightEarthScienceRetrieval": "Given an Earth Science post, retrieve relevant passages that help answer the post.",
+    "BrightEconomicsRetrieval": "Given an Economics post, retrieve relevant passages that help answer the post.",
+    "BrightPsychologyRetrieval": "Given a Psychology post, retrieve relevant passages that help answer the post.",
+    "BrightRoboticsRetrieval": "Given a Robotics post, retrieve relevant passages that help answer the post.",
+    "BrightStackoverflowRetrieval": "Given a Stack Overflow post, retrieve relevant passages that help answer the post.",
+    "BrightSustainableLivingRetrieval": "Given a Sustainable Living post, retrieve relevant passages that help answer the post.",
+    "BrightLeetcodeRetrieval": "Given a Coding problem, retrieve relevant examples that help answer the problem.",
+    "BrightPonyRetrieval": "Given a Pony question, retrieve relevant passages that help answer the question.",
+    "BrightAopsRetrieval": "Given a Math problem, retrieve relevant examples that help answer the problem.",
+    "BrightTheoremQAQuestionsRetrieval": "Given a Math problem, retrieve relevant examples that help answer the problem.",
+    "BrightTheoremQATheoremsRetrieval": "Given a Math problem, retrieve relevant theorems that help answer the problem.",
+    "BrightBiologyLongRetrieval": "Given a Biology post, retrieve relevant documents that help answer the post.",
+    "BrightEarthScienceLongRetrieval": "Given an Earth Science post, retrieve relevant documents that help answer the post.",
+    "BrightEconomicsLongRetrieval": "Given an Economics post, retrieve relevant documents that help answer the post.",
+    "BrightPsychologyLongRetrieval": "Given a Psychology post, retrieve relevant documents that help answer the post.",
+    "BrightRoboticsLongRetrieval": "Given a Robotics post, retrieve relevant documents that help answer the post.",
+    "BrightStackoverflowLongRetrieval": "Given a Stack Overflow post, retrieve relevant documents that help answer the post.",
+    "BrightSustainableLivingLongRetrieval": "Given a Sustainable Living post, retrieve relevant documents that help answer the post.",
+    "BrightPonyLongRetrieval": "Given a Pony question, retrieve relevant documents that help answer the question",
+}
+
+bge_reasoner_embed_qwen3_8b_0923 = ModelMeta(
+    loader=InstructSentenceTransformerModel,
+    loader_kwargs=dict(
+        instruction_template="Instruct: {instruction}\nQuery: ",
+        prompts_dict=bge_reasoner_prompts,
+        apply_instruction_to_passages=False,
+        # https://huggingface.co/BAAI/bge-reasoner-embed-qwen3-8b-0923/blob/02192a23ae188a684c39a860739a8fa3e0032f86/evaluation_scripts/eval_bright_short.sh#L14-L15
+        max_seq_length=8192,
+        # The authors run fp16, but fp16 overflows to NaN on some BRIGHT documents
+        # (e.g. biology "the-cell-membrane_202_0.txt"), bf16 does not
+        model_kwargs={"torch_dtype": OutputDType.BF16},
+    ),
+    name="BAAI/bge-reasoner-embed-qwen3-8b-0923",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="02192a23ae188a684c39a860739a8fa3e0032f86",
+    release_date="2025-09-22",
+    n_parameters=7_568_405_504,
+    n_embedding_parameters=622_329_856,
+    memory_usage_mb=28871,
+    embed_dim=4096,
+    license="apache-2.0",
+    max_tokens=40960,
+    reference="https://huggingface.co/BAAI/bge-reasoner-embed-qwen3-8b-0923",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    public_training_code="https://github.com/VectorSpaceLab/agentic-search/tree/main/ReasonEmbed/training",
+    public_training_data="https://huggingface.co/datasets/hanhainebula/reason-embed-data",
+    # Training queries are synthesised from the BRIGHT corpora and the model starts
+    # from an MSMARCO checkpoint, https://arxiv.org/abs/2510.08252 sections 3.1 and 4.2
+    training_datasets={"MSMARCO", "BrightRetrieval", "BrightLongRetrieval"}
+    | set(bge_reasoner_prompts),
+    adapted_from="Qwen/Qwen3-8B",
+    citation="""@article{chen_reasonembed_2025,
+  author = {Chen, Jianlyu and Lan, Junwei and Li, Chaofan and Lian, Defu and Liu, Zheng},
+  journal = {arXiv preprint arXiv:2510.08252},
+  title = {ReasonEmbed: Enhanced Text Embeddings for Reasoning-Intensive Document Retrieval},
+  year = {2025},
+}""",
 )

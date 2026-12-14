@@ -253,7 +253,7 @@ rubert_tiny = ModelMeta(
     use_instructions=False,
     public_training_code="https://gist.github.com/avidale/7bc6350f26196918bf339c01261f5c60",
     training_datasets={
-        # [Yandex Translate corpus](https://translate.yandex.ru/corpus), [OPUS-100](https://huggingface.co/datasets/opus100)
+        # [Yandex Translate corpus](https://translate.yandex.ru/corpus), [OPUS-100](https://huggingface.co/datasets/Helsinki-NLP/opus-100)
         "Tatoeba",
     },
     adapted_from="google-bert/bert-base-multilingual-cased",

@@ -14,6 +14,7 @@ from datasets import Dataset, load_dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
+from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
@@ -171,6 +172,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
+        tasks = list(tasks)
         new_model_results = [
             model_res.select_tasks(tasks) for model_res in self.model_results
         ]
@@ -178,7 +180,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
     def select_models(
         self,
-        names: list[str] | list[ModelMeta],
+        names: Sequence[str | ModelMeta],
         revisions: list[str | None] | None = None,
     ) -> BenchmarkResults:
         """Get models by name and revision.
@@ -190,6 +192,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
+        _reject_str(names=names)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
@@ -206,8 +209,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                     raise ValueError("name in ModelMeta is None. It must be a string.")
                 name_rev[name.name] = name.revision
             else:
-                name_ = cast("str", name)
-                name_rev[name_] = revision
+                name_rev[name] = revision
 
         for model_res in self.model_results:
             model_name = model_res.model_name
@@ -271,9 +273,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the revisions joined.
         """
-        # pandas' groupby drops rows whose key is NaN/None unless dropna=False
-        # is threaded through every call — "" sidesteps that and is converted
-        # back to None once grouping is done (see below).
+        # Use an empty string for default runs and restore None after grouping.
         _experiment_sentinel = ""
 
         records = []
@@ -338,19 +338,22 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             na_position="last",
         )
 
-        task_df = task_df.groupby(
-            ["model", "experiment_name", "task_name"], as_index=False
-        ).first()
+        # Keep the entire winning row, including any missing fields.
+        task_df = task_df.drop_duplicates(
+            subset=["model", "experiment_name", "task_name"]
+        )
 
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, model_revision, group_experiment_name), group in task_df.groupby(
-            ["model", "revision", "experiment_name"]
+        for (model, group_revision, group_experiment_name), group in task_df.groupby(
+            ["model", "revision", "experiment_name"], dropna=False
         ):
+            # dropna=False keeps a missing revision as NaN; restore None.
+            model_revision = group_revision if isinstance(group_revision, str) else None
             model_result = ModelResult.model_construct(
                 model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,  # type: ignore[arg-type]
+                model_revision=model_revision,
                 task_results=list(group["task_result"]),
                 experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
                 model_meta=group["model_meta"].iloc[0],
@@ -644,7 +647,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         pl_df = pl.from_pandas(df)
         dataset = Dataset.from_polars(pl_df)
 
-        if push_to_hub:
+        if push_to_hub and repo_id is not None:
             dataset.push_to_hub(repo_id, **push_kwargs)
 
         return dataset
@@ -716,7 +719,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             self._to_results_df(self.benchmark.tasks)
         ).df.to_pandas()
 
-    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]
+    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.model_results)
 
     def __getitem__(self, index: int) -> ModelResult:
@@ -780,11 +783,15 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 If None, all results are exported as-is (no per-task validation).
         """
         results = self if tasks is None else self.select_tasks(tasks)
-        return (  # type: ignore[no-any-return]
+        df = (
             results.join_revisions()
             ._to_dataset(include_model_revision=True)
             .to_polars()
         )
+        # `to_polars` only returns an iterator of frames when `batched=True`
+        if not isinstance(df, pl.DataFrame):
+            raise TypeError(f"Expected a polars DataFrame, got {type(df)}")
+        return df
 
     @staticmethod
     def _combine_leaderboard_frames(

@@ -64,9 +64,11 @@ class GoogleTextEmbeddingModel(AbsEncoder):
         model_name: str,
         sep: str = " ",
         model_prompts: dict[str, str] | None = None,
+        embed_dim: int | None = None,
         **kwargs: Any,
     ) -> None:
         self.model_name = model_name
+        self.embed_dim = embed_dim
         self.model_prompts = self.validate_task_to_prompt_name(model_prompts)
 
     def _embed(
@@ -75,7 +77,7 @@ class GoogleTextEmbeddingModel(AbsEncoder):
         google_task_type: str | None = None,
         show_progress_bar: bool = False,
         titles: list[str] | None = None,
-        dimensionality: int | None = 768,
+        dimensionality: int | None = None,
     ) -> list[list[float]]:
         """Embeds texts with a pre-trained, foundational model.
         From https://cloud.google.com/vertex-ai/generative-ai/docs/embeddings/get-text-embeddings#generative-ai-get-text-embedding-python_vertex_ai_sdk
@@ -143,6 +145,7 @@ class GoogleTextEmbeddingModel(AbsEncoder):
             inputs,
             google_task_type=google_task_type,
             show_progress_bar=show_progress_bar,
+            dimensionality=self.embed_dim,
         )
 
 
