@@ -399,6 +399,8 @@ class AbsTaskClassification(AbsTask):
             ):
                 train_split = ds.select(train_idx)
                 eval_split = ds.select(val_idx)
+                if idxs is not None and len(idxs) != len(train_idx):
+                    idxs = None
                 train_dataset, idxs, selected_idx = self._undersample_data(
                     train_split, i, idxs
                 )
