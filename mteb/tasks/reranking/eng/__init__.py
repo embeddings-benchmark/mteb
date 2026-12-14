@@ -28,6 +28,7 @@ from .swe_bench_verified_reranking import SWEbenchVerifiedReranking
 from .swe_poly_bench_reranking import SWEPolyBenchReranking
 from .vocal_sound_audio_reranking import VocalSoundAudioReranking
 from .web_linx_candidates_reranking import WebLINXCandidatesReranking
+from .workgrade_note_reranking import WorkgradeNoteReranking
 from .xmod_bench import (
     XModBenchAT2IReranking,
     XModBenchAT2TReranking,
@@ -71,6 +72,7 @@ __all__ = [
     "StackOverflowDupQuestions",
     "VocalSoundAudioReranking",
     "WebLINXCandidatesReranking",
+    "WorkgradeNoteReranking",
     "XModBenchAT2IReranking",
     "XModBenchAT2TReranking",
     "XModBenchAT2VReranking",
