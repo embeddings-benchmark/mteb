@@ -84,7 +84,7 @@ class BGEReranker(RerankerWrapper):
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]
@@ -152,7 +152,7 @@ class JinaReranker(RerankerWrapper):
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]

@@ -27,7 +27,7 @@
 #                 no Node. FastAPI serves the cached PNG files at /og.
 
 
-# OG_MODE=builder renders the OG hero PNGs; OG_MODE=skip ships an empty
+# OG_MODE=builder renders the OG hero PNG; OG_MODE=skip ships an empty
 # /og-cache (``/og`` then 404s) and, because BuildKit prunes stages nothing
 # depends on, also skips the Chromium / Playwright layers.
 ARG OG_MODE=builder

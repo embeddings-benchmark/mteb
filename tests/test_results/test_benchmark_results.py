@@ -13,7 +13,7 @@ import mteb
 from mteb import Benchmark
 from mteb.cache import ResultCache
 from mteb.cli.generate_model_card import generate_model_card
-from mteb.models.model_meta import ModelMeta
+from mteb.models import ModelMeta
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from tests.conftest import _skip_if_datasets_too_old
 
@@ -876,3 +876,28 @@ def test_to_dataframe_wide_keeps_partly_evaluated_models(
 
     assert len(df) > 0
     assert df[partial].isna().all()
+
+
+@pytest.mark.parametrize("cls", [ModelResult, BenchmarkResults])
+def test_load_saved_results_with_loader_name(cls, tmp_path):
+    """Results read from the cache hold the name of the model loader, not the function."""
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    loader_name = meta.loader.__name__
+    model_result = ModelResult(
+        model_name=meta.name,
+        model_revision=meta.revision,
+        task_results=[],
+        model_meta=ModelMeta.model_construct(**{**dict(meta), "loader": loader_name}),
+    )
+    results = (
+        model_result
+        if cls is ModelResult
+        else BenchmarkResults(model_results=[model_result])
+    )
+    path = tmp_path / "results.json"
+    results.to_disk(path)
+
+    loaded = cls.from_disk(path)
+
+    loaded_result = loaded if cls is ModelResult else loaded.model_results[0]
+    assert loaded_result.model_meta.loader.__name__ == loader_name

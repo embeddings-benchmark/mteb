@@ -60,9 +60,13 @@ logger = logging.getLogger(__name__)
 def _filter_queries_without_positives(
     relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
+    """Drop qrels with no relevant document, and qrels for query ids not in this split's queries."""
+    query_ids = set(queries["id"])
     _relevant_docs = {}
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
+            continue
+        if idx not in query_ids:  # not one of this split's queries
             continue
         _relevant_docs[idx] = relevant_docs[idx]
 
@@ -107,6 +111,7 @@ class AbsTaskRetrieval(AbsTask):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.k_values = tuple(sorted(set(self.k_values)))
         self._top_k: int = max(self.k_values)
 
     def convert_v1_dataset_format_to_v2(

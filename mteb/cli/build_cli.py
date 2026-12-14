@@ -414,6 +414,7 @@ def _create_meta(args: argparse.Namespace) -> None:
         existing_model_card_id_or_path=from_existing,
         results_cache=ResultCache(results_folder),
         output_path=output_path,
+        add_table_to_model_card=benchmarks is not None,
     )
 
 
@@ -437,7 +438,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
         "--benchmarks",
         type=str,
         nargs="+",
-        help="Name of the benchmarks to use",
+        help="Benchmarks to add to the model card as a results table",
         required=False,
         default=None,
     )
