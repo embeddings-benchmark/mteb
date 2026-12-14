@@ -4,34 +4,34 @@
 Source is `sarvamai/indic-diarbench` at a pinned revision, a joint diarization and ASR
 benchmark covering the scheduled languages of India (Mehendale et al., Interspeech
 2026). It ships only a `test` split. Each row is a chunk of about 200 s of a recording
-session with human-corrected, time-aligned, speaker-attributed turns, and speaker labels
-are stable across the chunks of one session. Identity is the session and speaker
-together, since labels are numbered per session.
+session with human-corrected, time-aligned, speaker-attributed turns. Identity is the
+recording and speaker together, since labels are numbered per recording.
 
-The task is within-recording speaker retrieval: each query is ranked only against the
-clips of its own recording (`top_ranked`), so finding the right recording earns nothing
-and the score depends on telling that recording's speakers apart. The same person in
-another recording is not marked relevant. The build is shaped so that a model has to
-match the voice rather than the channel or the moment:
+The task is within-recording speaker retrieval. Every kept clip is a query, and it is
+ranked only against the other clips of its own recording (`top_ranked`), so finding the
+right recording earns nothing and the score depends on telling that recording's
+speakers apart. The same person in another recording is not marked relevant. The build
+is shaped so that a model has to match the voice rather than the channel or the moment:
 
 - Near-field recordings are left out. Their participants joined remotely, each on their
   own microphone, so the channel alone identifies the speaker. Far-field recordings use
   one microphone for the whole session. In-the-wild recordings vary, and some may still
   give speakers different channels.
-- A query never sits close in time to its positives. Far-field and in-the-wild
-  recordings are a single chunk each, so a speaker's earliest turns are the queries and
-  the corpus holds only turns starting at least `_MIN_GAP` seconds after the last of
-  them.
+- A query's candidates exclude every clip, of any speaker, within `_MIN_GAP` seconds of
+  it, so neither its positives nor its distractors share its moment.
 - Only recordings with at least `_MIN_SPEAKERS_PER_RECORDING` kept speakers are used,
-  so every query is ranked against at least two other voices.
+  and a query is kept only if it has a positive and at least two other voices among its
+  candidates.
 - A turn is a clip of 2 to 15 s, and is dropped when other speakers' annotated speech
   overlapping it adds up to more than `_MAX_OTHER_SPEECH` seconds. Same-speaker turns
-  that overlap each other in time are kept once.
-- Languages with fewer than `_MIN_IDENTITIES` speakers after this are left out, so no
-  subset rests on a handful of voices.
+  that overlap each other in time are kept once. Each speaker keeps at most
+  `_CLIPS_PER_IDENTITY` clips, spread evenly over the recording, so talkative speakers
+  do not dominate.
+- Languages with fewer than `_MIN_IDENTITIES` speakers after this are left out.
 
 Each subset is published in the standard retrieval layout: `<lang>-queries`,
-`<lang>-corpus`, `<lang>-qrels` and `<lang>-top_ranked`.
+`<lang>-corpus`, `<lang>-qrels` and `<lang>-top_ranked`. Queries and corpus hold the
+same clips; a clip is never its own candidate.
 
 Examples:
   # Build the reshaped tables locally.
@@ -89,11 +89,9 @@ _LANGS = {
 _EXCLUDED_TYPES = {"Near field"}
 _MIN_DUR, _MAX_DUR = 2.0, 15.0
 _MAX_OTHER_SPEECH = 0.25  # seconds of other speakers' speech allowed inside a clip
-_QUERIES_PER_IDENTITY = 3
-_CORPUS_PER_IDENTITY = 9
-_MIN_CORPUS = 2
-_MIN_GAP = 20.0  # seconds between a query and its nearest positive in one recording
-_MAX_IDENTITIES = 60
+_CLIPS_PER_IDENTITY = 12
+_MIN_CLIPS = 3
+_MIN_GAP = 20.0  # seconds; candidates closer than this to the query are excluded
 _MIN_IDENTITIES = 10
 _MIN_SPEAKERS_PER_RECORDING = 3
 
@@ -116,20 +114,17 @@ def _other_speech(start: float, end: float, others: list[tuple[float, float]]) -
     return total
 
 
-def _usable_turns(rows: list[dict]) -> dict[str, dict[str, list[tuple]]]:
-    """identity -> chunk -> [(start, end, row_index)] for clean, non-repeating turns."""
-    out: dict[str, dict[str, list[tuple]]] = defaultdict(lambda: defaultdict(list))
+def _usable_turns(rows: list[dict]) -> dict[str, list[tuple]]:
+    """identity -> [(chunk, start, end, row_index)] for clean, non-repeating turns."""
+    out: dict[str, list[tuple]] = defaultdict(list)
     for idx, row in enumerate(rows):
         if row["dataset_type"] in _EXCLUDED_TYPES:
             continue
         turns = row["annotated_transcript"]
         kept: dict[str, list[tuple[float, float]]] = defaultdict(list)
         for turn in sorted(turns, key=lambda t: t["start_time"]):
-            start, end, speaker = (
-                turn["start_time"],
-                turn["end_time"],
-                turn["speaker_id"],
-            )
+            start, end = turn["start_time"], turn["end_time"]
+            speaker = turn["speaker_id"]
             if not _MIN_DUR <= end - start <= _MAX_DUR:
                 continue
             others = [
@@ -142,38 +137,24 @@ def _usable_turns(rows: list[dict]) -> dict[str, dict[str, list[tuple]]]:
             if any(s < end and e > start for s, e in kept[speaker]):
                 continue
             kept[speaker].append((start, end))
-            identity = f"{row['recording_id']}|{speaker}"
-            out[identity][row["sample_id"]].append((start, end, idx))
+            out[f"{row['recording_id']}|{speaker}"].append(
+                (row["sample_id"], start, end, idx)
+            )
     return out
 
 
-def _split_identity(chunks: dict[str, list[tuple]]) -> tuple[list, list] | None:
-    """Split one speaker's turns into queries and corpus clips that do not share a moment.
+def _spread(clips: list[tuple], k: int) -> list[tuple]:
+    """At most k clips, evenly spaced over the speaker's turns."""
+    if len(clips) <= k:
+        return clips
+    return [clips[round(i * (len(clips) - 1) / (k - 1))] for i in range(k)]
 
-    With several chunks, queries come from the fullest chunk and the corpus from the
-    others. A single-chunk recording (every far-field and in-the-wild one) gives its
-    earliest turns as queries and only turns starting at least `_MIN_GAP` seconds after
-    the last query as corpus, spread evenly over the rest of the recording.
-    """
-    if len(chunks) == 1:
-        turns = next(iter(chunks.values()))
-        queries = turns[:_QUERIES_PER_IDENTITY]
-        later = [t for t in turns if t[0] >= queries[-1][1] + _MIN_GAP]
-        if len(later) < _MIN_CORPUS:
-            return None
-        step = max(1, len(later) // _CORPUS_PER_IDENTITY)
-        return queries, later[::step][:_CORPUS_PER_IDENTITY]
-    order = sorted(chunks, key=lambda c: (-len(chunks[c]), c))
-    queries = chunks[order[0]][:_QUERIES_PER_IDENTITY]
-    rest = [list(chunks[c]) for c in sorted(order[1:])]
-    corpus = []
-    while len(corpus) < _CORPUS_PER_IDENTITY and any(rest):
-        for turns in rest:
-            if turns and len(corpus) < _CORPUS_PER_IDENTITY:
-                corpus.append(turns.pop(0))
-    if len(corpus) < _MIN_CORPUS:
-        return None
-    return queries, corpus
+
+def _far(a: tuple, b: tuple) -> bool:
+    """Whether two clips are at least _MIN_GAP seconds apart (different chunks are)."""
+    if a[0] != b[0]:
+        return True
+    return b[1] >= a[2] + _MIN_GAP or b[2] <= a[1] - _MIN_GAP
 
 
 def _slice(audio_bytes: bytes, start: float, end: float) -> bytes:
@@ -204,82 +185,91 @@ def stage_build(work: Path) -> dict:
         table = pq.read_table(local)
         meta = table.drop(["audio"]).to_pylist()
 
-        splits = {}
-        for identity, chunks in _usable_turns(meta).items():
-            split = _split_identity(chunks)
-            if split is not None:
-                splits[identity] = split
-        # Keep the speakers with the most clips, then only recordings with enough of them.
-        ranked = sorted(
-            splits,
-            key=lambda k: (-(len(splits[k][0]) + len(splits[k][1])), k),
-        )[:_MAX_IDENTITIES]
-        per_session = defaultdict(list)
-        for identity in ranked:
-            per_session[identity.split("|")[0]].append(identity)
-        keep = sorted(
-            i
-            for ids in per_session.values()
+        clips = {
+            k: _spread(v, _CLIPS_PER_IDENTITY)
+            for k, v in _usable_turns(meta).items()
+            if len(v) >= _MIN_CLIPS
+        }
+        per_recording = defaultdict(list)
+        for identity in clips:
+            per_recording[identity.split("|")[0]].append(identity)
+        recordings = {
+            r: ids
+            for r, ids in per_recording.items()
             if len(ids) >= _MIN_SPEAKERS_PER_RECORDING
-            for i in ids
-        )
-        types = sorted({meta[splits[i][0][0][2]]["dataset_type"] for i in keep})
+        }
 
-        if len(keep) < _MIN_IDENTITIES:
-            print(f"  {code}: skipped, {len(keep)} speakers", flush=True)
+        # Every clip is a query; its candidates are the recording's clips far enough away.
+        items = []  # (clip_id, identity, clip)
+        for rec, ids in sorted(recordings.items()):
+            for identity in sorted(ids):
+                for n, clip in enumerate(clips[identity]):
+                    tag = identity.replace("|", "-")
+                    items.append((f"{code}-{tag}-{n}", identity, clip))
+        by_rec = defaultdict(list)
+        for item in items:
+            by_rec[item[1].split("|")[0]].append(item)
+
+        top_ranked, qrels, used = [], [], set()
+        for clip_id, identity, clip in items:
+            cands = [
+                c
+                for c in by_rec[identity.split("|")[0]]
+                if c[0] != clip_id and _far(clip, c[2])
+            ]
+            positives = [c[0] for c in cands if c[1] == identity]
+            others = {c[1] for c in cands if c[1] != identity}
+            if not positives or len(others) < 2:
+                continue
+            top_ranked.append(
+                {"query-id": f"q-{clip_id}", "corpus-ids": [c[0] for c in cands]}
+            )
+            qrels += [
+                {"query-id": f"q-{clip_id}", "corpus-id": p, "score": 1}
+                for p in positives
+            ]
+            used.add(clip_id)
+            used.update(c[0] for c in cands)
+
+        speakers = {
+            identity
+            for clip_id, identity, _ in items
+            if f"q-{clip_id}" in {t["query-id"] for t in top_ranked}
+        }
+        if len(speakers) < _MIN_IDENTITIES:
+            print(f"  {code}: skipped, {len(speakers)} speakers", flush=True)
             Path(local).unlink(missing_ok=True)
             continue
 
         audio_col = table.column("audio")
-        queries, corpus, qrels = [], [], []
-        by_recording: dict[str, list[str]] = defaultdict(list)
-        for identity in keep:
-            tag = identity.replace("|", "-")
-            q_items, c_items = splits[identity]
-            doc_ids = []
-            for kind, items, out in (("c", c_items, corpus), ("q", q_items, queries)):
-                for n, (start, end, idx) in enumerate(items):
-                    raw = audio_col[idx].as_py()["bytes"]
-                    row_id = f"{code}-{tag}-{kind}{n}"
-                    out.append(
-                        {
-                            "id": row_id,
-                            "audio": {"bytes": _slice(raw, start, end), "path": None},
-                        }
-                    )
-                    if kind == "c":
-                        doc_ids.append(row_id)
-                        by_recording[identity.split("|")[0]].append(row_id)
-            for n in range(len(q_items)):
-                for doc_id in doc_ids:
-                    qrels.append(
-                        {
-                            "query-id": f"{code}-{tag}-q{n}",
-                            "corpus-id": doc_id,
-                            "score": 1,
-                        }
-                    )
+        query_ids = {t["query-id"] for t in top_ranked}
+        corpus, queries = [], []
+        for clip_id, identity, (chunk, start, end, idx) in items:
+            if clip_id not in used:
+                continue
+            blob = {
+                "bytes": _slice(audio_col[idx].as_py()["bytes"], start, end),
+                "path": None,
+            }
+            corpus.append({"id": clip_id, "audio": blob})
+            if f"q-{clip_id}" in query_ids:
+                queries.append({"id": f"q-{clip_id}", "audio": blob})
 
         for rows, part in ((queries, "queries"), (corpus, "corpus")):
             Dataset.from_list(rows).cast_column(
                 "audio", Audio(sampling_rate=16000)
             ).to_parquet(str(work / f"{code}-{part}.parquet"))
         Dataset.from_list(qrels).to_parquet(str(work / f"{code}-qrels.parquet"))
-        # Each query competes only with the clips of its own recording.
-        top_ranked = [
-            {"query-id": q["id"], "corpus-ids": by_recording[q["id"].split("-")[1]]}
-            for q in queries
-        ]
         Dataset.from_list(top_ranked).to_parquet(
             str(work / f"{code}-top_ranked.parquet")
         )
 
         counts[code] = {
-            "speakers": len(keep),
-            "sessions": len({i.split("|")[0] for i in keep}),
+            "speakers": len(speakers),
+            "recordings": len({s.split("|")[0] for s in speakers}),
             "queries": len(queries),
             "corpus": len(corpus),
-            "types": types,
+            "types": sorted({meta[clips[s][0][3]]["dataset_type"] for s in speakers}),
         }
         (work / f"{code}.json").write_text(json.dumps(counts[code]))
         print(f"  {code}: {counts[code]}", flush=True)
@@ -313,11 +303,10 @@ def _card(codes: list[str]) -> str:
         "",
         "# Indic DiarBench speaker retrieval (MTEB)",
         "",
-        "Within-recording speaker retrieval: given a clip of one speaker, rank the clips",
-        "of the same recording (`top_ranked`) so that the speaker's other clips come",
-        "first. Far-field and in-the-wild recordings only, at least three speakers each.",
-        "Queries are a speaker's earliest turns and their positives start at least 20 s",
-        "later in the same recording.",
+        "Within-recording speaker retrieval: every clip is a query, ranked against the",
+        "other clips of its own recording (`top_ranked`), so that the same speaker's",
+        "clips come first. Clips within 20 s of the query are excluded. Far-field and",
+        "in-the-wild recordings only, at least three speakers each.",
         "",
         f"Source: `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}, official",
         "`test` split.",
@@ -338,7 +327,7 @@ def stage_push(work: Path) -> None:
         repo_type="dataset",
         allow_patterns=["*.parquet", "README.md"],
         delete_patterns=["*.parquet"],
-        commit_message="Within-recording ranking, recordings with 3+ speakers",
+        commit_message="Every clip a query, time-window exclusion",
     )
     print(f"pushed {_TARGET}: {len(codes)} languages")
 

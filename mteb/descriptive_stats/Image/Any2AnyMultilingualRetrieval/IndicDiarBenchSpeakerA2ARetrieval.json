@@ -1,502 +1,552 @@
 {
     "test": {
-        "num_samples": 2502,
-        "num_queries": 753,
-        "num_documents": 1749,
+        "num_samples": 7670,
+        "num_queries": 3827,
+        "num_documents": 3843,
         "number_of_characters": 0,
         "documents_text_statistics": null,
         "documents_image_statistics": null,
         "documents_audio_statistics": {
-            "total_duration_seconds": 10413.3595625,
+            "total_duration_seconds": 23815.927125,
             "min_duration_seconds": 2.0,
-            "average_duration_seconds": 5.953893403373356,
-            "max_duration_seconds": 15.0,
-            "unique_audios": 1749,
+            "average_duration_seconds": 6.197222775175644,
+            "max_duration_seconds": 14.995,
+            "unique_audios": 3843,
             "average_sampling_rate": 16000.0,
             "sampling_rates": {
-                "16000": 1749
+                "16000": 3843
             }
         },
         "documents_video_statistics": null,
         "queries_text_statistics": null,
         "queries_image_statistics": null,
         "queries_audio_statistics": {
-            "total_duration_seconds": 4427.3273125,
+            "total_duration_seconds": 23698.0264375,
             "min_duration_seconds": 2.0,
-            "average_duration_seconds": 5.879584744355909,
+            "average_duration_seconds": 6.192324650509538,
             "max_duration_seconds": 14.995,
-            "unique_audios": 753,
+            "unique_audios": 3827,
             "average_sampling_rate": 16000.0,
             "sampling_rates": {
-                "16000": 753
+                "16000": 3827
             }
         },
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 5247,
-            "min_relevant_docs_per_query": 2,
-            "average_relevant_docs_per_query": 6.968127490039841,
-            "max_relevant_docs_per_query": 9,
-            "unique_relevant_docs": 1749,
+            "num_relevant_docs": 30695,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 8.020642801149725,
+            "max_relevant_docs_per_query": 11,
+            "unique_relevant_docs": 3828,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
         },
         "top_ranked_statistics": {
-            "num_top_ranked": 21519,
-            "min_top_ranked_per_query": 10,
-            "average_top_ranked_per_query": 28.577689243027887,
-            "max_top_ranked_per_query": 71
+            "num_top_ranked": 134747,
+            "min_top_ranked_per_query": 6,
+            "average_top_ranked_per_query": 35.20956362686177,
+            "max_top_ranked_per_query": 94
         },
         "hf_subset_descriptive_stats": {
             "ben": {
-                "num_samples": 375,
-                "num_queries": 105,
-                "num_documents": 270,
+                "num_samples": 1215,
+                "num_queries": 607,
+                "num_documents": 608,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 1261.6989375,
-                    "min_duration_seconds": 2.02,
-                    "average_duration_seconds": 4.672959027777778,
-                    "max_duration_seconds": 14.86,
-                    "unique_audios": 270,
+                    "total_duration_seconds": 3514.9893125,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 5.781232421875,
+                    "max_duration_seconds": 14.92,
+                    "unique_audios": 608,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 270
+                        "16000": 608
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 550.609875,
-                    "min_duration_seconds": 2.05,
-                    "average_duration_seconds": 5.2439035714285716,
-                    "max_duration_seconds": 14.68,
-                    "unique_audios": 105,
+                    "total_duration_seconds": 3500.5693125,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 5.767000514827018,
+                    "max_duration_seconds": 14.92,
+                    "unique_audios": 607,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 105
+                        "16000": 607
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 810,
-                    "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 7.714285714285714,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 270,
+                    "num_relevant_docs": 4798,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.904448105436574,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 607,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 3459,
-                    "min_top_ranked_per_query": 20,
-                    "average_top_ranked_per_query": 32.94285714285714,
-                    "max_top_ranked_per_query": 52
+                    "num_top_ranked": 21849,
+                    "min_top_ranked_per_query": 8,
+                    "average_top_ranked_per_query": 35.99505766062603,
+                    "max_top_ranked_per_query": 77
                 }
             },
             "guj": {
-                "num_samples": 397,
-                "num_queries": 120,
-                "num_documents": 277,
+                "num_samples": 1058,
+                "num_queries": 529,
+                "num_documents": 529,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 1949.64675,
+                    "total_duration_seconds": 3835.785875,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 7.0384359205776175,
-                    "max_duration_seconds": 15.0,
-                    "unique_audios": 277,
+                    "average_duration_seconds": 7.2510129962192815,
+                    "max_duration_seconds": 14.959,
+                    "unique_audios": 529,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 277
+                        "16000": 529
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 806.922,
-                    "min_duration_seconds": 2.02,
-                    "average_duration_seconds": 6.72435,
-                    "max_duration_seconds": 14.84,
-                    "unique_audios": 120,
+                    "total_duration_seconds": 3835.785875,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 7.2510129962192815,
+                    "max_duration_seconds": 14.959,
+                    "unique_audios": 529,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 120
+                        "16000": 529
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 831,
+                    "num_relevant_docs": 4508,
                     "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 6.925,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 277,
+                    "average_relevant_docs_per_query": 8.521739130434783,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 529,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 3234,
-                    "min_top_ranked_per_query": 11,
-                    "average_top_ranked_per_query": 26.95,
-                    "max_top_ranked_per_query": 43
+                    "num_top_ranked": 17906,
+                    "min_top_ranked_per_query": 8,
+                    "average_top_ranked_per_query": 33.848771266540645,
+                    "max_top_ranked_per_query": 67
                 }
             },
             "hin": {
-                "num_samples": 161,
-                "num_queries": 63,
-                "num_documents": 98,
+                "num_samples": 503,
+                "num_queries": 250,
+                "num_documents": 253,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 591.4566875,
-                    "min_duration_seconds": 2.16,
-                    "average_duration_seconds": 6.035272321428572,
-                    "max_duration_seconds": 14.04,
-                    "unique_audios": 98,
+                    "total_duration_seconds": 1718.5031875,
+                    "min_duration_seconds": 2.02,
+                    "average_duration_seconds": 6.792502717391304,
+                    "max_duration_seconds": 14.86,
+                    "unique_audios": 253,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 98
+                        "16000": 253
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 384.647375,
-                    "min_duration_seconds": 2.06,
-                    "average_duration_seconds": 6.105513888888889,
-                    "max_duration_seconds": 13.44,
-                    "unique_audios": 63,
+                    "total_duration_seconds": 1706.0825,
+                    "min_duration_seconds": 2.04,
+                    "average_duration_seconds": 6.82433,
+                    "max_duration_seconds": 14.86,
+                    "unique_audios": 250,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 63
+                        "16000": 250
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 294,
-                    "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 4.666666666666667,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 98,
+                    "num_relevant_docs": 1446,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 5.784,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 250,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 1071,
-                    "min_top_ranked_per_query": 10,
-                    "average_top_ranked_per_query": 17.0,
-                    "max_top_ranked_per_query": 23
+                    "num_top_ranked": 6636,
+                    "min_top_ranked_per_query": 6,
+                    "average_top_ranked_per_query": 26.544,
+                    "max_top_ranked_per_query": 43
                 }
             },
             "kan": {
-                "num_samples": 150,
-                "num_queries": 45,
-                "num_documents": 105,
+                "num_samples": 612,
+                "num_queries": 305,
+                "num_documents": 307,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 694.56675,
+                    "total_duration_seconds": 2018.469,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 6.614921428571428,
-                    "max_duration_seconds": 14.86,
-                    "unique_audios": 105,
+                    "average_duration_seconds": 6.574817589576547,
+                    "max_duration_seconds": 14.98,
+                    "unique_audios": 307,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 105
+                        "16000": 307
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 269.83774999999997,
-                    "min_duration_seconds": 2.02,
-                    "average_duration_seconds": 5.9963944444444435,
-                    "max_duration_seconds": 14.64,
-                    "unique_audios": 45,
+                    "total_duration_seconds": 1997.789,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 6.550127868852459,
+                    "max_duration_seconds": 14.98,
+                    "unique_audios": 305,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 45
+                        "16000": 305
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 315,
-                    "min_relevant_docs_per_query": 3,
-                    "average_relevant_docs_per_query": 7.0,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 105,
+                    "num_relevant_docs": 2150,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.049180327868853,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 305,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 945,
-                    "min_top_ranked_per_query": 17,
-                    "average_top_ranked_per_query": 21.0,
-                    "max_top_ranked_per_query": 24
+                    "num_top_ranked": 7722,
+                    "min_top_ranked_per_query": 11,
+                    "average_top_ranked_per_query": 25.318032786885247,
+                    "max_top_ranked_per_query": 40
                 }
             },
             "mal": {
-                "num_samples": 165,
-                "num_queries": 54,
-                "num_documents": 111,
+                "num_samples": 504,
+                "num_queries": 252,
+                "num_documents": 252,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 627.528625,
+                    "total_duration_seconds": 1439.244125,
                     "min_duration_seconds": 2.02,
-                    "average_duration_seconds": 5.653411036036037,
-                    "max_duration_seconds": 14.6,
-                    "unique_audios": 111,
+                    "average_duration_seconds": 5.71128621031746,
+                    "max_duration_seconds": 14.9000625,
+                    "unique_audios": 252,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 111
+                        "16000": 252
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 347.826625,
-                    "min_duration_seconds": 2.1191875,
-                    "average_duration_seconds": 6.441233796296296,
-                    "max_duration_seconds": 14.04,
-                    "unique_audios": 54,
+                    "total_duration_seconds": 1439.244125,
+                    "min_duration_seconds": 2.02,
+                    "average_duration_seconds": 5.71128621031746,
+                    "max_duration_seconds": 14.9000625,
+                    "unique_audios": 252,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 54
+                        "16000": 252
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 333,
-                    "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 6.166666666666667,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 111,
+                    "num_relevant_docs": 1804,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.158730158730159,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 252,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 1203,
-                    "min_top_ranked_per_query": 16,
-                    "average_top_ranked_per_query": 22.27777777777778,
-                    "max_top_ranked_per_query": 28
+                    "num_top_ranked": 6784,
+                    "min_top_ranked_per_query": 8,
+                    "average_top_ranked_per_query": 26.92063492063492,
+                    "max_top_ranked_per_query": 41
                 }
             },
             "mar": {
-                "num_samples": 185,
-                "num_queries": 60,
-                "num_documents": 125,
+                "num_samples": 570,
+                "num_queries": 285,
+                "num_documents": 285,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 868.8803125000001,
-                    "min_duration_seconds": 2.01,
-                    "average_duration_seconds": 6.951042500000001,
-                    "max_duration_seconds": 14.96,
-                    "unique_audios": 125,
+                    "total_duration_seconds": 1917.8923125,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 6.729446710526315,
+                    "max_duration_seconds": 14.995,
+                    "unique_audios": 285,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 125
+                        "16000": 285
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 403.7491875,
-                    "min_duration_seconds": 2.028,
-                    "average_duration_seconds": 6.729153125,
+                    "total_duration_seconds": 1917.8923125,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 6.729446710526315,
                     "max_duration_seconds": 14.995,
-                    "unique_audios": 60,
+                    "unique_audios": 285,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 60
+                        "16000": 285
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 375,
-                    "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 6.25,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 125,
+                    "num_relevant_docs": 2088,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.326315789473684,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 285,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 2010,
-                    "min_top_ranked_per_query": 12,
-                    "average_top_ranked_per_query": 33.5,
-                    "max_top_ranked_per_query": 59
+                    "num_top_ranked": 11614,
+                    "min_top_ranked_per_query": 9,
+                    "average_top_ranked_per_query": 40.75087719298246,
+                    "max_top_ranked_per_query": 83
+                }
+            },
+            "ory": {
+                "num_samples": 342,
+                "num_queries": 171,
+                "num_documents": 171,
+                "number_of_characters": 0,
+                "documents_text_statistics": null,
+                "documents_image_statistics": null,
+                "documents_audio_statistics": {
+                    "total_duration_seconds": 953.050375,
+                    "min_duration_seconds": 2.08,
+                    "average_duration_seconds": 5.573394005847954,
+                    "max_duration_seconds": 14.82,
+                    "unique_audios": 171,
+                    "average_sampling_rate": 16000.0,
+                    "sampling_rates": {
+                        "16000": 171
+                    }
+                },
+                "documents_video_statistics": null,
+                "queries_text_statistics": null,
+                "queries_image_statistics": null,
+                "queries_audio_statistics": {
+                    "total_duration_seconds": 953.050375,
+                    "min_duration_seconds": 2.08,
+                    "average_duration_seconds": 5.573394005847954,
+                    "max_duration_seconds": 14.82,
+                    "unique_audios": 171,
+                    "average_sampling_rate": 16000.0,
+                    "sampling_rates": {
+                        "16000": 171
+                    }
+                },
+                "queries_video_statistics": null,
+                "relevant_docs_statistics": {
+                    "num_relevant_docs": 1306,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.637426900584796,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 171,
+                    "num_missing_query_ids": 0,
+                    "num_missing_corpus_ids": 0,
+                    "queries_with_all_gold_black_or_white": 0
+                },
+                "top_ranked_statistics": {
+                    "num_top_ranked": 3920,
+                    "min_top_ranked_per_query": 10,
+                    "average_top_ranked_per_query": 22.923976608187136,
+                    "max_top_ranked_per_query": 33
                 }
             },
             "pan": {
-                "num_samples": 485,
-                "num_queries": 123,
-                "num_documents": 362,
+                "num_samples": 1314,
+                "num_queries": 652,
+                "num_documents": 662,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 1987.8083125,
+                    "total_duration_seconds": 3763.6498125,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 5.491183183701658,
-                    "max_duration_seconds": 14.731,
-                    "unique_audios": 362,
+                    "average_duration_seconds": 5.685271620090634,
+                    "max_duration_seconds": 14.96,
+                    "unique_audios": 662,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 362
+                        "16000": 662
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 582.974,
+                    "total_duration_seconds": 3693.2698125,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 4.739626016260163,
-                    "max_duration_seconds": 14.678,
-                    "unique_audios": 123,
+                    "average_duration_seconds": 5.664524252300613,
+                    "max_duration_seconds": 14.96,
+                    "unique_audios": 652,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 123
+                        "16000": 652
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 1086,
-                    "min_relevant_docs_per_query": 7,
-                    "average_relevant_docs_per_query": 8.829268292682928,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 362,
+                    "num_relevant_docs": 6349,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 9.737730061349692,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 653,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 5163,
-                    "min_top_ranked_per_query": 25,
-                    "average_top_ranked_per_query": 41.97560975609756,
-                    "max_top_ranked_per_query": 71
+                    "num_top_ranked": 32996,
+                    "min_top_ranked_per_query": 7,
+                    "average_top_ranked_per_query": 50.607361963190186,
+                    "max_top_ranked_per_query": 94
                 }
             },
             "tam": {
-                "num_samples": 303,
-                "num_queries": 96,
-                "num_documents": 207,
+                "num_samples": 792,
+                "num_queries": 396,
+                "num_documents": 396,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 1426.1109375,
+                    "total_duration_seconds": 2621.8275625,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 6.88942481884058,
+                    "average_duration_seconds": 6.620776672979798,
                     "max_duration_seconds": 14.94,
-                    "unique_audios": 207,
+                    "unique_audios": 396,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 207
+                        "16000": 396
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 630.929125,
-                    "min_duration_seconds": 2.024,
-                    "average_duration_seconds": 6.572178385416667,
-                    "max_duration_seconds": 14.68,
-                    "unique_audios": 96,
+                    "total_duration_seconds": 2621.8275625,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 6.620776672979798,
+                    "max_duration_seconds": 14.94,
+                    "unique_audios": 396,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 96
+                        "16000": 396
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 621,
-                    "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 6.46875,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 207,
+                    "num_relevant_docs": 3038,
+                    "min_relevant_docs_per_query": 1,
+                    "average_relevant_docs_per_query": 7.671717171717172,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 396,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 2283,
+                    "num_top_ranked": 12458,
                     "min_top_ranked_per_query": 11,
-                    "average_top_ranked_per_query": 23.78125,
-                    "max_top_ranked_per_query": 35
+                    "average_top_ranked_per_query": 31.45959595959596,
+                    "max_top_ranked_per_query": 50
                 }
             },
             "tel": {
-                "num_samples": 281,
-                "num_queries": 87,
-                "num_documents": 194,
+                "num_samples": 760,
+                "num_queries": 380,
+                "num_documents": 380,
                 "number_of_characters": 0,
                 "documents_text_statistics": null,
                 "documents_image_statistics": null,
                 "documents_audio_statistics": {
-                    "total_duration_seconds": 1005.66225,
+                    "total_duration_seconds": 2032.5155625,
                     "min_duration_seconds": 2.0,
-                    "average_duration_seconds": 5.183826030927835,
-                    "max_duration_seconds": 14.88,
-                    "unique_audios": 194,
+                    "average_duration_seconds": 5.348725164473684,
+                    "max_duration_seconds": 14.9,
+                    "unique_audios": 380,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 194
+                        "16000": 380
                     }
                 },
                 "documents_video_statistics": null,
                 "queries_text_statistics": null,
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 449.831375,
-                    "min_duration_seconds": 2.03875,
-                    "average_duration_seconds": 5.170475574712643,
+                    "total_duration_seconds": 2032.5155625,
+                    "min_duration_seconds": 2.0,
+                    "average_duration_seconds": 5.348725164473684,
                     "max_duration_seconds": 14.9,
-                    "unique_audios": 87,
+                    "unique_audios": 380,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 87
+                        "16000": 380
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 582,
+                    "num_relevant_docs": 3208,
                     "min_relevant_docs_per_query": 2,
-                    "average_relevant_docs_per_query": 6.689655172413793,
-                    "max_relevant_docs_per_query": 9,
-                    "unique_relevant_docs": 194,
+                    "average_relevant_docs_per_query": 8.442105263157895,
+                    "max_relevant_docs_per_query": 11,
+                    "unique_relevant_docs": 380,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 2151,
-                    "min_top_ranked_per_query": 11,
-                    "average_top_ranked_per_query": 24.724137931034484,
-                    "max_top_ranked_per_query": 33
+                    "num_top_ranked": 12862,
+                    "min_top_ranked_per_query": 16,
+                    "average_top_ranked_per_query": 33.84736842105263,
+                    "max_top_ranked_per_query": 46
                 }
             }
         }

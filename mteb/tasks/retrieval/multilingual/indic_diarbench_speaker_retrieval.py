@@ -4,7 +4,7 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _DATASET_PATH = "vnahata/IndicDiarBench-speaker-retrieval"
-_DATASET_REVISION = "8c778ecaafb07d3dff1de3eef9f223aad232b0df"
+_DATASET_REVISION = "74cde05ddfc04c3f253ecb7a7fc048859840d2db"
 
 _LANGUAGES = {
     "ben": ["ben-Beng"],
@@ -13,6 +13,7 @@ _LANGUAGES = {
     "kan": ["kan-Knda"],
     "mal": ["mal-Mlym"],
     "mar": ["mar-Deva"],
+    "ory": ["ory-Orya"],
     "pan": ["pan-Guru"],
     "tam": ["tam-Taml"],
     "tel": ["tel-Telu"],
@@ -35,19 +36,17 @@ class IndicDiarBenchSpeakerA2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="IndicDiarBenchSpeakerA2ARetrieval",
         description=(
-            "Within-recording speaker retrieval over conversational speech in 9 "
-            "languages of India: given a clip of one speaker, rank the clips of the same "
-            "recording so that the speaker's other clips come first. Each query is "
-            "ranked only against its own recording, which has at least three speakers, "
-            "so finding the right recording earns nothing and the score depends on "
-            "telling its voices apart. The same person in another recording is not "
-            "marked relevant. Only far-field and in-the-wild recordings are used; "
-            "near-field recordings, where each remote participant had their own "
-            "microphone, are left out because the channel would identify the speaker. "
-            "Queries are a speaker's earliest turns and positives start at least 20 s "
-            "later, and clips are 2 to 15 s with at most 0.25 s of other speakers' "
-            "speech. Construction script: "
-            "scripts/data/indic_diarbench_speaker/create_data.py."
+            "Within-recording speaker retrieval over conversational speech in languages "
+            "of India. Every clip is a query and is ranked only against the other clips "
+            "of its own recording, which has at least three speakers, so finding the "
+            "right recording earns nothing and the score depends on telling its voices "
+            "apart. Clips within 20 s of the query, of any speaker, are excluded from its "
+            "candidates. The same person in another recording is not marked relevant. "
+            "Only far-field and in-the-wild recordings are used; near-field recordings, "
+            "where each remote participant had their own microphone, are left out "
+            "because the channel would identify the speaker. Clips are 2 to 15 s with at "
+            "most 0.25 s of other speakers' speech, at most 12 per speaker. Construction "
+            "script: scripts/data/indic_diarbench_speaker/create_data.py."
         ),
         reference="https://arxiv.org/abs/2607.23808",
         dataset={"path": _DATASET_PATH, "revision": _DATASET_REVISION},
