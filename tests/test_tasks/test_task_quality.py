@@ -469,7 +469,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
-        "AfriMCQAIT2TRetrieval",  # the same written question is asked about different photographs
+        "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
