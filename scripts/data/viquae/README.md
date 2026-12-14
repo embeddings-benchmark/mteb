@@ -89,7 +89,10 @@ Wikipedia text it contains.
    article's image: same Commons file name, same bytes, or an average hash
    (16x16) within 10 bits.
 8. **Decode check** (`verify`). Every stored image is opened with Pillow's
-   default limits: 1,217 query and 133,065 corpus images, 0 failures.
+   default limits: 1,217 query and 133,065 corpus images, 0 failures. A scan of the 17,196 distinct corpus images
+   for pure black or white (or near uniform) images finds one, the black flag
+   of the Abbasid Caliphate (a 1-bit source image that is black), so no image
+   is blank because of the conversion.
 
 ## Result
 
