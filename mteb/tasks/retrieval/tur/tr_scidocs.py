@@ -23,7 +23,7 @@ class TRSCIDOCS(AbsTaskRetrieval):
         date=("2000-01-01", "2020-12-31"),
         domains=["Academic", "Written", "Non-fiction"],
         task_subtypes=["Scientific Reranking"],
-        license="cc-by-sa-4.0",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated",

@@ -23,7 +23,7 @@ class TRSciFact(AbsTaskRetrieval):
         date=("2020-01-01", "2020-12-31"),
         domains=["Academic", "Medical", "Written"],
         task_subtypes=["Claim verification"],
-        license="cc-by-nc-4.0",
+        license="multiple",  # claims CC BY 4.0, abstracts (S2ORC) ODC-By 1.0
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="machine-translated",

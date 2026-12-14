@@ -23,7 +23,7 @@ class TRArguAna(AbsTaskRetrieval):
         date=("2018-01-01", "2018-07-01"),
         domains=["Social", "Web", "Written"],
         task_subtypes=["Discourse coherence"],
-        license="cc-by-sa-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated",
