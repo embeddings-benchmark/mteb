@@ -8,6 +8,7 @@
 #   bash scripts/submit_caption_swap_controls.sh lco e5          # only some (vp gve lco e5 gemini voyage)
 #   TAG=v3 bash scripts/submit_caption_swap_controls.sh          # other output folders (swap-control-v3, text-only-control-v3)
 #
+# The jobs source <repo>/.env (API keys for Gemini and Voyage) before running.
 # Outputs: swap-control-${TAG}/<model>/summary.json and text-only-control-${TAG}/<model>/summary.json
 
 set -euo pipefail
@@ -40,8 +41,8 @@ for row in "${MODELS[@]}"; do
     fi
 
     swap_job=$(sbatch --parsable --gres=gpu:${gpus} --mem=64G --time=04:00:00 --job-name="swap-${TAG}-${key}" \
-        --wrap="PYTHONPATH=\$PWD ${python} scripts/camerabench_swap_control.py --model ${model} --batch_size ${batch} --output_folder ${SWAP_DIR}")
+        --wrap="set -a; [ -f .env ] && . ./.env; set +a; PYTHONPATH=\$PWD ${python} scripts/camerabench_swap_control.py --model ${model} --batch_size ${batch} --output_folder ${SWAP_DIR}")
     text_job=$(sbatch --parsable --dependency="afterok:${swap_job}" --gres=gpu:${gpus} --mem=64G --time=02:00:00 --job-name="txt-${TAG}-${key}" \
-        --wrap="PYTHONPATH=\$PWD ${python} scripts/camerabench_text_only_control.py --model ${model} --batch_size ${batch} --output_folder ${TEXT_DIR} --swap_folder ${SWAP_DIR}")
+        --wrap="set -a; [ -f .env ] && . ./.env; set +a; PYTHONPATH=\$PWD ${python} scripts/camerabench_text_only_control.py --model ${model} --batch_size ${batch} --output_folder ${TEXT_DIR} --swap_folder ${SWAP_DIR}")
     echo "${key}: swap job ${swap_job}, text-only job ${text_job} (after ${swap_job})"
 done
