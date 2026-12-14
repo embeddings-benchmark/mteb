@@ -2,7 +2,7 @@
 
 Zero-shot, no training split: the model sees N frames of a clip and the label set (probes) or the candidate
 captions (swap tasks) and answers. Same sampled items for every model. Keys are read from <repo>/.env
-(GEMINI_API_KEY, OPENAI_API_KEY) and never printed. Responses are cached in --out, so reruns are free.
+(GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY) and never printed. Responses are cached in --out, so reruns are free.
 
     uv run --no-sync python scripts/llm_pilot.py --models gemini-2.5-flash gpt-4.1 --n 50
 """
@@ -55,7 +55,9 @@ def load_env() -> None:
             os.environ.setdefault(k.strip(), v.strip().strip("'\""))
 
 
-def frames_b64(video, n: int, side: int = 512) -> list[str]:
+def frames_b64(
+    video, n: int, side: int = 512, fps: float | None = None, max_frames: int = 64
+) -> list[str]:
     from PIL import Image
 
     if isinstance(video, Image.Image):  # image tasks: one frame
@@ -65,6 +67,9 @@ def frames_b64(video, n: int, side: int = 512) -> list[str]:
         im.save(buf, "JPEG", quality=85)
         return [base64.b64encode(buf.getvalue()).decode()]
     total = len(video)
+    if fps:  # sample at `fps` frames per second of the clip, at most `max_frames`
+        duration = total / float(video.metadata.average_fps)
+        n = int(min(max_frames, max(1, round(duration * fps))))
     idx = np.unique(np.linspace(0, total - 1, n).round().astype(int))
     data = video.get_frames_at(idx.tolist()).data  # N, C, H, W uint8
     out = []
@@ -77,7 +82,7 @@ def frames_b64(video, n: int, side: int = 512) -> list[str]:
     return out
 
 
-def video_bytes_b64(src: dict, side: int = 640) -> str:
+def video_bytes_b64(src: dict, side: int = 640) -> tuple[str, float]:
     """The clip as a small mp4 (base64). `src` is a `Video(decode=False)` value: bytes or a path/URL.
 
     Gemini takes mp4 but not GIF, and the clips are re-encoded so a request stays small.
@@ -118,19 +123,35 @@ def video_bytes_b64(src: dict, side: int = 640) -> str:
             ],
             check=True,
         )  # fmt: skip
-        return base64.b64encode(outp.read_bytes()).decode()
+        dur = float(
+            subprocess.run(
+                [
+                    "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                    "-of", "default=nw=1:nk=1", str(outp),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )  # fmt: skip
+        return base64.b64encode(outp.read_bytes()).decode(), dur
 
 
 def call(
-    model: str, frames: list[str], prompt: str, video_mp4: str | None = None
+    model: str,
+    frames: list[str],
+    prompt: str,
+    video_mp4: str | None = None,
+    video_fps: float | None = None,
 ) -> tuple[str, dict]:
     for attempt in range(6):
         try:
             if model.startswith("gemini"):
                 if video_mp4 is not None:
-                    parts = [
-                        {"inline_data": {"mime_type": "video/mp4", "data": video_mp4}}
-                    ]
+                    part = {"inline_data": {"mime_type": "video/mp4", "data": video_mp4}}
+                    if video_fps:
+                        part["videoMetadata"] = {"fps": video_fps}
+                    parts = [part]
                 else:
                     parts = [
                         {"inline_data": {"mime_type": "image/jpeg", "data": f}}
@@ -153,6 +174,41 @@ def call(
                     for p in j["candidates"][0]["content"].get("parts", [])
                 )
                 return text, j.get("usageMetadata", {})
+            if model.startswith("claude"):
+                # Claude has no video input: frames only. Thinking is always on for these models and no
+                # sampling parameters are accepted, so reasoning depth is set via effort (medium).
+                content = [
+                    {
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/jpeg",
+                            "data": f,
+                        },
+                    }
+                    for f in frames
+                ]
+                content.append({"type": "text", "text": prompt})
+                r = httpx.post(
+                    "https://api.anthropic.com/v1/messages",
+                    headers={
+                        "x-api-key": os.environ["ANTHROPIC_API_KEY"],
+                        "anthropic-version": "2023-06-01",
+                    },
+                    json={
+                        "model": model,
+                        "max_tokens": 16000,
+                        "output_config": {"effort": "medium"},
+                        "messages": [{"role": "user", "content": content}],
+                    },
+                    timeout=600,
+                )
+                r.raise_for_status()
+                j = r.json()
+                text = "".join(
+                    b.get("text", "") for b in j["content"] if b["type"] == "text"
+                )
+                return text, {**j.get("usage", {}), "stop_reason": j.get("stop_reason")}
             content = [
                 {
                     "type": "image_url",
@@ -180,7 +236,7 @@ def call(
             j = r.json()
             return j["choices"][0]["message"]["content"], j.get("usage", {})
         except httpx.HTTPStatusError as e:
-            if e.response.status_code in (429, 500, 502, 503) and attempt < 5:
+            if e.response.status_code in (429, 500, 502, 503, 529) and attempt < 5:
                 time.sleep(2 ** (attempt + 1))
                 continue
             raise
@@ -327,15 +383,16 @@ def run(args) -> None:
         frames, mp4 = [], None
         if framed or not native:
             frames = frames_b64(
-                it["video"](), args.frames
+                it["video"](), args.frames, fps=args.fps, max_frames=args.max_frames
             )  # decoded once, shared by the frame models
         if native:
-            mp4 = video_bytes_b64(it["raw"]())
+            mp4, dur = video_bytes_b64(it["raw"]())
+            vfps = min(args.fps, args.max_frames / dur) if args.fps else None
         for m in todo:
             if m in native:
                 note = "This is one video clip."
                 text, usage = call(
-                    m, [], prompt_for(kind, question, labels, it, note), mp4
+                    m, [], prompt_for(kind, question, labels, it, note), mp4, vfps
                 )
             else:
                 note = FRAMES_NOTE.format(n=len(frames))
@@ -406,6 +463,10 @@ if __name__ == "__main__":
     ap.add_argument("--models", nargs="+", default=["gemini-2.5-flash", "gpt-4.1"])
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--frames", type=int, default=8)
+    ap.add_argument(
+        "--fps", type=float, default=None, help="sample at this rate instead of --frames"
+    )
+    ap.add_argument("--max-frames", type=int, default=64)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument(
