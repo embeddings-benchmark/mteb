@@ -168,6 +168,7 @@ def latex_to_text(s: str) -> str:
 def transliterate(s: str) -> str:
     s = s.replace("ø", "o").replace("Ø", "O").replace("ł", "l").replace("Ł", "L")
     s = s.replace("ß", "ss").replace("æ", "ae").replace("Æ", "AE").replace("đ", "d")
+    s = s.replace("ı", "i")
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
 
 
@@ -180,7 +181,7 @@ def first_author_family(authors: str) -> str:
     first = re.split(r"\s+and\s+", authors.strip(), maxsplit=1)[0].strip()
     if first.lower() == "others":
         return ""
-    if first.startswith("{") and first.endswith("}"):  # corporate author
+    if _is_braced(first):  # corporate author
         return latex_to_text(first)
     if "," in first:
         return latex_to_text(first.split(",", 1)[0])
@@ -381,6 +382,21 @@ def _letters(i: int) -> str:
         i, r = divmod(i - 1, 26)
         s = chr(97 + r) + s
     return s
+
+
+def _is_braced(s: str) -> bool:
+    """Whether s is a single brace group, as in {World Health Organization}."""
+    if not s.startswith("{"):
+        return False
+    depth = 0
+    for i, char in enumerate(s):
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return i == len(s) - 1
+    return False
 
 
 if __name__ == "__main__":
