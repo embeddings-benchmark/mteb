@@ -2,9 +2,9 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class CQADupstackGamingRetrievalTR(AbsTaskRetrieval):
+class TRCQADupstackGamingRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="CQADupstackGamingRetrievalTR",
+        name="TRCQADupstackGamingRetrieval",
         dataset={
             "path": "trmteb/cqadupstack-gaming-tr",
             "revision": "b9c746fec7175080de414d81fdfaa6b64ce0485b",

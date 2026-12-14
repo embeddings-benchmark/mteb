@@ -2,28 +2,28 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class QuoraRetrievalTR(AbsTaskRetrieval):
+class TRFiQA2018(AbsTaskRetrieval):
     ignore_identical_ids = True
 
     metadata = TaskMetadata(
-        name="QuoraRetrievalTR",
+        name="TRFiQA2018",
         dataset={
-            "path": "trmteb/quora-tr",
-            "revision": "8a6a6ea7f183b94b61212a64f75f5bd7da247c88",
+            "path": "trmteb/fiqa-tr",
+            "revision": "eed79fcb90b4d6ded3a035436bc4b300db00cbb0",
         },
-        description="Turkish machine translation of Quora duplicate-question retrieval (TR-MTEB): given a question, "
-        "retrieve questions with the same meaning. TR-MTEB v1.1 evaluates the full corpus with all "
-        "relevant documents of each query; the v1 fork loaded at most 2,048 qrel rows, cut the corpus to "
-        "their documents and kept one positive per query.",
-        reference="https://quoradata.quora.com/First-Quora-Dataset-Release-Question-Pairs",
+        description="Turkish machine translation of FiQA-2018 (TR-MTEB): given a financial question, retrieve user "
+        "answers. TR-MTEB v1.1 evaluates the full corpus with all relevant documents of each query; the "
+        "v1 fork loaded at most 2,048 qrel rows, cut the corpus to their documents and kept one positive "
+        "per query.",
+        reference="https://sites.google.com/view/fiqa/",
         type="Retrieval",
         category="t2t",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["tur-Latn"],
         main_score="ndcg_at_10",
-        date=("2017-01-01", "2017-12-31"),
-        domains=["Written", "Web", "Blog"],
+        date=("2018-01-01", "2018-12-31"),
+        domains=["Written", "Financial"],
         task_subtypes=["Question answering"],
         license="not specified",
         annotations_creators="human-annotated",
@@ -42,8 +42,8 @@ Gungor, Tunga},
   year = {2025},
 }
 """,
-        adapted_from=["QuoraRetrieval"],
+        adapted_from=["FiQA2018"],
         prompt={
-            "query": "Bir soru verildiğinde, verilen soruya anlamsal olarak eşdeğer olan soruları geri getirin"
+            "query": "Bir finansal soru verildiğinde, soruyu en iyi yanıtlayan kullanıcı yanıtlarını alın"
         },
     )

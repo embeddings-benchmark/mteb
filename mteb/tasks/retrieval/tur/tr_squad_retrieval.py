@@ -2,9 +2,9 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class SquadTRRetrieval(AbsTaskRetrieval):
+class TRSQuADRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="SquadTRRetrieval",
+        name="TRSQuADRetrieval",
         dataset={
             "path": "trmteb/squad-tr",
             "revision": "3445ec211ddbfaf2cee901fea3c19e14e825d119",

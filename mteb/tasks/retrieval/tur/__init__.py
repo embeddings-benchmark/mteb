@@ -1,27 +1,27 @@
-from .argu_ana_tr import ArguAnaTR
-from .cqa_dupstack_gaming_retrieval_tr import CQADupstackGamingRetrievalTR
-from .fi_qa2018_tr import FiQA2018TR
-from .ms_marco_tr_retrieval import MSMarcoTRRetrieval
-from .nf_corpus_tr import NFCorpusTR
-from .quora_retrieval_tr import QuoraRetrievalTR
-from .sci_fact_tr import SciFactTR
-from .scidocs_tr import SCIDOCSTR
-from .squad_tr_retrieval import SquadTRRetrieval
 from .tquad_retrieval import TQuadRetrieval
+from .tr_argu_ana import TRArguAna
+from .tr_cqa_dupstack_gaming_retrieval import TRCQADupstackGamingRetrieval
+from .tr_fi_qa2018 import TRFiQA2018
+from .tr_msmarco import TRMSMARCO
+from .tr_nf_corpus import TRNFCorpus
+from .tr_quora_retrieval import TRQuoraRetrieval
+from .tr_sci_fact import TRSciFact
+from .tr_scidocs import TRSCIDOCS
+from .tr_squad_retrieval import TRSQuADRetrieval
 from .tur_hist_quad import TurHistQuadRetrieval
 from .turkish_rag_eval import TurkishRAGEvalRetrieval
 
 __all__ = [
-    "SCIDOCSTR",
-    "ArguAnaTR",
-    "CQADupstackGamingRetrievalTR",
-    "FiQA2018TR",
-    "MSMarcoTRRetrieval",
-    "NFCorpusTR",
-    "QuoraRetrievalTR",
-    "SciFactTR",
-    "SquadTRRetrieval",
+    "TRMSMARCO",
+    "TRSCIDOCS",
     "TQuadRetrieval",
+    "TRArguAna",
+    "TRCQADupstackGamingRetrieval",
+    "TRFiQA2018",
+    "TRNFCorpus",
+    "TRQuoraRetrieval",
+    "TRSQuADRetrieval",
+    "TRSciFact",
     "TurHistQuadRetrieval",
     "TurkishRAGEvalRetrieval",
 ]

@@ -2,9 +2,9 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class SciFactTR(AbsTaskRetrieval):
+class TRSciFact(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="SciFactTR",
+        name="TRSciFact",
         dataset={
             "path": "trmteb/scifact-tr",
             "revision": "e86dcd706c591848eed192fe6376a9ad4675854d",

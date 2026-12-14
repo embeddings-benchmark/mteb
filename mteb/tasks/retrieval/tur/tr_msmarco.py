@@ -2,9 +2,9 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class MSMarcoTRRetrieval(AbsTaskRetrieval):
+class TRMSMARCO(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="MSMarcoTRRetrieval",
+        name="TRMSMARCO",
         dataset={
             "path": "trmteb/msmarco-tr",
             "revision": "2b8a0775451531a73b268a3eea6c3206dab51cf4",

@@ -2,9 +2,9 @@ from mteb.abstasks.sts import AbsTaskSTS
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class STSbTR(AbsTaskSTS):
+class TRSTSBenchmark(AbsTaskSTS):
     metadata = TaskMetadata(
-        name="STSbTR",
+        name="TRSTSBenchmark",
         dataset={
             "path": "trmteb/stsb-tr",
             "revision": "54cdcafd6ce31ca4d669014b64ebf2174e3e8cd4",

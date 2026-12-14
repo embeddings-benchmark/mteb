@@ -2,27 +2,28 @@ from mteb.abstasks.pair_classification import AbsTaskPairClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class SnliTr(AbsTaskPairClassification):
+class TRMultiNLI(AbsTaskPairClassification):
     input1_column_name = "sent1"
     input2_column_name = "sent2"
 
     metadata = TaskMetadata(
-        name="SnliTr",
+        name="TRMultiNLI",
         dataset={
-            "path": "trmteb/snli_tr",
-            "revision": "1a7c8c8690c8fbd5e4e3ac4cd475643bfeb2824c",
+            "path": "trmteb/multinli_tr",
+            "revision": "ef82155a9495cc3fcf29d3d103c2657fc8d093d5",
         },
-        description="Turkish natural language inference (SNLI-TR, the machine-translated SNLI of NLI-TR) as pair "
-        "classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis.",
+        description="Turkish natural language inference (MultiNLI-TR, the machine-translated MultiNLI of NLI-TR) as "
+        "pair classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis. "
+        "Evaluated on the matched and mismatched test sets.",
         reference="https://aclanthology.org/2020.emnlp-main.662/",
         type="PairClassification",
         category="t2t",
         modalities=["text"],
-        eval_splits=["test"],
+        eval_splits=["test_matched", "test_mismatched"],
         eval_langs=["tur-Latn"],
         main_score="max_ap",
-        date=("2015-01-01", "2020-12-31"),
-        domains=["Non-fiction", "Written"],
+        date=("2017-01-01", "2020-12-31"),
+        domains=["Fiction", "Government", "Non-fiction", "Spoken", "Written"],
         task_subtypes=[],
         license="cc-by-sa-4.0",
         annotations_creators="human-annotated",

@@ -1,4 +1,4 @@
-from .mnli_tr import MnliTr
-from .snli_tr import SnliTr
+from .tr_multi_nli import TRMultiNLI
+from .tr_snli import TRSNLI
 
-__all__ = ["MnliTr", "SnliTr"]
+__all__ = ["TRSNLI", "TRMultiNLI"]

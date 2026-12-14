@@ -1,3 +1,3 @@
-from .st_sb_tr import STSbTR
+from .tr_sts_benchmark import TRSTSBenchmark
 
-__all__ = ["STSbTR"]
+__all__ = ["TRSTSBenchmark"]

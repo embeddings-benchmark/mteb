@@ -2,28 +2,28 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class NFCorpusTR(AbsTaskRetrieval):
+class TRArguAna(AbsTaskRetrieval):
+    ignore_identical_ids = True
+
     metadata = TaskMetadata(
-        name="NFCorpusTR",
+        name="TRArguAna",
         dataset={
-            "path": "trmteb/nfcorpus-tr",
-            "revision": "c7e02f8114f4ca4ef9c2d47df193415928ef992e",
+            "path": "trmteb/arguana-tr",
+            "revision": "4203e5689c6d90cc89b4a75d7d084e35b1355a97",
         },
-        description="Turkish machine translation of NFCorpus (TR-MTEB): given a nutrition question, retrieve medical "
-        "documents. TR-MTEB v1.1 evaluates the full corpus with all relevant documents of each query; the"
-        " v1 fork loaded at most 2,048 qrel rows, cut the corpus to their documents and kept one positive"
-        " per query. The corpus titles are untranslated English and are kept as released.",
-        reference="https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/",
+        description="Turkish machine translation of ArguAna (TR-MTEB): given an argument, retrieve the best counter-"
+        "argument. The corpus titles are untranslated English topic labels and are kept as released.",
+        reference="http://argumentation.bplaced.net/arguana/data",
         type="Retrieval",
         category="t2t",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["tur-Latn"],
         main_score="ndcg_at_10",
-        date=("2016-01-01", "2016-12-31"),
-        domains=["Medical", "Academic", "Written"],
-        task_subtypes=[],
-        license="not specified",
+        date=("2018-01-01", "2018-07-01"),
+        domains=["Social", "Web", "Written"],
+        task_subtypes=["Discourse coherence"],
+        license="cc-by-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated",
@@ -40,6 +40,6 @@ Gungor, Tunga},
   year = {2025},
 }
 """,
-        adapted_from=["NFCorpus"],
-        prompt={"query": "Verilen soruya en iyi cevapları veren ilgili belgeleri alın"},
+        adapted_from=["ArguAna"],
+        prompt={"query": "Bir iddia verildiğinde, iddiayı çürüten belgeleri bulun"},
     )

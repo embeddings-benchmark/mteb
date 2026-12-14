@@ -2,9 +2,9 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class SCIDOCSTR(AbsTaskRetrieval):
+class TRSCIDOCS(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="SCIDOCSTR",
+        name="TRSCIDOCS",
         dataset={
             "path": "trmteb/scidocs-tr",
             "revision": "1de6c9c2d11ec43e5badd758dcdf662383f123db",
