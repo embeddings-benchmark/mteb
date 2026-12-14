@@ -10,14 +10,14 @@ The MTEB has a growing list of benchmarks, and we are always looking to add more
 
 ### Implement a new benchmark
 
-To implement a new benchmark [`Benchmark`][mteb.Benchmark] object, and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
+To implement a new benchmark, create a [`Benchmark`][mteb.Benchmark] object and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
 
 Once you have selected the tasks, you can create a new benchmark as follows:
 
 ```python
 import mteb
 
-custom_bench = Benchmark(
+custom_bench = mteb.Benchmark(
     name="MTEB(custom, v1)",  # set the name
     tasks=mteb.get_tasks(  # (1)!
         tasks=["AmazonCounterfactualClassification", "AmazonPolarityClassification"],

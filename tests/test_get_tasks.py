@@ -134,6 +134,13 @@ def test_task_filter_methods_reject_single_string(method: str, name: str):
         getattr(task, method)(**kwargs)
 
 
+@pytest.mark.parametrize("method", ["to_dataframe", "to_markdown", "to_latex"])
+def test_task_table_methods_reject_single_string(method: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match="`properties` must be a list of strings"):
+        getattr(get_tasks(tasks=["STS12"]), method)(properties="name")
+
+
 @pytest.mark.parametrize("script", [["Cyrl"], None])
 @pytest.mark.parametrize("task_types", [["Classification"], ["Clustering"], None])
 @pytest.mark.parametrize("modalities", [["text"], ["image"], None])
@@ -310,3 +317,18 @@ def test_get_tasks_exclusive_language_filter_without_languages_warns():
 
     assert tasks
     assert [t.metadata.name for t in tasks] == [t.metadata.name for t in get_tasks()]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [{"languages": ["eng"]}, {"script": ["Latn"]}, {"eval_splits": ["test"]}],
+)
+def test_get_tasks_reads_iterators_once(filters: dict[str, list[str]]):
+    """A generator was used up by the first task, so the others saw an empty filter."""
+
+    def describe(tasks):
+        return [(t.metadata.name, t.hf_subsets, t.eval_splits) for t in tasks]
+
+    iterators = {name: (value for value in values) for name, values in filters.items()}
+
+    assert describe(mteb.get_tasks(**iterators)) == describe(mteb.get_tasks(**filters))

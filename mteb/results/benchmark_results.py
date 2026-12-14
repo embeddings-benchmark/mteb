@@ -14,6 +14,7 @@ from datasets import Dataset, load_dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
+from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
@@ -171,6 +172,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
+        tasks = list(tasks)
         new_model_results = [
             model_res.select_tasks(tasks) for model_res in self.model_results
         ]
@@ -190,6 +192,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
+        _reject_str(names=names)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 

@@ -136,7 +136,8 @@ class SeedTextEmbeddingModel(AbsEncoder):
         all_embeddings = []
 
         for sublist in tqdm(sublists, leave=False, disable=not show_progress_bar):
-            while retries > 0:
+            retries_left = retries
+            while retries_left > 0:
                 try:
                     embedding = self._encode(sublist, task_name, prompt_type)
                     all_embeddings.extend(embedding)
@@ -145,10 +146,10 @@ class SeedTextEmbeddingModel(AbsEncoder):
                     # Sleep due to too many requests
                     time.sleep(1)
                     logger.warning(
-                        f"Retrying... {retries} retries left. Error: {str(e)}"
+                        f"Retrying... {retries_left} retries left. Error: {str(e)}"
                     )
-                    retries -= 1
-                    if retries == 0:
+                    retries_left -= 1
+                    if retries_left == 0:
                         raise e
 
         return np.array(all_embeddings)
