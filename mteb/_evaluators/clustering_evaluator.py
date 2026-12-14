@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, cast
 
 from sklearn import cluster
 
+from mteb.similarity_functions import _to_numpy_compatible
+
 from .evaluator import Evaluator
 
 if TYPE_CHECKING:
@@ -49,7 +51,7 @@ class ClusteringEvaluator(Evaluator):
                 compute_labels=True,
                 random_state=self.seed,
             )
-            clustering_model.fit(embeddings)
+            clustering_model.fit(_to_numpy_compatible(embeddings))
         clustering_labels = clustering_model.labels_.tolist()
         predicted_labels = cast("list[int]", clustering_labels)
         return predicted_labels
