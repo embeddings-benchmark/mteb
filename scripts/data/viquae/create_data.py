@@ -9,12 +9,13 @@ Stages (each one caches its output in --work, so a rerun resumes):
            queries, the corpus passages and the qrels. Writes selection.json.
   images   stream the KB image archive (about 113 GB, never stored) and the
            question image archive, and keep only the files that are needed.
-  write    cap the corpus (see `cap_corpus`), re-encode the images that need
-           it and write the queries, corpus and qrels configs as parquet.
+  write    keep the corpus of the final queries (see `corpus_rule`), re-encode
+           the images that need it and write the queries, corpus and qrels
+           configs as parquet.
   verify   open every stored image with Pillow's default limits and count
            the failures (must be 0).
 
-The full build needs about 15 GB of disk and 24 GB of RAM, and was run on a
+The full build needs about 30 GB of disk and 24 GB of RAM, and was run on a
 Modal CPU container:
 
   uv run python scripts/data/viquae/create_data.py --work=/data/work --out=/data/ViQuAEIT2ITRetrieval --stages=select,images,write,verify
@@ -193,6 +194,11 @@ def load_passages(cache: Path, files: list[str], ids: set[int]) -> dict[int, str
     return out
 
 
+def official_passages(qrels_all: dict) -> set[int]:
+    """Passages that the official qrels mark relevant for any question."""
+    return {int(p) for v in qrels_all.values() for p, s in v.items() if s > 0}
+
+
 def select(args, work: Path) -> dict:
     cache = work / "hf"
     questions = [
@@ -233,20 +239,20 @@ def select(args, work: Path) -> dict:
         gold_titles.add(title)
     log("queries kept", len(queries), "dropped", dict(drops))
 
-    # Hard negatives: the top passages of the authors' DPR+CLIP run that are
-    # not answer passages for any query (those could answer the question too
-    # and would be false negatives), from articles that have an image.
-    official_any = {int(p) for v in qrels_all.values() for p, s in v.items() if s > 0}
+    # Pool: every passage of every gold article, plus every passage that the
+    # authors' DPR+CLIP test run retrieves for a query (its full depth, 100 per
+    # question), except passages from other articles that are in the official
+    # qrels of any question: they contain an answer string, so they could
+    # answer the question too and would be false negatives. `write` keeps the
+    # part of the pool that belongs to the final queries (`corpus_rule`).
+    official_any = official_passages(qrels_all)
     gold_ids = {pid for t in gold_titles for pid in by_title[t]}
     negatives = set()
     neg_per_query = []
     for q in queries:
-        ranked = sorted(run[q["id"]].items(), key=lambda kv: -kv[1])
         n = 0
-        for pid, _ in ranked:
+        for pid in run[q["id"]]:
             pid = int(pid)
-            if n >= args.pool_negatives_per_query:
-                break
             if pid in gold_ids:
                 continue
             if pid in official_any or not kb.get(title_of[pid], {}).get("image"):
@@ -284,7 +290,7 @@ def select(args, work: Path) -> dict:
         "n_entities": len(gold_titles),
         "n_gold_article_passages": len(gold_ids),
         "n_negative_passages": len(negatives),
-        "pool_negatives_per_query": args.pool_negatives_per_query,
+        "run_depth": sorted({len(run[q["id"]]) for q in queries}),
         "mean_negatives_found_per_query": sum(neg_per_query) / len(neg_per_query),
         "n_corpus": len(corpus),
         "n_corpus_articles": len({d["title"] for d in corpus}),
@@ -378,6 +384,37 @@ def images(selection: dict, work: Path) -> dict:
 # --------------------------------------------------------------------------- write
 
 
+# Modes with more than 8 bits per sample. `convert("RGB")` clips their values
+# at 255 instead of scaling them, so a 16-bit photo turns (almost) white.
+HIGH_BIT_MODES = {"I", "F", "I;16", "I;16B", "I;16L", "I;16N"}
+
+
+def to_8bit(im):
+    """Scale a single channel image with more than 8 bits to mode L.
+
+    Integer images are divided by 257 (65535 -> 255) when they use more than
+    8 bits, float images are scaled from [0, 1] when they fit in it. Anything
+    else (for instance signed 32-bit data) is stretched from its own min to
+    max. 8-bit data stored in a wide mode is kept as is.
+    """
+    import numpy as np
+    from PIL import Image as PILImage
+
+    a = np.asarray(im, dtype=np.float64)
+    lo, hi = float(a.min()), float(a.max())
+    if im.mode == "F" and lo >= 0 and hi <= 1:
+        a = a * 255
+    elif im.mode != "F" and lo >= 0 and hi <= 255:
+        pass
+    elif im.mode != "F" and lo >= 0 and hi <= 65535:
+        a = a / 257
+    elif hi > lo:
+        a = (a - lo) / (hi - lo) * 255
+    else:
+        a = np.zeros_like(a)
+    return PILImage.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8))
+
+
 def encode_image(path: Path) -> tuple[dict | None, str]:
     """Bytes for the `datasets` Image feature, converting what is not plain RGB."""
     from PIL import Image as PILImage
@@ -408,7 +445,10 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
                 return {"bytes": raw, "path": None}, "kept"
             im.seek(0)
             frame = ImageOps.exif_transpose(im)
-            if frame.mode in {"RGBA", "LA", "P"}:
+            scaled = frame.mode in HIGH_BIT_MODES
+            if scaled:
+                frame = to_8bit(frame)
+            if frame.mode in {"RGBA", "LA", "P", "PA"}:
                 frame = frame.convert("RGBA")
                 rgb = PILImage.new("RGB", frame.size, (255, 255, 255))
                 rgb.paste(frame, mask=frame.getchannel("A"))
@@ -426,7 +466,8 @@ def encode_image(path: Path) -> tuple[dict | None, str]:
         rgb.save(buf, format="JPEG", quality=90)
     else:
         rgb.save(buf, format="PNG", optimize=True)
-    return {"bytes": buf.getvalue(), "path": None}, "resized" if big else "converted"
+    status = "resized" if big else "scaled 16-bit" if scaled else "converted"
+    return {"bytes": buf.getvalue(), "path": None}, status
 
 
 def ahash(data: bytes) -> int:
@@ -438,68 +479,43 @@ def ahash(data: bytes) -> int:
     return sum(1 << i for i, p in enumerate(px) if p > mean)
 
 
-def cap_corpus(
-    selection: dict,
-    corpus: list[dict],
-    queries: list[tuple[dict, list[str]]],
-    work: Path,
-    gold_negatives: int,
-    negatives_per_query: int,
+def corpus_rule(
+    corpus: list[dict], queries: list[tuple[dict, list[str]]], work: Path
 ) -> tuple[list[dict], dict]:
-    """Cap the candidate pool of `select` to a corpus of a manageable size.
+    """The corpus of the final queries, without sampling or caps.
 
-    Keeps every passage relevant to a kept query, up to `gold_negatives`
-    random non relevant passages of each gold article (seeded) and, for every
-    kept query, the first `negatives_per_query` passages of the DPR+CLIP run
-    that are in the pool and not from a gold article. The pool holds the first
-    `--pool-negatives-per-query` such passages, so this is the same as running
-    `select` with the smaller number.
+    It holds every passage of the gold article of every final query, and every
+    passage of the authors' DPR+CLIP test run for a final query (all 100 per
+    question) that is not from one of those articles and is not in the
+    official qrels of any question (see `select`). The pool of `select` is
+    built the same way from the queries before the image checks of `write`,
+    so this only removes the passages that belong to dropped queries alone.
     """
     by_id = {d["id"]: d for d in corpus}
-    relevant = {p for _, rel in queries for p in rel}
-    gold_titles = {by_id[p]["title"] for p in relevant}
-    pool_gold_titles = {
-        by_id[str(p)]["title"]
-        for rel in selection["qrels"].values()
-        for p in rel
-        if str(p) in by_id
-    }
-    keep = set(relevant)
-    others: dict[str, list[str]] = defaultdict(list)
-    for d in corpus:
-        if d["title"] in gold_titles and d["id"] not in relevant:
-            others[d["title"]].append(d["id"])
-    rng = random.Random(SEED)
-    n_gold_neg = 0
-    for title in sorted(others):
-        ids = sorted(others[title], key=int)
-        picked = rng.sample(ids, min(gold_negatives, len(ids)))
-        keep.update(picked)
-        n_gold_neg += len(picked)
+    gold_titles = {by_id[rel[0]]["title"] for _, rel in queries}
+    gold = {d["id"] for d in corpus if d["title"] in gold_titles}
     run = json.loads((work / "dpr_clip_test_run.json").read_text())
+    official_any = {
+        str(p)
+        for p in official_passages(json.loads((work / "all_qrels.json").read_text()))
+    }
     hard = set()
     for q, _ in queries:
-        n = 0
-        for pid, _ in sorted(run[q["id"]].items(), key=lambda kv: -kv[1]):
-            if n >= negatives_per_query:
-                break
-            if pid not in by_id or by_id[pid]["title"] in pool_gold_titles:
-                continue
-            hard.add(pid)
-            n += 1
-    keep |= hard
-    capped = [d for d in corpus if d["id"] in keep]
+        for pid in run[q["id"]]:
+            if pid in by_id and pid not in gold and pid not in official_any:
+                hard.add(pid)
+    keep = gold | hard
+    kept = [d for d in corpus if d["id"] in keep]
     stats = {
         "pool_corpus": len(corpus),
-        "gold_negatives_per_article": gold_negatives,
-        "negatives_per_query": negatives_per_query,
-        "n_relevant_passages": len(relevant),
-        "n_gold_article_negatives": n_gold_neg,
-        "n_hard_negatives": len(hard - relevant),
-        "n_corpus": len(capped),
-        "n_corpus_articles": len({d["title"] for d in capped}),
+        "n_relevant_passages": len({p for _, rel in queries for p in rel}),
+        "n_gold_article_passages": len(gold),
+        "n_gold_articles": len(gold_titles),
+        "n_run_passages": len(hard),
+        "n_corpus": len(kept),
+        "n_corpus_articles": len({d["title"] for d in kept}),
     }
-    return capped, stats
+    return kept, stats
 
 
 def write(selection: dict, work: Path, out: Path, args) -> dict:
@@ -553,15 +569,8 @@ def write(selection: dict, work: Path, out: Path, args) -> dict:
             drops["query image near duplicate of article image"] += 1
             continue
         queries.append((q, rel))
-    corpus, cap_stats = cap_corpus(
-        selection,
-        corpus,
-        queries,
-        work,
-        args.gold_negatives_per_article,
-        args.negatives_per_query,
-    )
-    log(json.dumps(cap_stats, indent=2))
+    corpus, rule_stats = corpus_rule(corpus, queries, work)
+    log(json.dumps(rule_stats, indent=2))
 
     for config in ("queries", "corpus", "qrels"):  # no stale shards of a rerun
         shutil.rmtree(out / config, ignore_errors=True)
@@ -580,7 +589,7 @@ def write(selection: dict, work: Path, out: Path, args) -> dict:
     rng = random.Random(SEED)
     order = sorted(corpus, key=lambda d: int(d["id"]))
     rng.shuffle(order)  # no article clustering by position in the corpus
-    shard = 20000
+    shard = 5000
     n_shards = -(-len(order) // shard)
     for i in range(n_shards):
         rows = [
@@ -611,7 +620,7 @@ def write(selection: dict, work: Path, out: Path, args) -> dict:
     ).to_parquet(out / "qrels" / f"{SPLIT}-00000-of-00001.parquet")
     (out / "README.md").write_text(LOCAL_CONFIGS)
     stats = {
-        "cap": cap_stats,
+        "corpus_rule": rule_stats,
         "image_status": dict(status),
         "write_drops": dict(drops),
         "n_queries": len(queries),
@@ -669,24 +678,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", maxsplit=1)[0])
     ap.add_argument("--work", default="work/viquae")
     ap.add_argument("--out", default="work/viquae/ViQuAEIT2ITRetrieval")
-    ap.add_argument(
-        "--pool-negatives-per-query",
-        type=int,
-        default=20,
-        help="hard negatives per query collected by select",
-    )
-    ap.add_argument(
-        "--negatives-per-query",
-        type=int,
-        default=8,
-        help="hard negatives per query kept by write",
-    )
-    ap.add_argument(
-        "--gold-negatives-per-article",
-        type=int,
-        default=8,
-        help="non relevant passages of each gold article kept by write",
-    )
     ap.add_argument("--near-dup", type=int, default=10, help="max aHash distance")
     ap.add_argument("--stages", default="select,images,write")
     args = ap.parse_args()

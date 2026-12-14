@@ -44,34 +44,52 @@ Wikipedia text it contains.
    contains the answer. 9 questions have no such passage and are dropped. As a
    check, 99.95% of the kept relevant passages contain a normalized answer
    alias in their text.
-4. **Candidate pool** (`select`). The full KB has 11.9M passages, too many
-   for an image + text benchmark. The pool keeps
-   - every passage of the 936 gold articles (62,304 passages);
-   - hard negatives from other articles: for every query, up to 20 of the top
-     passages of the authors' DPR+CLIP cross-modal test run, skipping passages
-     of gold articles, passages that appear in any official qrels (they
-     contain an answer string and could be false negatives) and passages of
-     articles without an image (19,660 passages).
-5. **Corpus** (`write`, `cap_corpus`). The pool (81,964 passages, 11 GB) is
-   capped deterministically to
-   - every passage relevant to a kept query (13,326);
-   - up to 8 other passages of each gold article, sampled with a fixed seed
-     (6,383). They share the title and the image of the relevant passages,
-     so they are the hardest negatives;
-   - up to 8 hard negatives per query, the first ones of the DPR+CLIP run in
-     the pool (8,221). This equals running `select` with 8 instead of 20.
-   The corpus is shuffled with a fixed seed.
+4. **Corpus** (`select`, then `corpus_rule` in `write`). The full KB has
+   11.9M passages and 1.42M distinct images, too many for an image + text
+   benchmark (see below). The corpus is chosen by a rule, with no sampling and
+   no cap of our own:
+   - every passage of every gold article (62,145 passages of 929 articles).
+     They share the title and the image of the relevant passages, so they are
+     the hardest negatives;
+   - every passage that the authors' DPR+CLIP cross-modal test run retrieves
+     for a query, at the run's full depth of 100 per question (70,920
+     passages from other articles). Passages that appear in the official
+     qrels of any question are left out: they contain an answer string, so
+     they could answer the question and would be false negatives (about 10k
+     of the 81.5k run passages from other articles).
+   `select` builds this from the 1,228 queries left after steps 1 to 3, and
+   `write` keeps the part that belongs to the 1,217 final queries. This is the
+   same kind of pooling as the MTEB HardNegatives tasks (top 250 of several
+   retrievers), with the authors' own published run as the only system. The
+   corpus is shuffled with a fixed seed (order only).
+5. **Why not the full KB, or full articles of the run.** Sizes measured on the
+   build (`results/viquae/analysis/corpus.json` in the contribution worktree):
+
+   | Option | Passages | Distinct images | Parquet size |
+   |---|---|---|---|
+   | Full KB | 11,885,968 | 1,423,238 | about 950 GB |
+   | Gold articles plus every article in the run | 660,811 | 20,050 | about 53 GB |
+   | Gold articles plus run passages (this task) | 133,065 | 17,196 | 10.5 GB |
+   | Gold articles only | 62,145 | 929 | about 5 GB |
+
+   Images are stored once per passage, about 80 KB each. The second row is
+   counted on the 1,228 queries of `select`, the last two on the final
+   queries.
 6. **Images.** Article images are extracted from the split archive of all KB
    images (about 113 GB, streamed and never stored), question photos from the
    question image archive. JPEG, PNG and WebP RGB files keep their bytes,
    anything else (and any PNG with text chunks or an ICC profile) is converted
-   to RGB PNG (transparency on white). Images with a side above 2048 pixels
-   would be downscaled (none in the final build).
+   to RGB PNG (transparency on white). Images with more than 8 bits per sample
+   (modes `I;16`, `I` and `F`) are scaled to 8 bits first: `convert("RGB")`
+   clips them at 255, which turned 16-bit grayscale photos such as the one of
+   Curtis Mayfield white. 3 of the 17,269 article images are 16-bit, no
+   question photo is. Images with a side above 2048 pixels are downscaled (1
+   in the final build).
 7. **Leak checks on images.** A query is dropped when its photo is the gold
    article's image: same Commons file name, same bytes, or an average hash
    (16x16) within 10 bits.
 8. **Decode check** (`verify`). Every stored image is opened with Pillow's
-   default limits: 1,217 query and 27,930 corpus images, 0 failures.
+   default limits: 1,217 query and 133,065 corpus images, 0 failures.
 
 ## Result
 
@@ -82,9 +100,8 @@ Wikipedia text it contains.
 | Dropped: no official relevant passage in the entity article | 9 |
 | Dropped: query photo near duplicate of the article image | 11 |
 | Queries | 1,217 |
-| Candidate pool | 81,964 (62,304 from the 936 gold articles, 19,660 hard negatives) |
-| Corpus passages | 27,930 (13,326 relevant, 6,383 gold article negatives, 8,221 hard negatives) |
-| Distinct articles (and images) in the corpus | 5,572 (5,540 images) |
+| Corpus passages | 133,065 (13,326 relevant, 48,819 other gold article passages, 70,920 run passages) |
+| Distinct articles (and images) in the corpus | 17,361 (17,196 images) |
 | Qrels (all score 1) | 14,290, 11.7 per query on average |
 
 No query photo is the same Commons file as, or byte identical to, its
@@ -93,12 +110,12 @@ matters for some Commons PNGs whose text chunks or ICC profiles are several MB,
 which Pillow refuses to open with its default limits.
 
 Every corpus row carries the bytes of its article image, so an image is
-stored once per passage. The dataset is about 2.2 GB (corpus 2.1 GB,
-queries 96 MB).
+stored once per passage. The dataset is about 10.6 GB (corpus 10.5 GB in 27
+shards, queries 96 MB).
 
 ## Usage
 
-The build needs about 15 GB of disk, so it ran on a Modal CPU container
+The build needs about 30 GB of disk, so it ran on a Modal CPU container
 (`results/viquae/modal/build.py` in the contribution worktree, not part of the
 repository):
 

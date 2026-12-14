@@ -13,10 +13,11 @@ class ViQuAEIT2ITRetrieval(AbsTaskRetrieval):
             "recognized from the photo. The corpus holds 100-word Wikipedia passages, "
             "each with the main image of its article. Relevant passages are the "
             "passages of the entity's article that contain the answer, taken from "
-            "the official qrels of the authors. The corpus is a subsample of the "
-            "11.9M passages of the knowledge base: every relevant passage, up to 8 "
-            "other passages of each entity article, and up to 8 hard negatives per "
-            "query from the authors' DPR+CLIP run."
+            "the official qrels of the authors. The corpus is a subset of the "
+            "11.9M passages of the knowledge base chosen without sampling: every "
+            "passage of every entity article, and every passage that the authors' "
+            "DPR+CLIP test run retrieves for a query (top 100), except passages of "
+            "other articles that contain an answer according to the official qrels."
         ),
         reference="https://doi.org/10.1145/3477495.3531753",
         dataset={
