@@ -242,6 +242,7 @@ _COMMON = dict(
     modalities=["text", "image", "audio"],
     model_type=["dense"],
     citation=OMNI_DEBERTA_CITATION,
+    adapted_from="google/embeddinggemma-2",
 )
 
 omni_deberta_300m_embedder = ModelMeta(
