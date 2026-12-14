@@ -7,6 +7,7 @@ from tqdm.auto import tqdm
 import mteb.models.sentence_transformer_wrapper as st_wrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.nvidia_models import (
+    NEMOTRON_3_RETRIEVAL_CITATION,
     nemotron_3_embed_supported_languages,
     nemotron_3_embed_training_datasets,
 )
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput
 
-LLAMA_NEMORETRIEVER_CITATION = """@misc{xu2025llamanemoretrievercolembedtopperforming,
+LLAMA_NEMORETRIEVER_CITATION = """@misc{xu_llama_2025,
       title={Llama Nemoretriever Colembed: Top-Performing Text-Image Retrieval Model},
       author={Mengyao Xu and Gabriel Moreira and Ronay Ak and Radek Osmulski and Yauhen Babakhin and Zhiding Yu and Benedikt Schifferer and Even Oldridge},
       year={2025},
@@ -31,7 +32,7 @@ LLAMA_NEMORETRIEVER_CITATION = """@misc{xu2025llamanemoretrievercolembedtopperfo
 }"""
 
 NEMOTRON_COLEMBED_CITATION_V2 = """
-@misc{moreira2026nemotroncolembedv2topperforming,
+@misc{moreira_nemotron_2026,
     title={Nemotron ColEmbed V2: Top-Performing Late Interaction embedding models for Visual Document Retrieval},
     author={Gabriel de Souza P. Moreira and Ronay Ak and Mengyao Xu and Oliver Holworthy and Benedikt Schifferer and Zhiding Yu and Yauhen Babakhin and Radek Osmulski and Jiarui Cai and Ryan Chesler and Bo Liu and Even Oldridge},
     year={2026},
@@ -440,7 +441,7 @@ LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES = [
     "tur-Latn",
 ]
 
-LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira2025_nvretriever,
+LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira_improving_2025,
   author = {Moreira, Gabriel de Souza P. and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
   title = {Improving Text Embedding Models with Positive-aware Hard-negative Mining},
   year = {2025},
@@ -574,6 +575,7 @@ nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -608,6 +610,7 @@ nemotron_3_5_rerank_1b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -641,6 +644,7 @@ nemotron_3_5_embed_1b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )
 
@@ -674,5 +678,6 @@ nemotron_3_5_embed_8b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
     extra_requirements_groups=["nemotron-3-5-vl"],
 )

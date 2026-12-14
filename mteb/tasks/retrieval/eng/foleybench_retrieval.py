@@ -15,7 +15,7 @@ _LONG_DATASET = {
     "revision": "635c0bf80f53e1619632d50b3fcd07ffb4c3a3cd",
 }
 _BIBTEX = r"""
-@inproceedings{dixit2026foleybench,
+@inproceedings{dixit_foleybench_2026,
   author = {Dixit, Satvik and Saito, Koichi and Zhong, Zhi and Mitsufuji, Yuki and Donahue, Chris},
   booktitle = {ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   title = {FoleyBench: A Benchmark For Video-to-Audio Models},

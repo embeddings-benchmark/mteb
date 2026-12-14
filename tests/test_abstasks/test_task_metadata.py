@@ -308,6 +308,32 @@ def test_contributed_by_field():
 
 
 @pytest.mark.parametrize(
+    ("date", "is_valid"),
+    [
+        (("2022-01-01", "2023-06-30"), True),
+        (("2022-12-22", "2022-12-22"), True),
+        (None, True),
+        (("2024-08-28", "2022-03-28"), False),
+    ],
+)
+def test_validate_metadata_date_range(date, is_valid):
+    my_task = TaskMetadata(
+        name="MyTask",
+        dataset={"path": "test/dataset", "revision": "1.0"},
+        description="testing",
+        type="Classification",
+        eval_langs=["eng-Latn"],
+        main_score="accuracy",
+        date=date,
+    )
+    if is_valid:
+        my_task._validate_metadata()
+    else:
+        with pytest.raises(ValueError, match="start date is after the end date"):
+            my_task._validate_metadata()
+
+
+@pytest.mark.parametrize(
     ("bibtex_citation", "expected_title"),
     [
         pytest.param(

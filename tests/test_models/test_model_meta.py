@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 import mteb
+from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -278,6 +279,40 @@ def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.revision is not None
 
 
+# Models added before this check that set `public_training_data=True`. `True` is still
+# accepted by ModelMeta for backward compatibility, but new models must provide a link.
+_PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST = {
+    "Alibaba-NLP/UEmbed-2B",
+    "Alibaba-NLP/UEmbed-4B",
+    "Alibaba-NLP/UEmbed-9B",
+    "Shuu12121/NightOwl-CodeEmbedding",
+    "kakaobrain/align-base",
+    "naver/splade-v3",
+    "naver/splade_v2_distil",
+    "naver/v-splade-efficient",
+    "naver/v-splade-quality",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
+    "opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
+}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_public_training_code_and_data_are_not_true(model_meta: ModelMeta):
+    """Public training code/data should be a link (or None/False), not just `True`."""
+    if model_meta.name in _PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST:
+        pytest.skip(reason="public_training_data=True kept for backward compatibility")
+    assert model_meta.public_training_code is not True, (
+        f"{model_meta.name}: public_training_code should be a link to the code, not True"
+    )
+    assert model_meta.public_training_data is not True, (
+        f"{model_meta.name}: public_training_data should be a link to the data, not True"
+    )
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # E.g. if a model if adapted_from is set to the model itself, this would cause infinite recursion. This ensures that this attribute can be called
@@ -287,6 +322,19 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
+
+
+_TASK_NAMES_LOWER = {name.lower(): name for name in _TASKS_REGISTRY}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_training_datasets_match_task_name_casing(model_meta: ModelMeta):
+    # Zero-shot checks compare names exactly, so "HotPotQA" would not match the "HotpotQA" task.
+    for dataset in model_meta.training_datasets or []:
+        task_name = _TASK_NAMES_LOWER.get(dataset.lower())
+        assert task_name is None or task_name == dataset, (
+            f"{model_meta.name}: training dataset {dataset!r} should be spelled {task_name!r}"
+        )
 
 
 def test_cross_encoders_declare_no_output_dtypes():
@@ -448,7 +496,7 @@ def test_model_to_python():
     superseded_by=None,
     modalities=['text'],
     model_type=['dense'],
-    citation='@inproceedings{reimers-2019-sentence-bert,\\n    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",\\n    author = "Reimers, Nils and Gurevych, Iryna",\\n    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",\\n    month = "11",\\n    year = "2019",\\n    publisher = "Association for Computational Linguistics",\\n    url = "http://arxiv.org/abs/1908.10084",\\n}\\n',
+    citation='@misc{reimers_sentence-bert_2019,\\n  archiveprefix = {arXiv},\\n  author = {Nils Reimers and Iryna Gurevych},\\n  eprint = {1908.10084},\\n  primaryclass = {cs.CL},\\n  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},\\n  url = {https://arxiv.org/abs/1908.10084},\\n  year = {2019},\\n}\\n',
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,

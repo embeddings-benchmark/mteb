@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-MODEL2VEC_CITATION = """@software{minishlab2024model2vec,
+MODEL2VEC_CITATION = """@software{tulkens_model2vec_2024,
   author       = {Stephan Tulkens and {van Dongen}, Thomas},
   title        = {Model2Vec: Fast State-of-the-Art Static Embeddings},
   year         = {2024},

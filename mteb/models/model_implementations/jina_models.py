@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from typing_extensions import Unpack
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.models import MTEBModels
     from mteb.types import Array, BatchedInput, EncodeKwargs
 
 logger = logging.getLogger(__name__)
@@ -383,29 +382,10 @@ class JinaWrapper(SentenceTransformerEncoderWrapper):
 SUPPORTED_VECTOR_TYPES = ("single_vector", "multi_vector")
 
 
-class Jinav4ModelMeta(ModelMeta):
-    def load_model(
-        self,
-        device: str | None = None,
-        *,
-        embed_dim: int | None = None,
-        **kwargs: Any,
-    ) -> MTEBModels:
-        model = super().load_model(device=device, embed_dim=embed_dim, **kwargs)
-        vector_type = kwargs.pop(
-            "vector_type", "single_vector"
-        )  # didn't add to args to not trigger experiments
-        if vector_type == "multi_vector":
-            model.mteb_model_meta = model.mteb_model_meta.model_copy(
-                update={
-                    "model_type": ["late-interaction"],
-                }
-            )
-        return model
-
-
 class JinaV4Wrapper(AbsEncoder):
     """following the hf model card documentation."""
+
+    _mteb_model_meta: ModelMeta | None = None
 
     def __init__(
         self,
@@ -452,6 +432,16 @@ class JinaV4Wrapper(AbsEncoder):
         ).eval()
         self.model_prompts = model_prompts or {}
         self.vector_type = vector_type
+
+    @property
+    def mteb_model_meta(self) -> ModelMeta | None:
+        return self._mteb_model_meta
+
+    @mteb_model_meta.setter
+    def mteb_model_meta(self, meta: ModelMeta | None) -> None:
+        if meta is not None and self.vector_type == "multi_vector":
+            meta = meta.model_copy(update={"model_type": ["late-interaction"]})
+        self._mteb_model_meta = meta
 
     def _resolve_task_parameters(
         self, task_metadata: TaskMetadata, prompt_type: PromptType | None = None
@@ -1047,7 +1037,7 @@ jina_embeddings_v5_text_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="Qwen/Qwen3-0.6B",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1103,7 +1093,7 @@ jina_embeddings_v5_text_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="EuroBERT/EuroBERT-210m",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1157,7 +1147,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-small",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1211,7 +1201,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-nano",
-    citation="""@misc{akram2026jinaembeddingsv5texttasktargetedembeddingdistillation,
+    citation="""@misc{akram_jina-embeddings-v5-text_2026,
       title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
       author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
       year={2026},
@@ -1249,7 +1239,7 @@ jina_reranker_v3 = ModelMeta(
     public_training_data=None,
     training_datasets=JINARerankerV3_TRAINING_DATA,
     adapted_from="Qwen/Qwen3-0.6B",
-    citation="""@misc{wang2025jinarerankerv3lateinteractionlistwise,
+    citation="""@misc{wang_jina-reranker-v3_2025,
       title={jina-reranker-v3: Last but Not Late Interaction for Listwise Document Reranking},
       author={Feng Wang and Yuqing Li and Han Xiao},
       year={2025},
@@ -1288,7 +1278,7 @@ jina_reranker_v3_5 = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-reranker-v3",
-    citation="""@misc{nasika2026jinarerankerv35,
+    citation="""@misc{nasika_jina-reranker-v35_2026,
       title={jina-reranker-v3.5: An Efficient Listwise Reranker with Hybrid Attention and Self-Distillation},
       author={Christina Nasika and Feng Wang and Antonis Krasakis and Han Xiao},
       year={2026},
@@ -1299,7 +1289,7 @@ jina_reranker_v3_5 = ModelMeta(
 }""",
 )
 
-jina_embeddings_v4 = Jinav4ModelMeta(
+jina_embeddings_v4 = ModelMeta(
     loader=JinaV4Wrapper,
     loader_kwargs=dict(
         trust_remote_code=True,
@@ -1332,7 +1322,7 @@ jina_embeddings_v4 = Jinav4ModelMeta(
     public_training_data=None,
     training_datasets=JinaV4_TRAINING_DATA,
     adapted_from="Qwen/Qwen2.5-VL-3B-Instruct",
-    citation="""@inproceedings{günther2025jinaembeddingsv4universalembeddingsmultimodal,
+    citation="""@inproceedings{gunther_jina-embeddings-v4_2025,
   address = {Suzhuo, China},
   author = {G{\\"u}nther, Michael and Sturua, Saba and Akram, Mohammad Kalim and Mohr, Isabelle and Ungureanu, Andrei and Wang, Bo and Eslami, Sedigheh and Martens, Scott and Werk, Maximilian and Wang, Nan and Xiao, Han},
   booktitle = {Proceedings of the 5th Workshop on Multilingual Representation Learning ({MRL} 2025)},
@@ -1410,7 +1400,7 @@ jina_embeddings_v3 = ModelMeta(
     },
     adapted_from="XLM-RoBERTa",
     citation="""
-    @misc{sturua2024jinaembeddingsv3multilingualembeddingstask,
+    @misc{sturua_jina-embeddings-v3_2024,
       title={jina-embeddings-v3: Multilingual Embeddings With Task LoRA},
       author={Saba Sturua and Isabelle Mohr and Mohammad Kalim Akram and Michael Günther and Bo Wang and Markus Krimmel and Feng Wang and Georgios Mastrapas and Andreas Koukounas and Andreas Koukounas and Nan Wang and Han Xiao},
       year={2024},
@@ -1460,7 +1450,7 @@ jina_embeddings_v2_base_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1478,7 +1468,7 @@ jina_embeddings_v2_base_en = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
+    citation="""@misc{gunther_jina_2023,
       title={Jina Embeddings 2: 8192-Token General-Purpose Text Embeddings for Long Documents},
       author={Michael Günther and Jackmin Ong and Isabelle Mohr and Alaeddine Abdessalem and Tanguy Abel and Mohammad Kalim Akram and Susana Guzman and Georgios Mastrapas and Saba Sturua and Bo Wang and Maximilian Werk and Nan Wang and Han Xiao},
       year={2023},
@@ -1525,7 +1515,7 @@ jina_embeddings_v2_small_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1543,7 +1533,7 @@ jina_embeddings_v2_small_en = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@misc{günther2023jina,
+    citation="""@misc{gunther_jina_2023,
       title={Jina Embeddings 2: 8192-Token General-Purpose Text Embeddings for Long Documents},
       author={Michael Günther and Jackmin Ong and Isabelle Mohr and Alaeddine Abdessalem and Tanguy Abel and Mohammad Kalim Akram and Susana Guzman and Georgios Mastrapas and Saba Sturua and Bo Wang and Maximilian Werk and Nan Wang and Han Xiao},
       year={2023},
@@ -1587,7 +1577,7 @@ jina_embedding_b_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1601,7 +1591,7 @@ jina_embedding_b_en_v1 = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@inproceedings{günther2023jina,
+    citation="""@inproceedings{gunther_jina_2023a,
   address = {Singapore},
   author = {G{\\"u}nther, Michael and Milliken, Louis and Geuter, Jonathan and Mastrapas, Georgios and Wang, Bo and Xiao, Han},
   booktitle = {Proceedings of the 3rd Workshop for Natural Language Processing Open Source Software ({NLP}-{OSS} 2023)},
@@ -1650,7 +1640,7 @@ jina_embedding_s_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1664,7 +1654,7 @@ jina_embedding_s_en_v1 = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    citation="""@inproceedings{günther2023jina,
+    citation="""@inproceedings{gunther_jina_2023a,
   address = {Singapore},
   author = {G{\\"u}nther, Michael and Milliken, Louis and Geuter, Jonathan and Mastrapas, Georgios and Wang, Bo and Xiao, Han},
   booktitle = {Proceedings of the 3rd Workshop for Natural Language Processing Open Source Software ({NLP}-{OSS} 2023)},

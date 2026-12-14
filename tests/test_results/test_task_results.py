@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 import mteb
 from mteb import ResultCache
@@ -338,14 +339,15 @@ def test_from_disk_with_multiversion_range(tmp_path: Path):
     assert loaded.mteb_version == "2.12.16-2.15.4"
 
 
-def test_to_hf_result(mock_mteb_cache: ResultCache):
+def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     task_name = "Banking77Classification"
-    task_metadata = mteb.get_task(task_name).metadata
-    benchmark_result = mock_mteb_cache.load_results(
+    task = mteb.get_task(task_name)
+    task_metadata = task.metadata
+    (model_result,) = mock_mteb_cache.load_results(
         models=["mteb/baseline-random-encoder"], tasks=[task_name]
     )
     user_name = "test_user"
-    task_result = benchmark_result.model_results[0].task_results[0]
+    task_result = model_result.task_results[0]
     hf_results = task_result._to_hf_benchmark_result(user_name)
     assert len(hf_results) == 2
 
@@ -389,6 +391,52 @@ def test_to_hf_result(mock_mteb_cache: ResultCache):
     user: test_user
 """
     )
+
+    benchmark = mteb.Benchmark(
+        name="MockBenchmark", tasks=[task], benchmark_hf_repo="org/benchmark"
+    )
+
+    model_result._write_hf_results(tmp_path, user=user_name, benchmark=benchmark)
+    benchmark_results = yaml.safe_load((tmp_path / "MockBenchmark.yaml").read_text())
+    assert benchmark_results[0]["value"] == hf_result.value
+
+
+@pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
+def test_to_hf_result_requires_full_split_subset_coverage(
+    mock_mteb_cache: ResultCache, complete: bool
+):
+    task_name = "CataloniaTweetClassification"
+    (model_result,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
+    )
+    (task_result,) = model_result.task_results
+    expected = {
+        f"{task_name}_spanish_validation": 33.3102,
+        f"{task_name}_catalan_test": 33.9453,
+    }
+    if complete:
+        expected.update(
+            {
+                f"{task_name}_catalan_validation": 33.8905,
+                f"{task_name}_spanish_test": 33.7946,
+                task_name: 33.73515,
+            }
+        )
+    else:
+        subsets = {"validation": "spanish", "test": "catalan"}
+        task_result = task_result.model_copy(
+            update={
+                "scores": {
+                    split: [s for s in scores if s["hf_subset"] == subsets[split]]
+                    for split, scores in task_result.scores.items()
+                }
+            }
+        )
+
+    assert {
+        result.dataset.task_id: result.value
+        for result in task_result._to_hf_benchmark_result().root
+    } == pytest.approx(expected)
 
 
 def test_task_result_timings():

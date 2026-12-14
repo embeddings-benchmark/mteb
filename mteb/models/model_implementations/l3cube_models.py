@@ -20,14 +20,14 @@ INDIC_SBERT_LANGUAGES = [
     "eng-Latn",
 ]
 
-INDIC_SBERT_CITATION = """@article{deode2023l3cube,
+INDIC_SBERT_CITATION = """@article{deode_l3cube-indicsbert_2023,
   author = {Deode, Samruddhi and Gadre, Janhavi and Kajale, Aditi and Joshi, Ananya and Joshi, Raviraj},
   journal = {arXiv preprint arXiv:2304.11434},
   title = {L3Cube-IndicSBERT: A simple approach for learning cross-lingual sentence representations using multilingual BERT},
   year = {2023},
 }"""
 
-HIND_SBERT_CITATION = """@article{joshi2022l3cubemahasbert,
+HIND_SBERT_CITATION = """@article{joshi_l3cube-mahasbert_2022,
   author = {Joshi, Ananya and Kajale, Aditi and Gadre, Janhavi and Deode, Samruddhi and Joshi, Raviraj},
   journal = {arXiv preprint arXiv:2211.11187},
   title = {L3Cube-MahaSBERT and HindSBERT: Sentence BERT Models and Benchmarking BERT Sentence Representations for Hindi and Marathi},

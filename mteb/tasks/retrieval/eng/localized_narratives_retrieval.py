@@ -6,7 +6,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 _REFERENCE = "https://arxiv.org/abs/1912.03098"
 _BIBTEX = r"""
-@inproceedings{pont-tuset2020localized,
+@inproceedings{pont-tuset_connecting_2020,
   author = {Pont-Tuset, Jordi and Uijlings, Jasper and Changpinyo, Soravit and Soricut, Radu and Ferrari, Vittorio},
   booktitle = {Computer Vision -- ECCV 2020},
   doi = {10.1007/978-3-030-58558-7_38},

@@ -10,7 +10,7 @@ _DATASET_REVISION = "6e13011b7f64d9f11179dc98dc89621694af1fbd"
 _REFERENCE = "https://arxiv.org/abs/2410.11619"
 _EVAL_LANGS = ["eng-Latn", "ara-Arab", "cmn-Hans", "kor-Hang", "rus-Cyrl", "spa-Latn"]
 _BIBTEX = r"""
-@misc{kriz2025multivent20massivemultilingual,
+@misc{kriz_multivent_2025,
   archiveprefix = {arXiv},
   author = {Kriz, Reno and Sanders, Kate and Etter, David and Murray, Kenton and Carpenter, Cameron and Van Ochten, Kelly and Recknor, Hannah and Guallar-Blasco, Jimena and Martin, Alexander and Colaianni, Ronald and King, Nolan and Yang, Eugene and Van Durme, Benjamin},
   eprint = {2410.11619},

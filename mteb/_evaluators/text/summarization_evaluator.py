@@ -213,6 +213,7 @@ class SummarizationEvaluator(Evaluator):
                     (len(set(human_scores)) == 1)
                     or (len(set(dot_pred_scores)) == 1)
                     or (len(set(cosine_pred_scores)) == 1)
+                    or (len(set(sim_scores)) == 1)
                 ):
                     logger.info(f"Skipping sample {i} due to equal scores")
                     continue
@@ -306,10 +307,10 @@ class DeprecatedSummarizationEvaluator(SummarizationEvaluator):
             pearson_scores.append(pearsonr(human_scores, sim_scores))
 
         return SummarizationMetrics(
-            pearson=float(np.mean(pearson_scores)),  # type: ignore[arg-type]
-            spearman=float(np.mean(spearman_scores)),  # type: ignore[arg-type]
-            cosine_spearman=float(np.mean(cosine_spearman_scores)),  # type: ignore[arg-type]
-            cosine_pearson=float(np.mean(cosine_pearson_scores)),  # type: ignore[arg-type]
-            dot_pearson=float(np.mean(dot_pearson_scores)),  # type: ignore[arg-type]
-            dot_spearman=float(np.mean(dot_spearman_scores)),  # type: ignore[arg-type]
+            pearson=float(np.mean([tuple(r) for r in pearson_scores])),
+            spearman=float(np.mean([tuple(r) for r in spearman_scores])),
+            cosine_spearman=float(np.mean([tuple(r) for r in cosine_spearman_scores])),
+            cosine_pearson=float(np.mean([tuple(r) for r in cosine_pearson_scores])),
+            dot_pearson=float(np.mean([tuple(r) for r in dot_pearson_scores])),
+            dot_spearman=float(np.mean([tuple(r) for r in dot_spearman_scores])),
         )

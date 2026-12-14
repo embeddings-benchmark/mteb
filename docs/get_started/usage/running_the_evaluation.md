@@ -22,7 +22,7 @@ Evaluating models in `mteb` typically takes the simple form:
     ```
 === "CLI"
     ```bash
-    mteb run -t MultiHateClassification \
+    mteb evaluate -t MultiHateClassification \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       -l ita dan
     ```
@@ -57,7 +57,7 @@ results = mteb.evaluate(model, tasks=tasks, cache=cache)
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --co2-tracker
     ```
@@ -120,7 +120,7 @@ To save the predictions from a task simply set the `prediction_folder`:
 
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --prediction-folder predictions
     ```
@@ -192,7 +192,7 @@ By default, datasets are loaded and transformed in a single process. On larger m
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
+    mteb evaluate -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
     ```
 
 ### Speeding Download

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -10,8 +12,8 @@ class MemotionT2IRetrieval(AbsTaskRetrieval):
         description="Retrieve memes based on captions.",
         reference="https://aclanthology.org/2020.semeval-1.99/",
         dataset={
-            "path": "mteb/MemotionT2IRetrieval",
-            "revision": "c7e2bd6bc1bff535b7c4a9b328e63bb3088fd94d",
+            "path": "mteb/MemotionI2TRetrieval",
+            "revision": "db277af6f7923fc02edd74e9ff2bc11bdc09aacf",
         },
         type="Any2AnyRetrieval",
         category="t2i",
@@ -27,7 +29,7 @@ class MemotionT2IRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{sharma2020semeval,
+@inproceedings{sharma_semeval-2020_2020,
   author = {Sharma, Chhavi and Bhageria, Deepesh and Scott, William and Pykl, Srinivas and Das, Amitava and Chakraborty, Tanmoy and Pulabaigari, Viswanath and Gamb{\"a}ck, Bj{\"o}rn},
   booktitle = {Proceedings of the Fourteenth Workshop on Semantic Evaluation},
   pages = {759--773},
@@ -36,3 +38,16 @@ class MemotionT2IRetrieval(AbsTaskRetrieval):
 }
 """,
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        data = self.dataset["default"]["test"]
+        data["corpus"] = (
+            data["corpus"]
+            .select_columns(["id", "paired_image"])
+            .rename_column("paired_image", "image")
+        )
+        data["queries"] = (
+            data["queries"]
+            .select_columns(["id", "paired_text"])
+            .rename_column("paired_text", "text")
+        )

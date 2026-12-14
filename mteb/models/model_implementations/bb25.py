@@ -57,7 +57,10 @@ def bb25_loader(model_name: str, **kwargs: Any) -> SearchProtocol:
     import bm25s
     import Stemmer
 
-    from mteb.models.model_implementations.bm25 import _retrieve_bm25s
+    from mteb.models.model_implementations.bm25 import (
+        _retrieve_bm25s,
+        _token_pattern,
+    )
 
     class BB25Search:
         """Bayesian BM25 search using bm25s as the BM25 backend.
@@ -109,7 +112,12 @@ def bb25_loader(model_name: str, **kwargs: Any) -> SearchProtocol:
 
         def _encode(self, texts: list[str]) -> Tokenized:
             """Tokenize texts using bm25s. Not to be confused with EncoderProtocol.encode()."""
-            return bm25s.tokenize(texts, stopwords=self.stopwords, stemmer=self.stemmer)
+            return bm25s.tokenize(
+                texts,
+                stopwords=self.stopwords,
+                stemmer=self.stemmer,
+                token_pattern=_token_pattern(),
+            )
 
         def index(
             self,
@@ -281,7 +289,7 @@ bb25_model = ModelMeta(
     model_type=["sparse"],
     languages=None,
     open_weights=True,
-    revision="0_2_0",
+    revision="0_3_0",
     release_date="2026-02-06",
     n_parameters=0,
     n_embedding_parameters=0,
@@ -296,14 +304,14 @@ bb25_model = ModelMeta(
     public_training_code="https://github.com/instructkr/bb25",
     public_training_data=None,
     training_datasets=None,
-    citation="""@software{jeong2026bayesianbm25,
+    citation="""@software{jeong_bayesian_2026,
   title={Bayesian BM25: A Probabilistic Framework for Hybrid Text and Vector Search},
   author={Jeong, Jaepil},
   year={2026},
   doi={10.5281/zenodo.18414941},
   url={https://doi.org/10.5281/zenodo.18414941},
 }
-@software{jeong2026neural,
+@software{jeong_bayesian_2026a,
   title={From Bayesian Inference to Neural Computation: The Analytical Emergence of Neural Network Structure from Probabilistic Relevance Estimation},
   author={Jeong, Jaepil},
   year={2026},
