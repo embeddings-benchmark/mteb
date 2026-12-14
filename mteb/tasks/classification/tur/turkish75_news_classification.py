@@ -28,11 +28,12 @@ class Turkish75NewsClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{amasyal_otomatik_2004,
+@inproceedings{amasyal_automatic_2004,
   author = {Amasyal{\i}, M. F. and Y{\i}ld{\i}r{\i}m, T.},
   booktitle = {Proceedings of the IEEE 12th Signal Processing and Communications Applications Conference (SIU 2004)},
+  doi = {10.1109/SIU.2004.1338299},
   pages = {224--226},
-  title = {Otomatik haber metinleri s{\i}n{\i}fland{\i}rma},
+  title = {Automatic text categorization of news articles},
   year = {2004},
 }
 """,

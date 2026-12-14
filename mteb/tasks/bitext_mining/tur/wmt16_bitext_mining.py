@@ -50,6 +50,7 @@ Turchi, Marco  and
 Verspoor, Karin  and
 Zampieri, Marcos},
   booktitle = {Proceedings of the First Conference on Machine Translation: Volume 2, Shared Task Papers},
+  doi = {10.18653/v1/W16-2301},
   pages = {131--198},
   publisher = {Association for Computational Linguistics},
   title = {Findings of the 2016 Conference on Machine Translation},

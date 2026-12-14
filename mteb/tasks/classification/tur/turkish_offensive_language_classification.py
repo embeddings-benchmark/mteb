@@ -5,7 +5,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class TurkishOffensiveLanguageClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="TurkishOffensiveLanguageClassification",
-        description="Offensive language identification on Turkish tweets (OffensEval 2020 Turkish, OffenseTR): "
+        description="Offensive language identification on Turkish tweets (the Turkish data of SemEval-2020 Task 12, OffenseTR): "
         "classify a tweet as offensive or not offensive.",
         reference="https://sites.google.com/site/offensevalsharedtask/offenseval-2020",
         dataset={
