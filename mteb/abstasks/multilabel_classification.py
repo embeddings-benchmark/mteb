@@ -18,6 +18,7 @@ from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.classification_metrics import hamming_score
 from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 
 from .abstask import _multilabel_subsampling
 from .classification import AbsTaskClassification
@@ -157,7 +158,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                 **encode_kwargs,
             )
         unique_train_embeddings = dict(
-            zip(unique_train_indices, _unique_train_embeddings, strict=True)
+            zip(
+                unique_train_indices,
+                _to_numpy_compatible(_unique_train_embeddings),
+                strict=True,
+            )
         )
         test_dataset = eval_split
         if (
@@ -186,12 +191,14 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             subset=hf_subset,
             log_message="Running multilabel classification - Encoding test set...",
         ):
-            X_test = model.encode(
-                dataloader_test,
-                task_metadata=self.metadata,
-                hf_split=hf_split,
-                hf_subset=hf_subset,
-                **encode_kwargs,
+            X_test = _to_numpy_compatible(
+                model.encode(
+                    dataloader_test,
+                    task_metadata=self.metadata,
+                    hf_split=hf_split,
+                    hf_subset=hf_subset,
+                    **encode_kwargs,
+                )
             )
         binarizer = MultiLabelBinarizer()
         y_test = binarizer.fit_transform(

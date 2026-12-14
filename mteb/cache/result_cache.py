@@ -20,6 +20,7 @@ import requests
 from pydantic import ValidationError
 
 from mteb._helpful_enum import HelpfulStrEnum
+from mteb._reject_str import _reject_str
 from mteb._reversible_workflow.git_actions import (
     CommitAction,
     CreateBranchAction,
@@ -883,6 +884,7 @@ class ResultCache:
             >>> model_meta = mteb.get_model_meta("sentence-transformers/all-MiniLM-L6-v2")
             >>> paths = cache.get_cache_paths(models=[model_meta])
         """
+        _reject_str(models=models, tasks=tasks)
         if isinstance(load_experiments, str):
             load_experiments = LoadExperimentEnum.from_str(load_experiments)
 
@@ -1501,7 +1503,7 @@ class ResultCache:
                 If None it will load the results for all tasks.
             require_model_meta: If True it will ignore results that do not have a model_meta.json file. If false it attempt to
                 extract the model name and revision from the path.
-            include_remote: If True, it will include results from the remote repository.
+            include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
@@ -1522,6 +1524,7 @@ class ResultCache:
             ...     require_model_meta=True,
             ... )
         """
+        _reject_str(models=models)
         if isinstance(tasks, str):
             tasks = get_benchmark(tasks)
 
@@ -1574,7 +1577,9 @@ class ResultCache:
             include_remote=include_remote,
             load_experiments=load_experiments,
         )
-        models_results = defaultdict(list)
+        models_results: dict[
+            tuple[ModelName, Revision, str | None], dict[str, TaskResult]
+        ] = defaultdict(dict)
 
         task_names: dict[str, AbsTask | None] = {}
         if tasks is not None:
@@ -1631,7 +1636,7 @@ class ResultCache:
                 continue
 
             key = (model_name, revision, experiment_name)
-            models_results[key].append(task_result)
+            models_results[key].setdefault(task_result.task_name, task_result)
             model_metas.setdefault(key, model_meta)
 
         # create BenchmarkResults object
@@ -1639,7 +1644,7 @@ class ResultCache:
             ModelResult(
                 model_name=model_name,
                 model_revision=revision,
-                task_results=task_results,
+                task_results=list(task_results.values()),
                 experiment_name=experiment_name,
                 model_meta=model_metas.get((model_name, revision, experiment_name)),
             )

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from mteb.models.search_wrappers import SearchCrossEncoderWrapper, SearchEncoderWrapper
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
+from mteb.types import PromptType
 
 from .evaluator import Evaluator
 from .retrieval_metrics import (
@@ -35,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 
 class RetrievalEvaluator(Evaluator):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         corpus: CorpusDatasetType,
         queries: QueryDatasetType,
@@ -47,6 +48,8 @@ class RetrievalEvaluator(Evaluator):
         top_ranked: TopRankedDocumentsType | None = None,
         qid: str | None = None,
         timer: TimingStack,
+        query_prompt_type: PromptType | None = PromptType.query,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -60,6 +63,8 @@ class RetrievalEvaluator(Evaluator):
         self.qid = qid
         self.top_k = top_k
         self.timer = timer
+        self.query_prompt_type = query_prompt_type
+        self.document_prompt_type = document_prompt_type
 
     def __call__(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self,
@@ -77,6 +82,7 @@ class RetrievalEvaluator(Evaluator):
             hf_subset=self.hf_subset,
             encode_kwargs=encode_kwargs,
             num_proc=num_proc,
+            document_prompt_type=self.document_prompt_type,
         )
         end_time = time.monotonic()
         encodes_corpus_during_search = isinstance(
@@ -100,12 +106,15 @@ class RetrievalEvaluator(Evaluator):
             encode_kwargs=encode_kwargs,
             top_ranked=self.top_ranked,
             num_proc=num_proc,
+            query_prompt_type=self.query_prompt_type,
         )
 
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
         if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return model.search(**search_kwargs, timer=self.timer)
+            return self._check_missing_queries(
+                model.search(**search_kwargs, timer=self.timer)
+            )
 
         search_phase_name = (
             "Encoding queries and documents"
@@ -119,7 +128,32 @@ class RetrievalEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running retrieval task - Searching queries...",
         ):
-            return model.search(**search_kwargs)
+            results = model.search(**search_kwargs)
+        return self._check_missing_queries(results)
+
+    def _check_missing_queries(
+        self, results: RetrievalOutputType
+    ) -> RetrievalOutputType:
+        """Raise if a query has no entry, as it would be left out of the averaged metrics.
+
+        Entries for query ids that were not searched are dropped, so that they are not scored.
+        """
+        query_ids = set(self.queries["id"])
+        missing_query_ids = [qid for qid in self.queries["id"] if qid not in results]
+        if missing_query_ids:
+            raise ValueError(
+                f"{len(missing_query_ids)} of {len(self.queries)} queries have no entry in "
+                f"the search results (first: {missing_query_ids[:3]}). Return an empty "
+                "dict for a query with no results."
+            )
+        extra_query_ids = [qid for qid in results if qid not in query_ids]
+        if extra_query_ids:
+            logger.warning(
+                f"Dropping {len(extra_query_ids)} search results for query ids that were not "
+                f"searched (first: {extra_query_ids[:3]})."
+            )
+            results = {qid: rels for qid, rels in results.items() if qid in query_ids}
+        return results
 
     def evaluate(  # noqa: PLR6301
         self,

@@ -19,6 +19,7 @@ from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.sklearn_evaluator import SklearnEvaluator
 from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 from mteb.timing import TimingStack
 from mteb.types.statistics import ClassificationDescriptiveStatistics
 
@@ -240,8 +241,10 @@ class AbsTaskClassification(AbsTask):
         train_labels = fast_column_to_list(train_split, self.label_column_name)
         sim_idxs = None
         all_selected_idxs: list[list[int]] = []
-        for _ in range(self.n_experiments):
-            sim_idxs, selected_idx = self._undersample_indices(train_labels, sim_idxs)
+        for i in range(self.n_experiments):
+            sim_idxs, selected_idx = self._undersample_indices(
+                train_labels, sim_idxs, experiment_num=i
+            )
             all_selected_idxs.append(selected_idx)
 
         union_idxs = sorted(set().union(*all_selected_idxs))
@@ -299,6 +302,8 @@ class AbsTaskClassification(AbsTask):
             subset=hf_subset,
             log_message=f"Running {self.metadata.name} - Evaluating classifiers...",
         ):
+            union_cache = _to_numpy_compatible(union_cache)
+            test_embeddings = _to_numpy_compatible(test_embeddings)
             for i in range(self.n_experiments):
                 logger.info(f"Running experiment ({i}/{self.n_experiments})")
                 train_embeddings = union_cache[
@@ -388,11 +393,14 @@ class AbsTaskClassification(AbsTask):
             subset=hf_subset,
             log_message="Running cross-validation - Evaluating classifiers...",
         ):
+            dataset_embeddings = _to_numpy_compatible(dataset_embeddings)
             for i, (train_idx, val_idx) in enumerate(
                 cross_validation_splitter.split(range(num_samples))
             ):
                 train_split = ds.select(train_idx)
                 eval_split = ds.select(val_idx)
+                if idxs is not None and len(idxs) != len(train_idx):
+                    idxs = None
                 train_dataset, idxs, selected_idx = self._undersample_data(
                     train_split, i, idxs
                 )
@@ -498,13 +506,17 @@ class AbsTaskClassification(AbsTask):
         return scores
 
     def _undersample_indices(
-        self, labels: list[Any], idxs: list[int] | None = None
+        self,
+        labels: list[Any],
+        idxs: list[int] | None = None,
+        experiment_num: int = 0,
     ) -> tuple[list[int], list[int]]:
         """Compute undersampled indices, without materializing a new Dataset.
 
         Args:
             labels: Label value for each row, in dataset order.
             idxs: Optional indices to shuffle and sample from.
+            experiment_num: Experiment number, used by subclasses that seed per experiment.
 
         Returns:
             Tuple of the shuffled indices used for sampling, and the selected indices.
@@ -548,7 +560,9 @@ class AbsTaskClassification(AbsTask):
             - Selected indexes
         """
         labels = fast_column_to_list(dataset, self.label_column_name)
-        idxs, sampled_idxs = self._undersample_indices(labels, idxs)
+        idxs, sampled_idxs = self._undersample_indices(
+            labels, idxs, experiment_num=experiment_num
+        )
         return dataset.select(sampled_idxs), idxs, sampled_idxs
 
     def _load_statistics_col_inputs_and_hashes(

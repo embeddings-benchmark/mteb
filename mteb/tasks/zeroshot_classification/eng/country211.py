@@ -1,19 +1,18 @@
-from pathlib import Path
-
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class Country211ZeroShotClassification(AbsTaskZeroShotClassification):
+class Country211ZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="Country211ZeroShot",
         description="Classifying images of 211 countries.",
         reference="https://huggingface.co/datasets/clip-benchmark/wds_country211",
         dataset={
-            "path": "mteb/wds_country211",
-            "revision": "c909965b14b8ce3d117da2b2fd40f6134e542b09",
+            "path": "mteb/Country211ZeroShot",
+            "revision": "508583f9b41450517b8bd384444cf95a1b76c751",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -47,13 +46,3 @@ class Country211ZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    input_column_name: str = "jpg"
-    label_column_name: str = "cls"
-
-    def get_candidate_labels(self) -> list[str]:  # noqa: PLR6301
-        path = Path(__file__).parent / "templates" / "Country211_labels.txt"
-        with path.open(encoding="utf-8") as f:
-            labels = f.readlines()
-
-        return [f"a photo showing the country of {c}." for c in labels]

@@ -16,6 +16,7 @@ from mteb.models.search_wrappers import (
     SearchCrossEncoderWrapper,
     SearchEncoderWrapper,
 )
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -145,6 +146,7 @@ class HybridSearch:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus dataset using all sub-models."""
@@ -157,6 +159,8 @@ class HybridSearch:
                 hf_subset=hf_subset,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=document_prompt_type,
+                **kwargs,
             )
 
     def search(
@@ -170,6 +174,7 @@ class HybridSearch:
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the queries using all sub-models and fuse the results.
@@ -194,6 +199,8 @@ class HybridSearch:
                 encode_kwargs=encode_kwargs,
                 top_ranked=top_ranked,
                 num_proc=num_proc,
+                query_prompt_type=query_prompt_type,
+                **kwargs,
             )
             all_results.append(res)
 

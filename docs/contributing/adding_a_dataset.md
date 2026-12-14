@@ -227,6 +227,10 @@ Once we have decided on task, we can implement them as follows:
     # 0.021194685839832323
     ```
 
+    By default, queries are encoded with `PromptType.query` and documents with `PromptType.document`. For a symmetric
+    task, e.g. one where queries and documents are both statutes, set `document_prompt_type = PromptType.query` on the task
+    (or `query_prompt_type = PromptType.document`) so both sides get the same prompt.
+
 
 === "Multiple Choice Retrieval"
 
@@ -294,6 +298,61 @@ Once we have decided on task, we can implement them as follows:
     results = mteb.evaluate(mdl, task)
     print(results[0].get_score())  # print the accuracy score of the random baseline
     ```
+
+=== "Zero-shot Classification"
+
+    Zero-shot classification is implemented as a retrieval task: the inputs (e.g. images) are the queries, the
+    candidate labels (e.g. "a photo of a cat.") are the corpus, and the qrels mark the correct label of each input
+    as its only relevant document. Besides the retrieval metrics, classification metrics (`accuracy`, `f1`, ...) are
+    reported, so `accuracy` is usually the main score. Below we use [CIFAR10](https://huggingface.co/datasets/mteb/CIFAR10ZeroShot):
+
+    ```python
+    import mteb
+    from mteb.abstasks import AbsTaskRetrieval
+
+
+    class MyZeroShotClassificationTask(AbsTaskRetrieval):
+        # encode inputs and labels without a prompt type, like the other zero-shot classification tasks
+        query_prompt_type = None
+        document_prompt_type = None
+
+        metadata = mteb.TaskMetadata(  # minimal metadata
+            name="MyZeroShotClassificationTask",
+            description="Classifying images from 10 classes.",
+            main_score="accuracy",
+            eval_langs=["eng-Latn"],
+            eval_splits=["test"],
+            type="ZeroShotClassification",
+            category="i2t",  # image inputs (queries) are matched to text labels (corpus)
+            modalities=["image", "text"],
+            dataset={
+                "path": "mteb/CIFAR10ZeroShot",
+                "revision": "a56fb36de8a8d9d81dcf0f16554c3cb36f44e68b",
+            },
+        )
+    ```
+
+    Once we have the task we can then test to make sure that everything works as intended:
+
+    ```python
+    # ensure that the dataset can be loaded without errors
+    task = MyZeroShotClassificationTask()
+    task.load_data()
+
+    test_set = task.dataset["default"]["test"]
+    print(test_set["corpus"][0])  # the candidate labels
+    # {'id': '0', 'text': 'a photo of a airplane.'}
+    print(test_set["relevant_docs"]["0"])  # the correct label of the first image
+    # {'3': 1}
+
+    # ensure that we can evaluate the model on the task
+    mdl = mteb.get_model("mteb/baseline-random-encoder")
+    results = mteb.evaluate(mdl, task)
+    print(results[0].get_score())  # print the accuracy score of the random baseline
+    ```
+
+    If your dataset is stored as inputs with a label column, convert it by building the corpus from the label names
+    and a qrel from each input to its label, then push it with [`push_dataset_to_hub`][mteb.AbsTask.push_dataset_to_hub].
 
 === "Multilingual Semantic Similarity"
 
