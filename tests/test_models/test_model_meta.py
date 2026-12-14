@@ -448,6 +448,12 @@ def test_raise_on_invalid_model_name():
     assert len(mdls) == 1
 
 
+def test_get_model_metas_renamed_model():
+    with pytest.warns(DeprecationWarning, match="has been renamed"):
+        mdls = mteb.get_model_metas(["bm25s"])
+    assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
+
+
 @pytest.mark.parametrize(
     "model_meta",
     [m for m in mteb.get_model_metas(open_weights=True) if "text" in m.modalities],

@@ -79,8 +79,6 @@ def get_model_metas(  # noqa: PLR0913, PLR0917
         model_metas = [get_model_meta(name) for name in model_names]
 
     for model_meta in model_metas:
-        if (model_names is not None) and (model_meta.name not in model_names):
-            continue
         if languages is not None:
             if model_meta.languages is None:
                 continue
