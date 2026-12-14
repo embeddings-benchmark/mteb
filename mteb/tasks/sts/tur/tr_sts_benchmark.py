@@ -21,7 +21,7 @@ class TRSTSBenchmark(AbsTaskSTS):
         date=("2012-01-01", "2021-12-31"),
         domains=["News", "Social", "Web", "Written"],
         task_subtypes=[],
-        license="cc-by-sa-4.0",
+        license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="machine-translated",

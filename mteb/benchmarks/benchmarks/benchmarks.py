@@ -3634,9 +3634,9 @@ MTEB_TUR = Benchmark(
             # BitextMining
             "WMT16BitextMining",
             # Classification
-            "TurkishMovieSentimentClassification",
+            "TurkishMovieSentimentClassification.v2",
             "TurkishOffensiveLanguageClassification",
-            "TurkishProductSentimentClassification",
+            "TurkishProductSentimentClassification.v2",
             "TurkishNewsCategoryClassification",
             "Turkish75NewsClassification",
             "TSTimelineNewsCategoryClassification",

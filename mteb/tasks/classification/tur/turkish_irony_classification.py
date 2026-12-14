@@ -19,7 +19,10 @@ class TurkishIronyClassification(AbsTaskClassification):
         eval_splits=["test"],
         eval_langs=["tur-Latn"],
         main_score="accuracy",
-        date=("2019-01-01", "2021-12-31"),
+        date=(
+            "2019-01-01",
+            "2020-03-11",
+        ),  # collection period not stated; the data was first published on GitHub on 2020-03-11
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
         license="not specified",

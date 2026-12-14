@@ -20,7 +20,10 @@ class Turkish75NewsClassification(AbsTaskClassification):
         eval_splits=["test"],
         eval_langs=["tur-Latn"],
         main_score="accuracy",
-        date=("2003-01-01", "2004-12-31"),
+        date=(
+            "2003-01-01",
+            "2003-12-19",
+        ),  # collection period not stated; the source was last updated on 2003-12-19
         domains=["News", "Written"],
         task_subtypes=["Topic classification"],
         license="not specified",

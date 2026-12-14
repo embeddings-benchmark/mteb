@@ -19,10 +19,13 @@ class THYSentimentClassification(AbsTaskClassification):
         eval_splits=["test"],
         eval_langs=["tur-Latn"],
         main_score="accuracy",
-        date=("2013-01-01", "2013-08-11"),
+        date=(
+            "2021-01-15",
+            "2021-07-09",
+        ),  # collection period not stated; the sample tweets on the source page span these dates
         domains=["Reviews", "Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="not specified",
+        license="gpl-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

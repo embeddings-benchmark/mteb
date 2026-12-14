@@ -21,7 +21,7 @@ class TurkishOffensiveLanguageClassification(AbsTaskClassification):
         date=("2018-03-01", "2019-09-30"),
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="not specified",
+        license="cc-by-2.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

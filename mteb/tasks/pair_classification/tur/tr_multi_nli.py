@@ -25,7 +25,7 @@ class TRMultiNLI(AbsTaskPairClassification):
         date=("2017-01-01", "2020-12-31"),
         domains=["Fiction", "Government", "Non-fiction", "Spoken", "Written"],
         task_subtypes=[],
-        license="cc-by-sa-4.0",
+        license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="machine-translated",

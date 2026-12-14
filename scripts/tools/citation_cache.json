@@ -221,6 +221,16 @@
                 "note": ""
             }
         },
+        "amasyal_measurement_2009|10.1109/SIU.2009.5136317||measurement of {t}urkish word semantic similarity and text categorization application|2009": {
+            "stored_at": 1797244395.911158,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Measurement of turkish word semantic similarity and text categorization application",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "amini_lfm2_2025||2511.23404|lfm2 technical report|2025": {
             "stored_at": 1796921450.510782,
             "value": {

@@ -21,7 +21,7 @@ class TurkishAbstractCorpusClustering(AbsTaskClusteringLegacy):
         date=(
             "2000-01-01",
             "2014-12-31",
-        ),  # best guess: up to the corpus publication year
+        ),  # collection period not stated; best guess up to the corpus publication year
         domains=["Academic", "Written"],
         task_subtypes=["Thematic clustering"],
         license="not specified",

@@ -20,8 +20,8 @@ class TurkishColumnWritingClustering(AbsTaskClusteringLegacy):
         main_score="v_measure",
         date=(
             "2000-01-01",
-            "2006-12-31",
-        ),  # best guess: up to the dataset publication year
+            "2005-12-23",
+        ),  # collection period not stated; the source was last updated on 2005-12-23
         domains=["News", "Written"],
         task_subtypes=[],
         license="not specified",

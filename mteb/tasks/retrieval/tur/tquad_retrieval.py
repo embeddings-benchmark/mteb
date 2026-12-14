@@ -22,7 +22,7 @@ class TQuadRetrieval(AbsTaskRetrieval):
         date=("2018-01-01", "2018-12-31"),
         domains=["Encyclopaedic", "Non-fiction", "Written"],
         task_subtypes=["Question answering"],
-        license="cc-by-nc-nd-4.0",
+        license="not specified",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
