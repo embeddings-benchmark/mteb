@@ -6251,6 +6251,16 @@
                 "note": ""
             }
         },
+        "shtopko_omnideberta_2026||2612.11176|{omnideberta}: replacing modality towers with one efficient encoder that embeds, decides and writes across text, images and speech|2026": {
+            "stored_at": 1797279745.0279405,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniDeBERTa: Replacing Modality Towers with One Efficient Encoder that Embeds, Decides and Writes across Text, Images and Speech",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sigurbergsson_offensive_2020||1908.04531|offensive language and hate speech detection for {d}anish|2020": {
             "stored_at": 1796920664.6586204,
             "value": {
