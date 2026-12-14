@@ -7,17 +7,14 @@ from mteb.abstasks.task_metadata import TaskMetadata
 # transcriptions use. Two of WAXAL's short names collide with unrelated ISO codes and
 # are deliberately not passed through - see the comments on `mas` and `sog`.
 _WAXAL_LANGS = {
-    "ach": ["ach-Latn"],  # Acholi
     "aka": ["aka-Latn"],  # Akan
     "ewe": ["ewe-Latn"],  # Ewe
     "ful": ["ful-Latn"],  # Fula
-    "lin": ["lin-Latn"],  # Lingala
     "lug": ["lug-Latn"],  # Luganda
     # WAXAL's "mas" is Masaaba (Lumasaaba, Uganda), not Maasai; ISO 639-3 `mas` is Maasai
     "mas": ["myx-Latn"],
     "mlg": ["mlg-Latn"],  # Malagasy
     "nyn": ["nyn-Latn"],  # Nyankole
-    "orm": ["orm-Latn"],  # Oromo, written in Latin (Qubee)
     "sna": ["sna-Latn"],  # Shona
     # WAXAL's "sog" is Soga (Lusoga, Uganda); ISO 639-3 `sog` is Sogdian, an extinct
     # Iranian language, so the Lusoga code `xog` is used instead
@@ -39,7 +36,7 @@ _DESCRIPTION = (
     "speech in Sub-Saharan African languages. Most of these languages have no presence in "
     "mteb's existing multilingual audio tasks, which cover mainly European and South/East "
     "Asian languages. Each subset is scored against its own pool. Rows come from WAXAL's "
-    "speaker-disjoint v2 test and validation splits, so no speaker appears in v2 train. "
+    "speaker-disjoint v2 test split, so no speaker appears in v2 train. "
     "Transcripts with "
     "annotation markers or corrupted characters, clips outside 1 to 30 seconds, and clips "
     "whose speaking rate is implausible for their transcript are dropped. Up to 300 "
@@ -56,7 +53,7 @@ class WaxalA2TRetrieval(AbsTaskRetrieval):
         reference="https://openreview.net/forum?id=DRVbx9ZqCB",
         dataset={
             "path": "vnahata/waxal-audio-text-retrieval",
-            "revision": "0b1dd37a9083d83a1958e2ff1eeb33e45fd44910",
+            "revision": "a60e3674d93b2c55adeaa163e1b8dc4eb900d1da",
         },
         type="Any2AnyRetrieval",
         category="a2t",
@@ -84,7 +81,7 @@ class WaxalT2ARetrieval(AbsTaskRetrieval):
         reference="https://openreview.net/forum?id=DRVbx9ZqCB",
         dataset={
             "path": "vnahata/waxal-text-audio-retrieval",
-            "revision": "6f1eb4e3c80d6c1b37143a7f17c98d1b4602f450",
+            "revision": "c088236f91ad5e5e50654c6e0eb857edf2df7188",
         },
         type="Any2AnyRetrieval",
         category="t2a",

@@ -8,12 +8,11 @@ which cover mainly European and South/East Asian languages.
 Speaker-disjoint sampling. WAXAL's original ASR split shares most speakers between train
 and test (92 to 99.8% of test speakers appear in train for 10 languages). The source
 also ships `data/ASR_v2/metadata/split_map`, a speaker-disjoint re-split that the paper
-reports its baselines on. Only rows in v2 `test` or v2 `validation` are used here; both
-are speaker-disjoint from v2 train, and taking both gives each language more speakers.
-The ASR files are still organised by the original split, and these rows sit in all three
-of them; reading original train would mean scanning hundreds of gigabytes, so rows are
-taken from the original `test` and `validation` files. Every speaker kept is therefore
-unseen in v2 train.
+reports its baselines on. Only rows in v2 `test` are used here. The ASR files are still
+organised by the original split, and v2 test rows sit in all three of them; reading
+original train would mean scanning hundreds of gigabytes, so rows are taken from the
+original `test` and `validation` files that fall in v2 test. Every speaker kept is
+therefore unseen in v2 train.
 
 Cleaning. A row is dropped when its transcript carries annotation markers or stray
 brackets (`<skip>`, `[?]`, `m]eɖuna`), when a digit sits inside a word (Fula `6e` typed
@@ -126,7 +125,7 @@ def _shards(api: HfApi, revision: str) -> dict[str, list[str]]:
     return {k: sorted(v) for k, v in shards.items()}
 
 
-def _v2_eval_ids(lang: str, revision: str, download: Path) -> set[str]:
+def _v2_test_ids(lang: str, revision: str, download: Path) -> set[str]:
     path = hf_hub_download(
         _SOURCE_REPO,
         f"data/ASR_v2/metadata/split_map/{lang}.csv",
@@ -135,11 +134,7 @@ def _v2_eval_ids(lang: str, revision: str, download: Path) -> set[str]:
         local_dir=download,
     )
     with open(path, encoding="utf-8") as fh:
-        return {
-            r["id"]
-            for r in csv.DictReader(fh)
-            if r["v2_split"] in {"test", "validation"}
-        }
+        return {r["id"] for r in csv.DictReader(fh) if r["v2_split"] == "test"}
 
 
 def _choose(rows: list[dict]) -> list[dict]:
@@ -174,7 +169,7 @@ def stage_sample(work: Path, revision: str) -> dict[str, dict]:
         if dest.exists():
             manifest[lang] = json.loads(dest.with_suffix(".json").read_text())
             continue
-        wanted = _v2_eval_ids(lang, revision, download)
+        wanted = _v2_test_ids(lang, revision, download)
         candidates = []
         for shard in shards:
             local = hf_hub_download(
@@ -251,8 +246,8 @@ def _card(direction: str, langs: list[str]) -> str:
         "# WAXAL speech-text retrieval (MTEB)",
         "",
         f"Each query is a {query} and its target is the matching {doc}, in {len(langs)}",
-        "Sub-Saharan African languages. Rows come from WAXAL's v2 test and validation",
-        f"splits (speaker-disjoint from v2 train), cleaned and capped per speaker. Built from `{_SOURCE_REPO}` at",
+        "Sub-Saharan African languages. Rows come from WAXAL's speaker-disjoint v2 test",
+        f"split, cleaned and capped per speaker. Built from `{_SOURCE_REPO}` at",
         f"`{_SOURCE_REV[:7]}`, {_LICENSE}.",
         "",
         "Built by `scripts/data/waxal_retrieval/create_data.py` in the MTEB repo.",
