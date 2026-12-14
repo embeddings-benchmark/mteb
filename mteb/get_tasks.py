@@ -291,6 +291,10 @@ def get_tasks(  # noqa: PLR0913, PLR0917
     _reject_str(
         tasks=tasks, languages=languages, script=script, eval_splits=eval_splits
     )
+    # these are read once per task, so a generator would only reach the first one
+    languages = None if languages is None else list(languages)
+    script = None if script is None else list(script)
+    eval_splits = None if eval_splits is None else list(eval_splits)
 
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)
