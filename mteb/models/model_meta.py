@@ -1764,7 +1764,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:
