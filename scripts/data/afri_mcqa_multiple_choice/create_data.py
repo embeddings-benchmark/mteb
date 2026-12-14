@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
-"""Build the Afri-MCQA multiple choice tasks for MTEB.
+"""Build the Afri-MCQA question answering retrieval tasks for MTEB.
 
 Source is [Afri-MCQA](https://aclanthology.org/2026.acl-long.1869/), culturally grounded
 multiple choice questions about photographs in 16 African languages. Native speakers
 also recorded every question aloud, in their own language and, for most languages, in
 English, so the spoken question is a real human recording rather than text-to-speech.
 
-Three tasks are built from one read of each language's `dev` config:
+One dataset serves three tasks, each scored as retrieval over a pooled corpus:
 
-* `text`: photograph + written native question, native options (it2t).
-* `native`: photograph + native recording, native options (ia2t). The written question
-  is left out, so the model has to understand the speech.
-* `eng`: photograph + English recording, English options (ia2t). Sesotho and Zulu
-  recorded no English, so this task covers 14 languages.
+* `<lang>` subsets: each question once, with its photograph, its written native
+  question and, where recorded, its native recording. The corpus pools every distinct
+  native answer option of the language. The written task uses photo + text, the
+  spoken task photo + recording; each task drops the column it does not use.
+* `<lang>_eng` subsets: the same questions spoken in English by the same speakers, with
+  the English options pooled as the corpus. Sesotho and Zulu recorded no English.
+
+A question's relevant document is its correct option. Pooling the options means a
+question competes against every answer in its language, not only its own three
+distractors, the same setup as the existing Afri-MCQA A2I and I2A tasks.
 
 Only `dev` has an answer key: the `test` configs ship the options pre-shuffled with no
-label. The source lists the correct option first, so options are shuffled by a hash of
-the question, which fixes the order across rebuilds. Rows missing what a task needs
-(photograph, question, recording, answer, distractors) or listing their answer among
-their own distractors are dropped from that task. The same question asked twice about
-the same photograph is kept once; the same question about different photographs is a
-different item and is kept. Photographs and recordings are kept as the source ships
-them.
+label. Rows missing their photograph, question, answer or distractors, or listing their
+answer among their own distractors, are dropped, as are rows without the recording a
+subset needs. The same question asked twice about the same photograph is kept once.
+Photographs and recordings are kept as the source ships them.
 
-Each task is published in the standard retrieval layout, one set of configs per
-language: `<lang>-queries`, `<lang>-corpus` (each question's options as its own
-documents), `<lang>-qrels` and `<lang>-top_ranked`, which scopes every question to its
-own four options.
+Each subset is published in the standard retrieval layout: `<subset>-queries`,
+`<subset>-corpus` and `<subset>-qrels`.
 
 Examples:
-  # Build the three tasks locally.
+  # Build locally.
   uv run python scripts/data/afri_mcqa_multiple_choice/create_data.py --stage build
 
   # Build and publish.
@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 from pathlib import Path
 
@@ -50,15 +49,10 @@ from huggingface_hub import HfApi, HfFileSystem
 
 _SOURCE_REPO = "Atnafu/Afri-MCQA"
 _SOURCE_REV = "8b8c53df57b0c2cf9d9798c53515ba1dd14df669"
+_TARGET = "vnahata/AfriMCQA-multiple-choice"
 _LICENSE = "cc-by-nc-4.0"
 _SPLIT = "dev"
 _MIN_ROWS = 20
-
-_TARGETS = {
-    "text": "vnahata/AfriMCQA-multiple-choice",
-    "native": "vnahata/AfriMCQA-spoken-multiple-choice",
-    "eng": "vnahata/AfriMCQA-spoken-eng-multiple-choice",
-}
 
 _LANGS = {
     "Akan_Twi": "twi",
@@ -79,33 +73,18 @@ _LANGS = {
     "Zulu": "zul",
 }
 
-# task -> (written question, recording or None, correct option, distractors)
-_TASKS = {
-    "text": (
-        "native_question",
-        None,
-        "correct_native",
-        ["wrong_native_o1", "wrong_native_o2", "wrong_native_o3"],
-    ),
-    "native": (
-        "native_question",
-        "native_audio_question",
-        "correct_native",
-        ["wrong_native_o1", "wrong_native_o2", "wrong_native_o3"],
-    ),
-    "eng": (
-        "eng_question",
-        "eng_audio_question",
-        "correct_en",
-        ["wrong_en_o1", "wrong_en_o2", "wrong_en_o3"],
-    ),
-}
-
-_DESCRIPTIONS = {
-    "text": "a photograph and a written question in the native language",
-    "native": "a photograph and the question spoken in the native language",
-    "eng": "a photograph and the question spoken in English by the same speakers",
-}
+_NATIVE = (
+    "native_question",
+    "native_audio_question",
+    "correct_native",
+    ["wrong_native_o1", "wrong_native_o2", "wrong_native_o3"],
+)
+_ENG = (
+    "eng_question",
+    "eng_audio_question",
+    "correct_en",
+    ["wrong_en_o1", "wrong_en_o2", "wrong_en_o3"],
+)
 
 # A few cells survive the source's export as the string a null becomes rather than as
 # an empty cell, so they have to be caught by value and not just by emptiness.
@@ -125,132 +104,128 @@ def _blob(cell: object) -> bytes | None:
 
 def _read(name: str) -> list[dict]:
     """Read only the needed columns, so the option recordings are never downloaded."""
-    cols = ["image"]
-    for q, a, c, w in _TASKS.values():
-        cols += [q, c, *w] + ([a] if a else [])
+    cols = {"image"}
+    for q, a, c, w in (_NATIVE, _ENG):
+        cols |= {q, a, c, *w}
     path = (
         f"datasets/{_SOURCE_REPO}@{_SOURCE_REV}/{name}_dev/dev-00000-of-00001.parquet"
     )
     with HfFileSystem().open(path, "rb") as fh:
-        return pq.ParquetFile(fh).read(columns=sorted(set(cols))).to_pylist()
+        return pq.ParquetFile(fh).read(columns=sorted(cols)).to_pylist()
 
 
-def _items(source: list[dict], task: str) -> list[dict]:
-    """Scorable, deduplicated items of one task, options shuffled by question hash."""
-    q_col, a_col, c_col, w_cols = _TASKS[task]
+def _items(source: list[dict], fields: tuple, need_audio: bool) -> list[dict]:
+    """Scorable, deduplicated questions for one set of columns."""
+    q_col, a_col, c_col, w_cols = fields
     items, seen = [], set()
     for r in source:
-        image = _blob(r["image"])
-        audio = _blob(r[a_col]) if a_col else None
+        image, audio = _blob(r["image"]), _blob(r[a_col])
         question, correct = _clean(r[q_col]), _clean(r[c_col])
         wrong = [x for x in (_clean(r[w]) for w in w_cols) if x]
         if not (image and question and correct and wrong) or correct in wrong:
             continue
-        if a_col and not audio:
+        if need_audio and not audio:
             continue
         key = (question, hashlib.md5(image).hexdigest())
         if key in seen:
             continue
         seen.add(key)
-        options = [correct, *wrong]
-        digest = hashlib.md5(question.encode("utf-8")).digest()
-        options.sort(key=lambda o: hashlib.md5(digest + o.encode("utf-8")).digest())
         items.append(
             {
                 "image": image,
                 "audio": audio,
                 "question": question,
-                "options": options,
+                "options": [correct, *wrong],
                 "answer": correct,
             }
         )
     return items
 
 
-def _write(out: Path, code: str, task: str, items: list[dict]) -> None:
-    queries, corpus, qrels, top_ranked = [], [], [], []
+def _write(out: Path, subset: str, items: list[dict], with_text: bool) -> dict:
+    """Write one subset: queries, a pooled corpus of distinct options, and qrels."""
+    doc_of: dict[str, str] = {}
+    for it in items:
+        for option in it["options"]:
+            doc_of.setdefault(option, f"{subset}-d{len(doc_of)}")
+    queries, qrels = [], []
     for i, it in enumerate(items):
-        qid = f"{code}-q{i}"
-        query = {"id": qid, "image": {"bytes": it["image"], "path": None}}
-        if task == "text":
-            query["text"] = it["question"]
-        else:
-            query["audio"] = {"bytes": it["audio"], "path": None}
-        queries.append(query)
-        ids = []
-        for j, option in enumerate(it["options"]):
-            doc_id = f"{qid}-o{j}"
-            corpus.append({"id": doc_id, "text": option})
-            ids.append(doc_id)
-            if option == it["answer"]:
-                qrels.append({"query-id": qid, "corpus-id": doc_id, "score": 1})
-        top_ranked.append({"query-id": qid, "corpus-ids": ids})
+        qid = f"{subset}-q{i}"
+        row = {
+            "id": qid,
+            "image": {"bytes": it["image"], "path": None},
+            "audio": {"bytes": it["audio"], "path": None} if it["audio"] else None,
+        }
+        if with_text:
+            row["text"] = it["question"]
+        queries.append(row)
+        qrels.append({"query-id": qid, "corpus-id": doc_of[it["answer"]], "score": 1})
 
     q = Dataset.from_list(queries).cast_column("image", Image())
-    if task != "text":
-        q = q.cast_column("audio", Audio())
-    q.to_parquet(str(out / f"{code}-queries.parquet"))
-    Dataset.from_list(corpus).to_parquet(str(out / f"{code}-corpus.parquet"))
-    Dataset.from_list(qrels).to_parquet(str(out / f"{code}-qrels.parquet"))
-    Dataset.from_list(top_ranked).to_parquet(str(out / f"{code}-top_ranked.parquet"))
+    q.cast_column("audio", Audio()).to_parquet(str(out / f"{subset}-queries.parquet"))
+    corpus = [{"id": d, "text": t} for t, d in doc_of.items()]
+    Dataset.from_list(corpus).to_parquet(str(out / f"{subset}-corpus.parquet"))
+    Dataset.from_list(qrels).to_parquet(str(out / f"{subset}-qrels.parquet"))
+    return {
+        "queries": len(queries),
+        "with_audio": sum(it["audio"] is not None for it in items),
+        "corpus": len(corpus),
+    }
 
 
 def stage_build(work: Path) -> dict:
-    counts: dict[str, dict[str, int]] = {t: {} for t in _TASKS}
-    for t in _TASKS:
-        (work / t).mkdir(parents=True, exist_ok=True)
-
+    work.mkdir(parents=True, exist_ok=True)
+    counts: dict[str, dict[str, int]] = {}
     for name, code in _LANGS.items():
-        if all((work / t / f"{code}-qrels.parquet").exists() for t in _TASKS):
-            for t in _TASKS:
-                counts[t][code] = pq.read_metadata(
-                    work / t / f"{code}-qrels.parquet"
-                ).num_rows
+        if (work / f"{code}-qrels.parquet").exists():
+            counts.update(json.loads((work / f"{code}.json").read_text()))
             continue
         source = _read(name)
-        for t in _TASKS:
-            items = _items(source, t)
-            if len(items) < _MIN_ROWS:
-                print(f"  {t}/{code}: skipped, {len(items)} questions", flush=True)
-                continue
-            _write(work / t, code, t, items)
-            counts[t][code] = len(items)
-        print(
-            f"  {code}: " + ", ".join(f"{t} {counts[t].get(code, 0)}" for t in _TASKS)
-        )
-
+        done = {}
+        native = _items(source, _NATIVE, need_audio=False)
+        if len(native) >= _MIN_ROWS:
+            done[code] = _write(work, code, native, with_text=True)
+        eng = _items(source, _ENG, need_audio=True)
+        if len(eng) >= _MIN_ROWS:
+            done[f"{code}_eng"] = _write(work, f"{code}_eng", eng, with_text=False)
+        (work / f"{code}.json").write_text(json.dumps(done))
+        counts.update(done)
+        print(f"  {code}: {done}", flush=True)
     (work / "counts.json").write_text(json.dumps(counts, indent=2), encoding="utf-8")
     return counts
 
 
-def _card(task: str, codes: list[str]) -> str:
+def _card(subsets: list[str]) -> str:
+    langs = sorted({s.split("_")[0] for s in subsets} | {"eng"})
     lines = [
         "---",
         f"license: {_LICENSE}",
         "task_categories:",
         "  - visual-question-answering",
         "language:",
-        *[f"  - {c}" for c in sorted({*codes, "eng"} if task == "eng" else codes)],
+        *[f"  - {c}" for c in langs],
         "tags:",
         "  - mteb",
         "configs:",
     ]
-    for c in codes:
-        for part in ("queries", "corpus", "qrels", "top_ranked"):
+    for s in subsets:
+        for part in ("queries", "corpus", "qrels"):
             lines += [
-                f"  - config_name: {c}-{part}",
+                f"  - config_name: {s}-{part}",
                 "    data_files:",
                 f"      - split: {_SPLIT}",
-                f"        path: {c}-{part}.parquet",
+                f"        path: {s}-{part}.parquet",
             ]
     lines += [
         "---",
         "",
-        "# Afri-MCQA multiple choice (MTEB)",
+        "# Afri-MCQA question answering retrieval (MTEB)",
         "",
-        f"Culturally grounded multiple choice questions about photographs. The query is "
-        f"{_DESCRIPTIONS[task]}; the documents are each question's own answer options, "
-        "scoped to it by `top_ranked`.",
+        "Culturally grounded multiple choice questions about photographs. `<lang>`",
+        "subsets hold each question with its photograph, written native question and,",
+        "where recorded, native recording; the corpus pools the language's answer",
+        "options. `<lang>_eng` subsets hold the English recordings with the English",
+        "options. A question's relevant document is its correct option.",
         "",
         f"Built from `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}, from",
         "the official `dev` split, the only one where the correct answer is labelled.",
@@ -262,19 +237,20 @@ def _card(task: str, codes: list[str]) -> str:
 
 def stage_push(work: Path) -> None:
     api = HfApi()
-    for task, repo in _TARGETS.items():
-        folder = work / task
-        codes = sorted(p.name.split("-")[0] for p in folder.glob("*-qrels.parquet"))
-        (folder / "README.md").write_text(_card(task, codes), encoding="utf-8")
-        api.create_repo(repo, repo_type="dataset", exist_ok=True)
-        api.upload_folder(
-            folder_path=str(folder),
-            repo_id=repo,
-            repo_type="dataset",
-            delete_patterns=["*.parquet"],
-            commit_message="Standard retrieval layout",
-        )
-        print(f"pushed {repo}: {len(codes)} languages", flush=True)
+    subsets = sorted(
+        p.name[: -len("-qrels.parquet")] for p in work.glob("*-qrels.parquet")
+    )
+    (work / "README.md").write_text(_card(subsets), encoding="utf-8")
+    api.create_repo(_TARGET, repo_type="dataset", exist_ok=True)
+    api.upload_folder(
+        folder_path=str(work),
+        repo_id=_TARGET,
+        repo_type="dataset",
+        allow_patterns=["*.parquet", "README.md"],
+        delete_patterns=["*.parquet"],
+        commit_message="One dataset for all tasks, pooled answer corpus",
+    )
+    print(f"pushed {_TARGET}: {len(subsets)} subsets", flush=True)
 
 
 def main() -> None:
