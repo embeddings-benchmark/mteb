@@ -509,22 +509,14 @@ class ModelResult(BaseModel):
         with path.open("r", encoding="utf-8") as f:
             return cls.model_validate_json(f.read())
 
-    def push_model_results(
+    def _write_hf_results(
         self,
-        user: str | None = None,
+        path: Path,
         *,
+        user: str | None = None,
         benchmark: Benchmark | Sequence[Benchmark] | None = None,
-        create_pr: bool = False,
         raise_error: bool = False,
     ) -> None:
-        """Push the model results to the Hugging Face Hub.
-
-        Args:
-            user: The user or organization of results source.
-            benchmark: Whether to push the benchmark results.
-            create_pr: Whether to create a pull request
-            raise_error: Whether to push results if model have missing scores.
-        """
         benchmark_results: list[tuple[Benchmark, HFEvalResult]] = []
         if benchmark is not None:
             benchmarks = [benchmark] if isinstance(benchmark, Benchmark) else benchmark
@@ -566,23 +558,41 @@ class ModelResult(BaseModel):
                         ),
                     )
                 )
+
+        for task_result in self.task_results:
+            task_results = task_result._to_hf_benchmark_result(user)
+            with (path / f"{task_result.task_name}.yaml").open(
+                "w", encoding="utf-8"
+            ) as f:
+                f.write(task_results.to_yaml())
+
+        for cur_benchmark, benchmark_result in benchmark_results:
+            if cur_benchmark.name is None:
+                raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
+            with (path / f"{cur_benchmark.name}.yaml").open("w", encoding="utf-8") as f:
+                f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
+
+    def push_model_results(
+        self,
+        user: str | None = None,
+        *,
+        benchmark: Benchmark | Sequence[Benchmark] | None = None,
+        create_pr: bool = False,
+        raise_error: bool = False,
+    ) -> None:
+        """Push the model results to the Hugging Face Hub.
+
+        Args:
+            user: The user or organization of results source.
+            benchmark: Whether to push the benchmark results.
+            create_pr: Whether to create a pull request
+            raise_error: Whether to push results if model have missing scores.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir)
-            for task_result in self.task_results:
-                task_results = task_result._to_hf_benchmark_result(user)
-                with (path / f"{task_result.task_name}.yaml").open(
-                    "w", encoding="utf-8"
-                ) as f:
-                    f.write(task_results.to_yaml())
-
-            for cur_benchmark, benchmark_result in benchmark_results:
-                if cur_benchmark.name is None:
-                    raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
-                with (path / f"{cur_benchmark.name}.yaml").open(
-                    "w", encoding="utf-8"
-                ) as f:
-                    f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
-
+            self._write_hf_results(
+                path, user=user, benchmark=benchmark, raise_error=raise_error
+            )
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,
                 repo_type="model",
