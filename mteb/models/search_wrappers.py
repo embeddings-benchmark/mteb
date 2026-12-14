@@ -473,6 +473,7 @@ class SearchEncoderWrapper:
                     encode_kwargs=encode_kwargs,
                     timer=timer,
                     document_prompt_type=self.document_prompt_type,
+                    num_proc=num_proc,
                 )
             else:
                 with timer("Computing similarity", split=hf_split, subset=hf_subset):
@@ -632,6 +633,7 @@ class SearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
         document_prompt_type: PromptType | None = PromptType.document,
+        num_proc: int | None = None,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank documents based on pre-ranked documents.
 
@@ -655,6 +657,7 @@ class SearchEncoderWrapper:
             similarity_fn=self.model.similarity,
             timer=timer,
             document_prompt_type=document_prompt_type,
+            num_proc=num_proc,
         )
 
     def _rerank_sort_results(  # noqa: PLR6301

@@ -65,6 +65,24 @@ def _upcast_low_precision(a: Array) -> Array:
     return a
 
 
+def _to_numpy_compatible(a: Array) -> Array:
+    """Upcast floating-point tensors whose dtype NumPy can't represent to float32."""
+    import numpy as np
+
+    if isinstance(a, np.ndarray):
+        return a
+
+    import torch
+
+    if a.is_floating_point() and a.dtype not in {
+        torch.float16,
+        torch.float32,
+        torch.float64,
+    }:
+        return a.float()
+    return a
+
+
 def _select_device(a: torch.Tensor, b: torch.Tensor) -> torch.device:
     """Pick the device to score `a` against `b` on.
 
@@ -578,6 +596,11 @@ def euclidean_sim(a: Array, b: Array) -> Array:
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
 
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
+
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=2.0), a, b
     )
@@ -615,6 +638,11 @@ def manhattan_sim(a: Array, b: Array) -> Array:
 
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
+
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
 
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=1.0), a, b
