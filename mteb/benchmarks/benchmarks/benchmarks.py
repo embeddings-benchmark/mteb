@@ -3204,6 +3204,7 @@ ENCODECHKA = Benchmark(
 
 VIDORE = Benchmark(
     name="ViDoRe(v1)",
+    display_name="ViDoRe",
     version="v1",
     tasks=get_tasks(
         tasks=[
@@ -3236,6 +3237,7 @@ VIDORE = Benchmark(
 
 VIDORE_V2 = Benchmark(
     name="ViDoRe(v2)",
+    display_name="ViDoRe",
     version="v2",
     tasks=get_tasks(
         tasks=[
@@ -3260,7 +3262,7 @@ VIDORE_V2 = Benchmark(
 VIDORE_V3 = VidoreBenchmark(
     name="ViDoRe(v3)",
     version="v3",
-    display_name="ViDoRe V3",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3306,8 +3308,8 @@ VIDORE_V3 = VidoreBenchmark(
 
 VIDORE_V3_1 = VidoreBenchmark(
     name="ViDoRe(v3.1)",
-    version="v3.1",
-    display_name="ViDoRe v3.1",
+    version="v3 Image+Text",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3402,9 +3404,9 @@ _VIDORE_V3_1_RERANKING_NEMOTRON_3_5_EMBED_8B = [
 
 VIDORE_V3_1_RERANKING = VidoreBenchmark(
     name="ViDoRe(v3.1, reranking)",
-    version="v3.1",
+    version="v3.1 Reranking",
     aliases=["ViDoRe(v3.1, reranking, beta)"],
-    display_name="ViDoRe v3.1 Reranking",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3474,7 +3476,7 @@ VISUAL_DOCUMENT_RETRIEVAL = Benchmark(
     name="ViDoRe(v1&v2)",
     version="v1&v2",
     aliases=["VisualDocumentRetrieval"],
-    display_name="ViDoRe (V1&V2)",
+    display_name="ViDoRe",
     tasks=get_tasks(
         tasks=[
             # v1
@@ -3898,7 +3900,7 @@ JMTEB_LITE_V1 = Benchmark(
 KOVIDORE_V2 = Benchmark(
     name="KoViDoRe(v2)",
     version="v2",
-    display_name="KoViDoRe v2",
+    display_name="KoViDoRe",
     tasks=get_tasks(
         tasks=[
             "KoVidore2CybersecurityRetrieval",
