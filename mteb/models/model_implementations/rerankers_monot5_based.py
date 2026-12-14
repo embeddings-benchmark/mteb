@@ -133,7 +133,7 @@ class MonoT5Reranker(RerankerWrapper):
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]
@@ -246,7 +246,7 @@ Relevant: """
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]
