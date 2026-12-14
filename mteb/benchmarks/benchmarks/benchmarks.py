@@ -575,6 +575,39 @@ def _remove_swedn_tasks(tasks: Iterable[AbsTask]) -> MTEBTasks:
     return MTEBTasks(t for t in tasks if t.metadata.name not in _swedn_tasks)
 
 
+MTEB_SWE = Benchmark(
+    name="MTEB(swe, v1)",
+    display_name="Swedish",
+    icon="https://github.com/lipis/flag-icons/raw/main/flags/4x3/se.svg",
+    tasks=get_tasks(
+        tasks=[
+            # Retrieval
+            "SweFaqRetrieval",
+            "SweRiksdagQARetrieval",
+            "WikipediaRetrievalMultilingual",
+            "BelebeleRetrieval",
+            # Clustering
+            "SweAcademicClustering",
+            "SIB200ClusteringS2S",
+            # Classification
+            "SwedishSentimentClassification.v2",
+            "SweRecClassification.v2",
+            "NordicLangClassification",
+            # Pair Classification
+            "OpusparcusPC",
+        ],
+        languages=["swe"],
+    ),
+    description=(
+        "A strictly open-licensed Swedish text embedding benchmark spanning retrieval, "
+        "clustering, classification, and pair classification across 10 tasks, including "
+        "fresh 2024-2026 CC-BY/CC0 tasks (SweAcademicClustering and SweRiksdagQARetrieval)."
+    ),
+    reference="https://github.com/embeddings-benchmark/mteb/issues/6144",
+    contacts=["BirgerMoell"],
+)
+
+
 SEB_v1_1 = Benchmark(
     name="MTEB(Scandinavian, v1.1)",
     aliases=["MTEB(Scandinavian)", "SEB"],
