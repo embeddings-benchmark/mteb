@@ -68,8 +68,13 @@ class SGPTSpecBWrapper(AbsEncoder):
         import torch
         from tqdm import tqdm
 
+        # Inputs without a role (STS, classification, ...) get the query brackets, as in the authors'
+        # `SentenceTransformerSpecb`, whose `encode` defaults to `is_query=True`:
+        # https://github.com/Muennighoff/sgpt/blob/main/README.md
         bos, eos = self.brackets[
-            PromptType.query if prompt_type == PromptType.query else PromptType.document
+            PromptType.document
+            if prompt_type == PromptType.document
+            else PromptType.query
         ]
         embeddings = []
         with torch.no_grad():
