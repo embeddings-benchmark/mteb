@@ -12,7 +12,7 @@ from sklearn.metrics.pairwise import (
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
-from mteb.similarity_functions import compute_pairwise_similarity
+from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -168,20 +168,29 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Evaluating pair similarity...",
         ):
-            cosine_scores = 1 - paired_cosine_distances(embeddings1, embeddings2)
-            manhattan_distances = paired_manhattan_distances(embeddings1, embeddings2)
-            euclidean_distances = paired_euclidean_distances(embeddings1, embeddings2)
+            embeddings1_np = np.asarray(_upcast_low_precision(embeddings1))
+            embeddings2_np = np.asarray(_upcast_low_precision(embeddings2))
+            cosine_scores = 1 - paired_cosine_distances(embeddings1_np, embeddings2_np)
+            manhattan_distances = paired_manhattan_distances(
+                embeddings1_np, embeddings2_np
+            )
+            euclidean_distances = paired_euclidean_distances(
+                embeddings1_np, embeddings2_np
+            )
 
             similarity_scores = compute_pairwise_similarity(
                 model, embeddings1, embeddings2
             )
 
-            embeddings1_np = np.asarray(embeddings1)
-            embeddings2_np = np.asarray(embeddings2)
+            dot_dtype = np.result_type(embeddings1_np, embeddings2_np, np.float32)
             dot_scores = np.asarray(
                 [
-                    np.dot(embeddings1_np[i], embeddings2_np[i])
-                    for i in range(len(embeddings1_np))
+                    np.dot(left, right)
+                    for left, right in zip(
+                        embeddings1_np.astype(dot_dtype, copy=False),
+                        embeddings2_np.astype(dot_dtype, copy=False),
+                        strict=True,
+                    )
                 ]
             )
         return PairClassificationDistances(

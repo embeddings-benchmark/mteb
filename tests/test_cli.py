@@ -20,6 +20,7 @@ from mteb.cli.build_cli import (
     build_cli,
     evaluate,
 )
+from mteb.cli.generate_model_card import generate_model_card
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -207,6 +208,28 @@ def test_create_meta_uses_selected_benchmarks(tmp_path: Path):
 
     benchmarks = mock_generate.call_args.kwargs["benchmarks"]
     assert [b.name for b in benchmarks] == ["MTEB(eng, v2)"]
+    assert mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+    args.benchmarks = None
+    with patch("mteb.cli.build_cli.generate_model_card") as mock_generate:
+        _create_meta(args)
+
+    assert not mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+
+def test_create_meta_does_not_repeat_the_mteb_tag(tmp_path: Path):
+    """Regenerating a model card should not add the mteb tag a second time"""
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+
+    generate_model_card(model_name, output_path=first)
+    generate_model_card(
+        model_name, existing_model_card_id_or_path=first, output_path=second
+    )
+
+    # read the raw front matter, as ModelCard.load drops duplicates itself
+    front_matter = yaml.safe_load(second.read_text().split("---")[1])
+    assert front_matter["tags"] == ["mteb"]
 
 
 @pytest.mark.parametrize(

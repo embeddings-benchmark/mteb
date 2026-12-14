@@ -14,6 +14,7 @@ from datasets import Dataset, load_dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
+from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
@@ -171,6 +172,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
+        tasks = list(tasks)
         new_model_results = [
             model_res.select_tasks(tasks) for model_res in self.model_results
         ]
@@ -190,6 +192,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
+        _reject_str(names=names)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
@@ -270,9 +273,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the revisions joined.
         """
-        # pandas' groupby drops rows whose key is NaN/None unless dropna=False
-        # is threaded through every call — "" sidesteps that and is converted
-        # back to None once grouping is done (see below).
+        # Use an empty string for default runs and restore None after grouping.
         _experiment_sentinel = ""
 
         records = []
@@ -337,19 +338,22 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             na_position="last",
         )
 
-        task_df = task_df.groupby(
-            ["model", "experiment_name", "task_name"], as_index=False
-        ).first()
+        # Keep the entire winning row, including any missing fields.
+        task_df = task_df.drop_duplicates(
+            subset=["model", "experiment_name", "task_name"]
+        )
 
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, model_revision, group_experiment_name), group in task_df.groupby(
-            ["model", "revision", "experiment_name"]
+        for (model, group_revision, group_experiment_name), group in task_df.groupby(
+            ["model", "revision", "experiment_name"], dropna=False
         ):
+            # dropna=False keeps a missing revision as NaN; restore None.
+            model_revision = group_revision if isinstance(group_revision, str) else None
             model_result = ModelResult.model_construct(
                 model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,  # type: ignore[arg-type]
+                model_revision=model_revision,
                 task_results=list(group["task_result"]),
                 experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
                 model_meta=group["model_meta"].iloc[0],

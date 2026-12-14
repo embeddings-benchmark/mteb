@@ -17,7 +17,10 @@ from .nvidia_models import nvidia_training_datasets
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mteb.types import Array
+    from torch.utils.data import DataLoader
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput
 
 logger = logging.getLogger(__name__)
 
@@ -98,12 +101,17 @@ class SeedTextEmbeddingModel(AbsEncoder):
 
     def encode(
         self,
-        sentences: list[str],
-        task_name: str,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
         prompt_type: PromptType | None = None,
         retries: int = 5,
         **kwargs: Any,
     ) -> Array:
+        task_name = task_metadata.name
+        sentences = [text for batch in inputs for text in batch["text"]]
         trimmed_sentences = []
         for sentence in sentences:
             encoded_sentence = self._encoding.encode(sentence)
@@ -128,7 +136,8 @@ class SeedTextEmbeddingModel(AbsEncoder):
         all_embeddings = []
 
         for sublist in tqdm(sublists, leave=False, disable=not show_progress_bar):
-            while retries > 0:
+            retries_left = retries
+            while retries_left > 0:
                 try:
                     embedding = self._encode(sublist, task_name, prompt_type)
                     all_embeddings.extend(embedding)
@@ -137,10 +146,10 @@ class SeedTextEmbeddingModel(AbsEncoder):
                     # Sleep due to too many requests
                     time.sleep(1)
                     logger.warning(
-                        f"Retrying... {retries} retries left. Error: {str(e)}"
+                        f"Retrying... {retries_left} retries left. Error: {str(e)}"
                     )
-                    retries -= 1
-                    if retries == 0:
+                    retries_left -= 1
+                    if retries_left == 0:
                         raise e
 
         return np.array(all_embeddings)

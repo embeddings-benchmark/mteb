@@ -17,10 +17,10 @@ In normal use these come up when running a model:
 ```python
 # ...
 models_results = mteb.evaluate(model, tasks)
-type(models_results)  # mteb.results.ModelResults
+type(models_results)  # mteb.results.ModelResult
 
-task_result = models_results.task_results
-type(models_results)  # mteb.results.TaskResult
+task_results = models_results.task_results
+type(task_results[0])  # mteb.results.TaskResult
 ```
 
 ## Results cache

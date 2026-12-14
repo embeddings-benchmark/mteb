@@ -180,7 +180,7 @@ class FleursA2TRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="FleursA2TRetrieval",
         description="Speech recordings with corresponding text transcriptions from the FLEURS dataset.",
-        reference="https://github.com/google-research-datasets/fleurs",
+        reference="https://huggingface.co/datasets/google/fleurs",
         dataset={
             "path": "mteb/fleurs",
             "revision": "cadac46d4cd7d721f5cf8844a5b9f0f20e6fcde8",
@@ -254,7 +254,7 @@ class FleursT2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="FleursT2ARetrieval",
         description="Speech recordings with corresponding text transcriptions from the FLEURS dataset.",
-        reference="https://github.com/google-research-datasets/fleurs",
+        reference="https://huggingface.co/datasets/google/fleurs",
         dataset={
             "path": "mteb/fleurs",
             "revision": "cadac46d4cd7d721f5cf8844a5b9f0f20e6fcde8",
@@ -336,7 +336,7 @@ class FleursA2TRetrievalV2(AbsTaskRetrieval):
             "all recordings of a sentence as relevant. For more information see "
             "[#5270](https://github.com/embeddings-benchmark/mteb/issues/5270)."
         ),
-        reference="https://github.com/google-research-datasets/fleurs",
+        reference="https://huggingface.co/datasets/google/fleurs",
         dataset={
             "path": "mteb/fleurs",
             "revision": "cadac46d4cd7d721f5cf8844a5b9f0f20e6fcde8",
@@ -405,7 +405,7 @@ class FleursT2ARetrievalV2(AbsTaskRetrieval):
             "all recordings of a sentence as relevant. For more information see "
             "[#5270](https://github.com/embeddings-benchmark/mteb/issues/5270)."
         ),
-        reference="https://github.com/google-research-datasets/fleurs",
+        reference="https://huggingface.co/datasets/google/fleurs",
         dataset={
             "path": "mteb/fleurs",
             "revision": "cadac46d4cd7d721f5cf8844a5b9f0f20e6fcde8",

@@ -232,7 +232,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             rather than citing e.g. its model card. It is allowed to cite multiple articles.
         training_datasets: A dictionary of datasets that the model was trained on. Names should be names as their appear in `mteb` for example
             {"ArguAna"} if the model is trained on the ArguAna test set. This field is used to determine if a model generalizes zero-shot to
-            a benchmark as well as mark dataset contaminations.
+            a benchmark as well as mark dataset contaminations. Use `None` if the training data is unknown, and `set()` only if the model
+            was not trained on any `mteb` datasets beyond those of `adapted_from`.
         adapted_from: Name of the model from which this model is adapted. For quantizations, fine-tunes, long doc extensions, etc.
         superseded_by: Name of the model that supersedes this model, e.g., nvidia/NV-Embed-v2 supersedes v1.
         model_type: A list of strings representing the type of model.
@@ -447,23 +448,25 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
         return v
 
+    @field_validator("loader", mode="before")
+    @classmethod
+    def _resolve_loader_name(cls, value: object) -> object:
+        """Look up the loader when it is given by name, as in saved files."""
+        if not isinstance(value, str):
+            return value
+        from mteb.models.model_implementations import MODEL_REGISTRY
+
+        for model_meta in MODEL_REGISTRY.values():
+            if model_meta.loader is not None:
+                name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                if name == value:
+                    return model_meta.loader
+        return None
+
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
         """Validate JSON and resolve string loader if present."""
-        data = json.loads(json_data)
-        loader_name = data.get("loader")
-        resolved_loader = None
-        if isinstance(loader_name, str):
-            from mteb.models.model_implementations import MODEL_REGISTRY
-
-            for model_meta in MODEL_REGISTRY.values():
-                if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-                    if name == loader_name:
-                        resolved_loader = model_meta.loader
-                        break
-        data["loader"] = resolved_loader
-        return cls.model_validate(data)
+        return cls.model_validate(json.loads(json_data))
 
     def __hash__(self) -> int:
         """Make ModelMeta hashable based on name, revision, experiment_kwargs and embed_dim.
@@ -1277,6 +1280,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     ) -> Self:
         """Generates a ModelMeta for model from HuggingFace hub.
 
+        The result is a draft which should be checked before it is added to `mteb`:
+
+        - `embed_dim` is the `hidden_size` of the backbone, which is wrong if the model has a projection layer or supports
+          several dimensions.
+        - `max_tokens` is taken from `max_position_embeddings` if present, while the tokenizer or Sentence Transformers
+          config can set a lower limit.
+        - `n_embedding_parameters` is estimated as `vocab_size * hidden_size`.
+        - `similarity_fn_name` is cosine if the repository doesn't state it.
+        - `revision` is the latest commit, if not given.
+        - `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
+          `citation` are not filled in.
+
         Args:
             model: Name of the model from HuggingFace hub. For example, `intfloat/multilingual-e5-large`
             revision: Revision of the model
@@ -1749,7 +1764,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:
@@ -2013,35 +2028,31 @@ def _serialize_experiment_kwargs_to_name(
     def _serialize_value(value: Any) -> str:  # noqa: ANN401 -- serialises arbitrary values
         """Convert value to deterministic string representation."""
         if isinstance(value, (str, int, float, bool)) or value is None:
-            str_value = str(value)
-            for invalid_char in invalid_chars:
-                str_value = str_value.replace(invalid_char, "_")
-            return str_value
-        if isinstance(value, (list, tuple)):
+            text = str(value)
+        elif isinstance(value, (list, tuple)):
             return f"[{','.join(_serialize_value(v) for v in value)}]"
-        if isinstance(value, dict):
+        elif isinstance(value, dict):
             items = sorted(value.items())
             return f"{{{','.join(f'{k}:{_serialize_value(v)}' for k, v in items)}}}"
-        if isinstance(value, Enum):
+        elif isinstance(value, Enum):
             return f"{value.__class__.__name__}.{value.name}"
-
-        # Handle common scientific types
-        if hasattr(value, "__module__") and value.__module__ == "numpy":
-            # numpy arrays and scalars
+        elif getattr(value, "__module__", None) == "numpy":
             return f"np_{hashlib.sha256(np.asarray(value).tobytes()).hexdigest()[:8]}"
-
-        # Handle pydantic models and dataclasses
-        if isinstance(value, BaseModel):
-            # Use model_dump for deterministic JSON representation
+        elif isinstance(value, BaseModel):
             json_str = json.dumps(value.model_dump(), sort_keys=True)
             digest = hashlib.sha256(json_str.encode("utf-8")).hexdigest()[:8]
             return f"{value.__class__.__name__}_{digest}"
+        else:
+            # Match model_meta.json's default=str without using process-specific addresses.
+            text = str(value)
+            if " at 0x" in text or isinstance(value, (set, frozenset)):
+                raise ValueError(
+                    f"Cannot generate a stable experiment name for {type(value).__name__}."
+                )
 
-        raise ValueError(
-            f"experiment_kwargs contains non-serializable type {type(value).__name__}. "
-            f"Only JSON-serializable types (str, int, float, bool, list, dict, None), "
-            f"Enums, numpy arrays, and Pydantic models are supported."
-        )
+        for invalid_char in invalid_chars:
+            text = text.replace(invalid_char, "_")
+        return text
 
     params_str = kwargs_separator.join(
         f"{key}{value_field_separator}{_serialize_value(value)}"
