@@ -84,10 +84,14 @@ INSTRUCTOR_INSTRUCTION = "{instruction}"
 
 # Instructions from the authors' MTEB evaluation, one table per model, both sides of retrieval and reranking:
 # https://github.com/xlang-ai/instructor-embedding/tree/9a9742c130cef6e028af9f3bd582204c5bcfe96e/evaluation/MTEB/mteb
+# Tasks built from one of those tasks (.v2, .v3, HardNegatives) use its instruction, and so do
+# ArXivHierarchicalClustering*, which load the same data as ArxivClustering*.
 INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
     "AmazonCounterfactualClassification": "Represent an amazon sentence for classifying whether the sentence is counterfactual or not: ",
     "AmazonPolarityClassification": "Represent the sentiment comment for retrieving a duplicate sentence: ",
     "AmazonReviewsClassification": "represent an amazon review sentence: ",
+    "ArXivHierarchicalClusteringP2P": "Represent the science passage for retrieval: ",
+    "ArXivHierarchicalClusteringS2S": "Represent the science statement for retrieval: ",
     "ArguAna": {
         "query": "Represent the Debate argument for retrieving a counter-argument: ",
         "document": "Represent the Counter debate argument: ",
@@ -101,6 +105,7 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
     "BIOSSES": "Represent the Bio-medical statement: ",
     "Banking77Classification": "Represent the bank purpose for classification: ",
     "BiorxivClusteringP2P": "Represent the Bio-medicine passage for retrieval: ",
+    "BiorxivClusteringP2P.v2": "Represent the Bio-medicine passage for retrieval: ",
     "BiorxivClusteringS2S": "Represent the biomedical statement for retrieval: ",
     "CQADupstackAndroidRetrieval": {
         "query": "Represent the Android question for retrieving answers: ",
@@ -154,6 +159,10 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the Climate question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
+    "ClimateFEVERHardNegatives": {
+        "query": "Represent the Climate question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
     "DBPedia": {
         "query": "Represent the Wikipedia sentence for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
@@ -163,11 +172,19 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the fact for retrieving supporting evidence: ",
         "document": "Represent the evidence for retrieval: ",
     },
+    "FEVERHardNegatives": {
+        "query": "Represent the fact for retrieving supporting evidence: ",
+        "document": "Represent the evidence for retrieval: ",
+    },
     "FiQA2018": {
         "query": "Represent the finance question for retrieving the supporting answers: ",
         "document": "Represent the finance answer for retrieval: ",
     },
     "HotpotQA": {
+        "query": "Represent the Wikipedia question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
+    "HotpotQAHardNegatives": {
         "query": "Represent the Wikipedia question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
@@ -181,7 +198,9 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
     "MassiveIntentClassification": "represent the sentence for classifying its purpose asweather_query, audio_volume_other, iot_cleaning, datetime_query, lists_remove, lists_createoradd, datetime_convert, play_music, iot_hue_lightdim, calendar_remove, iot_coffee, general_greet, alarm_query, calendar_set, recommendation_locations, lists_query or email_query: ",
     "MassiveScenarioClassification": "Represent a scene for determining the scene asplay, alarm, music, iot, audio, takeaway, datetime, recommendation, email, cooking, news or question answering: ",
     "MedrxivClusteringP2P": "Represent the medicine paragraph for retrieval: ",
+    "MedrxivClusteringP2P.v2": "Represent the medicine paragraph for retrieval: ",
     "MedrxivClusteringS2S": "Represent the medicine statement for retrieving duplicate sentences: ",
+    "MedrxivClusteringS2S.v2": "Represent the medicine statement for retrieving duplicate sentences: ",
     "MindSmallReranking": {
         "query": "Represent the news query for retrieving articles: ",
         "document": "Represent the news article for retrieval: ",
@@ -212,6 +231,7 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
     "STS16": "Represent the post: ",
     "STS17": "Represent the sentence for classification: ",
     "STS22": "represent the statement: ",
+    "STS22.v2": "represent the statement: ",
     "STSBenchmark": "represent the statement: ",
     "SciDocsRR": {
         "query": "Represent the Scientific title: ",
@@ -223,12 +243,15 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
     },
     "SprintDuplicateQuestions": "represent the Sprint post for retrieving duplicate posts: ",
     "StackExchangeClustering": "Represent the question for retrieval: ",
+    "StackExchangeClustering.v2": "Represent the question for retrieval: ",
     "StackExchangeClusteringP2P": "Represent the question and answer for retrieving duplicate question and answers: ",
+    "StackExchangeClusteringP2P.v2": "Represent the question and answer for retrieving duplicate question and answers: ",
     "StackOverflowDupQuestions": {
         "query": "Represent the StackOverflow question: ",
         "document": "Represent a StackOverflow question: ",
     },
     "SummEval": "Represent the news sentence for retrieval: ",
+    "SummEvalSummarization.v2": "Represent the news sentence for retrieval: ",
     "TRECCOVID": {
         "query": "Represent the Coronavirus question for retrieving supporting documents: ",
         "document": "Represent the Coronavirus document for retrieval: ",
@@ -237,9 +260,14 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent a question: ",
         "document": "Represent an argument: ",
     },
+    "Touche2020Retrieval.v3": {
+        "query": "Represent a question: ",
+        "document": "Represent an argument: ",
+    },
     "ToxicConversationsClassification": "Represent a toxicity comment for classifying its toxicity as toxic or non-toxic: ",
     "TweetSentimentExtractionClassification": "Represent a Twitter sentence for classification: ",
     "TwentyNewsgroupsClustering": "Represent the news comment for retrieval: ",
+    "TwentyNewsgroupsClustering.v2": "Represent the news comment for retrieval: ",
     "TwitterSemEval2015": "Represent the tweet post for retrieving duplicate comments: ",
     "TwitterURLCorpus": "represent a tweet post for retrieval: ",
 }
@@ -248,6 +276,8 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
     "AmazonCounterfactualClassification": "Represent a counter-factual sentence for classification: ",
     "AmazonPolarityClassification": "Represent the sentiment comment for retrieving a duplicate sentence: ",
     "AmazonReviewsClassification": "Represent a review for classification: ",
+    "ArXivHierarchicalClusteringP2P": "Represent the science passage for retrieval: ",
+    "ArXivHierarchicalClusteringS2S": "Represent the science statement for retrieval: ",
     "ArguAna": {
         "query": "Represent a Debate argument for retrieving a counter-argument: ",
         "document": "Represent a Counter-argument: ",
@@ -261,6 +291,7 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
     "BIOSSES": "Represent the Bio-medical statement: ",
     "Banking77Classification": "Represent the bank purpose for classification: ",
     "BiorxivClusteringP2P": "Represent the Bio-medicine passage for retrieval: ",
+    "BiorxivClusteringP2P.v2": "Represent the Bio-medicine passage for retrieval: ",
     "BiorxivClusteringS2S": "Represent the biomedical statement for retrieval: ",
     "CQADupstackAndroidRetrieval": {
         "query": "Represent the Android question for retrieving answers: ",
@@ -314,6 +345,10 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the Climate question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
+    "ClimateFEVERHardNegatives": {
+        "query": "Represent the Climate question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
     "DBPedia": {
         "query": "Represent the Wikipedia sentence for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
@@ -323,11 +358,19 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the fact for retrieving supporting evidence: ",
         "document": "Represent the evidence for retrieval: ",
     },
+    "FEVERHardNegatives": {
+        "query": "Represent the fact for retrieving supporting evidence: ",
+        "document": "Represent the evidence for retrieval: ",
+    },
     "FiQA2018": {
         "query": "Represent the finance question for retrieving the supporting answers: ",
         "document": "Represent the finance answer for retrieval: ",
     },
     "HotpotQA": {
+        "query": "Represent the Wikipedia question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
+    "HotpotQAHardNegatives": {
         "query": "Represent the Wikipedia question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
@@ -341,7 +384,9 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
     "MassiveIntentClassification": "Represent the sentence for classifying the purpose as one of qa_maths, takeaway_order, weather_query, audio_volume_other, recommendation_movies, iot_cleaning, qa_stock, iot_hue_lighton, iot_hue_lightchange, alarm_remove, play_radio, transport_taxi, datetime_query, lists_remove, lists_createoradd, datetime_convert, play_music, iot_hue_lightdim, email_querycontact, qa_factoid, cooking_query, music_query, qa_currency, calendar_query, music_settings, music_dislikeness, audio_volume_mute, cooking_recipe, general_joke, play_game, news_query, recommendation_events, music_likeness, audio_volume_down, calendar_remove, iot_coffee, transport_traffic, iot_wemo_off, email_sendemail, iot_hue_lightup, social_query, social_post, iot_hue_lightoff, transport_query, general_greet, play_podcasts, alarm_query, calendar_set, alarm_set, transport_ticket, general_quirky, audio_volume_up, iot_wemo_on, qa_definition, recommendation_locations, play_audiobook, email_addcontact, takeaway_query, lists_query or email_query: ",
     "MassiveScenarioClassification": "Represent the scene for classifying its scene as one of calendar, play, general, alarm, music, iot, audio, takeaway, datetime, recommendation, social, lists, email, transport, cooking, weather, news or qa: ",
     "MedrxivClusteringP2P": "Represent the medicine paragraph for retrieval: ",
+    "MedrxivClusteringP2P.v2": "Represent the medicine paragraph for retrieval: ",
     "MedrxivClusteringS2S": "Represent the medicine statement for retrieving duplicate sentences: ",
+    "MedrxivClusteringS2S.v2": "Represent the medicine statement for retrieving duplicate sentences: ",
     "MindSmallReranking": {
         "query": "Represent the news query for retrieving articles: ",
         "document": "Represent the news article for retrieval: ",
@@ -372,6 +417,7 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
     "STS16": "Represent the statement: ",
     "STS17": "Represent the sentence for classification: ",
     "STS22": "represent the statement: ",
+    "STS22.v2": "represent the statement: ",
     "STSBenchmark": "represent the statement: ",
     "SciDocsRR": {
         "query": "Represent the Scientific title: ",
@@ -383,12 +429,15 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
     },
     "SprintDuplicateQuestions": "represent the Sprint post for retrieving duplicate posts: ",
     "StackExchangeClustering": "Represent the question for retrieval: ",
+    "StackExchangeClustering.v2": "Represent the question for retrieval: ",
     "StackExchangeClusteringP2P": "Represent the question and answer for retrieving duplicate question and answers: ",
+    "StackExchangeClusteringP2P.v2": "Represent the question and answer for retrieving duplicate question and answers: ",
     "StackOverflowDupQuestions": {
         "query": "Represent the StackOverflow question: ",
         "document": "Represent the StackOverflow question: ",
     },
     "SummEval": "Represent the news sentence for retrieval: ",
+    "SummEvalSummarization.v2": "Represent the news sentence for retrieval: ",
     "TRECCOVID": {
         "query": "Represent the Coronavirus question for retrieving supporting documents: ",
         "document": "Represent the Coronavirus document for retrieval: ",
@@ -397,9 +446,14 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent a question: ",
         "document": "Represent an argument: ",
     },
+    "Touche2020Retrieval.v3": {
+        "query": "Represent a question: ",
+        "document": "Represent an argument: ",
+    },
     "ToxicConversationsClassification": "Represent a toxicity comment for classifying its toxicity as toxic or non-toxic: ",
     "TweetSentimentExtractionClassification": "Represent a Tweet sentence for classification: ",
     "TwentyNewsgroupsClustering": "Represent the news comment for retrieval: ",
+    "TwentyNewsgroupsClustering.v2": "Represent the news comment for retrieval: ",
     "TwitterSemEval2015": "Represent the tweet post for retrieving duplicate comments: ",
     "TwitterURLCorpus": "represent a tweet post for retrieval: ",
 }
@@ -408,6 +462,8 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     "AmazonCounterfactualClassification": "Represent Daily casual counter-sentences for categorization as correct-sentences or counter-sentences: ",
     "AmazonPolarityClassification": "Represent the sentiment comment for retrieving a duplicate sentence: ",
     "AmazonReviewsClassification": "Represent an amazon review sentence to find the emoation; ",
+    "ArXivHierarchicalClusteringP2P": "Represent the science passage for retrieval: ",
+    "ArXivHierarchicalClusteringS2S": "Represent the Science statements for retrieval: ",
     "ArguAna": {
         "query": "Represent Debating conversations to retrieve a counter-argument: ",
         "document": "Represent counter-arguments: ",
@@ -421,6 +477,7 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     "BIOSSES": "represent the Biological statement: ",
     "Banking77Classification": "Represent the bank77 purposes for retrieving its bank intent: ",
     "BiorxivClusteringP2P": "Represent the Biological passage for retrieval: ",
+    "BiorxivClusteringP2P.v2": "Represent the Biological passage for retrieval: ",
     "BiorxivClusteringS2S": "Represent the biological statement for retrieval; ",
     "CQADupstackAndroidRetrieval": {
         "query": "Represent the Android question for retrieving answers: ",
@@ -474,6 +531,10 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the Climate question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
+    "ClimateFEVERHardNegatives": {
+        "query": "Represent the Climate question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
     "DBPedia": {
         "query": "Represent the Wikipedia questions to retrieve a supporting document: ",
         "document": "Represent the Wikipedia documents for retrieval: ",
@@ -483,11 +544,19 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the fact for retrieving supporting evidence: ",
         "document": "Represent the evidence for retrieval: ",
     },
+    "FEVERHardNegatives": {
+        "query": "Represent the fact for retrieving supporting evidence: ",
+        "document": "Represent the evidence for retrieval: ",
+    },
     "FiQA2018": {
         "query": "Represent the finance questions to retrieve a supporting answer: ",
         "document": "Represent the finance answers for retrieval: ",
     },
     "HotpotQA": {
+        "query": "Represent the Wikipedia question for retrieving supporting documents: ",
+        "document": "Represent the document for retrieval: ",
+    },
+    "HotpotQAHardNegatives": {
         "query": "Represent the Wikipedia question for retrieving supporting documents: ",
         "document": "Represent the document for retrieval: ",
     },
@@ -501,7 +570,9 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     "MassiveIntentClassification": "Represent the sentence for categorizing its task intent as qa_maths, takeaway_order, audio_volume_other, recommendation_movies, iot_cleaning, qa_stock, or recommendation_locations: ",
     "MassiveScenarioClassification": "represent an ms sentence for retrieving its intent: ",
     "MedrxivClusteringP2P": "Represent the Biological paragraph for retrieval: ",
+    "MedrxivClusteringP2P.v2": "Represent the Biological paragraph for retrieval: ",
     "MedrxivClusteringS2S": "Represent the Biological statement for clustering biological statements: ",
+    "MedrxivClusteringS2S.v2": "Represent the Biological statement for clustering biological statements: ",
     "MindSmallReranking": {
         "query": "Represent the news query for retrieving articles: ",
         "document": "Represent the news article for retrieval: ",
@@ -532,6 +603,7 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     "STS16": "Represent posts: ",
     "STS17": "Represent a statement, ",
     "STS22": "represent the statement: ",
+    "STS22.v2": "represent the statement: ",
     "STSBenchmark": "represent posts, ",
     "SciDocsRR": {
         "query": "Represent the Science question: ",
@@ -543,12 +615,15 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     },
     "SprintDuplicateQuestions": "represent the Sprint questions for retrieving relevant posts, ",
     "StackExchangeClustering": "Represent a question for retrieval: ",
+    "StackExchangeClustering.v2": "Represent a question for retrieval: ",
     "StackExchangeClusteringP2P": "Represent the question and answer passage for retrieving relevant question and answer passages: ",
+    "StackExchangeClusteringP2P.v2": "Represent the question and answer passage for retrieving relevant question and answer passages: ",
     "StackOverflowDupQuestions": {
         "query": "Represent the StackOverflow question: ",
         "document": "Represent the StackOverflow question: ",
     },
     "SummEval": "Represent the news statement for retrieval: ",
+    "SummEvalSummarization.v2": "Represent the news statement for retrieval: ",
     "TRECCOVID": {
         "query": "Represent the Coronavirus questions to retrieve a supporting document: ",
         "document": "Represent the Coronavirus documents for retrieval: ",
@@ -557,9 +632,14 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent questions: ",
         "document": "Represent arguments: ",
     },
+    "Touche2020Retrieval.v3": {
+        "query": "Represent questions: ",
+        "document": "Represent arguments: ",
+    },
     "ToxicConversationsClassification": "Represent a toxicity comment for classifying its toxicity as toxic or non-toxic: ",
     "TweetSentimentExtractionClassification": "Represent Daily-life spoken sentences for categorization; Input: ",
     "TwentyNewsgroupsClustering": "Represent the news comment for clustering; ",
+    "TwentyNewsgroupsClustering.v2": "Represent the news comment for clustering; ",
     "TwitterSemEval2015": "Represent the twitter post for retrieving comments: ",
     "TwitterURLCorpus": "represent a Twitter posts for retrieval: ",
 }
