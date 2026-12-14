@@ -672,7 +672,13 @@ def _add_mock_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         help="Revision of the model to be loaded.",
     )
     parser.add_argument(
-        "--device", type=str, default=None, help="Device to use for computation."
+        "--device",
+        type=_parse_run_device,
+        default=None,
+        help=(
+            "Device to use for computation, for example 'cpu', 'cuda', or 'cuda:1'. "
+            "A bare GPU index such as '0' is read as 'cuda:0'."
+        ),
     )
     parser.add_argument(
         "-v", "--verbosity", type=int, default=2, help="Verbosity level"
