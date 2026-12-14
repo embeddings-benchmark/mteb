@@ -32,6 +32,7 @@ from mteb.models.model_implementations.ibm_granite_models import (
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
+    _capture_scoring_device,
     _concatenate_ragged_batches,
     _encode_batches,
     _load_token_pooling,
@@ -153,6 +154,8 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
         self.model = MultiVectorEncoder(
             model_name, revision=revision, device=device, **kwargs
         )
+        # Captured now: a multi-process pool later moves the model to the CPU
+        self._scoring_device = _capture_scoring_device(self.model)
         self._mteb_model_meta: ModelMeta | None = None
 
     @property
@@ -244,7 +247,10 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
         from sentence_transformers.util import maxsim
 
         return _multi_vector_similarity(
-            embeddings1, embeddings2, device=self.model.device, score_function=maxsim
+            embeddings1,
+            embeddings2,
+            device=self._scoring_device,
+            score_function=maxsim,
         )
 
     def similarity_pairwise(self, embeddings1: Array, embeddings2: Array) -> Array:
@@ -253,7 +259,7 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
             return super().similarity_pairwise(embeddings1, embeddings2)
         from sentence_transformers.util import maxsim_pairwise
 
-        return maxsim_pairwise(embeddings1, embeddings2, device=self.model.device)
+        return maxsim_pairwise(embeddings1, embeddings2, device=self._scoring_device)
 
 
 granite_embedding_vision_r2 = ModelMeta(
