@@ -13,15 +13,6 @@ AXIOMORPH_QUERY_PROMPTS = {
     "query": "Represent this sentence for searching relevant passages: ",
 }
 
-AXIOMORPH_EMBEDDINGS_CITATION = """@misc{axiomorph_embeddings_sub100m_2026,
-  author = {Melcher, Dan and {Axiomorph Research}},
-  publisher = {Hugging Face},
-  title = {{Axiomorph Sub-100M English Dense Text Embedding Checkpoints}},
-  url = {https://github.com/axiomorph-research/benchmarks/tree/main/embeddings},
-  year = {2026},
-}
-"""
-
 axiomorph_bge_base_99m_v1 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={"model_prompts": AXIOMORPH_QUERY_PROMPTS},
@@ -48,7 +39,7 @@ axiomorph_bge_base_99m_v1 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     output_dtypes=OutputDType.FLOAT32,
-    citation=AXIOMORPH_EMBEDDINGS_CITATION,
+    citation=None,
     contacts=["dmelcher5151"],
 )
 
@@ -78,6 +69,6 @@ axiomorph_arctic_embed_99m_v1 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     output_dtypes=OutputDType.FLOAT32,
-    citation=AXIOMORPH_EMBEDDINGS_CITATION,
+    citation=None,
     contacts=["dmelcher5151"],
 )
