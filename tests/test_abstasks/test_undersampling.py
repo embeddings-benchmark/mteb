@@ -115,6 +115,21 @@ def test_classification_undersamples_every_label_equally():
         assert labels.count(1) == task.samples_per_label
 
 
+def test_classification_cross_validation_keeps_all_rows_in_uneven_folds():
+    """With no label reaching the cap, each row trains in two of the three folds."""
+    task = MockLargeClassificationTask()
+    task.is_cross_validation = True
+    task.train_split = "test"
+    task.n_splits = 3
+    task.samples_per_label = 10
+
+    folds = _train_rows_per_experiment(task)
+
+    assert [len(fold) for fold in folds] == [6, 7, 7]
+    for row in range(10):
+        assert sum(row in fold for fold in folds) == 2
+
+
 @pytest.mark.parametrize(
     "task_cls", [MockLargeRegressionTask, MockLargeContinuousRegressionTask]
 )

@@ -18,19 +18,14 @@ from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
     MOCK_MVEB_TASK_GRID,
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
 )
 from mteb.mocks.mock_tasks import (
     MockAggregatedTask,
     MockClassificationTask,
-    MockMultilabelClassification,
     MockMultilingualClassificationTask,
     MockMultilingualRetrievalTask,
-    MockPairClassificationTask,
     MockRetrievalTask,
-    MockSTSTask,
-    MockSummarizationTask,
-    MockTextZeroShotClassificationTask,
-    MockZeroShotClassificationTask,
 )
 from mteb.models import ModelMeta
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
@@ -658,6 +653,51 @@ def test_evaluate_experiment(tmp_path: Path):
     assert (tmp_path / expected_path).exists()
 
 
+def test_evaluate_keeps_torch_dtypes_separate() -> None:
+    import torch
+
+    runs = []
+    for dtype in (torch.float32, torch.float64):
+        model = mteb.get_model(
+            "mteb/baseline-random-encoder", array_framework="torch", dtype=dtype
+        )
+        result = mteb.evaluate(
+            model, MockRetrievalTask(), cache=None, co2_tracker=False
+        )
+        assert result.model_meta is not None
+        assert result.model_meta.experiment_kwargs == {
+            "array_framework": "torch",
+            "dtype": dtype,
+        }
+        runs.append(result)
+
+    scores = mteb.BenchmarkResults(model_results=runs).to_dataframe(format="long")
+    assert set(scores["experiment_id"]) == {
+        "array_framework_torch__dtype_torch.float32",
+        "array_framework_torch__dtype_torch.float64",
+    }
+
+
+def test_evaluate_keeps_embedding_dimensions_separate() -> None:
+    runs = [
+        mteb.evaluate(
+            mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim),
+            MockRetrievalTask(),
+            cache=None,
+            co2_tracker=False,
+        )
+        for dim in (None, 10)
+    ]
+    results = mteb.BenchmarkResults(model_results=runs)
+    scores = results.to_dataframe(format="long")
+
+    assert len(scores) == 2
+    assert scores.set_index("experiment_id")["score"].to_dict() == {
+        "": runs[0][0].get_score(),
+        "embed_dim_10": runs[1][0].get_score(),
+    }
+
+
 @pytest.mark.parametrize("embed_dim", [None, 10])
 def test_evaluate_mrl(tmp_path: Path, embed_dim):
     """Test that evaluate() can be used in an experiment context."""
@@ -717,7 +757,12 @@ def test_precision_arg(tmp_path: Path):
     task = MockClassificationTask()
     cache = ResultCache(tmp_path)
 
-    mteb.evaluate(model, task, cache=cache, encode_kwargs={"precision": "int8"})
+    result = mteb.evaluate(
+        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+    )
+    assert result.experiment_name == "output_dtypes_int8"
+    assert result.model_meta is not None
+    assert result.model_meta.experiment_kwargs == {"output_dtypes": "int8"}
 
     default_path = (
         tmp_path
@@ -744,15 +789,7 @@ def test_precision_arg(tmp_path: Path):
 
 @pytest.mark.parametrize(
     "task",
-    [
-        MockClassificationTask(),
-        MockMultilabelClassification(),
-        MockPairClassificationTask(),
-        MockSTSTask(),
-        MockSummarizationTask(),
-        MockTextZeroShotClassificationTask(),
-        MockZeroShotClassificationTask(),
-    ],
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
     ids=lambda x: x.metadata.name,
 )
 def test_num_proc_reaches_every_dataloader(task: AbsTask) -> None:
