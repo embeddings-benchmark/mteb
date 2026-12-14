@@ -48,6 +48,7 @@ jobs:
         run: echo "version=$ImageVersion" >> "$GITHUB_OUTPUT"
 
       - name: Cache FFmpeg packages
+        id: cache-ffmpeg
         uses: actions/cache@v6
         with:
           path: |
@@ -55,10 +56,15 @@ jobs:
             ${{ runner.temp }}/ffmpeg/*.conda
             ${{ runner.temp }}/ffmpeg/*.tar.bz2
             ${{ runner.temp }}/ffmpeg/urls.txt
-          key: ffmpeg-8.0.1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}
+
+      - name: Install cached FFmpeg packages (Ubuntu)
+        if: runner.os == 'Linux' && steps.cache-ffmpeg.outputs.cache-hit == 'true'
+        shell: bash
+        run: sudo dpkg -i "$RUNNER_TEMP"/ffmpeg/*.deb
 
       - name: Install FFmpeg (Ubuntu)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.cache-ffmpeg.outputs.cache-hit != 'true'
         shell: bash
         run: |
           sudo apt-get update
