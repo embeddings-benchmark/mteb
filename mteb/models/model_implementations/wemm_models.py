@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Any, cast
 
-from mteb._log_once import LogOnce
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
@@ -14,9 +12,6 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
-
-logger = logging.getLogger(__name__)
-log_once = LogOnce(logger)
 
 
 class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
@@ -129,7 +124,6 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
         **kwargs: Any,
     ) -> Array:
         import numpy as np
-        from torchvision.transforms.functional import to_pil_image
         from tqdm.auto import tqdm
 
         from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
@@ -177,7 +171,7 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                 if batch.get("video") and batch["video"][i] is not None:
                     metadata = batch["video_metadata"][i]
                     row["video"] = {
-                        "frames": [to_pil_image(f) for f in batch["video"][i].cpu()],
+                        "frames": batch["video"][i].cpu(),
                         # the checkpoint's timestamp policy: source frame index / source fps
                         "frame_timestamps": [
                             index / metadata["fps"]
@@ -185,12 +179,7 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                         ],
                         "sample_fps": self.fps,
                     }
-                    if batch.get("audio") and batch["audio"][i] is not None:
-                        # joint audio-video needs the video as original media (path/bytes), not decoded frames
-                        log_once.warning(
-                            "WeMM-Embedding-Omni encodes video frames without their audio track."
-                        )
-                elif batch.get("audio") and batch["audio"][i] is not None:
+                if batch.get("audio") and batch["audio"][i] is not None:
                     audio = batch["audio"][i]
                     row["audio"] = (audio["array"], audio["sampling_rate"])
                 instruction = default_instruction
@@ -202,7 +191,11 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                         else ("audio" if "audio" in row else "text")
                     )
                     instruction = maeb_instructions[side]
-                if instruction and "audio" in row and "text" not in row:
+                if (
+                    instruction
+                    and "audio" in row
+                    and not {"text", "video"} & row.keys()
+                ):
                     # the authors put the instruction after the audio
                     # https://github.com/Tencent/WeMM-Embedding/issues/19
                     row["text"] = instruction
@@ -346,7 +339,7 @@ _WEMM_OMNI_MAEB_INSTRUCTIONS: dict[str, dict[str, str]] = {
 _WEMM_OMNI_LOADER_KWARGS = dict(
     trust_remote_code=True,
     # the checkpoint samples video at 1 fps, up to 64 frames
-    # https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/aa20360939990e711569a70294d68fe2ddef4094/config.json
+    # https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/027287f57de3d701f73361bfd35a141c997ebd81/config.json
     fps=1.0,
     max_frames=64,
 )
@@ -450,7 +443,7 @@ wemm_embedding_omni_0_9b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     languages=["zho-Hans", "eng-Latn"],
     open_weights=True,
-    revision="aa20360939990e711569a70294d68fe2ddef4094",
+    revision="027287f57de3d701f73361bfd35a141c997ebd81",
     release_date="2026-12-07",
     n_parameters=960_586_049,
     n_embedding_parameters=254_031_872,
@@ -477,7 +470,7 @@ wemm_embedding_omni_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     languages=["zho-Hans", "eng-Latn"],
     open_weights=True,
-    revision="436b9ecf636d7813ec31f216c235c418269eee51",
+    revision="11c48a29e8ad836d953e78585f9caa3b63259265",
     release_date="2026-12-07",
     n_parameters=3_283_128_649,
     n_embedding_parameters=508_063_744,
@@ -504,7 +497,7 @@ wemm_embedding_omni_5b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     languages=["zho-Hans", "eng-Latn"],
     open_weights=True,
-    revision="2c9dcd54df5ceb9dfa7a078d45a990a6bd95efc4",
+    revision="9d2aa3b5c22d692c72a1dd76132825839cdcaf31",
     release_date="2026-12-07",
     n_parameters=5_611_130_377,
     n_embedding_parameters=635_079_680,
@@ -531,7 +524,7 @@ wemm_embedding_omni_9b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     languages=["zho-Hans", "eng-Latn"],
     open_weights=True,
-    revision="b9a50bdfe95ef1e6cc39d56ab868a476ff1bcbde",
+    revision="933e6effc473c65757727bc549102b4d4a275a27",
     release_date="2026-12-07",
     n_parameters=9_470_493_433,
     n_embedding_parameters=1_016_127_488,
@@ -558,7 +551,7 @@ wemm_embedding_omni_35b_a3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     languages=["zho-Hans", "eng-Latn"],
     open_weights=True,
-    revision="cc7a823eade190c8d8d53ae2d02b4bec5ef3a339",
+    revision="acb01f5be808e924703c025b564910293c3ad233",
     release_date="2026-12-07",
     n_parameters=35_668_509_560,
     n_embedding_parameters=508_063_744,
