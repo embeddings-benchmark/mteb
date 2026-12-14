@@ -127,7 +127,7 @@ class MonoT5Reranker(RerankerWrapper):
             for batch1, batch2 in zip(inputs1, inputs2, strict=True):
                 queries = batch1["query"]
                 instructions = None
-                if "instruction" in inputs2.dataset.features:
+                if "instruction" in inputs1.dataset.features:
                     instructions = batch1["instruction"]
                 passages = batch2["text"]
 
@@ -246,7 +246,7 @@ Relevant: """
             for batch1, batch2 in zip(inputs1, inputs2, strict=True):
                 queries = batch1["query"]
                 instructions = None
-                if "instruction" in inputs2.dataset.features:
+                if "instruction" in inputs1.dataset.features:
                     instructions = batch1["instruction"]
                 passages = batch2["text"]
 
