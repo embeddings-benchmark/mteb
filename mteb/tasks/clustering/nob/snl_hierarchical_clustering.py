@@ -1,5 +1,5 @@
 from mteb.abstasks.clustering import AbsTaskClustering
-from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
 
 
 def split_labels(record: dict) -> dict:
@@ -34,14 +34,7 @@ class SNLHierarchicalClusteringP2P(AbsTaskClustering):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=r"""
-@mastersthesis{navjord_extractive_2023,
-  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\AA}s},
-  title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
-  year = {2023},
-}
-""",
+        bibtex_citation=NoBibtexSpecified,
         prompt="Identify categories in a Norwegian lexicon",
     )
     max_depth = 5
@@ -72,14 +65,7 @@ class SNLHierarchicalClusteringS2S(AbsTaskClustering):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=r"""
-@mastersthesis{navjord_extractive_2023,
-  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\AA}s},
-  title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
-  year = {2023},
-}
-""",
+        bibtex_citation=NoBibtexSpecified,
         prompt="Identify categories in a Norwegian lexicon",
     )
     max_depth = 5

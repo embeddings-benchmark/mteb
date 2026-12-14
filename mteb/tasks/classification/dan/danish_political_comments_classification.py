@@ -1,5 +1,5 @@
 from mteb.abstasks.classification import AbsTaskClassification
-from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
 
 
 class DanishPoliticalCommentsClassification(AbsTaskClassification):
@@ -27,15 +27,7 @@ class DanishPoliticalCommentsClassification(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@techreport{kongsbak_sentiment_2019,
-  author = {Kongsbak, Mads Guldborg Kjeldgaard and Christensen, Steffan Eybye and Puvis de Chavannes, Lucas Høyberg and Jensen, Peter Due},
-  institution = {IT University of Copenhagen},
-  title = {Sentiment Analysis Multitool, SAM},
-  url = {https://github.com/lucaspuvis/SAM/blob/master/Thesis.pdf},
-  year = {2019},
-}
-""",
+        bibtex_citation=NoBibtexSpecified,
         prompt="Classify Danish political comments for sentiment",
         superseded_by="DanishPoliticalCommentsClassification.v2",
     )
@@ -68,15 +60,7 @@ class DanishPoliticalCommentsClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@techreport{kongsbak_sentiment_2019,
-  author = {Kongsbak, Mads Guldborg Kjeldgaard and Christensen, Steffan Eybye and Puvis de Chavannes, Lucas Høyberg and Jensen, Peter Due},
-  institution = {IT University of Copenhagen},
-  title = {Sentiment Analysis Multitool, SAM},
-  url = {https://github.com/lucaspuvis/SAM/blob/master/Thesis.pdf},
-  year = {2019},
-}
-""",
+        bibtex_citation=NoBibtexSpecified,
         prompt="Classify Danish political comments for sentiment",
         adapted_from=["DanishPoliticalCommentsClassification"],
     )

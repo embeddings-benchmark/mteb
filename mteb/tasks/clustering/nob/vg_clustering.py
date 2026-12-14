@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, TypeVar
 import datasets
 
 from mteb.abstasks.clustering_legacy import AbsTaskClusteringLegacy
-from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -47,14 +47,7 @@ class VGClustering(AbsTaskClusteringLegacy):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=r"""
-@mastersthesis{navjord_extractive_2023,
-  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\AA}s},
-  title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
-  year = {2023},
-}
-""",
+        bibtex_citation=NoBibtexSpecified,
         superseded_by="VGHierarchicalClusteringP2P",
     )
 
