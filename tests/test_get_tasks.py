@@ -317,3 +317,18 @@ def test_get_tasks_exclusive_language_filter_without_languages_warns():
 
     assert tasks
     assert [t.metadata.name for t in tasks] == [t.metadata.name for t in get_tasks()]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [{"languages": ["eng"]}, {"script": ["Latn"]}, {"eval_splits": ["test"]}],
+)
+def test_get_tasks_reads_iterators_once(filters: dict[str, list[str]]):
+    """A generator was used up by the first task, so the others saw an empty filter."""
+
+    def describe(tasks):
+        return [(t.metadata.name, t.hf_subsets, t.eval_splits) for t in tasks]
+
+    iterators = {name: (value for value in values) for name, values in filters.items()}
+
+    assert describe(mteb.get_tasks(**iterators)) == describe(mteb.get_tasks(**filters))
