@@ -1,7 +1,12 @@
 """Tests for the ModelResult class"""
 
+from pathlib import Path
+from typing import Any
+
+import huggingface_hub
 import pandas as pd
 import pytest
+import yaml
 
 import mteb
 from mteb.results import ModelResult, TaskResult
@@ -238,3 +243,33 @@ def test_to_dataframe_nulls_partly_evaluated_task() -> None:
     split_scores = dict(zip(split_df["split"], split_df["score"], strict=True))
     assert pd.isna(split_scores["test"])
     assert split_scores["validation"] == pytest.approx(0.5)
+
+
+def test_push_model_results_benchmark_score_on_task_scale(monkeypatch) -> None:
+    task = mteb.get_task("BornholmBitextMining")
+    scores = {
+        split: {
+            subset: {"main_score": 0.25, task.metadata.main_score: 0.25}
+            for subset in task.hf_subsets
+        }
+        for split in task.eval_splits
+    }
+    model_result = ModelResult(
+        model_name="org/model",
+        model_revision="1",
+        task_results=[TaskResult.from_task_results(task, scores, evaluation_time=1)],
+    )
+    benchmark = mteb.Benchmark(
+        name="MockBenchmark", tasks=[task], benchmark_hf_repo="org/benchmark"
+    )
+    uploaded = {}
+
+    def fake_upload_folder(folder_path: Path, **kwargs: Any) -> None:
+        for file in Path(folder_path).iterdir():
+            uploaded[file.stem] = yaml.safe_load(file.read_text())
+
+    monkeypatch.setattr(huggingface_hub, "upload_folder", fake_upload_folder)
+    model_result.push_model_results(benchmark=benchmark)
+
+    assert uploaded["BornholmBitextMining"][-1]["value"] == 25.0
+    assert uploaded["MockBenchmark"][0]["value"] == 25.0

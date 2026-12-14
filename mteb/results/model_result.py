@@ -555,7 +555,7 @@ class ModelResult(BaseModel):
                                 task_id=cur_benchmark.name,
                                 revision="1",
                             ),
-                            value=benchmark_score,
+                            value=round(benchmark_score * 100, 5),
                             date=None,
                             notes="Obtained using MTEB",
                             source=HFEvalResultSource(
