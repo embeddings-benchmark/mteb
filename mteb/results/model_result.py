@@ -80,6 +80,12 @@ def _aggregate_and_pivot(
 
     elif aggregation_level == "language":
         index_columns = ["language"]
+        # a subset can list a language twice (e.g. MLQA "eng-eng"); count it once
+        df = df.assign(
+            language=df["language"].map(
+                lambda c: list(dict.fromkeys(c)) if isinstance(c, list) else c
+            )
+        )
         df = df.explode("language").reset_index(
             drop=True
         )  # each language in its own row before aggregation

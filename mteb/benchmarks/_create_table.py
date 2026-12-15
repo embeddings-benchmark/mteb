@@ -1328,7 +1328,11 @@ def _create_per_language_table_from_benchmark_results(
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
         )
-    lazy = lazy.explode("language").drop_nulls("language")
+    lazy = (
+        lazy.with_columns(pl.col("language").list.unique())
+        .explode("language")
+        .drop_nulls("language")
+    )
     if language_view != "all":
         lazy = lazy.filter(pl.col("language").is_in(language_view))
     # Streaming engine handles the explode → group_by chain on tens of millions of

@@ -416,6 +416,27 @@ def test_per_language_rows_weigh_tasks_equally():
     assert row.scores_by_language == pytest.approx({"English": 0.6})
 
 
+def test_per_language_rows_count_repeated_language_once():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_per_language_rows
+
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 2,
+            "task_name": ["MLQARetrieval"] * 2,
+            "split": ["test"] * 2,
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng-Latn", "eng-Latn"], ["eng-Latn", "deu-Latn"]],
+            "score": [0.9, 0.3],
+        }
+    )
+
+    [row] = _build_per_language_rows(frame)
+
+    assert row.scores_by_language == pytest.approx({"English": 0.6, "German": 0.3})
+
+
 @pytest.mark.parametrize(
     ("splits", "expected_count", "expected_score"),
     [
