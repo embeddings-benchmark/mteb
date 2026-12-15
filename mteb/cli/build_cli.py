@@ -162,7 +162,7 @@ def _add_task_selection_args(parser: argparse.ArgumentParser) -> None:
         nargs="+",
         type=str,
         default=None,
-        help="List of task categories (s2s, p2p..) to be evaluated. If None the filter is not applied",
+        help="List of task categories (t2t, i2t..) to be evaluated. If None the filter is not applied",
     )
     parser.add_argument(
         "-t",
