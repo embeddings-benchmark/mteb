@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import heapq
 import logging
-import operator
 import time
 from typing import TYPE_CHECKING, Any, cast
 
@@ -12,6 +11,7 @@ from tqdm.auto import tqdm
 from mteb._create_dataloaders import (
     create_dataloader,
 )
+from mteb._ranking import rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
     PromptType,
@@ -849,8 +849,6 @@ class SearchCrossEncoderWrapper:
 
         for query_id, scores in results.items():
             if len(scores) > top_k:
-                results[query_id] = dict(
-                    heapq.nlargest(top_k, scores.items(), key=operator.itemgetter(1, 0))
-                )
+                results[query_id] = dict(rank_documents(scores.items(), top_k))
 
         return results
