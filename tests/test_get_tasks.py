@@ -178,10 +178,11 @@ def test_mteb_tasks_to_dataframe_uses_filtered_task():
         tasks=["MassiveIntentClassification"], languages=["dan"], eval_splits=["test"]
     )
 
-    df = tasks.to_dataframe(["languages", "eval_splits", "hf_subsets"])
+    df = tasks.to_dataframe(["languages", "bcp47_codes", "eval_splits", "hf_subsets"])
 
     assert df.iloc[0].to_dict() == {
         "languages": ["dan"],
+        "bcp47_codes": ["dan-Latn"],
         "eval_splits": ["test"],
         "hf_subsets": ["da"],
     }

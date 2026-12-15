@@ -82,9 +82,6 @@ _DEFAULT_PROPRIETIES = (
     "modalities",
 )
 
-# a task can be filtered to fewer languages, splits and subsets than its metadata lists
-_FILTERED_TASK_PROPERTIES = ("languages", "bcp47_codes", "eval_splits", "hf_subsets")
-
 
 class MTEBTasks(tuple[AbsTask, ...]):
     """A tuple of tasks with additional methods to get an overview of the tasks."""
@@ -96,12 +93,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
     @staticmethod
     def _extract_property_from_task(task: AbsTask, property_name: str) -> Any:  # noqa: ANN401 -- returns an arbitrary metadata field
-        if property_name in _FILTERED_TASK_PROPERTIES:
+        if hasattr(task, property_name):
             return getattr(task, property_name)
         if hasattr(task.metadata, property_name):
             return getattr(task.metadata, property_name)
-        if hasattr(task, property_name):
-            return getattr(task, property_name)
         raise KeyError("Property neither in Task attribute or in task metadata.")
 
     @property
