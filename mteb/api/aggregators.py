@@ -41,6 +41,7 @@ from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _parse_experiment_kwargs,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -461,10 +462,10 @@ def _extract_variant_kwargs(
         .collect()
     )
     for vr in _ensure_experiment_id(variant_pl).iter_rows(named=True):
-        exp = vr["experiments"]
+        exp = _parse_experiment_kwargs(vr["experiments"])
         if not exp:
             continue
-        clean = {k: v for k, v in dict(exp).items() if _has_meaningful_value(v)}
+        clean = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
         if not clean:
             continue
         vid = vr[_EXPERIMENT_ID_COL]

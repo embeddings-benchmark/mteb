@@ -9,6 +9,8 @@ Environment variables (all optional):
 * ``PRELOAD_CONCURRENCY`` — concurrent summary builds during preload (default 4).
 * ``LOG_LEVEL`` — root logging level (default ``INFO``).
 * ``DISK_CACHE`` — ``1`` (default) to persist per-benchmark frames; ``0`` to always rebuild.
+* ``DISK_CACHE_VERIFY`` — ``1`` (default) to rebuild the disk cache when the Hub dataset has a newer commit;
+  ``0`` to trust the cache as is (CI boot test of a baked image).
 * ``HTTP_MAX_AGE`` — ``Cache-Control: max-age`` (seconds) for JSON endpoints; default 4h.
 * ``OTEL_EXPORTER_OTLP_ENDPOINT`` / ``OTEL_SERVICE_NAME`` — standard OTEL.
 """
@@ -46,6 +48,7 @@ class Settings(BaseSettings):
     preload_concurrency: int = Field(default=4, ge=1)
     log_level: str = Field(default="INFO")
     disk_cache: bool = True
+    disk_cache_verify: bool = True
     # 4h default; ETag drives 304 after expiry. ``0`` in dev for fresh data on refresh.
     http_max_age: int = Field(default=4 * 60 * 60, ge=0)
 
