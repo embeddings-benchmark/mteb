@@ -196,3 +196,22 @@ def test_task_results_to_scores_raises_on_missing_tasks():
     assert scores["test"]["default"][agg_task.metadata.main_score] is None
     assert scores["dev"]["default"]["main_score"] is None
     assert scores["dev"]["default"][agg_task.metadata.main_score] is None
+
+
+def test_eval_langs_follow_selected_subsets():
+    # both aggregates select different subsets of the same child task
+    english = mteb.get_task("VisualSTS-b-Eng")
+    multilingual = mteb.get_task("VisualSTS-b-Multilingual")
+
+    assert english.metadata.eval_langs == ["eng-Latn"]
+    assert sorted(multilingual.metadata.eval_langs) == [
+        "cmn-Hans",
+        "deu-Latn",
+        "fra-Latn",
+        "ita-Latn",
+        "nld-Latn",
+        "pol-Latn",
+        "por-Latn",
+        "rus-Cyrl",
+        "spa-Latn",
+    ]
