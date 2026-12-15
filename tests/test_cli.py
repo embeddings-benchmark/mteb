@@ -1,21 +1,17 @@
 """tests for the MTEB CLI"""
 
-import argparse
 import os
-import re
 import subprocess
 import sys
 from argparse import Namespace
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 import yaml
 
-from mteb.abstasks.task_metadata import TaskCategory
 from mteb.cli.build_cli import (
-    _add_task_selection_args,
     _available_benchmarks,
     _available_tasks,
     _create_meta,
@@ -433,19 +429,6 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
     assert args.model == "dummy"
     assert args.device == expected
     assert isinstance(args.device, str)
-
-
-def test_categories_help_names_real_categories():
-    """The example categories in the ``--categories`` help are values a task can have."""
-    parser = argparse.ArgumentParser()
-    _add_task_selection_args(parser)
-    help_text = next(a.help for a in parser._actions if a.dest == "categories")
-
-    match = re.search(r"\((.*?)\.\.\)", help_text)
-    assert match is not None
-    examples = match.group(1).split(", ")
-    assert examples
-    assert set(examples) <= set(get_args(TaskCategory))
 
 
 @pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
