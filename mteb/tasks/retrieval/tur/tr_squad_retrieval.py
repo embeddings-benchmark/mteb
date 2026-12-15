@@ -10,7 +10,10 @@ class TRSQuADRetrieval(AbsTaskRetrieval):
             "revision": "3445ec211ddbfaf2cee901fea3c19e14e825d119",
         },
         description="SQuAD-TR, the Amazon Translate translation of SQuAD 2.0 into Turkish, as a retrieval task "
-        "(TR-MTEB): given a question, retrieve the Wikipedia paragraph that answers it.",
+        "(TR-MTEB): given a question, retrieve the Wikipedia paragraph it was written for. 72% of the test "
+        "queries (5,945 of 8,291) are SQuAD 2.0 unanswerable questions, whose paragraph is on topic but does not "
+        "contain the answer: SQuAD-TR kept all of them and dropped the answerable questions whose answer span it "
+        "could not re-align.",
         reference="https://github.com/boun-tabi/SQuAD-TR",
         type="Retrieval",
         category="t2t",

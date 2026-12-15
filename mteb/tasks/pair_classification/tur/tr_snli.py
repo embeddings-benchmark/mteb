@@ -13,7 +13,9 @@ class TRSNLI(AbsTaskPairClassification):
             "revision": "1a7c8c8690c8fbd5e4e3ac4cd475643bfeb2824c",
         },
         description="Turkish natural language inference (SNLI-TR, the machine-translated SNLI of NLI-TR) as pair "
-        "classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis.",
+        "classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis. "
+        "Entailment is the positive class; neutral, contradiction and the 176 test pairs without a gold label "
+        "(no annotator majority, '-' in SNLI) count as not entailed.",
         reference="https://aclanthology.org/2020.emnlp-main.662/",
         type="PairClassification",
         category="t2t",

@@ -11,9 +11,11 @@ class TRMSMARCO(AbsTaskRetrieval):
         },
         description="Turkish machine translation of MS MARCO passage ranking (parsak/msmarco-tr, as packaged for TR-"
         "MTEB): given a web search query, retrieve passages that answer it. The test split is a random "
-        "split of the translated train qrels; about 12.5% of its queries also occur in train or dev. The v1.1 "
-        "data revision drops 47 queries and 8 passages without text (failed translations) and the test "
-        "queries whose relevant passages are not in the corpus (31,571 of 52,960 test queries remain). TR-"
+        "split of the translated train qrels, so all its queries and judgments come from the English MS MARCO "
+        "train set, which many embedding models are trained on. 11.3% of its queries (3,563 of 31,571; 12.5% in "
+        "v1) also occur in the Turkish train or dev split. The v1.1 data revision drops 47 queries and 8 passages "
+        "without text (failed translations) and the test queries whose relevant passages are not in the corpus "
+        "(31,571 of 52,960 test queries remain). TR-"
         "MTEB v1.1 evaluates the full corpus with all relevant documents of each query; the v1 fork "
         "loaded at most 2,048 qrel rows, cut the corpus to their documents and kept one positive per "
         "query.",

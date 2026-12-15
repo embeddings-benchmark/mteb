@@ -11,7 +11,8 @@ class TQuadRetrieval(AbsTaskRetrieval):
         },
         description="TQuAD, the Turkish question answering dataset on Turkish and Islamic science history built for "
         "the Teknofest 2018 AI competition, as a retrieval task (TR-MTEB): given a question, retrieve the "
-        "paragraph that answers it.",
+        "paragraph that answers it. The test split is TQuAD's dev-v0.1 file; 199 of its 892 (question, "
+        "paragraph) pairs (22.3%) also occur verbatim in TQuAD's train file.",
         reference="https://github.com/TQuad/turkish-nlp-qa-dataset",
         type="Retrieval",
         category="t2t",
