@@ -25,7 +25,7 @@ class TurkishOffensiveLanguageClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{coltekincagr_corpus_2020,
+@inproceedings{coltekin_corpus_2020,
   title = {A Corpus of {T}urkish Offensive Language on Social Media},
   author = {{\c{C}}{\"o}ltekin, {\c{C}}a{\u{g}}r{\i}},
   editor = {Calzolari, Nicoletta  and
