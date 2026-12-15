@@ -8,10 +8,12 @@ class SweAcademicClustering(AbsTaskClustering):
     metadata = TaskMetadata(
         name="SweAcademicClustering",
         description=(
-            "Clustering of 2024-2026 openly licensed (CC-BY/CC0/CC-BY-SA) Swedish academic "
-            "publications into 7 balanced scientific disciplines across two subsets: "
-            "title-only (s2s) and title+abstract (p2p). Labels are dual-verified by "
-            "OpenAlex (primary_topic.score >= 0.70) and an independent LLM audit."
+            "Clustering of Swedish academic publications into seven scientific disciplines "
+            "(Education, Law & Political Science, Medicine & Health, History & Literature, "
+            "Economics & Business, Environmental & Ecology, and Engineering). Evaluates both "
+            "title-only (s2s) and title-plus-abstract (p2p) subsets across 400 openly licensed "
+            "(CC-BY/CC0/CC-BY-SA) 2024-2026 works whose OpenAlex primary-topic labels "
+            "(score >= 0.70) agreed with zero-shot classification by google/gemma-4-31B-it."
         ),
         reference="https://huggingface.co/datasets/naiss-se/swe-academic-clustering",
         dataset={
@@ -32,13 +34,5 @@ class SweAcademicClustering(AbsTaskClustering):
         dialect=[],
         sample_creation="found",
         prompt="Identify the scientific field of the Swedish academic text",
-        bibtex_citation=r"""
-@misc{moell_swe_academic_clustering_2026,
-  author = {Mo{\"e}ll, Birger},
-  title = {SweAcademicClustering: Open-Licensed Dual-Verified Swedish Academic Clustering Benchmark},
-  year = {2026},
-  publisher = {Hugging Face},
-  url = {https://huggingface.co/datasets/naiss-se/swe-academic-clustering},
-}
-""",
+        bibtex_citation="",
     )

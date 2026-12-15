@@ -8,10 +8,11 @@ class SweRiksdagQARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="SweRiksdagQARetrieval",
         description=(
-            "Asymmetric Swedish public-domain (CC0) Q->A retrieval from 2025/26 Swedish "
-            "Parliament (Riksdagen) written parliamentary questions paired 1-to-1 with "
-            "official ministerial answers (7.63x query-to-document length ratio), with "
-            "all headers, question IDs, and opening question-recap paragraphs stripped."
+            "Retrieval of official Swedish ministerial answers given written parliamentary "
+            "questions. Evaluates asymmetric query-to-document retrieval (7.63x length ratio) "
+            "across 534 one-to-one question-answer pairs from the 2025/26 Swedish Parliament "
+            "(Riksdagen) session (CC0 public domain), with headers, question IDs, and opening "
+            "question-recap paragraphs stripped."
         ),
         reference="https://huggingface.co/datasets/naiss-se/swe-riksdag-qa-retrieval",
         dataset={
@@ -34,13 +35,5 @@ class SweRiksdagQARetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Given a Swedish parliamentary question, retrieve the official ministerial answer"
         },
-        bibtex_citation=r"""
-@misc{moell_swe_riksdag_qa_retrieval_2026,
-  author = {Mo{\"e}ll, Birger},
-  title = {SweRiksdagQARetrieval: Asymmetric Swedish Public-Domain Parliamentary QA Retrieval Benchmark},
-  year = {2026},
-  publisher = {Hugging Face},
-  url = {https://huggingface.co/datasets/naiss-se/swe-riksdag-qa-retrieval},
-}
-""",
+        bibtex_citation="",
     )
