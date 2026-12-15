@@ -22,7 +22,7 @@ FULL_MODEL = "mteb/baseline-random-encoder"
     ("name", "version"),
     [
         ("MTEB(eng, v2)", "v2"),
-        ("ViDoRe(v3.1, reranking)", "v3.1"),
+        ("ViDoRe(v3.1, reranking)", "v3.1 Reranking"),
         ("RTEB(v1)", "v1"),
         ("BEIR", None),
     ],
