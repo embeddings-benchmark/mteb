@@ -116,7 +116,7 @@ class BelebeleAT2TReranking(AbsTaskRetrieval):
         bibtex_citation=r"""
 @inproceedings{costa-jussa_2m-belebele_2025,
   address = {Vienna, Austria},
-  author = {Costa-juss{\`a}, Marta R. and Yu, Bokai and Andrews, Pierre and Alastruey, Belen and Camgoz, Necati Cihan and Chuang, Joe and Maillard, Jean and Ropers, Christophe and Turkatenko, Arina and Wood, Carleigh},
+  author = {Costa-jussà, Marta R. and Yu, Bokai and Andrews, Pierre and Alastruey, Belen and Camgoz, Necati Cihan and Chuang, Joe and Maillard, Jean and Ropers, Christophe and Turkatenko, Arina and Wood, Carleigh},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2025},
   editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
   month = {jul},
