@@ -431,6 +431,14 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
     assert isinstance(args.device, str)
 
 
+@pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
+def test_mock_run_cli_device(raw: str, expected: str):
+    """``mteb mock-run --device`` reads a bare GPU index like ``evaluate`` does."""
+    args = build_cli().parse_args(["mock-run", "-m", "dummy", "--device", raw])
+
+    assert args.device == expected
+
+
 def test_mock_run_cli(tmp_path: Path):
     """Test the mock-run subcommand."""
 
