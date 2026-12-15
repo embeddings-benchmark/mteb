@@ -1060,7 +1060,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SparseEncoderWrapper,
                 max_tokens=model.get_max_seq_length(),
-                embed_dim=model.get_embedding_dimension(),
+                embed_dim=model.get_embedding_dimension()
+                if hasattr(model, "get_embedding_dimension")
+                else model.get_sentence_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
                 if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
