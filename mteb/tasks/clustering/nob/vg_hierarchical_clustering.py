@@ -1,7 +1,7 @@
 from typing import Any
 
 from mteb.abstasks.clustering import AbsTaskClustering
-from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
+from mteb.abstasks.task_metadata import TaskMetadata
 
 N_SAMPLES = 2048
 
@@ -36,7 +36,7 @@ class VGHierarchicalClusteringP2P(AbsTaskClustering):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
     )
 
@@ -76,7 +76,7 @@ class VGHierarchicalClusteringS2S(AbsTaskClustering):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
         prompt="Identify the categories (e.g. sports) of given articles in Norwegian",
     )
 

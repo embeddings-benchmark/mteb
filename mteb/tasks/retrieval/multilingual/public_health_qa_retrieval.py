@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
-from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
+from mteb.abstasks.task_metadata import TaskMetadata
 
 _EVAL_SPLIT = "test"
 
@@ -40,5 +40,5 @@ class PublicHealthQARetrieval(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
     )

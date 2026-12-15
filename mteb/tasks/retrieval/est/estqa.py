@@ -1,5 +1,5 @@
 from mteb.abstasks.retrieval import AbsTaskRetrieval
-from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
+from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class EstQA(AbsTaskRetrieval):
@@ -29,5 +29,5 @@ class EstQA(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
     )

@@ -1,5 +1,5 @@
 from mteb.abstasks.classification import AbsTaskClassification
-from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
+from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class DanishPoliticalCommentsClassification(AbsTaskClassification):
@@ -27,7 +27,7 @@ class DanishPoliticalCommentsClassification(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
         prompt="Classify Danish political comments for sentiment",
         superseded_by="DanishPoliticalCommentsClassification.v2",
     )
@@ -60,7 +60,7 @@ class DanishPoliticalCommentsClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
         prompt="Classify Danish political comments for sentiment",
         adapted_from=["DanishPoliticalCommentsClassification"],
     )

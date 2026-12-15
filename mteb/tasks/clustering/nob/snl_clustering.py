@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, TypeVar
 import datasets
 
 from mteb.abstasks.clustering_legacy import AbsTaskClusteringLegacy
-from mteb.abstasks.task_metadata import NoBibtexSpecified, TaskMetadata
+from mteb.abstasks.task_metadata import TaskMetadata
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -47,7 +47,7 @@ class SNLClustering(AbsTaskClusteringLegacy):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=NoBibtexSpecified,
+        bibtex_citation=None,
         superseded_by="SNLHierarchicalClusteringP2P",
     )
 
