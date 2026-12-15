@@ -312,6 +312,23 @@ def test_evaluate_merged_results_filtered_to_task(tmp_path: Path):
     assert set(cached[0].eval_splits) == {"val", "test"}
 
 
+def test_evaluate_reranking_does_not_reuse_cached_retrieval(tmp_path: Path):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(tmp_path / "cache")
+    retrieval = mteb.evaluate(
+        model, MockRetrievalTask(), cache=cache, prediction_folder=tmp_path
+    )[0]
+
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    expected = mteb.evaluate(model, rerank_task, cache=None)[0]
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    reranked = mteb.evaluate(model, rerank_task, cache=cache)[0]
+    assert reranked.get_score() == expected.get_score() != retrieval.get_score()
+
+    retrieval_again = mteb.evaluate(model, MockRetrievalTask(), cache=cache)[0]
+    assert retrieval_again.get_score() == retrieval.get_score()
+
+
 def test_evaluate_aggregate_ignores_extra_cached_subtask_subsets(tmp_path: Path):
     model = mteb.get_model("mteb/baseline-random-encoder")
     task = MockAggregatedTask()
