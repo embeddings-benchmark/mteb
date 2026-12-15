@@ -620,9 +620,6 @@ class GeeVecAPIModel(AbsEncoder):
         ):
             return sentences
 
-        if prompt_type == PromptType.document:
-            return sentences
-
         instruction = self._resolve_instruction(task_metadata, prompt_type)
         if not instruction:
             return sentences
