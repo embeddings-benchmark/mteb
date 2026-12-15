@@ -45,4 +45,26 @@ class Winoground(AbsTaskImageTextPairClassification):
   year = {2022},
 }
 """,
+        superseded_by="Winoground.v2",
+    )
+
+
+class WinogroundV2(AbsTaskImageTextPairClassification):
+    images_column_names = ("image_0", "image_1")
+    texts_column_names = ("caption_0", "caption_1")
+    _require_unique_winner = True
+
+    metadata = Winoground.metadata.model_copy(
+        update={
+            "name": "Winoground.v2",
+            "description": (
+                "Winoground tests whether a model can match two images to two "
+                "captions that use the same words in different orders. "
+                "The previous version broke ties in favor of the first option. "
+                "Version 2 requires the correct image or caption to score strictly "
+                "higher than the alternative, as in the original Winoground evaluation."
+            ),
+            "adapted_from": ["Winoground"],
+            "superseded_by": None,
+        }
     )
