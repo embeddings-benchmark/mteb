@@ -35,5 +35,5 @@ class SweRiksdagQARetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Given a Swedish parliamentary question, retrieve the official ministerial answer"
         },
-        bibtex_citation="",
+        bibtex_citation=None,
     )

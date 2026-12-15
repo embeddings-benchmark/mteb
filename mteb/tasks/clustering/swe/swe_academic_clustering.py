@@ -34,5 +34,5 @@ class SweAcademicClustering(AbsTaskClustering):
         dialect=[],
         sample_creation="found",
         prompt="Identify the scientific field of the Swedish academic text",
-        bibtex_citation="",
+        bibtex_citation=None,
     )
