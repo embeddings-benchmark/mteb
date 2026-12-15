@@ -81,23 +81,11 @@ class OverwriteStrategy(HelpfulStrEnum):
     ONLY_CACHE = "only-cache"
 
 
-def _is_sentence_transformers_model(model: object) -> bool:
-    """Whether `model`'s class comes from the `sentence_transformers` package.
-
-    Used to decide whether a failed optional import (e.g. `SparseEncoder`, `MultiVectorEncoder`
-    not existing in the installed sentence-transformers version) should raise an actionable
-    `ImportError`, or silently return `False` so an unrelated custom `EncoderProtocol` model
-    (which just happens to reach this fallback check, e.g. a bare `ModelMeta`) isn't penalized
-    for sentence-transformers being outdated or partially unavailable.
-    """
-    return type(model).__module__.startswith("sentence_transformers")
-
-
 def _is_sparse_encoder(model: object) -> TypeGuard[SparseEncoder]:
     try:
         from sentence_transformers.sparse_encoder import SparseEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith("sentence_transformers.sparse_encoder"):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'SparseEncoder' isn't available "
                 "in your installed version. Please upgrade with `pip install -U sentence-transformers` "
@@ -111,7 +99,9 @@ def _is_multi_vector_encoder(model: object) -> TypeGuard[MultiVectorEncoder]:
     try:
         from sentence_transformers import MultiVectorEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith(
+            "sentence_transformers.multi_vector_encoder"
+        ):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'MultiVectorEncoder' isn't "
                 "available in your installed version. Please upgrade with "
@@ -128,11 +118,17 @@ def _sanitize_model(
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     wrapped_model: MTEBModels | ModelMeta
-    if isinstance(model, SentenceTransformer):
-        wrapped_model = SentenceTransformerEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif isinstance(model, CrossEncoder):
+    if isinstance(model, CrossEncoder):
         wrapped_model = CrossEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_sparse_encoder(model):
+        wrapped_model = SparseEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_multi_vector_encoder(model):
+        wrapped_model = MultiVectorWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif isinstance(model, SentenceTransformer):
+        wrapped_model = SentenceTransformerEncoderWrapper(model)
         meta = wrapped_model.mteb_model_meta
     elif isinstance(model, ModelMeta):
         wrapped_model = model
@@ -145,12 +141,6 @@ def _sanitize_model(
             else ModelMeta.create_empty()
         )
         wrapped_model = cast("MTEBModels | ModelMeta", model)
-    elif _is_sparse_encoder(model):
-        wrapped_model = SparseEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif _is_multi_vector_encoder(model):
-        wrapped_model = MultiVectorWrapper(model)
-        meta = wrapped_model.mteb_model_meta
     else:
         meta = ModelMeta.create_empty()
         wrapped_model = meta
