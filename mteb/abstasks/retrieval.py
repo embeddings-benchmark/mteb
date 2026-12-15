@@ -66,15 +66,22 @@ def _filter_queries_without_positives(
     """Keep split queries with judgments and, for reranking, nonempty candidates."""
     query_ids = set(queries["id"])
     _relevant_docs = {}
+    missing_candidates = 0
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
             continue
         if idx not in query_ids:  # not one of this split's queries
             continue
         if top_ranked is not None and not top_ranked.get(idx):
+            missing_candidates += 1
             continue
         _relevant_docs[idx] = relevant_docs[idx]
 
+    if missing_candidates:
+        logger.warning(
+            "Queries excluded from scoring due to missing reranking candidates: %d",
+            missing_candidates,
+        )
     ids_to_keep = set(_relevant_docs.keys())
     indices = [i for i, id_ in enumerate(queries["id"]) if id_ in ids_to_keep]
     queries = queries.select(indices)
@@ -350,7 +357,8 @@ class AbsTaskRetrieval(AbsTask):
         Returns:
             Dictionary of evaluation scores
         """
-        # ensure queries format (see #3030)
+        # Keep the original split intact for evaluations with different candidates.
+        data_split = data_split.copy()
         data_split["relevant_docs"], data_split["queries"] = (
             _filter_queries_without_positives(
                 data_split["relevant_docs"],
@@ -358,6 +366,11 @@ class AbsTaskRetrieval(AbsTask):
                 data_split["top_ranked"],
             )
         )
+        if not data_split["relevant_docs"]:
+            raise ValueError(
+                f"No queries remain for {self.metadata.name} ({hf_subset=}, {hf_split=}) "
+                "after filtering empty judgments and missing reranking candidates."
+            )
         retriever = RetrievalEvaluator(
             corpus=data_split["corpus"],
             queries=data_split["queries"],
