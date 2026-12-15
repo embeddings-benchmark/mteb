@@ -89,6 +89,18 @@ def test_benchmark_get_score(mock_mteb_cache: ResultCache):
         assert np.allclose(scores[model_name]["Mean(TaskType)"], expected)
 
 
+def test_select_tasks_iterator_keeps_all_model_scores(mock_mteb_cache: ResultCache):
+    expected = MODELS_SCORES["Mean(Task)"]
+    results = mock_mteb_cache.load_results(models=list(expected))
+    tasks = _make_benchmark().tasks
+
+    scores = results.select_tasks(iter(tasks)).get_aggregated_scores()
+
+    assert {name: s["Mean(Task)"] for name, s in scores.items()} == pytest.approx(
+        expected
+    )
+
+
 def test_benchmark_get_score_missing_tasks(mock_mteb_cache: ResultCache):
     """get_score returns None for models with missing task results."""
     mock_benchmark = _make_benchmark(extra_tasks=["BelebeleRetrieval"])

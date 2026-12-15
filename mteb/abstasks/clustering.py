@@ -14,6 +14,7 @@ from sklearn.metrics.cluster import adjusted_mutual_info_score, v_measure_score
 from mteb._create_dataloaders import create_dataloader
 from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 from mteb.types import HFSubset
 from mteb.types.statistics import ClusteringFastDescriptiveStatistics
 
@@ -73,6 +74,7 @@ def _evaluate_clustering_bootstrapped(
         max_depth = min(max_depth, max(map(len, labels)))
     else:
         max_depth = max(map(len, labels))
+    embeddings = _to_numpy_compatible(embeddings)
     # Evaluate on each level til max depth
     for i_level in range(max_depth):
         level_labels: list[str | int] = []

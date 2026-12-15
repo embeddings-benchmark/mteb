@@ -1,4 +1,7 @@
+import json
 from pathlib import Path
+
+import pytest
 
 import mteb
 from mteb.cache import ResultCache
@@ -32,3 +35,34 @@ def test_two_stage_reranking(tmp_path: Path):
         de_results[0].scores["test"][0]["ndcg_at_1"]
         == ce_results[0].scores["test"][0]["ndcg_at_1"]
     )
+
+
+@pytest.mark.parametrize(
+    ("ignore_identical_ids", "skip_first_result", "expected"),
+    [
+        (False, False, ["q1"]),
+        (True, False, ["d1"]),
+        (False, True, ["q1", "d1"]),
+        (True, True, ["d1", "d2"]),
+    ],
+)
+def test_convert_to_reranking_candidates(
+    tmp_path: Path,
+    ignore_identical_ids: bool,
+    skip_first_result: bool,
+    expected: list[str],
+):
+    task = MockRetrievalTask()
+    task.ignore_identical_ids = ignore_identical_ids
+    task.skip_first_result = skip_first_result
+    task.load_data()
+    scores = {"q1": {"q1": 1.0, "d1": 0.9, "d2": 0.1}}
+    previous_results = {"mteb_model_meta": {}}
+    for subset, splits in task.dataset.items():
+        previous_results[subset] = dict.fromkeys(splits, scores)
+    predictions = tmp_path / "predictions.json"
+    predictions.write_text(json.dumps(previous_results))
+
+    task = task.convert_to_reranking(predictions, top_k=1)
+
+    assert task.dataset["default"]["test"]["top_ranked"]["q1"] == expected

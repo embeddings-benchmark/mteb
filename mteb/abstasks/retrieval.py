@@ -60,9 +60,13 @@ logger = logging.getLogger(__name__)
 def _filter_queries_without_positives(
     relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
+    """Drop qrels with no relevant document, and qrels for query ids not in this split's queries."""
+    query_ids = set(queries["id"])
     _relevant_docs = {}
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
+            continue
+        if idx not in query_ids:  # not one of this split's queries
             continue
         _relevant_docs[idx] = relevant_docs[idx]
 
@@ -107,6 +111,7 @@ class AbsTaskRetrieval(AbsTask):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.k_values = tuple(sorted(set(self.k_values)))
         self._top_k: int = max(self.k_values)
 
     def convert_v1_dataset_format_to_v2(
@@ -763,6 +768,8 @@ class AbsTaskRetrieval(AbsTask):
 
         self._previous_results_model_meta = previous_results["mteb_model_meta"]
 
+        # The first result is dropped after reranking, when the order may change.
+        candidate_limit = top_k + int(self.skip_first_result)
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 top_ranked: RetrievalOutputType = previous_results[subset][split]
@@ -771,8 +778,14 @@ class AbsTaskRetrieval(AbsTask):
 
                 top_k_sorted = defaultdict(list)
                 for query_id, values in top_ranked.items():
-                    sorted_keys = sorted(values, key=lambda k: values[k], reverse=True)
-                    top_k_sorted[query_id] = sorted_keys[: self._top_k]
+                    # scoring drops a query's own id, so it must not take a slot here
+                    candidates = values
+                    if self.ignore_identical_ids:
+                        candidates = {k: v for k, v in values.items() if k != query_id}
+                    sorted_keys = sorted(
+                        candidates, key=lambda k: candidates[k], reverse=True
+                    )
+                    top_k_sorted[query_id] = sorted_keys[:candidate_limit]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self

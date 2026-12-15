@@ -3791,6 +3791,16 @@
                 "note": ""
             }
         },
+        "li_inspire_2026|10.21437/Interspeech.2026-1026||inspire: a benchmark for instruction-aware speech retrieval|2026": {
+            "stored_at": 1797118212.9607759,
+            "value": {
+                "verdict": "OK",
+                "found_title": "INSPIRE: A Benchmark for Instruction-Aware Speech Retrieval",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "li_jmteb_2026|10.63317/5ouzpv2f2f6k||{jmteb} and {jmteb}-lite: {j}apanese massive text embedding benchmark and its lightweight version|2026": {
             "stored_at": 1796920819.9262016,
             "value": {
@@ -5971,6 +5981,16 @@
                 "note": ""
             }
         },
+        "sastry_taxabind_2025|||taxabind: a unified embedding space for ecological applications|2025": {
+            "stored_at": 1797157304.0228128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "TaxaBind: A Unified Embedding Space for Ecological Applications",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sawczyn_developing_2024|10.18653/v1/2024.findings-acl.652||developing {pugg} for {p}olish: a modern approach to {kbqa}, {mrc}, and {ir} dataset construction|2024": {
             "stored_at": 1796921223.9321513,
             "value": {
@@ -6231,6 +6251,16 @@
                 "note": ""
             }
         },
+        "shtopko_omnideberta_2026||2612.11176|{omnideberta}: replacing modality towers with one efficient encoder that embeds, decides and writes across text, images and speech|2026": {
+            "stored_at": 1797279745.0279405,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniDeBERTa: Replacing Modality Towers with One Efficient Encoder that Embeds, Decides and Writes across Text, Images and Speech",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sigurbergsson_offensive_2020||1908.04531|offensive language and hate speech detection for {d}anish|2020": {
             "stored_at": 1796920664.6586204,
             "value": {
@@ -6351,7 +6381,7 @@
                 "note": ""
             }
         },
-        "sogancoglu_biosses_2017|10.1093/bioinformatics/btx238||{biosses: a semantic sentence similarity estimation system for the biomedical domain}|2017": {
+        "sogancioglu_biosses_2017|10.1093/bioinformatics/btx238||{biosses: a semantic sentence similarity estimation system for the biomedical domain}|2017": {
             "stored_at": 1796921296.63085,
             "value": {
                 "verdict": "OK",
@@ -6527,6 +6557,16 @@
                 "verdict": "OK",
                 "found_title": "BRIGHT: A Realistic and Challenging Benchmark for Reasoning-Intensive Retrieval",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "su_one_2023|10.18653/v1/2023.findings-acl.71||one embedder, any task: instruction-finetuned text embeddings|2023": {
+            "stored_at": 1797013116.0800543,
+            "value": {
+                "verdict": "OK",
+                "found_title": "One Embedder, Any Task: Instruction-Finetuned Text Embeddings",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }

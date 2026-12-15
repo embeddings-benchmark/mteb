@@ -16,7 +16,7 @@ from mteb.models.model_meta import (
 )
 from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
-from mteb.similarity_functions import max_sim, pairwise_max_sim
+from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
 
 _EXPERIMENTS_FOLDER_NAME = "experiments"
 
@@ -48,13 +48,7 @@ def _to_cpu(vectors: Array) -> Array:
     import torch
 
     if isinstance(vectors, torch.Tensor):
-        vectors = vectors.detach().cpu()
-        if vectors.is_floating_point() and vectors.dtype not in {
-            torch.float16,
-            torch.float32,
-            torch.float64,
-        }:
-            vectors = vectors.float()
+        vectors = cast("torch.Tensor", _to_numpy_compatible(vectors.detach().cpu()))
         return vectors if vectors.is_sparse else vectors.numpy()
     return vectors
 

@@ -9127,7 +9127,7 @@ wheels = [
 
 [[package]]
 name = "mteb"
-version = "2.28.4"
+version = "2.28.6"
 source = { editable = "." }
 default-groups = ["citations", "docs", "lint", "test", "typing"]
 dependencies = [
