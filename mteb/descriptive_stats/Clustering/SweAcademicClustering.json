@@ -1,0 +1,130 @@
+{
+    "test": {
+        "num_samples": 800,
+        "text_statistics": {
+            "total_text_length": 744298,
+            "min_text_length": 20,
+            "average_text_length": 930.3725,
+            "max_text_length": 3658,
+            "unique_texts": 800
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 7,
+            "labels": {
+                "Economics & Business": {
+                    "count": 88
+                },
+                "Education": {
+                    "count": 200
+                },
+                "Engineering": {
+                    "count": 56
+                },
+                "Environmental & Ecology": {
+                    "count": 84
+                },
+                "History & Literature": {
+                    "count": 116
+                },
+                "Law & Political Science": {
+                    "count": 130
+                },
+                "Medicine & Health": {
+                    "count": 126
+                }
+            }
+        },
+        "hf_subset_descriptive_stats": {
+            "s2s": {
+                "num_samples": 400,
+                "text_statistics": {
+                    "total_text_length": 33274,
+                    "min_text_length": 20,
+                    "average_text_length": 83.185,
+                    "max_text_length": 218,
+                    "unique_texts": 400
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "labels_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 7,
+                    "labels": {
+                        "Economics & Business": {
+                            "count": 44
+                        },
+                        "Education": {
+                            "count": 100
+                        },
+                        "Engineering": {
+                            "count": 28
+                        },
+                        "Environmental & Ecology": {
+                            "count": 42
+                        },
+                        "History & Literature": {
+                            "count": 58
+                        },
+                        "Law & Political Science": {
+                            "count": 65
+                        },
+                        "Medicine & Health": {
+                            "count": 63
+                        }
+                    }
+                }
+            },
+            "p2p": {
+                "num_samples": 400,
+                "text_statistics": {
+                    "total_text_length": 711024,
+                    "min_text_length": 271,
+                    "average_text_length": 1777.56,
+                    "max_text_length": 3658,
+                    "unique_texts": 400
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "labels_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 7,
+                    "labels": {
+                        "Economics & Business": {
+                            "count": 44
+                        },
+                        "Education": {
+                            "count": 100
+                        },
+                        "Engineering": {
+                            "count": 28
+                        },
+                        "Environmental & Ecology": {
+                            "count": 42
+                        },
+                        "History & Literature": {
+                            "count": 58
+                        },
+                        "Law & Political Science": {
+                            "count": 65
+                        },
+                        "Medicine & Health": {
+                            "count": 63
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
