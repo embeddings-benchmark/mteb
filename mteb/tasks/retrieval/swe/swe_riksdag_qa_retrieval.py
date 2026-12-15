@@ -8,16 +8,17 @@ class SweRiksdagQARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="SweRiksdagQARetrieval",
         description=(
-            "Retrieval of official Swedish ministerial answers given written parliamentary "
-            "questions. Evaluates asymmetric query-to-document retrieval (7.63x length ratio) "
-            "across 534 one-to-one question-answer pairs from the 2025/26 Swedish Parliament "
-            "(Riksdagen) session (CC0 public domain), with headers, question IDs, and opening "
-            "question-recap paragraphs stripped."
+            "Retrieval of official Swedish ministerial answers given self-contained written "
+            "parliamentary questions. Evaluates asymmetric query-to-document retrieval "
+            "across 515 strictly one-to-one, deduplicated question-answer pairs from the "
+            "2025/26 Swedish Parliament (Riksdagen) session (CC0 public domain), with "
+            "headers, question IDs, opening question-recap paragraphs, and context-free "
+            "anaphoric queries removed."
         ),
         reference="https://huggingface.co/datasets/naiss-se/swe-riksdag-qa-retrieval",
         dataset={
             "path": "naiss-se/swe-riksdag-qa-retrieval",
-            "revision": "f053684e95b12eed92b7de2f8f08c4a1291a12d7",
+            "revision": "993e0c8c13e0803e195c2f472c20b08c87ec3af4",
         },
         type="Retrieval",
         category="t2t",

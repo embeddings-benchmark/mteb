@@ -8,17 +8,17 @@ class SweAcademicClustering(AbsTaskClustering):
     metadata = TaskMetadata(
         name="SweAcademicClustering",
         description=(
-            "Clustering of Swedish academic publications into seven scientific disciplines "
-            "(Education, Law & Political Science, Medicine & Health, History & Literature, "
-            "Economics & Business, Environmental & Ecology, and Engineering). Evaluates both "
-            "title-only (s2s) and title-plus-abstract (p2p) subsets across 400 openly licensed "
-            "(CC-BY/CC0/CC-BY-SA) 2024-2026 works whose OpenAlex primary-topic labels "
-            "(score >= 0.70) agreed with zero-shot classification by google/gemma-4-31B-it."
+            "Clustering of Swedish academic publications into seven balanced scientific "
+            "disciplines (42 works each: Education, Law & Political Science, Medicine & "
+            "Health, History & Literature, Economics & Business, Environmental & Ecology, "
+            "and Engineering). Evaluates both title-only (s2s) and title-plus-abstract "
+            "(p2p) subsets across 294 openly licensed (CC-BY/CC0/CC-BY-SA) 2024-2026 works "
+            "labeled directly from OpenAlex primary_topic (score >= 0.70, no LLM filtering)."
         ),
         reference="https://huggingface.co/datasets/naiss-se/swe-academic-clustering",
         dataset={
             "path": "naiss-se/swe-academic-clustering",
-            "revision": "1408a262b508925ba9844452b6e0cc4ce300605f",
+            "revision": "fff1f484a07e464cbbf71c3c01019eb059b8a8c5",
         },
         type="Clustering",
         category="t2c",
