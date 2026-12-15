@@ -38,15 +38,23 @@ def test_two_stage_reranking(tmp_path: Path):
 
 
 @pytest.mark.parametrize(
-    ("ignore_identical_ids", "expected"), [(True, ["d1"]), (False, ["q1"])]
+    ("ignore_identical_ids", "skip_first_result", "expected"),
+    [
+        (False, False, ["q1"]),
+        (True, False, ["d1"]),
+        (False, True, ["q1", "d1"]),
+        (True, True, ["d1", "d2"]),
+    ],
 )
-def test_convert_to_reranking_query_own_id(
-    tmp_path: Path, ignore_identical_ids: bool, expected: list[str]
+def test_convert_to_reranking_candidates(
+    tmp_path: Path,
+    ignore_identical_ids: bool,
+    skip_first_result: bool,
+    expected: list[str],
 ):
-    # scoring drops a query's own id when ignore_identical_ids is set,
-    # so then it must not take one of the top_k slots
     task = MockRetrievalTask()
     task.ignore_identical_ids = ignore_identical_ids
+    task.skip_first_result = skip_first_result
     task.load_data()
     scores = {"q1": {"q1": 1.0, "d1": 0.9, "d2": 0.1}}
     previous_results = {"mteb_model_meta": {}}

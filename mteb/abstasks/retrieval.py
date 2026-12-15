@@ -768,6 +768,8 @@ class AbsTaskRetrieval(AbsTask):
 
         self._previous_results_model_meta = previous_results["mteb_model_meta"]
 
+        # The first result is dropped after reranking, when the order may change.
+        candidate_limit = top_k + int(self.skip_first_result)
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 top_ranked: RetrievalOutputType = previous_results[subset][split]
@@ -783,7 +785,7 @@ class AbsTaskRetrieval(AbsTask):
                     sorted_keys = sorted(
                         candidates, key=lambda k: candidates[k], reverse=True
                     )
-                    top_k_sorted[query_id] = sorted_keys[: self._top_k]
+                    top_k_sorted[query_id] = sorted_keys[:candidate_limit]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self
