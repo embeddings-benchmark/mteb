@@ -1,8 +1,10 @@
+import numpy as np
 import pytest
 
 import mteb
 from mteb._evaluators import AnySTSEvaluator
-from mteb.mocks.mock_tasks import MockSTSTask
+from mteb.mocks.mock_tasks import MockPairClassificationTask, MockSTSTask
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.timing import TimingStack
 
 
@@ -43,3 +45,28 @@ def test_output_structure(model, mock_task):
     assert "manhattan_distances" in scores
     assert "euclidean_distances" in scores
     assert "similarity_scores" in scores
+
+
+@pytest.mark.parametrize(
+    ("task", "metric"),
+    [(MockSTSTask(), "cosine_spearman"), (MockPairClassificationTask(), "cosine_ap")],
+)
+@pytest.mark.parametrize("negative_left", [[1, 0], [0, 0]])
+def test_zero_embedding_cosine(task, metric, negative_left):
+    task.load_data()
+    # The positive pair has cosine 1/sqrt(10). A zero vector must not outrank it.
+    embeddings = iter(([[1, 0], negative_left], [[1, 3], [0, 0]]))
+
+    class FixedEncoder(AbsEncoder):
+        def encode(self, inputs, **kwargs: object):
+            return np.asarray(next(embeddings), dtype=np.float32)
+
+    scores = task._evaluate_subset(
+        FixedEncoder(),
+        task.dataset["test"],
+        encode_kwargs={"batch_size": 2},
+        hf_split="test",
+        hf_subset="default",
+        timer=TimingStack(),
+    )
+    assert scores[metric] == pytest.approx(1.0)

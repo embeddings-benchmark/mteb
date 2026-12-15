@@ -146,6 +146,18 @@ def _compute_on_best_device(
         return core_fn(to(a, cpu), to(b, cpu), cpu).to(a_device)
 
 
+def _paired_cosine_scores(a: Array, b: Array) -> Array:
+    """Keep sklearn's rounding for nonzero pairs and match pairwise_cos_sim for zeros."""
+    import numpy as np
+    from sklearn.metrics.pairwise import paired_cosine_distances
+
+    # The half-squared distance shortcut assumes unit norms. With one or two
+    # zero vectors it gives a similarity of 0.5 or 1 instead of 0.
+    scores = np.asarray(1 - paired_cosine_distances(a, b))
+    scores[~np.asarray(a).any(axis=1) | ~np.asarray(b).any(axis=1)] = 0
+    return scores
+
+
 def compute_pairwise_similarity(
     model: EncoderProtocol, embedding1: Array, embedding2: Array
 ) -> Array:

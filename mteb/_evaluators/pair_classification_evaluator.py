@@ -5,14 +5,17 @@ from typing import TYPE_CHECKING, Any, TypedDict
 
 import numpy as np
 from sklearn.metrics.pairwise import (
-    paired_cosine_distances,
     paired_euclidean_distances,
     paired_manhattan_distances,
 )
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
-from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
+from mteb.similarity_functions import (
+    _paired_cosine_scores,
+    _upcast_low_precision,
+    compute_pairwise_similarity,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -170,7 +173,7 @@ class PairClassificationEvaluator(Evaluator):
         ):
             embeddings1_np = np.asarray(_upcast_low_precision(embeddings1))
             embeddings2_np = np.asarray(_upcast_low_precision(embeddings2))
-            cosine_scores = 1 - paired_cosine_distances(embeddings1_np, embeddings2_np)
+            cosine_scores = _paired_cosine_scores(embeddings1_np, embeddings2_np)
             manhattan_distances = paired_manhattan_distances(
                 embeddings1_np, embeddings2_np
             )

@@ -4,13 +4,16 @@ import logging
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 from sklearn.metrics.pairwise import (
-    paired_cosine_distances,
     paired_euclidean_distances,
     paired_manhattan_distances,
 )
 
 from mteb._create_dataloaders import create_dataloader
-from mteb.similarity_functions import _to_numpy_compatible, compute_pairwise_similarity
+from mteb.similarity_functions import (
+    _paired_cosine_scores,
+    _to_numpy_compatible,
+    compute_pairwise_similarity,
+)
 
 from .evaluator import Evaluator
 
@@ -150,9 +153,7 @@ class AnySTSEvaluator(Evaluator):
         ):
             embeddings1_np = _to_numpy_compatible(embeddings1)
             embeddings2_np = _to_numpy_compatible(embeddings2)
-            cosine_scores = 1 - (
-                paired_cosine_distances(embeddings1_np, embeddings2_np)
-            )
+            cosine_scores = _paired_cosine_scores(embeddings1_np, embeddings2_np)
             manhattan_distances = -paired_manhattan_distances(
                 embeddings1_np, embeddings2_np
             )
