@@ -4,7 +4,7 @@
 a minimal install for working with tasks, benchmarks, model metadata and results. Loading and running models
 needs `mteb`. Install either one, not both, as they contain the same files.
 
-It is generated from the root `pyproject.toml` at release time, with the extras filled in like for `mteb` (see
+It is generated from the root `pyproject.toml` at release time, with the old extras filled in like for `mteb` (see
 `build_package.py`), so adding a dependency or an extra only ever means editing that file.
 
 Usage:

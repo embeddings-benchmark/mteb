@@ -1,8 +1,6 @@
-"""Build `mteb` into `dist/`, with the extras filled in from `mteb/models/required_dependencies.py`.
+"""Build `mteb` into `dist/`, with the old model-specific extras filled in from `legacy_extras.py`.
 
-The versions of mteb's own dependencies that models need are kept out of `pyproject.toml`, so that `uv.lock` doesn't
-have to resolve them against each other. This adds them back to the published extras, so that `pip install mteb[...]`
-installs the same packages as when they were in `pyproject.toml`. The build runs on a copy, so `pyproject.toml` in the
+They are empty in `pyproject.toml` to keep `uv.lock` small. The build runs on a copy, so `pyproject.toml` in the
 repository (and in the release commit) never changes.
 
 Usage:
@@ -12,79 +10,25 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from types import ModuleType
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    import tomli as tomllib
+from legacy_extras import LEGACY_EXTRAS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SECTION = "[project.optional-dependencies]\n"
-
-
-def _required_dependencies_module() -> ModuleType:
-    # loaded from its file, as importing `mteb` would need mteb's dependencies installed
-    path = REPO_ROOT / "mteb" / "models" / "required_dependencies.py"
-    spec = importlib.util.spec_from_file_location("required_dependencies", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def filled_extras(extras: dict[str, list[str]]) -> dict[str, list[str]]:
-    """Return the extras of `pyproject.toml` as they are published."""
-    module = _required_dependencies_module()
-    filled = dict(extras)
-    for name, target in module.MERGED_EXTRAS.items():
-        if extras.get(name) != []:
-            raise ValueError(f"merged extra {name!r} must be empty in pyproject.toml")
-        if not extras.get(target):
-            raise ValueError(
-                f"extra {name!r} is merged into {target!r}, which is missing or empty"
-            )
-        filled[name] = list(extras[target])
-    for name, requirements in module.REQUIRED_DEPENDENCIES.items():
-        if name not in extras:
-            raise ValueError(f"add the extra {name!r} to pyproject.toml, even if empty")
-        filled[name] = [*filled[name], *requirements]
-    return filled
 
 
 def filled_pyproject(pyproject: str) -> str:
-    """Return `pyproject.toml` with the published extras."""
-    extras = tomllib.loads(pyproject)["project"]["optional-dependencies"]
-    filled = filled_extras(extras)
-
-    start = pyproject.index(SECTION) + len(SECTION)
-    end = pyproject.find("\n[", start)
-    section = pyproject[start:end]
-    for name, requirements in filled.items():
-        if requirements == extras.get(name):
-            continue
-        line = f"{name} = {json.dumps(requirements)}"
-        section, count = re.subn(
-            rf"^{re.escape(name)} = \[[^\]\n]*\].*$", line, section, flags=re.M
-        )
-        if count != 1:
-            raise ValueError(
-                f"expected the extra {name!r} on one line in pyproject.toml"
-            )
-    pyproject = pyproject[:start] + section + pyproject[end:]
-
-    if tomllib.loads(pyproject)["project"]["optional-dependencies"] != filled:
-        raise ValueError("the filled pyproject.toml does not have the expected extras")
+    """Return `pyproject.toml` as it is published, with the legacy extras filled in."""
+    for name, requirements in LEGACY_EXTRAS.items():
+        empty = f"\n{name} = []\n"
+        if pyproject.count(empty) != 1:
+            raise ValueError(f"expected one line `{name} = []` in pyproject.toml")
+        pyproject = pyproject.replace(empty, f"\n{name} = {json.dumps(requirements)}\n")
     return pyproject
 
 

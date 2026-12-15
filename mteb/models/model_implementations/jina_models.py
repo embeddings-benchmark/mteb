@@ -1410,7 +1410,13 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["einops", "flash_attention", "jina"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops",
+        "flash_attention",
+        "transformers-v4",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(

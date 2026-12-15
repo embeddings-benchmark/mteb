@@ -26,7 +26,6 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import Requirement
-from packaging.utils import canonicalize_name
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
@@ -47,7 +46,6 @@ from mteb._requires_package import (
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
 from mteb.models.models_protocols import MTEBModels
-from mteb.models.required_dependencies import REQUIRED_DEPENDENCIES
 from mteb.types import (
     ISOLanguageScript,
     Licenses,
@@ -206,10 +204,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
             precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
             that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
-        extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
+        extra_requirements_groups: Extras of mteb and versions of packages needed to run the model, e.g.
+            `["flash_attention", "transformers==4.51.0"]`. An entry with a version is a requirement, any other is an extra.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
-            The versions of mteb's own dependencies that an extra needs are in `mteb/models/required_dependencies.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -541,14 +539,12 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         return model
 
     def _check_requirements(self) -> None:
-        groups = self._resolve_extras_groups()
-        if not groups:
+        groups, requirements = self._resolve_extras_groups()
+        if not groups and not requirements:
             return
 
         self._validate_extras_groups(groups)
 
-        # the extras' versions of mteb's own dependencies, which only the published package adds to the extras
-        requirements = [r for g in groups for r in REQUIRED_DEPENDENCIES.get(g, [])]
         missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
             _install_extras(self.name, groups, requirements)
@@ -563,9 +559,12 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
 
-    def _resolve_extras_groups(self) -> list[str]:
-        """Collect the extras groups this model requires, including modality defaults."""
-        groups: list[str] = list(self.extra_requirements_groups or [])
+    def _resolve_extras_groups(self) -> tuple[list[str], list[str]]:
+        """Collect the extras groups, including modality defaults, and the requirements with a version of this model."""
+        groups: list[str] = []
+        requirements: list[str] = []
+        for entry in self.extra_requirements_groups or []:
+            (requirements if Requirement(entry).specifier else groups).append(entry)
 
         # handle modality specific dependencies inside baseline functions
         if self.name and not self.name.startswith("mteb/baseline"):
@@ -576,7 +575,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             if "video" in self.modalities and "video" not in groups:
                 groups.append("video")
 
-        return groups
+        return groups, requirements
 
     @staticmethod
     def _validate_extras_groups(groups: Sequence[str]) -> None:
@@ -609,8 +608,6 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 "Could not retrieve mteb package requirements. Make sure mteb is installed properly."
             )
 
-        # the published extras already contain the requirements, so check each one only once
-        checked = set()
         for req_str in mteb_requires:
             req = Requirement(req_str)
 
@@ -619,15 +616,12 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            checked.add((canonicalize_name(req.name), req.specifier))
             if (missing := _unmet_requirement(req_str)) is not None:
                 missing_dependencies.append(missing)
 
         for req_str in requirements:
             req = Requirement(req_str)
             if req.marker is not None and not req.marker.evaluate({"extra": ""}):
-                continue
-            if (canonicalize_name(req.name), req.specifier) in checked:
                 continue
             if (missing := _unmet_requirement(req_str)) is not None:
                 missing_dependencies.append(missing)

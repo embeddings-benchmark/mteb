@@ -343,24 +343,19 @@ As it is an optional dependency, you can't use top-level dependencies, but will 
     )
     ```
 
-Versions of packages that mteb already installs, such as `transformers`, `sentence-transformers` or `torch`, don't go in the extras in `pyproject.toml`, because uv would have to resolve them against each other in `uv.lock`. Add them to `REQUIRED_DEPENDENCIES` in `mteb/models/required_dependencies.py` under the name of the model's extra, and add that extra to `pyproject.toml` (empty if it needs no other packages). Before adding a new one, check whether an existing entry already has the versions your model needs. The versions are checked when the model is loaded, and the release build adds them to the published extra, so `pip install mteb[my-model]` installs them:
+If the model needs a specific version of a package that mteb already installs, such as `transformers`, `sentence-transformers` or `torch`, add the version to `extra_requirements_groups`, next to the extras. For example, `nvidia/llama-embed-nemotron-8b` needs flash attention and an old version of transformers:
 
 ```python
-# mteb/models/required_dependencies.py
-REQUIRED_DEPENDENCIES = {
-    ...,
-    "my-model": ["transformers>=5.13.0"],
-}
-
-# pyproject.toml
-# my-model = []
-
-# your model file
 ModelMeta(
-    ...,
-    extra_requirements_groups=["my-model"],
+    name="nvidia/llama-embed-nemotron-8b",
+    extra_requirements_groups=["flash_attention", "transformers==4.51.0"],
+    ...
 )
 ```
+
+If it is not installed, loading the model shows the command to install it: `pip install mteb[flash_attention] "transformers==4.51.0"`.
+
+Use an existing extra where there is one (e.g. `einops`, or `transformers-v4` for `transformers<5`) and only add an extra for a new package, named after the package. Don't add an extra for a single model: the ones in `pyproject.toml` that are empty (e.g. `nvembed`) are only kept for backward compatibility.
 
 ### Local Model Verification using mock tasks
 

@@ -222,7 +222,11 @@ qwen3_vl_reranker_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl-utils", "multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 qwen3_vl_reranker_8b = ModelMeta(
@@ -250,5 +254,9 @@ qwen3_vl_reranker_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["qwen-vl-utils", "multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

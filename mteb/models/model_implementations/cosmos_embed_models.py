@@ -208,7 +208,8 @@ _COSMOS_COMMON = dict(
     # 8 frames: num_video_frames=8
     # https://huggingface.co/nvidia/Cosmos-Embed1-224p/blob/main/config.json
     loader_kwargs=dict(num_frames=8),
-    extra_requirements_groups=["cosmos-embed1"],
+    # the remote code needs transformers<5
+    extra_requirements_groups=["einops", "transformers-v4", "torchvision>=0.16.0"],
 )
 
 cosmos_embed1_224p = ModelMeta(

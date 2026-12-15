@@ -184,5 +184,9 @@ omni_embed_v01 = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_OMNI_EMBED_CITATION,
-    extra_requirements_groups=["multimodal-sbert", "peft"],
+    extra_requirements_groups=[
+        "peft",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
