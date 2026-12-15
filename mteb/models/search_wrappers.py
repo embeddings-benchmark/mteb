@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import heapq
 import logging
+import operator
 import time
 from typing import TYPE_CHECKING, Any, cast
 
@@ -845,5 +846,11 @@ class SearchCrossEncoderWrapper:
             doc_pairs_ids, predictions, strict=True
         ):
             results[query_id][corpus_id] = float(score)
+
+        for query_id, scores in results.items():
+            if len(scores) > top_k:
+                results[query_id] = dict(
+                    heapq.nlargest(top_k, scores.items(), key=operator.itemgetter(1, 0))
+                )
 
         return results
