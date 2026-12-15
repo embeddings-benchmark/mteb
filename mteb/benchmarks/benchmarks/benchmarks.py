@@ -3706,12 +3706,10 @@ MTEB_ARA = Benchmark(
                 hf_subsets=["ara-ara", "eng-ara"],
                 eval_splits=["test"],
             ),
-            get_task("WebFAQRetrieval", hf_subsets=["ara"], eval_splits=["test"]),
             # Reranking
             get_task("NamaaMrTydiReranking"),
             # STS
             get_task("STS17", hf_subsets=["ar-ar", "en-ar"], eval_splits=["test"]),
-            get_task("STS22.v2", hf_subsets=["ar"], eval_splits=["test"]),
             get_task("SemRel24STS", hf_subsets=["arb"], eval_splits=["test"]),
             # Pair classification
             get_task("XNLI", hf_subsets=["ar"], eval_splits=["test"]),
