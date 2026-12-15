@@ -65,7 +65,6 @@ def get_model_metas(  # noqa: PLR0913, PLR0917
         modalities=modalities,
     )
     res = []
-    model_names = set(model_names) if model_names is not None else None
     if languages is not None:
         languages = set(languages)
         for lang in languages:
@@ -76,11 +75,9 @@ def get_model_metas(  # noqa: PLR0913, PLR0917
 
     model_metas: Iterable[ModelMeta] = MODEL_REGISTRY.values()
     if model_names is not None:
-        model_metas = [get_model_meta(name) for name in model_names]
+        model_metas = {get_model_meta(name) for name in model_names}
 
     for model_meta in model_metas:
-        if (model_names is not None) and (model_meta.name not in model_names):
-            continue
         if languages is not None:
             if model_meta.languages is None:
                 continue
