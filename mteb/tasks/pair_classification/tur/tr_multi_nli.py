@@ -10,14 +10,14 @@ class TRMultiNLI(AbsTaskPairClassification):
         name="TRMultiNLI",
         dataset={
             "path": "trmteb/multinli_tr",
-            "revision": "ef82155a9495cc3fcf29d3d103c2657fc8d093d5",
+            "revision": "8b3103afd9ac658d47925b64124054a0d998f709",
         },
         description="Turkish natural language inference (MultiNLI-TR, the machine-translated MultiNLI of NLI-TR) as "
         "pair classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis. "
-        "Entailment is the positive class; neutral, contradiction and the pairs without a gold label (no "
-        "annotator majority: 185 matched, 168 mismatched) are negatives. The test_matched and test_mismatched "
-        "splits are MultiNLI's matched and mismatched validation sets (10,000 pairs each), since the MultiNLI "
-        "test labels are not public.",
+        "Entailment is the positive class, neutral and contradiction are negatives. The v1.1 data revision drops "
+        "the pairs without a gold label (no annotator majority: 185 matched, 168 mismatched), which v1 counted "
+        "as negatives. The test_matched and test_mismatched splits are MultiNLI's matched and mismatched "
+        "validation sets (9,815 and 9,832 pairs), since the MultiNLI test labels are not public.",
         reference="https://aclanthology.org/2020.emnlp-main.662/",
         type="PairClassification",
         category="t2t",
