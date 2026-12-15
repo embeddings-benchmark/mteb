@@ -145,6 +145,11 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
             if prompt_type == PromptType.document
             else self.get_task_instruction(task_metadata, prompt_type)
         )
+        if task_metadata.type in _ZERO_SHOT_TYPES and not task_metadata.prompt:
+            # mteb 2.20.3, which the authors evaluated with, has no default for zero-shot
+            # tasks; they instruct the inputs and the labels with this one
+            # https://github.com/Tencent/WeMM-Embedding/issues/21
+            default_instruction = "Represent the user's input."
         tokenizer = self.model[0].tokenizer
         # the processor raises instead of truncating past max_tokens; leave room for the instruction and template
         max_text_tokens = int(cast("float", self.mteb_model_meta.max_tokens)) - 1024
@@ -193,11 +198,12 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                     instruction = maeb_instructions[side]
                 if (
                     instruction
-                    and "audio" in row
-                    and not {"text", "video"} & row.keys()
+                    and {"audio", "video"} & row.keys()
+                    and "text" not in row
                 ):
-                    # the authors put the instruction after the audio
+                    # the authors put the instruction after the audio or video
                     # https://github.com/Tencent/WeMM-Embedding/issues/19
+                    # https://github.com/Tencent/WeMM-Embedding/issues/21
                     row["text"] = instruction
                 elif instruction:
                     row["instruction"] = instruction
@@ -228,6 +234,12 @@ _WEMM_OMNI_CITATION = """@techreport{zhou_wemm-embedding-omni_2026,
       archivePrefix={arXiv},
       url={https://arxiv.org/abs/2612.15097},
 }"""
+
+_ZERO_SHOT_TYPES = {
+    "ZeroShotClassification",
+    "AudioZeroshotClassification",
+    "VideoZeroshotClassification",
+}
 
 # The authors' MAEB instructions, by task and side; retrieval and reranking instruct both queries and documents
 # https://github.com/Tencent/WeMM-Embedding/issues/19
@@ -338,9 +350,9 @@ _WEMM_OMNI_MAEB_INSTRUCTIONS: dict[str, dict[str, str]] = {
 
 _WEMM_OMNI_LOADER_KWARGS = dict(
     trust_remote_code=True,
-    # the checkpoint samples video at 1 fps, up to 64 frames
-    # https://huggingface.co/tencent/WeMM-Embedding-Omni-0.9B/blob/027287f57de3d701f73361bfd35a141c997ebd81/config.json
-    fps=1.0,
+    # the authors evaluated MVEB at 2 fps, up to 64 frames
+    # https://github.com/Tencent/WeMM-Embedding/issues/21
+    fps=2.0,
     max_frames=64,
 )
 
