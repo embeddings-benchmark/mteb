@@ -12,7 +12,7 @@ from .bge_models import bge_training_data
 from .harrier_models import (
     harrier_task_prompts,
     harrier_training_data,
-    instruction_template as harrier_instruction_template,
+    instruction_template,
 )
 
 AXIOMORPH_QUERY_PROMPTS = {
@@ -82,7 +82,7 @@ axiomorph_arctic_embed_99m_v1 = ModelMeta(
 axiomorph_harrier_250m_v1 = ModelMeta(
     loader=InstructSentenceTransformerModel,
     loader_kwargs={
-        "instruction_template": harrier_instruction_template,
+        "instruction_template": instruction_template,
         "apply_instruction_to_passages": False,
         "prompts_dict": harrier_task_prompts,
     },
