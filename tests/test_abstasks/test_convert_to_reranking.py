@@ -66,3 +66,20 @@ def test_convert_to_reranking_candidates(
     task = task.convert_to_reranking(predictions, top_k=1)
 
     assert task.dataset["default"]["test"]["top_ranked"]["q1"] == expected
+
+
+def test_convert_to_reranking_breaks_ties_by_descending_doc_id(tmp_path: Path):
+    scores = {
+        "q1": {"d1": 0.5, "d2": 0.5},
+        "q2": {"d2": 0.5, "d1": 0.5},
+    }
+    previous_results = {
+        "mteb_model_meta": {},
+        "default": {"test": scores, "val": scores},
+    }
+    predictions = tmp_path / "predictions.json"
+    predictions.write_text(json.dumps(previous_results))
+
+    task = MockRetrievalTask().convert_to_reranking(predictions, top_k=1)
+
+    assert task.dataset["default"]["test"]["top_ranked"] == {"q1": ["d2"], "q2": ["d2"]}

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from hashlib import sha256
-from heapq import nlargest
 from math import isfinite
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -11,6 +10,7 @@ from datasets import Audio, Dataset, load_dataset
 from huggingface_hub import hf_hub_download
 
 from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores
+from mteb._ranking import rank_documents
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -64,10 +64,10 @@ def _filter_full_corpus_results(
             raise ValueError(
                 f"Full-corpus search must return a finite score for every corpus document for query {qid!r}."
             )
-        # Match trec_eval's descending document-ID tie break.
         eligible = corpus_ids - excluded_ids[qid]
-        kept = nlargest(top_k, eligible, key=lambda doc: (scores[doc], doc))
-        filtered[qid] = {doc: scores[doc] for doc in kept}
+        filtered[qid] = dict(
+            rank_documents(((doc, scores[doc]) for doc in eligible), top_k)
+        )
     return filtered
 
 
