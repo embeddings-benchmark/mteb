@@ -17,7 +17,7 @@ class RELEVER(AbsTaskRetrieval):
             "are evaluated, as in the paper. Unjudged paragraphs count as non-relevant, so nDCG@10 is "
             "reliable for new systems but deep recall is a lower bound."
         ),
-        reference="https://arxiv.org/abs/XXXX.XXXXX",
+        reference="https://arxiv.org/abs/2612.19826",
         dataset={
             "path": "deer2222/RELEVER",
             "revision": "65394167a0ffa4eb82b9f176f4462e69f8e979ab",
@@ -39,10 +39,10 @@ class RELEVER(AbsTaskRetrieval):
 @misc{stolov_similar_2026,
   archiveprefix = {arXiv},
   author = {Eyal Stolov and Yoav Goldberg and Oren Glickman},
-  eprint = {XXXX.XXXXX},
+  eprint = {2612.19826},
   primaryclass = {cs.CL},
   title = {Similar but Not Asserted: RELEVER, a Benchmark for Relation Evidence Retrieval},
-  url = {https://arxiv.org/abs/XXXX.XXXXX},
+  url = {https://arxiv.org/abs/2612.19826},
   year = {2026},
 }
 """,
