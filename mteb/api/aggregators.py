@@ -498,6 +498,7 @@ def _build_per_language_rows(
     )
     grouped = (
         long_df.lazy()
+        .with_columns(pl.col("language").list.unique())
         .explode("language")
         # Average within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.
