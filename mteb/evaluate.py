@@ -475,6 +475,16 @@ def _requires_merge(task: AbsTask, existing_results: TaskResult) -> bool:
     return False
 
 
+def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
+    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    first_stage = getattr(task, "_previous_results_model_meta", None)
+    return any(
+        score.get("previous_results_model_meta") != first_stage
+        for scores in existing_results.scores.values()
+        for score in scores
+    )
+
+
 def _check_cache(
     task: AbsTask,
     meta: ModelMeta,
@@ -500,6 +510,13 @@ def _check_cache(
     existing_results: TaskResult | None = None
     if cache and overwrite_strategy != OverwriteStrategy.ALWAYS:
         existing_results = cache.load_task_result(task.metadata.name, meta)
+        if existing_results is not None and _has_other_first_stage(
+            task, existing_results
+        ):
+            logger.info(
+                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+            )
+            existing_results = None
 
     dont_overwrite = overwrite_strategy in {
         OverwriteStrategy.NEVER,
