@@ -3635,7 +3635,6 @@ MTEB_TUR = Benchmark(
             "WMT16BitextMining",
             # Classification
             "TurkishMovieSentimentClassification.v2",
-            "TurkishOffensiveLanguageClassification",
             "TurkishProductSentimentClassification.v2",
             "TurkishNewsCategoryClassification",
             "Turkish75NewsClassification",
@@ -3665,9 +3664,10 @@ MTEB_TUR = Benchmark(
             "TRSciFact",
         ],
     ),
-    description="TR-MTEB v1.1: the 26 tasks of TR-MTEB (Baysan and Gungor, 2025) with pinned dataset revisions and "
-    "corrected retrieval evaluation. Seven translated retrieval tasks now use the full corpus and every relevant "
-    "document of each query, so their TR-MTEB v1 scores are not comparable.",
+    description="TR-MTEB v1.1: the tasks of TR-MTEB (Baysan and Gungor, 2025) with pinned dataset revisions and "
+    "corrected evaluation. Seven translated retrieval tasks now use the full corpus and every relevant document of "
+    "each query, so their TR-MTEB v1 scores are not comparable; TRSNLI and TRMultiNLI drop the pairs without a "
+    "gold label.",
     reference="https://aclanthology.org/2025.findings-emnlp.471/",
     citation=r"""
 @inproceedings{baysan_tr-mteb_2025,

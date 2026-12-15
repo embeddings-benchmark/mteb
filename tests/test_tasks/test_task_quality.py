@@ -938,7 +938,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ToxicConversationsClassification",
         "ToxicConversationsVNClassification",
         "TurkishNewsCategoryClassification",
-        "TurkishOffensiveLanguageClassification",
         "TweetSarcasmClassification",
         "TweetSentimentExtractionVNClassification",
         "UkrFormalityClassification",
