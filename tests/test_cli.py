@@ -18,8 +18,9 @@ from mteb.cli.build_cli import (
     _leaderboard,
     _mock_run,
     build_cli,
-    run,
+    evaluate,
 )
+from mteb.cli.generate_model_card import generate_model_card
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -86,7 +87,7 @@ def test_run_task(
         num_proc=None,
     )
 
-    run(args)
+    evaluate(args)
 
     model_name_as_path = model_name.replace("/", "__").replace(" ", "_")
     results_path = tmp_path / "results" / model_name_as_path / model_revision
@@ -104,16 +105,24 @@ def test_run_task(
     [
         (
             [],
-            {"models": None, "tasks": None, "create_pr": False, "message": None},
+            {
+                "models": None,
+                "tasks": None,
+                "create_pr": False,
+                "message": None,
+                "load_experiments": "no_experiments",
+            },
         ),
         (
             ["-m", "org/model1", "org/model2", "-t", "ArguAna", "--create-pr"]
-            + ["--message", "Add ArguAna results"],
+            + ["--message", "Add ArguAna results"]
+            + ["--load-experiments", "match_kwargs"],
             {
                 "models": ["org/model1", "org/model2"],
                 "tasks": ["ArguAna"],
                 "create_pr": True,
                 "message": "Add ArguAna results",
+                "load_experiments": "match_kwargs",
             },
         ),
     ],
@@ -131,6 +140,7 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
         tasks=expected["tasks"],
         create_pr=expected["create_pr"],
         message=expected["message"],
+        load_experiments=expected["load_experiments"],
     )
 
 
@@ -198,6 +208,28 @@ def test_create_meta_uses_selected_benchmarks(tmp_path: Path):
 
     benchmarks = mock_generate.call_args.kwargs["benchmarks"]
     assert [b.name for b in benchmarks] == ["MTEB(eng, v2)"]
+    assert mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+    args.benchmarks = None
+    with patch("mteb.cli.build_cli.generate_model_card") as mock_generate:
+        _create_meta(args)
+
+    assert not mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+
+def test_create_meta_does_not_repeat_the_mteb_tag(tmp_path: Path):
+    """Regenerating a model card should not add the mteb tag a second time"""
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+
+    generate_model_card(model_name, output_path=first)
+    generate_model_card(
+        model_name, existing_model_card_id_or_path=first, output_path=second
+    )
+
+    # read the raw front matter, as ModelCard.load drops duplicates itself
+    front_matter = yaml.safe_load(second.read_text().split("---")[1])
+    assert front_matter["tags"] == ["mteb"]
 
 
 @pytest.mark.parametrize(
@@ -372,6 +404,7 @@ def test_leaderboard_cli_integration():
     assert "leaderboard" in result.stdout, "Leaderboard command not found in main help"
 
 
+@pytest.mark.parametrize("command", ["evaluate", "run"])
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
@@ -382,17 +415,40 @@ def test_leaderboard_cli_integration():
         ("1", "cuda:1"),
     ],
 )
-def test_run_device_is_a_string(raw: str, expected: str):
-    """``mteb run --device`` must accept the same device strings as model loaders.
+def test_evaluate_cli(command: str, raw: str, expected: str):
+    """``mteb evaluate`` and its alias ``mteb run`` parse the same way and call ``evaluate``.
 
-    The flag used to be ``type=int``, so ``--device cpu`` was rejected and
-    ``--device 0`` was passed through as an int. Loaders such as Ops-MM then
-    crash on ``device.startswith("cuda")``.
+    ``--device`` must accept the same device strings as model loaders. The flag
+    used to be ``type=int``, so ``--device cpu`` was rejected and ``--device 0``
+    was passed through as an int. Loaders such as Ops-MM then crash on
+    ``device.startswith("cuda")``.
     """
-    args = build_cli().parse_args(["run", "-m", "dummy", "--device", raw])
+    args = build_cli().parse_args([command, "-m", "dummy", "--device", raw])
 
+    assert args.func is evaluate
+    assert args.model == "dummy"
     assert args.device == expected
     assert isinstance(args.device, str)
+
+
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+def test_evaluate_cli_requires_a_model(
+    command: str, capsys: pytest.CaptureFixture[str]
+):
+    """``mteb evaluate`` without ``--model`` exits with usage, not a ``TypeError`` from the model loader."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([command, "-t", "STS12"])
+
+    assert exc.value.code == 2
+    assert "the following arguments are required: -m/--model" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
+def test_mock_run_cli_device(raw: str, expected: str):
+    """``mteb mock-run --device`` reads a bare GPU index like ``evaluate`` does."""
+    args = build_cli().parse_args(["mock-run", "-m", "dummy", "--device", raw])
+
+    assert args.device == expected
 
 
 def test_mock_run_cli(tmp_path: Path):
@@ -425,6 +481,7 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
     captured = capsys.readouterr()
     assert "the following arguments are required: command" in captured.err
     for subcommand in (
+        "evaluate",
         "run",
         "available-tasks",
         "available-benchmarks",

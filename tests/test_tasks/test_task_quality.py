@@ -5,9 +5,15 @@ These tests are not perfect, but should encourage contributors to re-examine the
 
 import math
 import warnings
+from collections import Counter
 from typing import Any, cast
 
+import pytest
+
 from mteb.abstasks import AbsTask
+from mteb.abstasks.image.image_text_pair_classification import (
+    AbsTaskImageTextPairClassification,
+)
 from mteb.get_tasks import get_tasks
 from mteb.types.statistics import (
     AudioStatistics,
@@ -163,6 +169,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HindiDiscourseClassification",
         "HotpotQA-Fa",
         "HumanConceptsClustering",  # single-word concept items (e.g. "Bat", "Cat") are intentionally short by design
+        "HumanConceptsClustering.v2",
         "IFIRFiQA",
         "IFIRFire",
         "IN22ConvBitextMining",
@@ -191,6 +198,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "LibriTTST2ARetrieval",
         "LinceMTBitextMining",
         "LitSearchRetrieval",
+        "LitSearchRetrieval.v2",  # same corpus as v1
         "LivedoorNewsClustering",
         "LoTTE",
         "MELDAudioVideoZeroShot",
@@ -201,6 +209,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MKQARetrieval",
         "MLQuestions",
         "MMDocIRT2ITRetrieval",
+        "MMARAT2TReranking",  # original answer options include valid short answers such as counts and "Yes"/"No"
         "MMVUVideoCentricQA",
         "MMarcoRetrieval",
         "MMarcoRetrievalMultilingual",  # CJK languages (ja, zh) have short queries and some translations (id, vi) are truncated in the original source dataset
@@ -434,6 +443,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WinoGrande",
         "WisesightSentimentClassification",
         "WisesightSentimentClassification.v2",
+        "MMAUProMiniAT2TReranking",  # original options include counts, single words and note names
+        "MMAUProAT2TReranking",  # original options include counts, single words and note names
         "XModBenchAT2TReranking",
         "XModBenchIT2TReranking",
         "XGlueWPRReranking",
@@ -511,6 +522,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -547,9 +559,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HiFiTTST2ARetrieval",
         "HinDialectClassification",
         "HumanConceptsClustering",  # small, fixed vocabulary of concept words repeats across categories
+        "HumanConceptsClustering.v2",
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
+        "INSPIREExpressoAT2ARetrieval",  # instructions recur across distinct reference recordings
         "IndicNLPNewsClassification",
         "IndonesianMongabayConservationClassification",
         "InfoSeekIT2ITRetrieval",
@@ -583,6 +597,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringP2P",
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
+        "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
@@ -766,6 +781,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
+        "MMAUProMiniAT2TReranking",  # short options and generic question wordings recur across distinct clips
+        "MMAUProAT2TReranking",  # short options and generic question wordings recur across distinct clips
         "XModBenchAT2IReranking",
         "XModBenchAT2TReranking",
         "XModBenchAT2VReranking",
@@ -927,10 +944,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
-        "AROCocoOrder",
-        "AROFlickrOrder",
-        "AROVisualAttribution",
-        "AROVisualRelation",
         "BioVITAA2IReranking",  # the species and genus subsets share one image index, so the cross-subset aggregate counts each image twice
         "BioVITAI2AReranking",
         "BioVITAI2TReranking",
@@ -968,7 +981,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
-        "SugarCrepe",
         "VQA2IT2TRetrieval",
         # Vidore3*Reranking.v2: corpus is shared across the 6 language subsets
         "Vidore3ComputerScienceBGEm3Reranking.v2",
@@ -1053,12 +1065,15 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FSD2019Kaggle.v2",
         "GTZANGenre",  # repeated short clips sampled from the same tracks
         "GTZANGenreClustering",  # repeated short clips sampled from the same tracks
+        "INSPIREExpressoAT2ARetrieval",  # each reference recording has four different instructions
         "Kinetics400VA",  # multiple clips can share the same soundtrack/source video
         "Kinetics400VAZeroShot",
         "Kinetics600VA",
         "Kinetics600VAZeroShot",
         "Kinetics700VA",
         "Kinetics700VAZeroShot",
+        "MMAUProMiniAT2TReranking",  # the source asks several distinct questions about some clips
+        "MMAUProAT2TReranking",  # the source asks several distinct questions about some clips
         "NSynth",  # repeated notes across instrument/pitch/velocity combinations
         "NSynthInstrumentFamilyClustering",  # same upstream duplicate notes as NSynth
         "SpeechCommands",  # many repeated recordings of the same short command word
@@ -1078,6 +1093,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",
@@ -1154,20 +1170,6 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "TwitterHjerneRetrieval",
     ],
     "impossible_unique_count": [
-        # ImageTextPairClassification / vision-language compositionality
-        # benchmarks: text_statistics/image_statistics is computed over
-        # several candidates (distractors/permutations) per example, so
-        # num_samples (example count) isn't the right denominator -- the
-        # stats format has no field for "candidates per example" to fix this
-        # properly, unlike Retrieval's num_documents/num_queries.
-        "AROCocoOrder",  # multiple caption-order permutations per example
-        "AROFlickrOrder",  # multiple caption-order permutations per example
-        "AROVisualAttribution",  # correct + distractor attribution captions per example
-        "AROVisualRelation",  # correct + distractor relation captions per example
-        "ImageCoDe",  # multiple candidate images per example
-        "ImageCoDe.v2",  # multiple candidate images per example
-        "SugarCrepe",  # correct + hard-negative captions per example
-        "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
         # corpus/query count by a large, non-integer-multiple factor, not
         # explained by any known per-example packing -- num_documents/
@@ -1494,6 +1496,8 @@ def _field_quality(
     field: str,
     stats: dict[str, Any],
     expected_count: int | None,
+    *,
+    check_duplicates: bool = True,
 ) -> list[tuple[str, str]]:
     unique_count: int | None = None
     modality: str | None = None
@@ -1522,7 +1526,8 @@ def _field_quality(
         errors = _label_or_score_field_quality(name, split, field, stats)
 
     if (
-        unique_count is not None
+        check_duplicates
+        and unique_count is not None
         and expected_count is not None
         and not _is_duplicate_check_exempt(field)
         and _is_duplicated(expected_count, unique_count)
@@ -1635,7 +1640,11 @@ def _audio_video_pair_quality(
 
 
 def _split_quality(
-    name: str, split: str, split_stats: SplitDescriptiveStatistics
+    name: str,
+    split: str,
+    split_stats: SplitDescriptiveStatistics,
+    *,
+    candidate_columns: dict[str, int] | None = None,
 ) -> list[tuple[str, str]]:
     """Runs all checks against a single split's statistics"""
     errors: list[tuple[str, str]] = []
@@ -1665,11 +1674,18 @@ def _split_quality(
 
     num_queries = cast("int | None", split_stats.get("num_queries"))
     num_documents = cast("int | None", split_stats.get("num_documents"))
+    candidate_columns = candidate_columns or {}
     for field, stats in _iter_stat_fields(split_stats):
         expected_count = _expected_unique_count(
             field, num_samples, num_queries, num_documents
         )
-        errors += _field_quality(name, split, field, stats, expected_count)
+        columns = candidate_columns.get(field)
+        if columns is not None and expected_count is not None:
+            expected_count *= columns
+        # Image-text examples can share individual candidates across rows.
+        errors += _field_quality(
+            name, split, field, stats, expected_count, check_duplicates=columns is None
+        )
 
     errors += _relevant_docs_integrity_quality(name, split, split_stats)
     errors += _audio_video_pair_quality(name, split, split_stats)
@@ -1694,9 +1710,19 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
     if desc_stats is None:
         return []
 
+    candidate_columns = (
+        Counter(
+            f"{modality}_statistics"
+            for modality in task._get_content_columns().values()
+        )
+        if isinstance(task, AbsTaskImageTextPairClassification)
+        else {}
+    )
     findings: list[tuple[str, str]] = []
     for split_name, split_stats in desc_stats.items():
-        findings += _split_quality(name, split_name, split_stats)
+        findings += _split_quality(
+            name, split_name, split_stats, candidate_columns=candidate_columns
+        )
 
         hf_subset_stats = split_stats.get("hf_subset_descriptive_stats")
         if not hf_subset_stats:
@@ -1705,7 +1731,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
         subsets_by_check: dict[str, list[str]] = {}
         for hf_subset, subset_stats in hf_subset_stats.items():
             for check_id, _ in _split_quality(
-                f"{name} [{hf_subset}]", split_name, subset_stats
+                f"{name} [{hf_subset}]",
+                split_name,
+                subset_stats,
+                candidate_columns=candidate_columns,
             ):
                 subsets_by_check.setdefault(check_id, []).append(hf_subset)
 
@@ -1759,6 +1788,31 @@ def test_dataset_quality() -> None:
 
     if errors:
         raise AssertionError("\n".join([str(e) for e in errors]))
+
+
+@pytest.mark.parametrize(
+    ("unique_texts", "expected_check_ids"),
+    [(3, []), (5, ["impossible_unique_count:text_statistics"])],
+)
+def test_image_text_candidate_counts(
+    unique_texts: int, expected_check_ids: list[str]
+) -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "num_samples": 2,
+            "text_statistics": {
+                "unique_texts": unique_texts,
+                "min_text_length": 12,
+                "max_text_length": 18,
+                "average_text_length": 15,
+            },
+        },
+    )
+    findings = _split_quality(
+        "task", "test", split_stats, candidate_columns={"text_statistics": 2}
+    )
+    assert [check_id for check_id, _ in findings] == expected_check_ids
 
 
 def test_black_or_white_checks_are_warnings() -> None:

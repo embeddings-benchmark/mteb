@@ -246,7 +246,7 @@ class Video2ImagesWrapper:
         Returns:
             One embedding per input row.
         """
-        features = inputs.dataset.features  # type: ignore[attr-defined]
+        features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
         if "video" not in features:
             return self.model.encode(
                 inputs,

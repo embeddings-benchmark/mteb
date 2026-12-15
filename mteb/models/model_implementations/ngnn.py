@@ -1,77 +1,84 @@
-"""MTEB registration adapter for the separately distributed NGNN encoder."""
+"""Dense NGNN ridge projection of OpenAI text-embedding-3-large."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import hashlib
+from io import BytesIO
+from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
+from mteb.models.model_implementations.openai_models import OpenAIModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 
 if TYPE_CHECKING:
-    from mteb.models.models_protocols import EncoderProtocol
+    from numpy.typing import NDArray
+    from torch.utils.data import DataLoader
 
-MODEL_NAME = "steffen-negabo/ngnn-general-encoder-v1"
-# Canonical evaluation identity: the original public GitHub source commit.
-MODEL_REVISION = "d6969c26400944d4f5200ebddfdc04a083fd7b75"
-OUTPUT_DIM = 512
-HF_REPO_ID = "steffen-negabo/ngnn-general-encoder-v1"
-# Later HF distribution of the same weights. See verification/revision_alias.json
-# in the public reference repository below.
-HF_ARTIFACT_REVISION = "bab7d30011438e52f22be540067c73ca37f462eb"
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import BatchedInput
+
+PROJECTION_SHA256 = "ce6f148e6c7c6241ccf7a2329042e8fbf8ed6716638a45f25770ac9af416627b"
 
 
-def load_ngnn_model(
-    model_name: str,
-    revision: str,
-    *,
-    base_model: str = "text-embedding-3-large",
-    base_url: str = "https://api.openai.com/v1",
-    provider_batch_size: int = 100,
-    device: str | None = None,
-) -> EncoderProtocol:
-    """Load the fixed encoder; MTEB supplies and validates its registry identity."""
-    if device not in {None, "cpu"}:
-        raise ValueError("This NGNN revision uses CPU inference")
-    if (
-        base_model != "text-embedding-3-large"
-        or base_url != "https://api.openai.com/v1"
-    ):
-        raise ValueError("This NGNN revision requires its registered OpenAI provider")
-    from ngnn_encoder import NgnnGeneralEncoder
-    from openai import OpenAI
+class NgnnEncoder(OpenAIModel):
+    """Project normalized 3072D vectors using a fixed FineWeb dictionary."""
 
-    # Explicit endpoint prevents OPENAI_BASE_URL from changing model identity.
-    model = NgnnGeneralEncoder.from_pretrained(
-        HF_REPO_ID,
-        revision=HF_ARTIFACT_REVISION,
-        client=OpenAI(base_url=base_url, max_retries=2),
-        provider_batch_size=provider_batch_size,
-    )
-    return model
+    def __init__(
+        self, model_name: str, revision: str, *, device: str | None = None
+    ) -> None:
+        from pathlib import Path
+
+        from huggingface_hub import hf_hub_download
+        from openai import OpenAI
+
+        path = hf_hub_download(model_name, "projection.npy", revision=revision)
+        data = Path(path).read_bytes()
+        if hashlib.sha256(data).hexdigest() != PROJECTION_SHA256:
+            raise ValueError("NGNN projection checksum mismatch")
+        self.projection = np.load(BytesIO(data), allow_pickle=False)
+        super().__init__(
+            "text-embedding-3-large",
+            max_tokens=8191,
+            client=OpenAI(base_url="https://api.openai.com/v1"),
+        )
+
+    def encode(
+        self,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        **kwargs: Any,
+    ) -> NDArray[np.float32]:
+        """Preserve empty rows and normalize each input independently."""
+        # Keep each request below the provider's token limit even at 8191 tokens per row.
+        kwargs["batch_size"] = min(kwargs.get("batch_size") or 32, 32)
+        rows = np.asarray(
+            super().encode(inputs, task_metadata=task_metadata, **kwargs),
+            dtype=np.float64,
+        )
+        norms = np.linalg.norm(rows, axis=1, keepdims=True)
+        rows /= np.where(norms > 0, norms, 1)
+        return (rows.astype(np.float32) @ self.projection).astype(np.float32)
 
 
 ngnn_general_encoder = ModelMeta(
-    name="steffen-negabo/ngnn-general-encoder-v1",
-    revision=MODEL_REVISION,
-    loader=load_ngnn_model,
-    loader_kwargs={
-        "base_model": "text-embedding-3-large",
-        "base_url": "https://api.openai.com/v1",
-    },
-    release_date="2026-09-06",
+    name="steffen-negabo/ngnn-general-encoder-v2",
+    revision="b2d67697a07e5cebd3a75a3f26e798aab93b7a7f",
+    loader=NgnnEncoder,
+    release_date="2026-12-16",
     languages=["eng-Latn"],
-    # The local dictionary has 1,572,864 values plus 512 fixed unit scales.
-    # Totals include the proprietary OpenAI base and are unknown.
     n_parameters=None,
     n_embedding_parameters=None,
     memory_usage_mb=None,
     max_tokens=8191,
-    embed_dim=OUTPUT_DIM,
-    license="mit",  # Published compressor/code; OpenAI API terms remain separate.
+    embed_dim=512,
+    license="mit",
     open_weights=False,
     public_training_code=None,
     public_training_data=None,
-    framework=["API", "PyTorch"],  # Encoding still requires OpenAI API access.
-    reference="https://github.com/steffen181/frozen-ngnn-api-modesl",
+    framework=["API", "NumPy"],
+    reference="https://github.com/steffen181/frozen-ngnn-api-modesl/tree/main/v2",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
@@ -79,5 +86,5 @@ ngnn_general_encoder = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
     contacts=["steffen181"],
-    extra_requirements_groups=["ngnn"],
+    extra_requirements_groups=["openai"],
 )

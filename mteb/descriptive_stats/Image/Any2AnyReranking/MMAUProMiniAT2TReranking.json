@@ -1,0 +1,57 @@
+{
+    "test": {
+        "num_samples": 11981,
+        "num_queries": 2402,
+        "num_documents": 9579,
+        "number_of_characters": 372634,
+        "documents_text_statistics": {
+            "total_text_length": 212619,
+            "min_text_length": 1,
+            "average_text_length": 22.19636705292828,
+            "max_text_length": 311,
+            "unique_texts": 4960
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 160015,
+            "min_text_length": 14,
+            "average_text_length": 66.61740216486261,
+            "max_text_length": 305,
+            "unique_texts": 1829
+        },
+        "queries_image_statistics": null,
+        "queries_audio_statistics": {
+            "total_duration_seconds": 62290.73693353175,
+            "min_duration_seconds": 1.497687074829932,
+            "average_duration_seconds": 25.932863003135616,
+            "max_duration_seconds": 60.0,
+            "unique_audios": 2041,
+            "average_sampling_rate": 21160.491257285594,
+            "sampling_rates": {
+                "16000": 1926,
+                "48000": 161,
+                "44100": 235,
+                "24000": 80
+            }
+        },
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 2402,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 2402,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 9579,
+            "min_top_ranked_per_query": 2,
+            "average_top_ranked_per_query": 3.987926727726894,
+            "max_top_ranked_per_query": 11
+        }
+    }
+}

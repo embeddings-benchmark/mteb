@@ -36,10 +36,12 @@ from mteb.benchmarks._benchmark_metrics import (
     _recompute_lenient_means,
 )
 from mteb.benchmarks._create_table import (
+    _BT_SCORE_COLS,
     _CUSTOM_GROUP_COL_PREFIX,
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _parse_experiment_kwargs,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -72,6 +74,7 @@ _SUMMARY_META_COLS = frozenset(
         "Total Parameters (B)",
         "Embedding Dimensions",
         "Max Tokens",
+        *_BT_SCORE_COLS,
         "Mean (Task)",
         "Mean (TaskType)",
         "Mean (Subset)",
@@ -374,6 +377,8 @@ def _build_summary_rows(  # noqa: PLR0914
                 scores_by_task, task_to_type
             )
 
+        bt_score, bt_score_low, bt_score_high = (row.get(c) for c in _BT_SCORE_COLS)
+
         rows.append(
             SummaryRowSchema.model_construct(
                 rank=rank,
@@ -395,6 +400,9 @@ def _build_summary_rows(  # noqa: PLR0914
                     if summary.mean_private_col
                     else None
                 ),
+                bt_score=bt_score,
+                bt_score_low=bt_score_low,
+                bt_score_high=bt_score_high,
                 scores_by_task_type=scores_by_task_type,
                 scores_by_task=scores_by_task,
                 scores_by_custom_group=scores_by_custom_group,
@@ -454,10 +462,10 @@ def _extract_variant_kwargs(
         .collect()
     )
     for vr in _ensure_experiment_id(variant_pl).iter_rows(named=True):
-        exp = vr["experiments"]
+        exp = _parse_experiment_kwargs(vr["experiments"])
         if not exp:
             continue
-        clean = {k: v for k, v in dict(exp).items() if _has_meaningful_value(v)}
+        clean = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
         if not clean:
             continue
         vid = vr[_EXPERIMENT_ID_COL]
@@ -491,6 +499,7 @@ def _build_per_language_rows(
     )
     grouped = (
         long_df.lazy()
+        .with_columns(pl.col("language").list.unique())
         .explode("language")
         # Average within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.

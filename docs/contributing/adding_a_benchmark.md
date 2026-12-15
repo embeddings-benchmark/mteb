@@ -5,19 +5,19 @@ icon: lucide/square-stack
 
 ## Adding a benchmark
 
-The MTEB has a growing list of benchmarks, and we are always looking to add more. MTEB include both benchmark that displayed on the [leaderboard](https://huggingface.co/spaces/mteb/leaderboard) and benchmarks that are not displayed on the leaderboard but are still available for evaluation. These non-leaderboard benchmarks are available in the
+The MTEB has a growing list of benchmarks, and we are always looking to add more. MTEB include both benchmark that displayed on the [leaderboard](https://leaderboard.mteb.org/) and benchmarks that are not displayed on the leaderboard but are still available for evaluation. These non-leaderboard benchmarks are available in the
 `mteb.get_benchmark(s)` function and are e.g. useful for evaluating models during development or benchmark that are too specific to be added to the leaderboard.
 
 ### Implement a new benchmark
 
-To implement a new benchmark [`Benchmark`][mteb.Benchmark] object, and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
+To implement a new benchmark, create a [`Benchmark`][mteb.Benchmark] object and select the MTEB tasks that will be in the benchmark. If some of the tasks do not exist in MTEB, follow the ["add a dataset"](adding_a_dataset.md) instructions to add them.
 
 Once you have selected the tasks, you can create a new benchmark as follows:
 
 ```python
 import mteb
 
-custom_bench = Benchmark(
+custom_bench = mteb.Benchmark(
     name="MTEB(custom, v1)",  # set the name
     tasks=mteb.get_tasks(  # (1)!
         tasks=["AmazonCounterfactualClassification", "AmazonPolarityClassification"],

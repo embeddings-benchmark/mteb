@@ -5,7 +5,7 @@ import pytest
 
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import MockRetrievalTask
-from mteb.models.abs_encoder import AbsEncoder, PromptSource
+from mteb.models.abs_encoder import AbsEncoder, PromptSource, _get_prompt_prefix
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.types import PromptType
 
@@ -60,6 +60,31 @@ def test_get_task_instruction(template, prompt_type, expected):
     meta = _meta(prompt={"query": QUERY_INSTR})
     result = enc.get_task_instruction(meta, prompt_type)
     assert (result or "") == expected
+
+
+@pytest.mark.parametrize(
+    ("prompts_dict", "use_instructions", "expected"),
+    [
+        # static prompt, used as is
+        ({"query": "query: "}, False, "query: "),
+        # "{task_type}-{prompt_type}" keys also work as instructions
+        ({"Retrieval-query": "custom"}, True, "Instruct: custom"),
+        # no prompts_dict: the task prompt is used as the instruction
+        (None, True, f"Instruct: {QUERY_INSTR}"),
+    ],
+)
+def test_get_prompt_prefix(prompts_dict, use_instructions, expected):
+    enc = _FakeEncoder(instruction_template="Instruct: {instruction}")
+    enc.prompts_dict = prompts_dict
+    meta = _meta(prompt={"query": QUERY_INSTR})
+    prefix = _get_prompt_prefix(
+        enc,
+        meta,
+        PromptType.query,
+        use_instructions=use_instructions,
+        apply_instruction_to_documents=True,
+    )
+    assert prefix == expected
 
 
 TASK_FIRST = (

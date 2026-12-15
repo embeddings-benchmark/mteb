@@ -117,7 +117,7 @@ def _select_kept_entries(
         hash_non_text=cleaning_filter.compares_rows,
         num_proc=num_proc,
     )
-    keep = cleaning_filter.keep_fn(_iter_row_content(readers))
+    keep = cleaning_filter.keep_fn(_iter_row_content(readers), ())
     kept_ids = {ids[i] for i in keep}
 
     replacements: dict[str, str] = {}
@@ -211,7 +211,7 @@ def _filter_retrieval_split(  # noqa: PLR0914
         for query_id, scores in relevant_docs.items()
         if query_id not in had_positive or any(score > 0 for score in scores.values())
     }
-    relevant_docs, queries = _filter_queries_without_positives(  # type: ignore[assignment]
+    filtered_relevant_docs, queries = _filter_queries_without_positives(
         relevant_docs, queries
     )
 
@@ -234,6 +234,6 @@ def _filter_retrieval_split(  # noqa: PLR0914
     return {
         "corpus": corpus,
         "queries": queries,
-        "relevant_docs": relevant_docs,
+        "relevant_docs": filtered_relevant_docs,
         "top_ranked": top_ranked,
     }, n_removed

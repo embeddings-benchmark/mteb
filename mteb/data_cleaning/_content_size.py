@@ -38,18 +38,16 @@ def _check_bounds(name: str, bounds: Mapping[str, float | None]) -> None:
                 f"`{name}` was given both `{absolute}` and `{quantile}`, but a bound is either a size or a quantile."
             )
     for quantile in (lower_q, upper_q):
-        if bounds[quantile] is not None and not 0 <= bounds[quantile] <= 1:  # type: ignore[operator]
+        value = bounds[quantile]
+        if value is not None and not 0 <= value <= 1:
             raise ValueError(
-                f"`{quantile}` is a quantile between 0 and 1, but {bounds[quantile]} is not."
+                f"`{quantile}` is a quantile between 0 and 1, but {value} is not."
             )
     for low, high in ((lower, upper), (lower_q, upper_q)):
-        if (
-            bounds[low] is not None
-            and bounds[high] is not None
-            and bounds[low] > bounds[high]  # type: ignore[operator]
-        ):
+        low_value, high_value = bounds[low], bounds[high]
+        if low_value is not None and high_value is not None and low_value > high_value:
             raise ValueError(
-                f"`{name}` was given {low}={bounds[low]} above {high}={bounds[high]}, which no sample can meet."
+                f"`{name}` was given {low}={low_value} above {high}={high_value}, which no sample can meet."
             )
 
 

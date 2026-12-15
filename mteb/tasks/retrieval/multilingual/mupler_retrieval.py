@@ -34,7 +34,7 @@ class MuPLeRRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=_LANGUAGES,
         main_score="ndcg_at_10",
-        date=("2026-12-01", "2026-03-26"),
+        date=("2025-12-01", "2026-03-26"),
         domains=["Legal"],
         task_subtypes=[],
         license="eupl-1.2",

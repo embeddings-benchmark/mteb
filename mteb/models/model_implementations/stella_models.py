@@ -55,6 +55,7 @@ stella_en_400m = ModelMeta(
     loader_kwargs=dict(
         model_kwargs={"dtype": "auto"},
         trust_remote_code=True,
+        instruction_template="Instruct: {instruction}\nQuery: ",
         apply_instruction_to_passages=False,
     ),
     name="NovaSearch/stella_en_400M_v5",
@@ -94,6 +95,7 @@ stella_en_1_5b = ModelMeta(
         # and use_cache=False skips that code path.
         config_kwargs={"use_cache": False},
         trust_remote_code=True,
+        instruction_template="Instruct: {instruction}\nQuery: ",
         apply_instruction_to_passages=False,
     ),
     name="NovaSearch/stella_en_1.5B_v5",

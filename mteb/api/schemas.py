@@ -114,7 +114,7 @@ class BenchmarkSchema(_CamelModel):
         simplified_types: set[str] = set()
         task_names: list[str] = []
         domains: set[str] = set()
-        modalities: set[str] = set()
+        modalities: set[Modalities] = set()
         for task in benchmark.tasks:
             for lang in task.languages:
                 languages.add(language_label(lang))
@@ -124,7 +124,7 @@ class BenchmarkSchema(_CamelModel):
             for dom in task.metadata.domains or []:
                 domains.add(str(dom))
             for mod in task.metadata.modalities:
-                modalities.add(str(mod))
+                modalities.add(mod)
         # URLs go through the /icon proxy; emoji/text pass through verbatim.
         icon_value: str | None
         if benchmark.icon and _is_url(benchmark.icon):
@@ -353,6 +353,9 @@ class SummaryRowSchema(_CamelModel):
     mean_task_type: float | None
     mean_public: float | None = None
     mean_private: float | None = None
+    bt_score: float | None = None
+    bt_score_low: float | None = None
+    bt_score_high: float | None = None
     scores_by_task_type: dict[str, float]
     scores_by_task: dict[str, float]
     scores_by_custom_group: dict[str, dict[str, float]] = Field(default_factory=dict)

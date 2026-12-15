@@ -35,7 +35,7 @@ VLM2VEC_CITATION = """@inproceedings{jiang_vlm2vec_2025,
 
 
 class VLM2VecWrapper(AbsEncoder):
-    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model.py"""
+    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model/model.py"""
 
     def __init__(
         self,
@@ -126,7 +126,7 @@ class VLM2VecWrapper(AbsEncoder):
             reps = torch.nn.functional.normalize(reps, p=2, dim=-1)
         return reps
 
-    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/collator.py
+    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/collator/eval_collator.py
     def get_image_embeddings(
         self,
         images: DataLoader[BatchedInput],
