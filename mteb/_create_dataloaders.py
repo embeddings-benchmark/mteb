@@ -299,6 +299,11 @@ def _prepare_dataset(
     """
     modalities = task_metadata.get_modalities(prompt_type)
 
+    if prompt_type is None and modalities == ["text"] and input_column is not None:
+        return dataset.select_columns([input_column]).rename_columns(
+            {input_column: "text"}
+        )
+
     if "text" in modalities:
         if prompt_type == PromptType.document:
             dataset = dataset.map(
@@ -374,17 +379,6 @@ def create_dataloader(
 
     # Sequence means columns already match modality names, no renaming needed
     _input_column = input_column if isinstance(input_column, str) else None
-
-    if (
-        prompt_type is None
-        and task_metadata.modalities == ["text"]
-        and _input_column is not None
-    ):
-        return _create_dataloader_from_texts(
-            dataset[_input_column],
-            batch_size=batch_size,
-            num_proc=num_proc,
-        )
 
     prepared = _prepare_dataset(
         dataset,
