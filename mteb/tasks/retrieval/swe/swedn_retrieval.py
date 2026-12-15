@@ -1,5 +1,10 @@
+from __future__ import annotations
+
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.tasks.clustering.swe.swedn_clustering import _raise_swedn_removed
 
 
 class SwednRetrieval(AbsTaskRetrieval):
@@ -9,7 +14,7 @@ class SwednRetrieval(AbsTaskRetrieval):
             "path": "mteb/SwednRetrieval",
             "revision": "3920fa0e9ae78f6af3d8a20b33b39e1f9acdfdf9",
         },
-        description="The SWE-DN corpus is based on 1,963,576 news articles from the Swedish newspaper Dagens Nyheter (DN) during the years 2000--2020. The articles are filtered to resemble the CNN/DailyMail dataset both regarding textual structure",
+        description="The SWE-DN corpus is based on 1,963,576 news articles from the Swedish newspaper Dagens Nyheter (DN) during the years 2000--2020. The articles are filtered to resemble the CNN/DailyMail dataset both regarding textual structure. Deprecated following a takedown request from the rights holder.",
         reference="https://spraakbanken.gu.se/en/resources/swedn",
         type="Retrieval",
         category="t2t",
@@ -25,14 +30,21 @@ class SwednRetrieval(AbsTaskRetrieval):
         task_subtypes=["Article retrieval"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{monsen2021method,
-  author = {Monsen, Julius and J{\"o}nsson, Arne},
-  booktitle = {Proceedings of CLARIN Annual Conference},
-  title = {A method for building non-english corpora for abstractive text summarization},
-  year = {2021},
+@misc{monsenjulius_swedn_2024,
+  doi = {10.23695/36V9-9017},
+  url = {https://sprakbanken.se/resurser/swedn},
+  author = {{Monsen, Julius} and {Jönsson, Arne}},
+  keywords = {Language Technology (Computational Linguistics), Swedish},
+  language = {sv},
+  title = {SweDN 1.0},
+  publisher = {Språkbanken},
+  year = {2024},
 }
 """,
         prompt={
             "query": "Given a Swedish news headline retrieve summaries or news articles"
         },
     )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:  # noqa: PLR6301
+        _raise_swedn_removed()

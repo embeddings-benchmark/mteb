@@ -18,6 +18,7 @@ from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 from mteb.similarity_functions import (
+    _convert_to_tensor,
     _max_sim_ragged_core,
     _token_budget_chunks,
     cos_sim,
@@ -30,6 +31,7 @@ from mteb.similarity_functions import (
     pairwise_euclidean_sim,
     pairwise_manhattan_sim,
     pairwise_max_sim,
+    similarity,
 )
 from tests.mock_models import MockSentenceTransformer
 
@@ -107,6 +109,55 @@ def test_numpy_inputs_still_supported(fn, embeddings):
     assert torch.as_tensor(scores).dtype == torch.float32
 
 
+@pytest.mark.parametrize(
+    "fn",
+    [
+        cos_sim,
+        pairwise_cos_sim,
+        dot_score,
+        pairwise_dot_score,
+        euclidean_sim,
+        pairwise_euclidean_sim,
+        manhattan_sim,
+        pairwise_manhattan_sim,
+        max_sim,
+        pairwise_max_sim,
+        similarity,
+    ],
+)
+@pytest.mark.parametrize(
+    ("dtype", "value"),
+    [pytest.param(np.int8, -100, id="int8"), pytest.param(np.uint8, 200, id="uint8")],
+)
+def test_integer_tensor_scores_match_numpy_and_float32(fn, dtype, value, monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    # These values exceed the 8-bit range when multiplied or subtracted.
+    a = np.array([[value, 0, 9], [4, 18, 1]], dtype=dtype)
+    b = np.array([[64, 25, 100], [93, 3, 2]], dtype=dtype)
+    if fn in {max_sim, pairwise_max_sim}:
+        a, b = a[None, ...], b[None, ...]  # Batch of one multi-token embedding.
+
+    a_tensor, b_tensor = torch.from_numpy(a), torch.from_numpy(b)
+    expected = fn(a_tensor.float(), b_tensor.float())
+    torch.testing.assert_close(fn(a, b), expected, rtol=0, atol=0)
+    torch.testing.assert_close(fn(a_tensor, b_tensor), expected, rtol=0, atol=0)
+
+
+def test_convert_to_tensor_preserves_float64_by_default():
+    a = torch.tensor([[1.0 + 2**-30, 2.0]], dtype=torch.float64)
+
+    torch.testing.assert_close(_convert_to_tensor(a, dtype=None), a, rtol=0, atol=0)
+
+
+def test_convert_to_tensor_respects_explicit_dtype():
+    a = torch.tensor([127, -128], dtype=torch.int8)
+
+    torch.testing.assert_close(
+        _convert_to_tensor(a, dtype=torch.float64), a.double(), rtol=0, atol=0
+    )
+
+
 def _ragged(
     widths: list[int], dim: int = 16, *, non_negative: bool = False
 ) -> list[torch.Tensor]:
@@ -135,20 +186,29 @@ def test_max_sim_ragged_matches_padded():
     torch.testing.assert_close(padded, expected)
 
 
-def test_max_sim_ragged_grouped_matches_padded():
-    """Scoring in length groups agrees with padding, also when split over several groups."""
+def _unpadded_max_sim(
+    queries: list[torch.Tensor], documents: list[torch.Tensor]
+) -> torch.Tensor:
+    """MaxSim of every query-document pair, scored one pair at a time so nothing is padded."""
+    return torch.stack(
+        [
+            torch.stack([(q @ d.T).max(-1).values.sum() for d in documents])
+            for q in queries
+        ]
+    )
+
+
+def test_max_sim_ragged_grouped_matches_unpadded():
+    """Scoring in length groups agrees with scoring each pair unpadded, also over several groups."""
     torch.manual_seed(0)
     queries = _ragged([2, 3, 2, 60, 3, 2])
     documents = _ragged([5, 8, 4, 30, 6])
-    padded = max_sim(
-        torch.nn.utils.rnn.pad_sequence(queries, batch_first=True),
-        torch.nn.utils.rnn.pad_sequence(documents, batch_first=True),
-    )
+    expected = _unpadded_max_sim(queries, documents)
     for max_chunk_tokens in (64, 10_000):
         scores = _max_sim_ragged_core(
             queries, documents, torch.device("cpu"), max_chunk_tokens=max_chunk_tokens
         )
-        torch.testing.assert_close(scores, padded)
+        torch.testing.assert_close(scores, expected)
 
 
 def test_token_budget_chunks_respect_budget():
@@ -171,6 +231,22 @@ def test_max_sim_ragged_accepts_tensor_and_list():
     expected = max_sim(list(queries), documents)
     assert scores.shape == (3, 3)
     torch.testing.assert_close(scores, expected)
+
+
+@pytest.mark.parametrize(
+    "document_widths",
+    [
+        pytest.param([2, 6], id="padded"),
+        pytest.param([1, 1, 1, 20], id="grouped"),
+    ],
+)
+def test_max_sim_ragged_ignores_padded_document_tokens(document_widths: list[int]):
+    # All real similarities are -4; zero-padded document tokens must never win the max.
+    queries = [torch.ones(3, 4)]
+    documents = [-torch.ones(width, 4) for width in document_widths]
+    expected = torch.full((1, len(document_widths)), -12.0)
+
+    torch.testing.assert_close(max_sim(queries, documents), expected)
 
 
 @pytest.fixture
@@ -398,6 +474,36 @@ def test_st_wrapper_similarity_pairwise_uses_model_similarity_fn(
     torch.testing.assert_close(scores, torch.tensor(expected))
 
 
+def test_st_wrapper_similarity_keeps_float64():
+    wrapper = SentenceTransformerEncoderWrapper(MockSentenceTransformer())
+    a = np.ones((2, 3), dtype=np.float64)
+
+    assert wrapper.similarity(a, a).dtype == torch.float64
+
+
+@pytest.mark.parametrize(
+    "similarity_fn_name", ["cosine", "dot", "euclidean", "manhattan"]
+)
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8])
+def test_st_wrapper_integer_similarity_matches_float32(similarity_fn_name, dtype):
+    st_model = MockSentenceTransformer()
+    st_model.similarity_fn_name = similarity_fn_name
+    wrapper = SentenceTransformerEncoderWrapper(st_model)
+    # values that overflow or underflow in 8 bits
+    a = np.array([[100, 10, 9], [4, 18, 1]], dtype=dtype)
+    b = np.array([[28, 20, 100], [93, 3, 0]], dtype=dtype)
+
+    a_float, b_float = a.astype(np.float32), b.astype(np.float32)
+
+    torch.testing.assert_close(
+        wrapper.similarity(a, b), st_model.similarity(a_float, b_float)
+    )
+    torch.testing.assert_close(
+        wrapper.similarity_pairwise(a, b),
+        st_model.similarity_pairwise(a_float, b_float),
+    )
+
+
 class _DelegatingEncoder(AbsEncoder):
     def __init__(self, similarity_fn_name: ScoringFunction | None = None):
         self.mteb_model_meta = ModelMeta.create_empty(
@@ -453,3 +559,13 @@ def test_abs_encoder_distance_similarity_fn(
 
     torch.testing.assert_close(matrix, torch.tensor(expected_matrix))
     torch.testing.assert_close(pairwise, torch.tensor(expected_pairwise))
+
+
+@pytest.mark.parametrize("fn", [cos_sim, dot_score, euclidean_sim, manhattan_sim])
+def test_similarity_accepts_1d_vectors(fn):
+    a = torch.tensor([2.0, 0.0])
+    b = torch.tensor([[1.0, 0.0], [0.0, 1.0]])
+
+    torch.testing.assert_close(fn(a, b), fn(a[None], b))
+    torch.testing.assert_close(fn(b, a), fn(b, a[None]))
+    torch.testing.assert_close(fn(a, b[0]), fn(a[None], b[:1]))

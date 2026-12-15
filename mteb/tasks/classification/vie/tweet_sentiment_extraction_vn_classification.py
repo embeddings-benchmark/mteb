@@ -3,8 +3,6 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class TweetSentimentExtractionVNClassification(AbsTaskClassification):
-    num_samples = 32
-
     metadata = TaskMetadata(
         name="TweetSentimentExtractionVNClassification",
         description="A collection of translated tweets annotated for sentiment extraction. The process of creating the VN-MTEB (Vietnamese Massive Text Embedding Benchmark) from English samples involves a new automated system: - The system uses large language models (LLMs), specifically Coherence's Aya model, for translation. - Applies advanced embedding models to filter the translations. - Use LLM-as-a-judge to scoring the quality of the samples base on multiple criteria.",
@@ -26,7 +24,7 @@ class TweetSentimentExtractionVNClassification(AbsTaskClassification):
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},

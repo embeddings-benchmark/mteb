@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -141,7 +141,8 @@ class AbsTaskSummarization(AbsTask):
                     self.dataset[hf_subset][split][self.relevancy_column_name]
                 )
         else:
-            text = self.dataset[split][self.text_column_name]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            text = cast("Dataset", self.dataset[split])[self.text_column_name]
             human_summaries = self.dataset[split][self.human_summaries_column_name]
             machine_summaries = self.dataset[split][self.machine_summaries_column_name]
             relevance = self.dataset[split][self.relevancy_column_name]

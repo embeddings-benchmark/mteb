@@ -253,7 +253,7 @@ class UMER1Wrapper(AbsEncoder):
         return torch.nn.functional.normalize(embeddings, p=2, dim=-1)
 
 
-_UME_R1_CITATION = """@article{lan2025ume,
+_UME_R1_CITATION = """@article{lan_ume-r1_2025,
   title={UME-R1: Exploring Reasoning-Driven Generative Multimodal Embeddings},
   author={Lan, Zhibin and Niu, Liqiang and Meng, Fandong and Zhou, Jie and Su, Jinsong},
   journal={arXiv preprint arXiv:2511.00405},
@@ -321,7 +321,7 @@ _UME_R1_BASE_KWARGS = dict(
     modalities=["image", "text", "video"],
     license="apache-2.0",
     open_weights=True,
-    public_training_code="https://github.com/DeepLearnXMU/UME-R1",
+    public_training_code="https://github.com/XMUDeepLIT/UME-R1",
     public_training_data="https://huggingface.co/datasets/zhibinlan/UME-sft-train",
     framework=["PyTorch", "Transformers", "safetensors"],
     similarity_fn_name=ScoringFunction.COSINE,

@@ -11,7 +11,7 @@ class Winoground(AbsTaskImageTextPairClassification):
     metadata = TaskMetadata(
         name="Winoground",
         description="Compositionality Evaluation of images to their captions.",
-        reference="https://openaccess.thecvf.com/content/CVPR2022/html/Thrush_Winoground_Probing_Vision_and_Language_Models_for_Visio-Linguistic_Compositionality_CVPR_2022_paper",
+        reference="https://openaccess.thecvf.com/content/CVPR2022/html/Thrush_Winoground_Probing_Vision_and_Language_Models_for_Visio-Linguistic_Compositionality_CVPR_2022_paper.html",
         dataset={
             "path": "facebook/winoground",
             "revision": "b400e173549071916ad1b3d449293bc8d8b4b763",
@@ -33,7 +33,7 @@ class Winoground(AbsTaskImageTextPairClassification):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{thrush2022winogroundprobingvisionlanguage,
+@inproceedings{thrush_winoground_2022,
   author = {Thrush, Tristan and Jiang, Ryan and Bartolo, Max and Singh, Amanpreet and Williams, Adina and Kiela, Douwe and Ross, Candace},
   booktitle = {2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   doi = {10.1109/cvpr52688.2022.00517},

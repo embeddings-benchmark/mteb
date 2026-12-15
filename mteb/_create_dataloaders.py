@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from datasets import Dataset, Image
 
+from mteb._fast_column import fast_column_to_list
 from mteb.types import (
     ConversationTurn,
     PromptType,
@@ -15,6 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from torch.utils.data import DataLoader
+    from torch.utils.data import Dataset as TorchDataset
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
@@ -49,7 +51,7 @@ def _create_dataloader_from_texts(
 
     dataset = Dataset.from_dict({"text": text})
     return DataLoader(
-        dataset,
+        cast("TorchDataset[TextInput]", dataset),
         batch_size=batch_size,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,
     )
@@ -75,7 +77,7 @@ def _corpus_to_dict(
 
 
 def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
-    texts = dataset["text"]
+    texts = fast_column_to_list(dataset, "text")
     if "query" in dataset.column_names:
         dataset = dataset.remove_columns(["query"])
     dataset = dataset.add_column("query", texts)
@@ -103,9 +105,16 @@ def _convert_conv_history_to_query(
     conversation = row["text"]
     # if it's a list of strings, just join them
     if isinstance(conversation, list) and isinstance(conversation[0], str):
-        conv_str = "; ".join(conversation)
+        messages: list[str] = []
+        for i, message in enumerate(conversation):
+            if not isinstance(message, str):
+                raise ValueError(
+                    f"Turn {i} is not a string. A conversation must be a list of only strings or only dictionaries."
+                )
+            messages.append(message)
+        conv_str = "; ".join(messages)
         current_conversation = [
-            ConversationTurn(role="user", content=message) for message in conversation
+            ConversationTurn(role="user", content=message) for message in messages
         ]
         warnings.warn(
             "Conversations are a list of strings. Used 'user' role for all turns.",
@@ -141,14 +150,11 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    row["query"] = conv_str
-
+    text = conv_str
     if "instruction" in row:
-        conv_str = f"{row['instruction']} {conv_str}"
+        text = f"{row['instruction']} {conv_str}"
 
-    row["text"] = conv_str
-    row["conversation"] = current_conversation
-    return cast("dict[str, str | list[ConversationTurn]]", row)
+    return {"query": conv_str, "text": text, "conversation": current_conversation}
 
 
 def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
@@ -293,6 +299,11 @@ def _prepare_dataset(
     """
     modalities = task_metadata.get_modalities(prompt_type)
 
+    if prompt_type is None and modalities == ["text"] and input_column is not None:
+        return dataset.select_columns([input_column]).rename_columns(
+            {input_column: "text"}
+        )
+
     if "text" in modalities:
         if prompt_type == PromptType.document:
             dataset = dataset.map(
@@ -369,17 +380,6 @@ def create_dataloader(
     # Sequence means columns already match modality names, no renaming needed
     _input_column = input_column if isinstance(input_column, str) else None
 
-    if (
-        prompt_type is None
-        and task_metadata.modalities == ["text"]
-        and _input_column is not None
-    ):
-        return _create_dataloader_from_texts(
-            dataset[_input_column],
-            batch_size=batch_size,
-            num_proc=num_proc,
-        )
-
     prepared = _prepare_dataset(
         dataset,
         task_metadata,
@@ -389,7 +389,7 @@ def create_dataloader(
     )
 
     return DataLoader(
-        prepared,
+        cast("TorchDataset[BatchedInput]", prepared),
         batch_size=batch_size,
         collate_fn=_custom_collate_fn,
         num_workers=num_proc if num_proc is not None and num_proc > 1 else 0,

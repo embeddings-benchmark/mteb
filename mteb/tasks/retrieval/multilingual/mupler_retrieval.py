@@ -34,7 +34,7 @@ class MuPLeRRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=_LANGUAGES,
         main_score="ndcg_at_10",
-        date=("2026-12-01", "2026-03-26"),
+        date=("2025-12-01", "2026-03-26"),
         domains=["Legal"],
         task_subtypes=[],
         license="eupl-1.2",
@@ -43,7 +43,7 @@ class MuPLeRRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         is_public=True,
         bibtex_citation=r"""
-@article{steinberger2014overview,
+@article{steinberger_overview_2014,
   author = {Steinberger, Ralf and Ebrahim, Mohamed and Poulis, Alexandros and {Carrasco-Benitez}, Manuel and Schl{\"u}ter, Patrick and Przybyszewski, Marek and Gilbro, Signe},
   doi = {10.1007/s10579-014-9277-0},
   issn = {1574-0218},
