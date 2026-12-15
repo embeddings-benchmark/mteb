@@ -58,7 +58,7 @@ python scripts/data/belebele_audio_qa/create_data.py --output-dir=build
 python scripts/data/belebele_audio_qa/create_data.py --push --repo-id=<user>/BelebeleAT2TReranking --output-dir=build
 ```
 
-Each language needs its 4 to 9 GB source Parquet file and about a minute of
+Each language needs its 4 to 9 GB source Parquet file and one to two minutes of
 CPU time. The build writes `_logs/<lang>/rows.jsonl` (status and reason per
 source row), `metadata.jsonl` and `audit.json`.
 
