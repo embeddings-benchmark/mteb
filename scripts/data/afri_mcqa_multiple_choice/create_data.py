@@ -15,9 +15,9 @@ One dataset serves three tasks, each scored as retrieval over a pooled corpus:
 * `<lang>_eng` subsets: the same questions spoken in English by the same speakers, with
   the English options pooled as the corpus. Sesotho and Zulu recorded no English.
 
-A question's relevant document is its correct option. Pooling the options means a
-question competes against every answer in its language, not only its own three
-distractors, the same setup as the existing Afri-MCQA A2I and I2A tasks.
+A question's relevant document is its correct option, and `<subset>-top_ranked` lists
+the question's own options (its answer and its distractors), so each question is
+ranked against its own four candidates, as in the source's multiple choice setup.
 
 Only `dev` has an answer key: the `test` configs ship the options pre-shuffled with no
 label. Rows missing their photograph, question, answer or distractors, or listing their
@@ -26,7 +26,7 @@ subset needs. The same question asked twice about the same photograph is kept on
 Photographs and recordings are kept as the source ships them.
 
 Each subset is published in the standard retrieval layout: `<subset>-queries`,
-`<subset>-corpus` and `<subset>-qrels`.
+`<subset>-corpus`, `<subset>-qrels` and `<subset>-top_ranked`.
 
 Examples:
   # Build locally.
@@ -142,15 +142,24 @@ def _items(source: list[dict], fields: tuple, need_audio: bool) -> list[dict]:
     return items
 
 
-def _write(out: Path, subset: str, items: list[dict], with_text: bool) -> dict:
-    """Write one subset: queries, a pooled corpus of distinct options, and qrels."""
+def _write(
+    out: Path, subset: str, items: list[dict], with_text: bool, media: bool = True
+) -> dict:
+    """Write one subset: queries, a corpus of distinct options, qrels and top_ranked.
+
+    With `media=False` the queries file (photographs and recordings) is not written,
+    which is enough to rebuild the small files of an already published subset.
+    """
     doc_of: dict[str, str] = {}
     for it in items:
         for option in it["options"]:
             doc_of.setdefault(option, f"{subset}-d{len(doc_of)}")
-    queries, qrels = [], []
+    queries, qrels, top_ranked = [], [], []
     for i, it in enumerate(items):
         qid = f"{subset}-q{i}"
+        top_ranked.append(
+            {"query-id": qid, "corpus-ids": [doc_of[o] for o in it["options"]]}
+        )
         row = {
             "id": qid,
             "image": {"bytes": it["image"], "path": None},
@@ -161,11 +170,14 @@ def _write(out: Path, subset: str, items: list[dict], with_text: bool) -> dict:
         queries.append(row)
         qrels.append({"query-id": qid, "corpus-id": doc_of[it["answer"]], "score": 1})
 
-    q = Dataset.from_list(queries).cast_column("image", Image())
-    q.cast_column("audio", Audio()).to_parquet(str(out / f"{subset}-queries.parquet"))
+    if media:
+        q = Dataset.from_list(queries).cast_column("image", Image())
+        q = q.cast_column("audio", Audio())
+        q.to_parquet(str(out / f"{subset}-queries.parquet"))
     corpus = [{"id": d, "text": t} for t, d in doc_of.items()]
     Dataset.from_list(corpus).to_parquet(str(out / f"{subset}-corpus.parquet"))
     Dataset.from_list(qrels).to_parquet(str(out / f"{subset}-qrels.parquet"))
+    Dataset.from_list(top_ranked).to_parquet(str(out / f"{subset}-top_ranked.parquet"))
     return {
         "queries": len(queries),
         "with_audio": sum(it["audio"] is not None for it in items),
@@ -173,7 +185,7 @@ def _write(out: Path, subset: str, items: list[dict], with_text: bool) -> dict:
     }
 
 
-def stage_build(work: Path) -> dict:
+def stage_build(work: Path, media: bool = True) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     counts: dict[str, dict[str, int]] = {}
     for name, code in _LANGS.items():
@@ -184,10 +196,12 @@ def stage_build(work: Path) -> dict:
         done = {}
         native = _items(source, _NATIVE, need_audio=False)
         if len(native) >= _MIN_ROWS:
-            done[code] = _write(work, code, native, with_text=True)
+            done[code] = _write(work, code, native, with_text=True, media=media)
         eng = _items(source, _ENG, need_audio=True)
         if len(eng) >= _MIN_ROWS:
-            done[f"{code}_eng"] = _write(work, f"{code}_eng", eng, with_text=False)
+            done[f"{code}_eng"] = _write(
+                work, f"{code}_eng", eng, with_text=False, media=media
+            )
         (work / f"{code}.json").write_text(json.dumps(done))
         counts.update(done)
         print(f"  {code}: {done}", flush=True)
@@ -209,7 +223,7 @@ def _card(subsets: list[str]) -> str:
         "configs:",
     ]
     for s in subsets:
-        for part in ("queries", "corpus", "qrels"):
+        for part in ("queries", "corpus", "qrels", "top_ranked"):
             lines += [
                 f"  - config_name: {s}-{part}",
                 "    data_files:",
@@ -225,7 +239,8 @@ def _card(subsets: list[str]) -> str:
         "subsets hold each question with its photograph, written native question and,",
         "where recorded, native recording; the corpus pools the language's answer",
         "options. `<lang>_eng` subsets hold the English recordings with the English",
-        "options. A question's relevant document is its correct option.",
+        "options. A question's relevant document is its correct option, and",
+        "`<subset>-top_ranked` lists the question's own four options.",
         "",
         f"Built from `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}, from",
         "the official `dev` split, the only one where the correct answer is labelled.",
@@ -235,21 +250,30 @@ def _card(subsets: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def stage_push(work: Path) -> None:
+def stage_push(work: Path, only_small: bool = False) -> None:
     api = HfApi()
     subsets = sorted(
         p.name[: -len("-qrels.parquet")] for p in work.glob("*-qrels.parquet")
     )
     (work / "README.md").write_text(_card(subsets), encoding="utf-8")
     api.create_repo(_TARGET, repo_type="dataset", exist_ok=True)
-    api.upload_folder(
-        folder_path=str(work),
-        repo_id=_TARGET,
-        repo_type="dataset",
-        allow_patterns=["*.parquet", "README.md"],
-        delete_patterns=["*.parquet"],
-        commit_message="One dataset for all tasks, pooled answer corpus",
-    )
+    if only_small:
+        api.upload_folder(
+            folder_path=str(work),
+            repo_id=_TARGET,
+            repo_type="dataset",
+            allow_patterns=["*-top_ranked.parquet", "README.md"],
+            commit_message="Add top_ranked: each question's own four options",
+        )
+    else:
+        api.upload_folder(
+            folder_path=str(work),
+            repo_id=_TARGET,
+            repo_type="dataset",
+            allow_patterns=["*.parquet", "README.md"],
+            delete_patterns=["*.parquet"],
+            commit_message="One dataset for all tasks, pooled answer corpus",
+        )
     print(f"pushed {_TARGET}: {len(subsets)} subsets", flush=True)
 
 
@@ -258,13 +282,18 @@ def main() -> None:
     parser.add_argument("--stage", choices=["build", "push", "all"], default="all")
     parser.add_argument("--work-dir", type=Path, default=Path("afri_mcqa_work"))
     parser.add_argument("--push", action="store_true")
+    parser.add_argument(
+        "--no-media",
+        action="store_true",
+        help="rebuild only corpus, qrels and top_ranked of a published dataset",
+    )
     args = parser.parse_args()
 
     print(f"source: {_SOURCE_REPO}@{_SOURCE_REV[:7]} (license {_LICENSE})")
     if args.stage in ("build", "all"):
-        stage_build(args.work_dir)
+        stage_build(args.work_dir, media=not args.no_media)
     if args.stage == "push" or (args.push and args.stage == "all"):
-        stage_push(args.work_dir)
+        stage_push(args.work_dir, only_small=args.no_media)
 
 
 if __name__ == "__main__":

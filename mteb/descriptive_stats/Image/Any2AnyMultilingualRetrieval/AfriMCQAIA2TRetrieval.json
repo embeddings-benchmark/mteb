@@ -49,7 +49,12 @@
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
         },
-        "top_ranked_statistics": null,
+        "top_ranked_statistics": {
+            "num_top_ranked": 12176,
+            "min_top_ranked_per_query": 4,
+            "average_top_ranked_per_query": 4.7842829076620825,
+            "max_top_ranked_per_query": 4
+        },
         "hf_subset_descriptive_stats": {
             "twi": {
                 "num_samples": 965,
@@ -100,7 +105,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 856,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.28,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "amh": {
                 "num_samples": 732,
@@ -150,7 +160,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 796,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.373626373626373,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "nya": {
                 "num_samples": 710,
@@ -200,7 +215,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.819277108433735,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "hau": {
                 "num_samples": 834,
@@ -250,7 +270,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 796,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.883435582822086,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "ibo": {
                 "num_samples": 845,
@@ -301,7 +326,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 796,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.824242424242424,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "kik": {
                 "num_samples": 815,
@@ -352,7 +382,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 776,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 5.27891156462585,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "kin": {
                 "num_samples": 881,
@@ -403,7 +438,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 6.0606060606060606,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "lin": {
                 "num_samples": 819,
@@ -454,7 +494,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 792,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 5.2105263157894735,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "lug": {
                 "num_samples": 770,
@@ -505,7 +550,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 796,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.4222222222222225,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "orm": {
                 "num_samples": 781,
@@ -555,7 +605,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.938271604938271,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "sot": {
                 "num_samples": 462,
@@ -607,7 +662,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 520,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 5.3061224489795915,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "tsn": {
                 "num_samples": 855,
@@ -657,7 +717,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.18848167539267,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "som": {
                 "num_samples": 774,
@@ -707,7 +772,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.705882352941177,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "tir": {
                 "num_samples": 752,
@@ -757,7 +827,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 864,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.747252747252747,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "yor": {
                 "num_samples": 732,
@@ -807,7 +882,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 800,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.705882352941177,
+                    "max_top_ranked_per_query": 4
+                }
             },
             "zul": {
                 "num_samples": 410,
@@ -857,7 +937,12 @@
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
-                "top_ranked_statistics": null
+                "top_ranked_statistics": {
+                    "num_top_ranked": 384,
+                    "min_top_ranked_per_query": 4,
+                    "average_top_ranked_per_query": 4.517647058823529,
+                    "max_top_ranked_per_query": 4
+                }
             }
         }
     }

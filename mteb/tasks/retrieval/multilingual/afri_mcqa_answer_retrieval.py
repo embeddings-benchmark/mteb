@@ -11,7 +11,7 @@ from .afri_mcqa_retrieval import _BIBTEX
 
 _DATASET = {
     "path": "vnahata/AfriMCQA-multiple-choice",
-    "revision": "7eb809335bfdae44193f7a2483aff5d0a9cbcaa0",
+    "revision": "eb657c1310f8d2abd22ff19cd73926bb83b695bb",
 }
 
 _LANGUAGES = {
@@ -42,9 +42,9 @@ _ENG_LANGUAGES = {
 
 _SOURCE = (
     "Culturally grounded multiple choice questions about photographs, written and "
-    "recorded aloud by native speakers of 16 African languages, scored as retrieval: "
-    "the corpus pools every distinct answer option of the language, and a question's "
-    "relevant document is its correct option."
+    "recorded aloud by native speakers of 16 African languages. Each question is ranked "
+    "against its own answer options (its correct answer and its distractors), as in the "
+    "source's multiple choice setup, and its relevant document is the correct option."
 )
 
 _CONSTRUCTION = (
