@@ -431,6 +431,18 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
     assert isinstance(args.device, str)
 
 
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+def test_evaluate_cli_requires_a_model(
+    command: str, capsys: pytest.CaptureFixture[str]
+):
+    """``mteb evaluate`` without ``--model`` exits with usage, not a ``TypeError`` from the model loader."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([command, "-t", "STS12"])
+
+    assert exc.value.code == 2
+    assert "the following arguments are required: -m/--model" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
 def test_mock_run_cli_device(raw: str, expected: str):
     """``mteb mock-run --device`` reads a bare GPU index like ``evaluate`` does."""
