@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from datasets import Dataset, Image
 
+from mteb._fast_column import fast_column_to_list
 from mteb.types import (
     ConversationTurn,
     PromptType,
@@ -76,7 +77,7 @@ def _corpus_to_dict(
 
 
 def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
-    texts = dataset["text"]
+    texts = fast_column_to_list(dataset, "text")
     if "query" in dataset.column_names:
         dataset = dataset.remove_columns(["query"])
     dataset = dataset.add_column("query", texts)
