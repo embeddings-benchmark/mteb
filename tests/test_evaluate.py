@@ -102,9 +102,12 @@ def test_sanitize_model_multi_vector_subclass(monkeypatch: pytest.MonkeyPatch):
 def test_sanitize_model_dense_without_optional_encoders(
     monkeypatch: pytest.MonkeyPatch,
 ):
+    class _IdentityWithMaxSeqLength(Identity):
+        max_seq_length = 128
+
     monkeypatch.setitem(sys.modules, "sentence_transformers.sparse_encoder", None)
     monkeypatch.delattr(sentence_transformers, "MultiVectorEncoder", raising=False)
-    model = SentenceTransformer(modules=[Identity()], device="cpu")
+    model = SentenceTransformer(modules=[_IdentityWithMaxSeqLength()], device="cpu")
 
     wrapped, meta, _, _ = _sanitize_model(model)
 
