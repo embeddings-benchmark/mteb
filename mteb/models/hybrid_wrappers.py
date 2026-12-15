@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import numpy as np
 from tqdm.auto import tqdm
 
+from mteb._ranking import rank_documents
 from mteb.models.model_meta import ModelMeta
 from mteb.models.models_protocols import (
     CrossEncoderProtocol,
@@ -214,10 +215,7 @@ class HybridSearch:
 
             fused_query_scores = self.fuse(query_scores_list)
 
-            sorted_fused = sorted(
-                fused_query_scores.items(), key=lambda x: (x[1], x[0]), reverse=True
-            )
-            fused_results[qid] = dict(sorted_fused[:top_k])
+            fused_results[qid] = dict(rank_documents(fused_query_scores.items(), top_k))
 
         return fused_results
 
@@ -269,9 +267,7 @@ def fuse_rrf(
     """
     fused: dict[str, float] = {}
     for scores, weight in zip(query_scores_list, weights, strict=True):
-        sorted_docs = sorted(scores.keys(), key=lambda d: (scores[d], d), reverse=True)
-        for rank_idx, doc_id in enumerate(sorted_docs):
-            rank = rank_idx + 1
+        for rank, (doc_id, _) in enumerate(rank_documents(scores.items()), start=1):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * (1.0 / (rrf_k + rank))
     return fused
 

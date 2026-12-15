@@ -11,6 +11,7 @@ from datasets import Dataset, DatasetDict, concatenate_datasets
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -782,11 +783,12 @@ class AbsTaskRetrieval(AbsTask):
                     candidates = values
                     if self.ignore_identical_ids:
                         candidates = {k: v for k, v in values.items() if k != query_id}
-                    # Match trec_eval's descending document ID tie-break at the cutoff.
-                    sorted_keys = sorted(
-                        candidates, key=lambda k: (candidates[k], k), reverse=True
-                    )
-                    top_k_sorted[query_id] = sorted_keys[:candidate_limit]
+                    top_k_sorted[query_id] = [
+                        doc_id
+                        for doc_id, _ in rank_documents(
+                            candidates.items(), candidate_limit
+                        )
+                    ]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self
