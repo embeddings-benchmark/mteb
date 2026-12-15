@@ -776,7 +776,13 @@ class AbsTaskRetrieval(AbsTask):
 
                 top_k_sorted = defaultdict(list)
                 for query_id, values in top_ranked.items():
-                    sorted_keys = sorted(values, key=lambda k: values[k], reverse=True)
+                    # scoring drops a query's own id, so it must not take a slot here
+                    candidates = values
+                    if self.ignore_identical_ids:
+                        candidates = {k: v for k, v in values.items() if k != query_id}
+                    sorted_keys = sorted(
+                        candidates, key=lambda k: candidates[k], reverse=True
+                    )
                     top_k_sorted[query_id] = sorted_keys[: self._top_k]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
