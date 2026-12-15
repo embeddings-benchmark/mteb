@@ -105,7 +105,8 @@ mistral_multimodal_embed_1b = ModelMeta(
     loader_kwargs=dict(
         trust_remote_code=True,
         model_kwargs={"dtype": "bfloat16"},
-        num_frames=16,
+        fps=2,
+        max_frames=64,
     ),
     name="mistralai/Mistral-Multimodal-Embed-1B",
     revision="bfdaf7bd6fd65a1c3c5cbb3cecf884ce153751ff",
