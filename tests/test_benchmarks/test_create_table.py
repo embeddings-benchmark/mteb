@@ -423,19 +423,19 @@ def test_per_language_table_weighs_tasks_equally():
 
 
 def test_per_language_table_counts_repeated_language_once():
-    # "en-en" lists English twice; it must not weigh twice in the English mean.
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
     frame = pl.DataFrame(
         {
             "model_name": [FULL_MODEL] * 2,
             "task_name": ["task"] * 2,
             "split": ["test"] * 2,
-            "subset": ["en-en", "en-de"],
-            "language": [["en", "en"], ["en", "de"]],
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng", "eng"], ["eng", "deu"]],
             "score": [0.9, 0.3],
         }
     )
     table = _create_per_language_table_from_benchmark_results(frame, "all")
-    assert table["en"].to_list() == pytest.approx([0.6])
+    assert table["eng"].to_list() == pytest.approx([0.6])
 
 
 @_skip_if_datasets_too_old
