@@ -782,8 +782,9 @@ class AbsTaskRetrieval(AbsTask):
                     candidates = values
                     if self.ignore_identical_ids:
                         candidates = {k: v for k, v in values.items() if k != query_id}
+                    # Match trec_eval's descending document ID tie-break at the cutoff.
                     sorted_keys = sorted(
-                        candidates, key=lambda k: candidates[k], reverse=True
+                        candidates, key=lambda k: (candidates[k], k), reverse=True
                     )
                     top_k_sorted[query_id] = sorted_keys[:candidate_limit]
 
