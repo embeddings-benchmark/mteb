@@ -1,0 +1,39 @@
+{
+    "standard": {
+        "num_samples": 107198,
+        "num_queries": 117,
+        "num_documents": 107081,
+        "number_of_characters": 183887237,
+        "documents_text_statistics": {
+            "total_text_length": 183501537,
+            "min_text_length": 1,
+            "average_text_length": 1713.6703710275399,
+            "max_text_length": 4000,
+            "unique_texts": 66270
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 385700,
+            "min_text_length": 2018,
+            "average_text_length": 3296.5811965811968,
+            "max_text_length": 4401,
+            "unique_texts": 117
+        },
+        "queries_image_statistics": null,
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 478,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 4.085470085470085,
+            "max_relevant_docs_per_query": 59,
+            "unique_relevant_docs": 475,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": null
+    }
+}

@@ -16,10 +16,11 @@ def load_bright_data(
     is_long: bool = False,
     cache_dir: str | None = None,
     revision: str | None = None,
+    query_config: str = "examples",
 ) -> RetrievalSplitData:
     examples = datasets.load_dataset(
         path,
-        "examples",
+        query_config,
         split=domain,
         cache_dir=cache_dir,
         revision=revision,
