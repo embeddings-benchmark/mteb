@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import tempfile
 import warnings
@@ -18,7 +19,12 @@ from mteb._hf_integration.eval_result_model import (
     HFEvalResultSource,
 )
 from mteb.benchmarks import Benchmark
-from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_name
+from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    ModelMeta,
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 
 from .task_result import TaskError, TaskResult
 
@@ -80,6 +86,12 @@ def _aggregate_and_pivot(
 
     elif aggregation_level == "language":
         index_columns = ["language"]
+        # a subset can list a language twice (e.g. MLQA "eng-eng"); count it once
+        df = df.assign(
+            language=df["language"].map(
+                lambda c: list(dict.fromkeys(c)) if isinstance(c, list) else c
+            )
+        )
         df = df.explode("language").reset_index(
             drop=True
         )  # each language in its own row before aggregation
@@ -156,6 +168,73 @@ class ModelResult(BaseModel):
             f"{'experiment_name=' + self.experiment_name + ', ' if self.experiment_name else ''}"
             f"task_results=[...](#{n_entries}), ...)"
         )
+
+    def _experiment_kwargs(self) -> dict[str, Any] | None:
+        """This result's experiment kwargs, with the changed model_type/embed_dim/output_dtypes folded in."""
+        mm = self.model_meta
+        if mm is None or not mm.experiment_kwargs:
+            return None
+        # Historical model_meta.json may predate the meaningful-value
+        # filter in ModelMeta.load_model() (e.g. model_kwargs={}
+        exp_kwargs = {
+            k: v for k, v in mm.experiment_kwargs.items() if _has_meaningful_value(v)
+        }
+        if not exp_kwargs:
+            return None
+        default_meta = MODEL_REGISTRY.get(self.model_name)
+        for field, value in (
+            ("model_type", mm.model_type),
+            ("embed_dim", mm.embed_dim),
+            ("output_dtypes", mm.output_dtypes),
+        ):
+            default_value = (
+                getattr(default_meta, field) if default_meta is not None else None
+            )
+            if value != default_value and _has_meaningful_value(value):
+                exp_kwargs[field] = value
+        return exp_kwargs
+
+    def _long_columns(self) -> dict[str, list[Any]] | None:
+        """Flatten this model's task results into long-format columns. None when there are no scores.
+
+        Used by `BenchmarkResults._build_pl_df`.
+        """
+        from mteb.benchmarks._create_table import _training_datasets_cached
+
+        trained_on_tasks = _training_datasets_cached(self.model_name) or frozenset()
+        cols: dict[str, list[Any]] = {
+            key: []
+            for key in (
+                "task_name",
+                "split",
+                "language",
+                "subset",
+                "score",
+                "is_public",
+                "trained_on",
+            )
+        }
+        for task_result in self.task_results:
+            task_cols = task_result._long_columns(
+                trained_on=task_result.task_name in trained_on_tasks
+            )
+            for key, values in task_cols.items():
+                cols[key] += values
+        n = len(cols["task_name"])
+        if not n:
+            return None
+        exp_kwargs = self._experiment_kwargs()
+        experiment_id = (
+            self.experiment_name
+            or _serialize_experiment_kwargs_to_name(exp_kwargs)
+            or ""
+        )
+        experiments_json = json.dumps(exp_kwargs) if exp_kwargs else None
+        cols["model_name"] = [self.model_name] * n
+        cols["model_revision"] = [self.model_revision] * n
+        cols["experiments"] = [experiments_json] * n
+        cols["_experiment_id"] = [experiment_id] * n
+        return cols
 
     @classmethod
     def from_validated(cls, **data: Any) -> ModelResult:
@@ -509,22 +588,14 @@ class ModelResult(BaseModel):
         with path.open("r", encoding="utf-8") as f:
             return cls.model_validate_json(f.read())
 
-    def push_model_results(
+    def _write_hf_results(
         self,
-        user: str | None = None,
+        path: Path,
         *,
+        user: str | None = None,
         benchmark: Benchmark | Sequence[Benchmark] | None = None,
-        create_pr: bool = False,
         raise_error: bool = False,
     ) -> None:
-        """Push the model results to the Hugging Face Hub.
-
-        Args:
-            user: The user or organization of results source.
-            benchmark: Whether to push the benchmark results.
-            create_pr: Whether to create a pull request
-            raise_error: Whether to push results if model have missing scores.
-        """
         benchmark_results: list[tuple[Benchmark, HFEvalResult]] = []
         if benchmark is not None:
             benchmarks = [benchmark] if isinstance(benchmark, Benchmark) else benchmark
@@ -555,7 +626,7 @@ class ModelResult(BaseModel):
                                 task_id=cur_benchmark.name,
                                 revision="1",
                             ),
-                            value=benchmark_score,
+                            value=round(benchmark_score * 100, 5),
                             date=None,
                             notes="Obtained using MTEB",
                             source=HFEvalResultSource(
@@ -566,23 +637,41 @@ class ModelResult(BaseModel):
                         ),
                     )
                 )
+
+        for task_result in self.task_results:
+            task_results = task_result._to_hf_benchmark_result(user)
+            with (path / f"{task_result.task_name}.yaml").open(
+                "w", encoding="utf-8"
+            ) as f:
+                f.write(task_results.to_yaml())
+
+        for cur_benchmark, benchmark_result in benchmark_results:
+            if cur_benchmark.name is None:
+                raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
+            with (path / f"{cur_benchmark.name}.yaml").open("w", encoding="utf-8") as f:
+                f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
+
+    def push_model_results(
+        self,
+        user: str | None = None,
+        *,
+        benchmark: Benchmark | Sequence[Benchmark] | None = None,
+        create_pr: bool = False,
+        raise_error: bool = False,
+    ) -> None:
+        """Push the model results to the Hugging Face Hub.
+
+        Args:
+            user: The user or organization of results source.
+            benchmark: Whether to push the benchmark results.
+            create_pr: Whether to create a pull request
+            raise_error: Whether to push results if model have missing scores.
+        """
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir)
-            for task_result in self.task_results:
-                task_results = task_result._to_hf_benchmark_result(user)
-                with (path / f"{task_result.task_name}.yaml").open(
-                    "w", encoding="utf-8"
-                ) as f:
-                    f.write(task_results.to_yaml())
-
-            for cur_benchmark, benchmark_result in benchmark_results:
-                if cur_benchmark.name is None:
-                    raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
-                with (path / f"{cur_benchmark.name}.yaml").open(
-                    "w", encoding="utf-8"
-                ) as f:
-                    f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
-
+            self._write_hf_results(
+                path, user=user, benchmark=benchmark, raise_error=raise_error
+            )
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,
                 repo_type="model",

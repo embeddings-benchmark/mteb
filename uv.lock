@@ -7624,7 +7624,7 @@ wheels = [
 
 [[package]]
 name = "mteb"
-version = "2.28.4"
+version = "2.28.6"
 source = { editable = "." }
 default-groups = ["citations", "docs", "lint", "test", "typing"]
 dependencies = [
@@ -7896,6 +7896,9 @@ sentencepiece = [
 ]
 speechbrain = [
     { name = "speechbrain" },
+]
+static-experts = [
+    { name = "tiktoken" },
 ]
 timm = [
     { name = "timm", version = "1.0.31", source = { registry = "https://pypi.org/simple" } },
@@ -8178,6 +8181,7 @@ requires-dist = [
     { name = "tencentcloud-sdk-python-lkeap", marker = "extra == 'youtu'", specifier = ">=3.0.1451" },
     { name = "tiktoken", marker = "extra == 'ark'", specifier = ">=0.8.0" },
     { name = "tiktoken", marker = "extra == 'openai'", specifier = ">=0.8.0" },
+    { name = "tiktoken", marker = "extra == 'static-experts'", specifier = ">=0.8.0" },
     { name = "timm", marker = "extra == 'internvideo2'", specifier = ">=1.0.9" },
     { name = "timm", marker = "extra == 'jina-clip'", specifier = ">=1.0.15,<1.1.0" },
     { name = "timm", marker = "extra == 'presonance-metric-vision'", specifier = "==1.0.22" },
@@ -8223,7 +8227,7 @@ requires-dist = [
     { name = "wav2clip", marker = "extra == 'wav2clip'", specifier = "==0.1.0" },
     { name = "xformers", marker = "extra == 'xformers'", specifier = ">=0.0.29" },
 ]
-provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "einops", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "topk-embed", "openai", "model2vec", "pylate", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "blip2", "voyageai", "cohere", "chopper", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "ark", "colpali-engine", "evie", "netraembed", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "opencv", "faiss-cpu", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "sentencepiece", "ps3", "qwen-vl-utils", "qwen-omni-utils", "languagebind", "imagebind", "audio-flamingo-3", "bidirlm-omni", "viclip", "arctic-embed-m-v2", "colnanovdr", "colqwen3", "colvec1-1", "cosmos-embed1", "dasheng", "e5-v", "eager-embed", "embedding-nandi", "embeddinggemma", "gme", "hyper3-embed", "jina", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "llama-nemotron-embed-vl-1b-v2", "moca", "modernbert", "multimodal-sbert", "nemotron-3-5-vl", "nemotron-3-embed", "nemotron-colembed-vl-v2", "nemotron-rerank", "neomme", "nomic", "nvembed", "omni-embed-nemotron", "omniretriever", "openembed", "pplx-embed-v2", "qwen-vl", "seamless-m4t", "siglip", "sparse-encoder", "speecht5", "tipsv2", "uembed", "videoprism", "voyage-v", "wemm"]
+provides-extras = ["image", "audio", "codecarbon", "leaderboard", "api", "og", "video", "github", "peft", "flagembedding", "einops", "jina-clip", "jina-v4", "flash-attention", "internvideo2", "topk-embed", "openai", "model2vec", "static-experts", "pylate", "msclap", "bm25s", "boto3", "av", "gritlm", "xformers", "blip2", "voyageai", "cohere", "chopper", "microsoft", "vertexai", "google-genai", "octen", "llm2vec", "timm", "presonance-metric-vision", "radio", "clap2", "open-clip-torch", "ark", "colpali-engine", "evie", "netraembed", "visrag-ret", "sauerkrautlm-colpali", "xet", "youtu", "opencv", "faiss-cpu", "speechbrain", "muq", "wav2clip", "fusion-embedding", "torch-vggish-yamnet", "vllm", "transformers-v4", "transformers-v5", "sentence-transformers-v6", "sentencepiece", "ps3", "qwen-vl-utils", "qwen-omni-utils", "languagebind", "imagebind", "audio-flamingo-3", "bidirlm-omni", "viclip", "arctic-embed-m-v2", "colnanovdr", "colqwen3", "colvec1-1", "cosmos-embed1", "dasheng", "e5-v", "eager-embed", "embedding-nandi", "embeddinggemma", "gme", "hyper3-embed", "jina", "llama-embed-nemotron", "llama-nemotron-colembed-vl", "llama-nemotron-embed-vl-1b-v2", "moca", "modernbert", "multimodal-sbert", "nemotron-3-5-vl", "nemotron-3-embed", "nemotron-colembed-vl-v2", "nemotron-rerank", "neomme", "nomic", "nvembed", "omni-embed-nemotron", "omniretriever", "openembed", "pplx-embed-v2", "qwen-vl", "seamless-m4t", "siglip", "sparse-encoder", "speecht5", "tipsv2", "uembed", "videoprism", "voyage-v", "wemm"]
 
 [package.metadata.requires-dev]
 citations = [

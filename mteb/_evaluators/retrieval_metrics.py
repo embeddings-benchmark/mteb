@@ -467,7 +467,7 @@ def make_score_dict(  # noqa: PLR0913
         **{f"recall_at_{k.split('@')[1]}": v for (k, v) in recall.items()},
         # For MTEB multichoice tasks, we report recall@1 as the main metric.
         # This follows how MTEB implements these tasks, and recall@1 here is equivalent to accuracy.
-        "accuracy": recall["Recall@1"],
+        **({"accuracy": recall["Recall@1"]} if "Recall@1" in recall else {}),
         **{f"precision_at_{k.split('@')[1]}": v for (k, v) in precision.items()},
         **{f"mrr_at_{k.split('@')[1]}": v for (k, v) in mrr.items()},
         **{

@@ -18,6 +18,7 @@ from mteb._content_hashes import hash_item
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
+    MockImageTextPairClassificationTask,
     MockMultiChoiceTask,
     MockRerankingTask,
     MockRetrievalTask,
@@ -526,6 +527,52 @@ def test_wrapper_mock_tasks(task: AbsTask, model: EncoderProtocol, tmp_path: Pat
         cached_model.close()
 
     assert results[0].task_name == task.metadata.name
+
+
+@pytest.mark.parametrize("precache", [False, True], ids=["full-miss", "partial-hit"])
+def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
+    class RecordingModel(DummyModel):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self.encoded_rows: list[int] = []
+
+        def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
+            self.encoded_rows.append(len(inputs.dataset))
+            return super().encode(inputs, **kwargs)
+
+    task = MockImageTextPairClassificationTask()
+    task.load_data()
+    model = RecordingModel("image_text_test_model", revision=None)
+
+    def evaluate(model: EncoderProtocol, run: str):
+        prediction_folder = tmp_path / run
+        [result] = mteb.evaluate(
+            model, task, cache=None, prediction_folder=prediction_folder
+        )
+        predictions = json.loads(
+            task._predictions_path(prediction_folder).read_text(encoding="utf-8")
+        )
+        return result.scores, predictions["default"]["test"]
+
+    expected = evaluate(model, "uncached")
+    cached_model = CachedEmbeddingWrapper(model, tmp_path / "embeddings")
+    try:
+        if precache:
+            subset_task = MockImageTextPairClassificationTask()
+            subset_task.load_data()
+            subset_task.dataset["test"] = subset_task.dataset["test"].select([1])
+            mteb.evaluate(cached_model, subset_task, cache=None)
+
+        model.encoded_rows.clear()
+        assert evaluate(cached_model, "first") == expected
+        expected_rows = 1 if precache else 2
+        assert model.encoded_rows == [expected_rows, expected_rows]
+
+        model.encoded_rows.clear()
+        assert evaluate(cached_model, "full-hit") == expected
+        assert model.encoded_rows == []
+    finally:
+        cached_model.close()
 
 
 def test_wrapper_caches_multimodal_items(tmp_path: Path):

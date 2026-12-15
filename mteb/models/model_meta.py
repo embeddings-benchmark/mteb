@@ -409,23 +409,25 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
         return v
 
+    @field_validator("loader", mode="before")
+    @classmethod
+    def _resolve_loader_name(cls, value: object) -> object:
+        """Look up the loader when it is given by name, as in saved files."""
+        if not isinstance(value, str):
+            return value
+        from mteb.models.model_implementations import MODEL_REGISTRY
+
+        for model_meta in MODEL_REGISTRY.values():
+            if model_meta.loader is not None:
+                name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                if name == value:
+                    return model_meta.loader
+        return None
+
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
         """Validate JSON and resolve string loader if present."""
-        data = json.loads(json_data)
-        loader_name = data.get("loader")
-        resolved_loader = None
-        if isinstance(loader_name, str):
-            from mteb.models.model_implementations import MODEL_REGISTRY
-
-            for model_meta in MODEL_REGISTRY.values():
-                if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-                    if name == loader_name:
-                        resolved_loader = model_meta.loader
-                        break
-        data["loader"] = resolved_loader
-        return cls.model_validate(data)
+        return cls.model_validate(json.loads(json_data))
 
     def __hash__(self) -> int:
         """Make ModelMeta hashable based on name, revision, experiment_kwargs and embed_dim.
@@ -1726,7 +1728,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:
@@ -1990,35 +1992,31 @@ def _serialize_experiment_kwargs_to_name(
     def _serialize_value(value: Any) -> str:  # noqa: ANN401 -- serialises arbitrary values
         """Convert value to deterministic string representation."""
         if isinstance(value, (str, int, float, bool)) or value is None:
-            str_value = str(value)
-            for invalid_char in invalid_chars:
-                str_value = str_value.replace(invalid_char, "_")
-            return str_value
-        if isinstance(value, (list, tuple)):
+            text = str(value)
+        elif isinstance(value, (list, tuple)):
             return f"[{','.join(_serialize_value(v) for v in value)}]"
-        if isinstance(value, dict):
+        elif isinstance(value, dict):
             items = sorted(value.items())
             return f"{{{','.join(f'{k}:{_serialize_value(v)}' for k, v in items)}}}"
-        if isinstance(value, Enum):
+        elif isinstance(value, Enum):
             return f"{value.__class__.__name__}.{value.name}"
-
-        # Handle common scientific types
-        if hasattr(value, "__module__") and value.__module__ == "numpy":
-            # numpy arrays and scalars
+        elif getattr(value, "__module__", None) == "numpy":
             return f"np_{hashlib.sha256(np.asarray(value).tobytes()).hexdigest()[:8]}"
-
-        # Handle pydantic models and dataclasses
-        if isinstance(value, BaseModel):
-            # Use model_dump for deterministic JSON representation
+        elif isinstance(value, BaseModel):
             json_str = json.dumps(value.model_dump(), sort_keys=True)
             digest = hashlib.sha256(json_str.encode("utf-8")).hexdigest()[:8]
             return f"{value.__class__.__name__}_{digest}"
+        else:
+            # Match model_meta.json's default=str without using process-specific addresses.
+            text = str(value)
+            if " at 0x" in text or isinstance(value, (set, frozenset)):
+                raise ValueError(
+                    f"Cannot generate a stable experiment name for {type(value).__name__}."
+                )
 
-        raise ValueError(
-            f"experiment_kwargs contains non-serializable type {type(value).__name__}. "
-            f"Only JSON-serializable types (str, int, float, bool, list, dict, None), "
-            f"Enums, numpy arrays, and Pydantic models are supported."
-        )
+        for invalid_char in invalid_chars:
+            text = text.replace(invalid_char, "_")
+        return text
 
     params_str = kwargs_separator.join(
         f"{key}{value_field_separator}{_serialize_value(value)}"
