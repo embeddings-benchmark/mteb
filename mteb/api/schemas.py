@@ -361,6 +361,8 @@ class SummaryRowSchema(_CamelModel):
     scores_by_custom_group: dict[str, dict[str, float]] = Field(default_factory=dict)
     trained_on_tasks: list[str] = Field(default_factory=list)
     experiments: dict[str, Any] | None = None
+    experiment_id: str | None = None
+    model_revision: str | None = None
 
 
 class BenchmarkSummarySchema(_CamelModel):
@@ -381,12 +383,14 @@ class BenchmarkPerLanguageRowSchema(_CamelModel):
 
     One row per (model, experiment variant), matching ``SummaryRowSchema``'s
     granularity. ``experiments`` mirrors ``SummaryRowSchema.experiments`` —
-    match a row to its summary by model name and ``experiments``.
+    match a row to its summary by model name and ``experiment_id``.
     """
 
     model_name: str
     scores_by_language: dict[str, float]
     experiments: dict[str, Any] | None = None
+    experiment_id: str | None = None
+    model_revision: str | None = None
 
 
 class BenchmarkPerLanguageSchema(_CamelModel):

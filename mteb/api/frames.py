@@ -14,6 +14,7 @@ from huggingface_hub import HfApi
 
 import mteb
 from mteb.api._errors import FRAME_LOAD_ERRORS
+from mteb.api.modality_results import export_modality_results
 from mteb.api.settings import get_settings
 from mteb.benchmarks._create_table import _EXPERIMENT_ID_COL, _ensure_experiment_id
 from mteb.cache.result_cache import ResultCache
@@ -37,7 +38,8 @@ def get_cache() -> ResultCache:
 # v4: preserve the stored experiment ID even when experiment kwargs are absent.
 # v5: the unified task frame retains separate rows per experiment.
 # v6: keep the experiment kwargs in the unified frame for task-detail responses.
-_CACHE_SCHEMA_VERSION = 6
+# v7: preserve model revisions for modality experiments in fallback exports.
+_CACHE_SCHEMA_VERSION = 7
 
 _UNIFIED_SCHEMA = {
     "model_name": pl.Utf8,
@@ -272,7 +274,7 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
     if combined is None:
         logger.info("Building combined results frame from local ResultCache")
         all_results = cache._load_from_cache(rebuild=True)
-        combined = all_results._to_results_df()
+        combined = export_modality_results(all_results)
 
     if not combined.is_empty():
         combined = _ensure_experiment_id(combined)
