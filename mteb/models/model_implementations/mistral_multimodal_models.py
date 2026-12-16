@@ -171,7 +171,7 @@ mistral_multimodal_embed_1b = ModelMeta(
     extra_requirements_groups=[
         "image",
         "video",
-        "opencv-python-headless>=4.5.5.64",
+        "opencv-python-headless>=4.10.0.84",
         "sentence-transformers>=5.4.0",
         "transformers>=5.3.0",
     ],

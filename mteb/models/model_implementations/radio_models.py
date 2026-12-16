@@ -164,6 +164,7 @@ radio_b = ModelMeta(
     citation=RADIO_CITATION,
     extra_requirements_groups=[
         "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],
@@ -194,6 +195,7 @@ radio_l = ModelMeta(
     citation=RADIO_CITATION,
     extra_requirements_groups=[
         "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],
@@ -224,6 +226,7 @@ radio_h = ModelMeta(
     citation=RADIO_CITATION,
     extra_requirements_groups=[
         "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],
