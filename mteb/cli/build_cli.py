@@ -107,7 +107,8 @@ def evaluate(args: argparse.Namespace) -> None:
             DeprecationWarning,
             stacklevel=2,
         )
-        prediction_folder = args.output_folder
+        if prediction_folder is None:
+            prediction_folder = args.output_folder
 
     mteb.evaluate(
         model,
