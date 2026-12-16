@@ -217,7 +217,17 @@ viclip_large_patch14 = ModelMeta(
     max_tokens=32,  # ViCLIP.max_txt_l (text positional embedding has 32 rows)
     embed_dim=768,
     reference="https://huggingface.co/OpenGVLab/ViCLIP-L-14-hf",
-    extra_requirements_groups=["image", "video", "viclip"],
+    # the remote code needs transformers<5 and pkg_resources, which setuptools 81 removed
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "einops",
+        "ftfy>=6.0",
+        "fvcore>=0.1.5",
+        "setuptools<81",
+        "timm>=1.0.15,<1.1.0",
+        "transformers<5",
+    ],
     **_VICLIP_COMMON,
 )
 
@@ -230,6 +240,15 @@ viclip_base_patch16 = ModelMeta(
     max_tokens=32,  # ViCLIP.max_txt_l (text positional embedding has 32 rows)
     embed_dim=512,
     reference="https://huggingface.co/OpenGVLab/ViCLIP-B-16-hf",
-    extra_requirements_groups=["image", "video", "viclip"],
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "einops",
+        "ftfy>=6.0",
+        "fvcore>=0.1.5",
+        "setuptools<81",
+        "timm>=1.0.15,<1.1.0",
+        "transformers<5",
+    ],
     **_VICLIP_COMMON,
 )

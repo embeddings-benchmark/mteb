@@ -123,8 +123,5 @@ penguin_encoder = ModelMeta(
     model_type=["dense"],
     citation=PENGUIN_CITATION,
     contacts=None,
-    extra_requirements_groups=[
-        "transformers-v4",  # have rope init error with transformers v5
-        "flash_attention",
-    ],
+    extra_requirements_groups=["flash_attention", "transformers<5"],
 )

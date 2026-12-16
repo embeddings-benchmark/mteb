@@ -164,7 +164,13 @@ jina_clip_v1 = ModelMeta(
     training_datasets=_JINA_CLIP_TRAIN_DATASETS_V1,
     citation=JINA_CLIP_CITATION,
     superseded_by="jinaai/jina-clip-v2",
-    extra_requirements_groups=["jina-clip"],
+    extra_requirements_groups=[
+        "einops",
+        "peft>=0.15.2",
+        "timm>=1.0.15,<1.1.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )
 
 jina_clip_v2 = ModelMeta(
@@ -199,5 +205,11 @@ jina_clip_v2 = ModelMeta(
       url={https://arxiv.org/abs/2412.08802},
 }
 """,
-    extra_requirements_groups=["jina-clip"],
+    extra_requirements_groups=[
+        "einops",
+        "peft>=0.15.2",
+        "timm>=1.0.15,<1.1.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )

@@ -117,8 +117,9 @@ The output is a draft: check it as described in the docstrings of `ModelMeta.fro
 - MTEB selects how to run a model from the methods it has. A reranker defines `predict` and must not also define
   `encode`.
 - List what a model needs in `extra_requirements_groups`: library extras (`einops`) and versions
-  (`transformers==4.51.0`). Don't add an extra for a single model, and don't use or extend the legacy extras in
-  `scripts/tools/legacy_extras.py` (empty in `pyproject.toml`): they only exist for backward compatibility.
+  (`transformers==4.51.0`, or `pylate>=1.3.1`, which limits the version of sentence-transformers). Don't add an extra
+  for a single model or for a package that conflicts with the other extras, and don't use or extend the legacy extras
+  in `scripts/tools/legacy_extras.py` (empty in `pyproject.toml`): they only exist for backward compatibility.
 
 ## Submitting results
 

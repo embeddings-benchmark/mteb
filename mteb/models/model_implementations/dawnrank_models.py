@@ -230,7 +230,7 @@ dawnrank_0_6b = ModelMeta(
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
-    extra_requirements_groups=["sentence-transformers-v6"],
+    extra_requirements_groups=["sentence-transformers>=6"],
 )
 
 dawnrank_4b = ModelMeta(
@@ -262,5 +262,5 @@ dawnrank_4b = ModelMeta(
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
-    extra_requirements_groups=["sentence-transformers-v6"],
+    extra_requirements_groups=["sentence-transformers>=6"],
 )

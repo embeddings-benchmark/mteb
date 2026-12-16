@@ -33,8 +33,8 @@ vor_lateembed_tr_0_6b_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     extra_requirements_groups=[
-        "sentence-transformers-v6",
         "image",
+        "sentence-transformers>=6",
         "transformers>=5.4.0",
     ],
     citation=None,

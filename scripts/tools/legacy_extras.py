@@ -1,9 +1,9 @@
-"""Old model-specific extras of `mteb`, kept only for backward compatibility. FROZEN: do not add or change entries.
+"""Old extras of `mteb`, kept only for backward compatibility. FROZEN: do not add or change entries.
 
 They let an existing `pip install mteb[nvembed]` install the same packages as before. Models must not use them: a model
-lists library extras (`einops`) and versions (`transformers==4.42.4`) in `ModelMeta.extra_requirements_groups`.
+lists library extras (`einops`) and versions (`transformers==4.51.0`) in `ModelMeta.extra_requirements_groups`.
 
-They are empty in `pyproject.toml`, as resolving all of them against each other makes `uv.lock` ~100 MB. The release
+They are empty in `pyproject.toml`, because they conflict with each other, which made `uv.lock` ~100 MB. The release
 workflow runs this script, which fills them in by rewriting `pyproject.toml` in place, before it builds the package.
 """
 
@@ -14,7 +14,11 @@ from pathlib import Path
 
 LEGACY_EXTRAS: dict[str, list[str]] = {
     "arctic-embed-m-v2": ["xformers>=0.0.29", "transformers<5.0.0"],
+    "blip2": ["salesforce-lavis>=1.0.2; python_version < '3.15'"],
+    "chopper": ["chopper-rag>=0.1.10,<0.2.0"],
+    "clap2": ["open_clip_torch>=4.2.1,<5", "torchaudio"],
     "colnanovdr": ["sentence-transformers>=6.0.0", "transformers>=5.0.0"],
+    "colpali_engine": ["colpali_engine>=0.3.12; python_version < '3.15'"],
     "colqwen3": ["transformers>=4.57.0", "torchvision>=0.22.1"],
     "colvec1_1": ["transformers>=5.14.1,<6.0.0"],
     "cosmos-embed1": ["transformers<5", "einops>=0.8.0", "torchvision>=0.16.0"],
@@ -23,12 +27,47 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
     "eager_embed": ["qwen_vl_utils>=0.0.14"],
     "embedding-nandi": ["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
     "embeddinggemma": ["transformers>=4.56.0"],
+    "evie": [
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.13.1,<6.0.0",
+        "torchvision>=0.22.1",
+    ],
+    "flagembedding": ["FlagEmbedding==1.3.4; python_version < '3.15'"],
     "gme": ["transformers<4.52.0"],
     "hyper3-embed": ["sentence-transformers>=6.1.0", "transformers>=5.17.0,<6.0.0"],
+    "internvideo2": [
+        "peft>=0.13.0",
+        "timm>=1.0.9",
+        "einops>=0.8.0",
+        "sentencepiece>=0.2.0",
+        "protobuf>=3.0.0",
+        "transformers<5",
+        "open_clip_torch>=2.24.0",
+        "torchaudio>=2.0.0",
+    ],
     "jina": [
         "einops>=0.8.0",
         "sentence-transformers>=3.1.0,<5.4.0",
         "transformers<5.0.0",
+    ],
+    "jina-clip": [
+        "peft>=0.15.2",
+        "einops>=0.8.0",
+        "transformers>=4.52.0,<5.0.0",
+        "torchvision>=0.22.1",
+        "timm>=1.0.15,<1.1.0",
+    ],
+    "jina-v4": [
+        "peft>=0.15.2,<0.21.0",
+        "transformers>=4.52.0,<5.0.0",
+        "torchvision>=0.22.1",
+    ],
+    "languagebind": [
+        "languagebind[video,audio]==0.1.0; python_version < '3.15'",
+        "transformers>=4.40.0,<4.46; python_version < '3.15'",
+        "torchcodec>=0.1.0 ; sys_platform == 'linux'",
+        "librosa>=0.10.0",
+        "datasets>=3.3.0,<5.0.0",
     ],
     "llama-embed-nemotron": ["transformers==4.51.0"],
     "llama-nemotron-colembed-vl": [
@@ -43,8 +82,11 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
         "flash-attn>=2.6.3",
         "accelerate",
     ],
+    "llm2vec": ["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"],
     "moca": ["transformers>=4.49.0,<4.53"],
+    "model2vec": ["model2vec>=0.3.0"],
     "modernbert": ["transformers>=4.48.0"],
+    "msclap": ["msclap>=1.3.4; python_version < '3.15'", "soundfile>=0.13.1"],
     "multimodal-sbert": [
         "sentence-transformers>=5.4.0",
         "transformers>=5.3.0",
@@ -66,6 +108,10 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
     ],
     "nemotron-rerank": ["transformers==4.47.1"],
     "neomme": ["transformers>=5.17.0,<6.0.0"],
+    "netraembed": [
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.20.2,<6.0.0",
+    ],
     "nomic": ["einops>=0.8.1"],
     "nvembed": ["transformers==4.42.4; python_version < '3.15'"],
     "omni-embed-nemotron": [
@@ -75,14 +121,49 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
     "omniretriever": ["peft>=0.11.0", "transformers>=4.51.0,<4.52.0"],
     "openembed": ["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
     "pplx-embed-v2": ["sentence-transformers>=6.0.0", "transformers>=5.4.0"],
+    "presonance-metric-vision": ["timm==1.0.22"],
+    "ps3": ["ps3-torch>=0.1.3", "timm==1.0.15", "torchvision>=0.22.1"],
+    "pylate": ["pylate>=1.3.1; python_version < '3.15'"],
     "qwen-vl": ["transformers>=4.57.0", "qwen-vl-utils>=0.0.14"],
+    "radio": ["timm>=1.0.15,<1.1.0", "einops>=0.8.0", "transformers>=4.57.0,<5.0.0"],
+    "sauerkrautlm-colpali": [
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
     "seamless-m4t": ["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
+    "sentence-transformers-v6": ["sentence-transformers>=6"],
     "siglip": ["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
     "sparse-encoder": ["sentence-transformers>=5.0.0"],
     "speecht5": ["sentencepiece>=0.2.0"],
+    "timm": ["timm>=1.0.18,<1.1.0"],
     "tipsv2": ["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
+    "topk-embed": [
+        "sentence-transformers>=6.0.1",
+        "transformers>=5.9.0,<5.13.0",
+        "flash-linear-attention>=0.5.1",
+        "kernels>=0.14.1,<0.15",
+    ],
+    "transformers-v4": ["transformers<5"],
+    "transformers-v5": ["transformers>=5"],
     "uembed": ["transformers>=5.4.0,<6.0.0", "qwen-vl-utils>=0.0.14"],
+    "viclip": [
+        "einops>=0.8.0",
+        "timm>=1.0.15,<1.1.0",
+        "ftfy>=6.0",
+        "regex",
+        "fvcore",
+        "setuptools<81",
+        "transformers<5",
+    ],
     "videoprism": ["transformers>=5.13.0"],
+    "visrag-ret": [
+        "transformers>=4.49.0,<4.53",
+        "timm>=1.0.15,<1.1.0",
+        "torchvision>=0.16.0",
+        "sentencepiece>=0.1.99",
+        "accelerate>=0.26.0",
+    ],
+    # used by VllmWrapper instead of a model, so it can be updated
+    "vllm": ["vllm>=0.11.1; python_version < '3.15'"],
     "voyage_v": ["voyageai>0.3.0,<2.0.0; python_version < '3.15'", "tenacity>9.0.0"],
     "wemm": [
         "transformers>=5.2.0",

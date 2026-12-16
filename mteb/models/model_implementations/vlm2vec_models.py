@@ -658,5 +658,5 @@ vlm2vec2 = ModelMeta(
   year = {2026},
 }""",
     contacts=None,
-    extra_requirements_groups=["peft", "transformers-v4"],
+    extra_requirements_groups=["peft", "transformers<5"],
 )

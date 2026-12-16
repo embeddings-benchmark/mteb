@@ -24,7 +24,6 @@ from legacy_extras import LEGACY_EXTRAS, filled_pyproject
 import mteb
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFLICTS = "conflicts = [\n    [\n"
 
 
 def _legacy_usage() -> list[str]:
@@ -40,10 +39,10 @@ def _legacy_usage() -> list[str]:
 
 def _lock_published(pyproject: str) -> str | None:
     """Return uv's error if the published pyproject.toml cannot be locked, else None."""
-    if pyproject.count(CONFLICTS) != 1:
-        raise ValueError(f"expected one {CONFLICTS!r} in pyproject.toml")
-    members = "".join(f'        {{ extra = "{name}" }},\n' for name in LEGACY_EXTRAS)
-    published = filled_pyproject(pyproject).replace(CONFLICTS, CONFLICTS + members)
+    members = ", ".join(f'{{ extra = "{name}" }}' for name in LEGACY_EXTRAS)
+    published = filled_pyproject(pyproject).replace(
+        "\n[tool.uv]\n", f"\n[tool.uv]\nconflicts = [[{members}]]\n"
+    )
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "pyproject.toml").write_text(published, encoding="utf-8")
         shutil.copy(REPO_ROOT / "README.md", tmp)

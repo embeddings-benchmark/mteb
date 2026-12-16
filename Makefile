@@ -65,7 +65,8 @@ serve-docs:
 
 install-for-model-load-test:
 	@echo "--- 🚀 Installing project dependencies for model load test ---"
-	uv sync --extra pylate --group dev --frozen
+	uv sync --group dev --frozen
+	uv pip install "pylate>=1.3.1"
 
 model-revision-check:
 	@echo "--- 🚀 Checking revisions of new or changed models ---"

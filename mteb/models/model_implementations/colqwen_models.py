@@ -535,7 +535,8 @@ colqwen2 = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 colqwen2_5 = ModelMeta(
@@ -564,7 +565,7 @@ colqwen2_5 = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 TOMORO_TRAINING_DATA = {
@@ -663,7 +664,7 @@ colnomic_3b = ModelMeta(
     similarity_fn_name="MaxSim",
     use_instructions=True,
     training_datasets=COLNOMIC_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 colnomic_7b = ModelMeta(
@@ -690,7 +691,7 @@ colnomic_7b = ModelMeta(
     similarity_fn_name="MaxSim",
     use_instructions=True,
     training_datasets=COLNOMIC_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 
@@ -729,7 +730,7 @@ evoqwen25_vl_retriever_3b_v1 = ModelMeta(
     similarity_fn_name="MaxSim",
     use_instructions=True,
     training_datasets=EVOQWEN_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 evoqwen25_vl_retriever_7b_v1 = ModelMeta(
@@ -757,7 +758,7 @@ evoqwen25_vl_retriever_7b_v1 = ModelMeta(
     similarity_fn_name="MaxSim",
     use_instructions=True,
     training_datasets=EVOQWEN_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 
@@ -802,7 +803,7 @@ colqwen3_5_v3 = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=COLQWEN35_V3_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 
@@ -853,8 +854,8 @@ colqwen3_5_v4 = ModelMeta(
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=[
-        "sentence-transformers-v6",
         "image",
+        "sentence-transformers>=6",
         "transformers>=5.4.0",
     ],
 )
@@ -907,7 +908,7 @@ colturk_vdr_4b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
     adapted_from="Qwen/Qwen3-VL-4B-Instruct",
 )
 
@@ -956,7 +957,7 @@ vultron_prime_qwen35_8b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=VULTRON_PRIME_8B_TRAINING_DATA,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 vultron_prime_qwen35_8b_v2 = ModelMeta(
@@ -985,8 +986,8 @@ vultron_prime_qwen35_8b_v2 = ModelMeta(
     contacts=["athrael-soju"],
     output_dtypes=OutputDType.BF16,
     extra_requirements_groups=[
-        "sentence-transformers-v6",
         "image",
+        "sentence-transformers>=6",
         "transformers>=5.4.0",
     ],
 )
@@ -1016,7 +1017,7 @@ vultron_flash_qwen35_0_8b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=VULTRON_PRIME_8B_TRAINING_DATA,  # 0.8B sibling, same training pool as the 8B Prime
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 vultron_core_qwen35_4b = ModelMeta(
@@ -1044,7 +1045,7 @@ vultron_core_qwen35_4b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=VULTRON_PRIME_8B_TRAINING_DATA,  # 4B sibling, same training pool as Prime/Flash
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 colqwen_omni = ModelMeta(
@@ -1075,5 +1076,5 @@ colqwen_omni = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )

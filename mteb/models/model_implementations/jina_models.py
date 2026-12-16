@@ -1336,7 +1336,12 @@ jina_embeddings_v4 = ModelMeta(
   url = {https://aclanthology.org/2025.mrl-main.36/},
   year = {2025},
 }""",
-    extra_requirements_groups=["jina-v4"],
+    # peft>=0.21 leaves the task adapters inactive
+    extra_requirements_groups=[
+        "peft>=0.15.2,<0.21.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )
 
 jina_embeddings_v3 = ModelMeta(
@@ -1414,7 +1419,7 @@ jina_embeddings_v3 = ModelMeta(
     extra_requirements_groups=[
         "einops",
         "flash_attention",
-        "transformers-v4",
+        "transformers<5",
         "sentence-transformers>=3.1.0,<5.4.0",
     ],
 )

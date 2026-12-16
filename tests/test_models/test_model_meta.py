@@ -604,8 +604,8 @@ def test_model_meta_dependencies_not_existing_group():
     [
         (["transformers>=999.0.0"], 'pip install mteb "transformers>=999.0.0"'),
         (
-            ["transformers-v5", "transformers>=999.0.0"],
-            'pip install mteb[transformers-v5] "transformers>=999.0.0"',
+            ["einops", "transformers>=999.0.0"],
+            'pip install mteb[einops] "transformers>=999.0.0"',
         ),
     ],
 )

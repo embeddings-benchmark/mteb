@@ -43,5 +43,13 @@ internvideo2_clip_1b_224p_f8 = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     citation=INTERNVIDEO2_CITATION,
-    extra_requirements_groups=["internvideo2"],
+    extra_requirements_groups=[
+        "einops",
+        "sentencepiece",
+        "open_clip_torch>=2.24.0",
+        "peft>=0.13.0",
+        "timm>=1.0.9",
+        "torchaudio>=2.0.0",
+        "transformers<5",
+    ],
 )

@@ -159,7 +159,7 @@ colnanovdr_colvec_4b = ModelMeta(
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
     extra_requirements_groups=[
-        "sentence-transformers-v6",
+        "sentence-transformers>=6",
         "transformers>=5.14.1,<6.0.0",
     ],
 )
@@ -189,7 +189,7 @@ colnanovdr_colvec_8b = ModelMeta(
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
     extra_requirements_groups=[
-        "sentence-transformers-v6",
+        "sentence-transformers>=6",
         "transformers>=5.14.1,<6.0.0",
     ],
 )

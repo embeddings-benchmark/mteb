@@ -295,5 +295,5 @@ omnivinci = ModelMeta(
     # the remote code needs transformers 4.46 plus packages mteb does not ship
     # (openai-whisper, kaldiio, decord, s2wrapper from git); see the model card
     # https://huggingface.co/nvidia/omnivinci
-    extra_requirements_groups=["audio", "video", "transformers-v4"],
+    extra_requirements_groups=["audio", "video", "transformers<5"],
 )

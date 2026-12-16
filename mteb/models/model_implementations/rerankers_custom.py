@@ -289,7 +289,8 @@ bge_reranker_v2_m3 = ModelMeta(
   year = {2024},
 }
     """,
-    extra_requirements_groups=["flagembedding"],
+    # FlagEmbedding needs lz4, which has no Python 3.15 wheels
+    extra_requirements_groups=["FlagEmbedding==1.3.4; python_version < '3.15'"],
 )
 
 # SBERT MS MARCO CrossEncoders (Version 2 models). Same training/data/citation for all.

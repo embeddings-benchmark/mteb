@@ -355,7 +355,9 @@ ModelMeta(
 
 If it is not installed, loading the model shows the command to install it: `pip install mteb[flash_attention] "transformers==4.51.0"`.
 
-Use an existing extra where there is one (e.g. `einops`, or `transformers-v4` for `transformers<5`) and only add an extra for a new package, named after the package. Don't add an extra for a single model: the ones in `pyproject.toml` that are empty (e.g. `nvembed`) are only kept for backward compatibility.
+Packages that limit the version of these also go there instead of in `pyproject.toml`, for example `pylate>=1.3.1`, which needs an older sentence-transformers: all extras have to be installable together.
+
+For other packages, use an existing extra where there is one (e.g. `einops`) and otherwise add one, named after the package. Don't add an extra for a single model: the ones in `pyproject.toml` that are empty (e.g. `nvembed`) are only kept for backward compatibility.
 
 ### Local Model Verification using mock tasks
 
