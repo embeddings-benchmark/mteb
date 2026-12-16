@@ -299,6 +299,17 @@ class PylateSearchEncoder:
         return result_heaps
 
 
+def _resolve_model_prompts(
+    built_in_prompts: dict[str, str] | None,
+    model_prompts: dict[str, str] | None,
+) -> dict[str, str] | None:
+    if not model_prompts:
+        return built_in_prompts or None
+    if built_in_prompts:
+        logger.info(f"Model.prompts will be overwritten with {model_prompts}")
+    return AbsEncoder.validate_task_to_prompt_name(model_prompts)
+
+
 class MultiVectorModel(PylateSearchEncoder):
     task_corpus: CorpusDatasetType | None = None
 
@@ -318,16 +329,9 @@ class MultiVectorModel(PylateSearchEncoder):
 
         self.model_name = model_name
         self.model = ColBERT(self.model_name, revision=revision, **kwargs)
-        built_in_prompts = getattr(self.model, "prompts", None)
-        if built_in_prompts and not model_prompts:
-            self.model_prompts = built_in_prompts
-        elif model_prompts and built_in_prompts:
-            logger.info(f"Model.prompts will be overwritten with {model_prompts}")
-            self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
-        elif model_prompts:
-            self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
-        else:
-            self.model_prompts = None
+        self.model_prompts = _resolve_model_prompts(
+            getattr(self.model, "prompts", None), model_prompts
+        )
         self.base_index_dir = Path(index_dir) if index_dir else None
         self._index_name = index_name
         self._index_autodelete = index_autodelete
