@@ -74,7 +74,8 @@ def test_hps_collapses_spurious_ties(dtype):
     scores = cos_sim(query.to(dtype), documents.to(dtype))
 
     # Round only the output to avoid a native bf16 CPU matmul on Windows.
-    assert reference.to(dtype).unique().numel() == 1
+    rounded = reference.to(dtype).float()
+    assert rounded[0, 0] == rounded[0, 1]
     assert scores[0, 0] > scores[0, 1]
     torch.testing.assert_close(scores, reference)
 
