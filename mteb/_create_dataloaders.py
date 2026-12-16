@@ -183,6 +183,23 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     return cast("list[str]", dataset["text"])
 
 
+def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
+    """Find the first row of each distinct text, so that each text can be encoded once.
+
+    Args:
+        dataset: A dataset with a `text` column of strings.
+
+    Returns:
+        The first row of each distinct text, in order, and each row's position among those rows.
+    """
+    texts = fast_column_to_list(dataset, "text")
+    first_rows: dict[str, int] = {}
+    for row, text in enumerate(texts):
+        first_rows.setdefault(text, row)
+    positions = {text: i for i, text in enumerate(first_rows)}
+    return list(first_rows.values()), [positions[text] for text in texts]
+
+
 # Duck-typed: accepts a PIL image or a tensor (narrowed via `hasattr`), and the
 # caller-supplied `transform` decides the output type.
 def _transform_image_to_rgb(
