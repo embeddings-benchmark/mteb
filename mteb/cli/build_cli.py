@@ -213,6 +213,7 @@ def _add_evaluate_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         "-m",
         "--model",
         type=str,
+        required=True,
         help="Model to use. Will prioritize model implementation in MTEB's model registry, but default to loading the model using sentence-transformers.",
     )
 

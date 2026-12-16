@@ -4291,6 +4291,16 @@
                 "note": ""
             }
         },
+        "lu_omni2vec_2026||2612.09747|omni2vec: from omni-modal language models to unified embeddings|2026": {
+            "stored_at": 1797367814.8232007,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Omni2Vec: From Omni-Modal Language Models to Unified Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "lu_statcan_2023||2304.01412|the {s}tat{c}an dialogue dataset: retrieving data tables through conversations with genuine intents|2023": {
             "stored_at": 1796921218.0846674,
             "value": {
