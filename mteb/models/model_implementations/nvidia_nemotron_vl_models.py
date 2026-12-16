@@ -7,6 +7,8 @@ from tqdm.auto import tqdm
 import mteb.models.sentence_transformer_wrapper as st_wrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.nvidia_models import (
+    LLAMA_NEMOTRON_VL_1B_V2_CITATION,
+    LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES,
     NEMOTRON_3_RETRIEVAL_CITATION,
     nemotron_3_embed_supported_languages,
     nemotron_3_embed_training_datasets,
@@ -411,51 +413,6 @@ class LlamaNemotronEmbedVL(AbsEncoder):
             concatenated_embeddings = torch.vstack(embeddings_list)
             return concatenated_embeddings
 
-
-LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES = [
-    "eng-Latn",
-    "ara-Arab",
-    "ben-Beng",
-    "zho-Hans",
-    "ces-Latn",
-    "dan-Latn",
-    "nld-Latn",
-    "fin-Latn",
-    "fra-Latn",
-    "deu-Latn",
-    "heb-Hebr",
-    "hin-Deva",
-    "hun-Latn",
-    "ind-Latn",
-    "ita-Latn",
-    "jpn-Jpan",
-    "kor-Hang",
-    "nor-Latn",
-    "fas-Arab",
-    "pol-Latn",
-    "por-Latn",
-    "rus-Cyrl",
-    "spa-Latn",
-    "swe-Latn",
-    "tha-Thai",
-    "tur-Latn",
-]
-
-LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira_improving_2025,
-  author = {Moreira, Gabriel de Souza P. and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
-  title = {Improving Text Embedding Models with Positive-aware Hard-negative Mining},
-  year = {2025},
-  isbn = {9798400720406},
-  publisher = {Association for Computing Machinery},
-  address = {New York, NY, USA},
-  url = {https://doi.org/10.1145/3746252.3761254},
-  doi = {10.1145/3746252.3761254},
-  pages = {2169–2178},
-  numpages = {10},
-  keywords = {contrastive learning, distillation, embedding models, hard-negative mining, rag, text retrieval, transformers},
-  location = {Seoul, Republic of Korea},
-  series = {CIKM '25},
-}"""
 
 TRAINING_DATA_EMBED_VL_1B_V2 = {
     "VidoreDocVQARetrieval",

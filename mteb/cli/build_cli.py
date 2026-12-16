@@ -107,7 +107,8 @@ def evaluate(args: argparse.Namespace) -> None:
             DeprecationWarning,
             stacklevel=2,
         )
-        prediction_folder = args.output_folder
+        if prediction_folder is None:
+            prediction_folder = args.output_folder
 
     mteb.evaluate(
         model,
@@ -162,7 +163,7 @@ def _add_task_selection_args(parser: argparse.ArgumentParser) -> None:
         nargs="+",
         type=str,
         default=None,
-        help="List of task categories (s2s, p2p..) to be evaluated. If None the filter is not applied",
+        help="List of task categories (t2t, i2t..) to be evaluated. If None the filter is not applied",
     )
     parser.add_argument(
         "-t",
@@ -213,6 +214,7 @@ def _add_evaluate_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         "-m",
         "--model",
         type=str,
+        required=True,
         help="Model to use. Will prioritize model implementation in MTEB's model registry, but default to loading the model using sentence-transformers.",
     )
 
@@ -414,6 +416,7 @@ def _create_meta(args: argparse.Namespace) -> None:
         existing_model_card_id_or_path=from_existing,
         results_cache=ResultCache(results_folder),
         output_path=output_path,
+        add_table_to_model_card=benchmarks is not None,
     )
 
 
@@ -437,7 +440,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
         "--benchmarks",
         type=str,
         nargs="+",
-        help="Name of the benchmarks to use",
+        help="Benchmarks to add to the model card as a results table",
         required=False,
         default=None,
     )
@@ -671,7 +674,13 @@ def _add_mock_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         help="Revision of the model to be loaded.",
     )
     parser.add_argument(
-        "--device", type=str, default=None, help="Device to use for computation."
+        "--device",
+        type=_parse_run_device,
+        default=None,
+        help=(
+            "Device to use for computation, for example 'cpu', 'cuda', or 'cuda:1'. "
+            "A bare GPU index such as '0' is read as 'cuda:0'."
+        ),
     )
     parser.add_argument(
         "-v", "--verbosity", type=int, default=2, help="Verbosity level"

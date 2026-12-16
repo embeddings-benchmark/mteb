@@ -49,7 +49,6 @@ Examples:
 from __future__ import annotations
 
 import base64
-import heapq
 import io
 import logging
 import time
@@ -60,6 +59,7 @@ import requests
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
+from mteb._ranking import rank_documents
 from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import PromptType
@@ -1369,6 +1369,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Encode the corpus into multi-vector embeddings and keep them in memory.
@@ -1380,6 +1381,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             hf_subset: Subset of current task.
             encode_kwargs: Additional arguments to pass to `_encode`.
             num_proc: Number of processes to use for dataloading.
+            document_prompt_type: Prompt type passed to the model when encoding the documents.
             **kwargs: Additional arguments. Currently unused.
         """
         documents_loader = create_dataloader(
@@ -1395,7 +1397,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -1410,6 +1412,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Score queries against the indexed corpus using brute-force MaxSim.
@@ -1425,6 +1428,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
                 these candidate document IDs per query instead of the full
                 indexed corpus.
             num_proc: Number of processes to use for dataloading.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -1445,7 +1449,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.query,
+            prompt_type=query_prompt_type,
             **encode_kwargs,
         )
         query_ids = [row["id"] for row in queries]
@@ -1469,9 +1473,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             ]
             scores = _max_sim_scores(query_embedding, candidate_embeddings)
 
-            top_items = heapq.nlargest(
-                top_k, zip(candidate_ids, scores, strict=True), key=lambda item: item[1]
-            )
+            top_items = rank_documents(zip(candidate_ids, scores, strict=True), top_k)
             results[query_id] = dict(top_items)
 
         return results
