@@ -10,9 +10,8 @@ from sklearn.metrics.pairwise import (
     paired_manhattan_distances,
 )
 
-from mteb._create_dataloaders import create_dataloader
+from mteb._create_dataloaders import _unique_text_rows, create_dataloader
 from mteb._evaluators.evaluator import Evaluator
-from mteb._fast_column import fast_column_to_list
 from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:
@@ -102,16 +101,10 @@ class PairClassificationEvaluator(Evaluator):
         modalities = self.task_metadata.modalities
         if not isinstance(column_name, str) or modalities != ["text"]:
             return dataset, None
-        texts = fast_column_to_list(dataset, "text")
-        first_rows: dict[str, int] = {}
-        for row, text in enumerate(texts):
-            first_rows.setdefault(text, row)
-        if len(first_rows) == len(texts):
+        first_rows, positions = _unique_text_rows(dataset)
+        if len(first_rows) == len(positions):
             return dataset, None
-        positions = {text: i for i, text in enumerate(first_rows)}
-        return dataset.select(list(first_rows.values())), [
-            positions[text] for text in texts
-        ]
+        return dataset.select(first_rows), positions
 
     def __call__(  # noqa: PLR0914
         self,
