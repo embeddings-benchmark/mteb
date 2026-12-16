@@ -1119,9 +1119,10 @@ def _create_summary_table(  # noqa: PLR0914
     ]
     if not task_cols:
         return _no_results_summary()
+    # Borda and BT must compare only the models kept by _attach_model_metadata.
     per_task = per_task.filter(
         pl.any_horizontal([pl.col(c).is_not_null() for c in task_cols])
-    )
+    ).join(_meta_df_no_zs(), on="model_name", how="semi")
     if per_task.is_empty():
         return _no_results_summary()
 
@@ -1231,11 +1232,7 @@ def _create_summary_table(  # noqa: PLR0914
     joint_table = joint_table.join(
         borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left"
     ).join(
-        # Rate only the models the table keeps (see ``_attach_model_metadata``),
-        # so hidden ones don't move the scores.
-        _bt_score_frame(
-            per_task.join(_meta_df_no_zs(), on="model_name", how="semi"), task_cols
-        ),
+        _bt_score_frame(per_task, task_cols),
         on=["model_name", _EXPERIMENT_ID_COL],
         how="left",
     )

@@ -78,6 +78,26 @@ def test_build_per_task_pivot_nulls_partial_split_coverage(
     assert by_model[PARTIAL_MODEL][BANKING77] == pytest.approx(0.800422)
 
 
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+def test_borda_ignores_unregistered_models(aggregation: BenchmarkAggregation):
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL, PARTIAL_MODEL, "org/unregistered"] * 2,
+            "task_name": [BANKING77] * 3 + [CATALONIA] * 3,
+            "split": ["test"] * 6,
+            "subset": ["default"] * 6,
+            "score": [0.9, 0.1, 0.5, 0.1, 0.9, 1.0],
+        }
+    )
+
+    summary = _create_summary_table(frame, aggregations=(aggregation,))
+
+    # Each listed model wins one task, so they should tie for first.
+    assert summary.df["Rank (Borda)"].to_list() == [1, 1]
+
+
 @_skip_if_datasets_too_old
 def test_create_summary_table_nulls_mean_task_on_partial_split_coverage(
     mock_mteb_cache: ResultCache,

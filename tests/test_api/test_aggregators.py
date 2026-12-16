@@ -147,6 +147,29 @@ def test_build_summary_rows_strict_when_not_language_filtered():
     assert rows[0].scores_by_custom_group["WholeDim"]["G1"] == 0.5
 
 
+def test_build_task_scores_excludes_nan_before_ranking():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    task = "Banking77Classification"
+    frame = pl.DataFrame(
+        {
+            "model_name": [
+                "intfloat/e5-small-v2",
+                FULL_MODEL,
+                "sentence-transformers/all-MiniLM-L6-v2",
+            ],
+            "task_name": [task] * 3,
+            "split": ["test"] * 3,
+            "subset": ["default"] * 3,
+            "score": [0.5, float("nan"), 0.9],
+        }
+    )
+
+    rows = build_task_scores(task, all_df=frame).rows
+    assert [(row.rank, row.score) for row in rows] == [(1, 0.9), (2, 0.5)]
+
+
 def test_build_task_scores_ignores_splits_outside_eval_splits():
     pytest.importorskip("fastapi")
     from mteb.api.aggregators import build_task_scores
@@ -316,6 +339,36 @@ def test_task_detail_model_meta_follows_each_run():
     assert rows[False].model_type == default.model_type
     assert rows[True].embedding_dim == 128
     assert rows[True].model_type == "sparse"
+
+
+def test_coverage_counts_only_registered_models_with_valid_scores():
+    pytest.importorskip("fastapi")
+    from mteb.api import routes
+    from mteb.get_tasks import _TASKS_REGISTRY
+
+    task = "Banking77Classification"
+    benchmark = Benchmark(name="coverage", tasks=mteb.get_tasks([task]))
+    frame = pl.DataFrame(
+        {
+            "model_name": [
+                FULL_MODEL,
+                "sentence-transformers/all-MiniLM-L6-v2",
+                "org/unregistered",
+            ],
+            "_experiment_id": [""] * 3,
+            "task_name": [task] * 3,
+            "split": ["test"] * 3,
+            "subset": ["default"] * 3,
+            "score": [0.5, float("nan"), 0.9],
+        }
+    )
+
+    assert routes._count_full_models_by_benchmark({"coverage": frame}, [benchmark]) == {
+        "coverage": 1
+    }
+    assert routes._count_full_models_by_task(frame, {task: _TASKS_REGISTRY[task]}) == {
+        task: 1
+    }
 
 
 def test_coverage_requires_one_complete_run():
