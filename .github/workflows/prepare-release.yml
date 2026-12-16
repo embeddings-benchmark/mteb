@@ -1,6 +1,7 @@
 name: Prepare release
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: "0 0 * * *"
       timezone: "UTC"
@@ -15,7 +16,7 @@ jobs:
   tag:
     if: >-
       github.repository == 'embeddings-benchmark/mteb' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'schedule' ||
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-latest
@@ -50,14 +51,14 @@ jobs:
             bump=major
           elif grep -Eq "^(minor|feat|benchmark)${scope}:" <<< "$subjects"; then
             bump=minor
-          elif [[ "$GITHUB_EVENT_NAME" == schedule ]] && grep -Eq "^(patch|fix|perf|model|dataset)${scope}:" <<< "$subjects"; then
+          elif [[ "$GITHUB_EVENT_NAME" != workflow_run ]] && grep -Eq "^(patch|fix|perf|model|dataset)${scope}:" <<< "$subjects"; then
             bump=patch
           else
             echo "No release due since $previous"
             exit 0
           fi
 
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != workflow_run ]]; then
             result=$(gh run list --workflow test.yml --event push --branch main --commit "$GITHUB_SHA" \
               --limit 1 --json conclusion --jq '.[0].conclusion')
             if [[ "$result" != success ]]; then
