@@ -3,9 +3,14 @@
 They let an existing `pip install mteb[nvembed]` install the same packages as before. Models must not use them: a model
 lists library extras (`einops`) and versions (`transformers==4.42.4`) in `ModelMeta.extra_requirements_groups`.
 
-They are empty in `pyproject.toml`, as resolving all of them against each other makes `uv.lock` ~100 MB.
-`build_package.py` fills them in when the package is built.
+They are empty in `pyproject.toml`, as resolving all of them against each other makes `uv.lock` ~100 MB. The release
+workflow runs this script, which fills them in by rewriting `pyproject.toml` in place, before it builds the package.
 """
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
 
 LEGACY_EXTRAS: dict[str, list[str]] = {
     "arctic-embed-m-v2": ["xformers>=0.0.29", "transformers<5.0.0"],
@@ -86,3 +91,20 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
         "accelerate>=1.1.0",
     ],
 }
+
+
+def filled_pyproject(pyproject: str) -> str:
+    """Return `pyproject.toml` as it is published, with the legacy extras filled in."""
+    for name, requirements in LEGACY_EXTRAS.items():
+        empty = f"\n{name} = []\n"
+        if pyproject.count(empty) != 1:
+            raise ValueError(f"expected one line `{name} = []` in pyproject.toml")
+        pyproject = pyproject.replace(empty, f"\n{name} = {json.dumps(requirements)}\n")
+    return pyproject
+
+
+if __name__ == "__main__":
+    path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    path.write_text(
+        filled_pyproject(path.read_text(encoding="utf-8")), encoding="utf-8"
+    )

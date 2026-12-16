@@ -59,7 +59,7 @@ WORKDIR /home/user/app
 # `mteb-core` (no torch, transformers or sentence-transformers): the script
 # rewrites this image's copy of pyproject.toml only.
 COPY --chown=user:user pyproject.toml /home/user/app/pyproject.toml
-COPY --chown=user:user scripts/tools/build_core_package.py scripts/tools/build_package.py scripts/tools/legacy_extras.py /home/user/app/scripts/tools/
+COPY --chown=user:user scripts/tools/build_core_package.py /home/user/app/scripts/tools/build_core_package.py
 RUN pip install --user packaging \
  && python scripts/tools/build_core_package.py --edit-pyproject \
  && python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['api']))" > /tmp/requirements.txt \

@@ -6,7 +6,6 @@ on:
       - "mteb/models/**.py"
       - "pyproject.toml"
       - "uv.lock"
-      - "scripts/tools/build_package.py"
       - "scripts/tools/check_dependencies.py"
       - "scripts/tools/legacy_extras.py"
 

@@ -3,7 +3,7 @@
 `uv.lock` contains neither the versions in the models' `extra_requirements_groups` nor the legacy extras, so this runs:
 
 - `uv pip compile --universal` for every combination of extras and versions that a model uses.
-- `uv lock` on the published `pyproject.toml` (`build_package.py`), with the legacy extras declared as conflicting.
+- `uv lock` on the published `pyproject.toml` (`legacy_extras.py`), with the legacy extras declared as conflicting.
   That lock is ~100 MB, which is why it isn't committed.
 
 It also fails if a model uses a legacy extra.
@@ -19,8 +19,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from build_package import filled_pyproject
-from legacy_extras import LEGACY_EXTRAS
+from legacy_extras import LEGACY_EXTRAS, filled_pyproject
 
 import mteb
 
