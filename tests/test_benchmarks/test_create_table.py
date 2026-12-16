@@ -78,17 +78,20 @@ def test_build_per_task_pivot_nulls_partial_split_coverage(
     assert by_model[PARTIAL_MODEL][BANKING77] == pytest.approx(0.800422)
 
 
+@_skip_if_datasets_too_old
 @pytest.mark.parametrize(
     "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
 )
-def test_borda_ignores_unregistered_models(aggregation: BenchmarkAggregation):
+def test_summary_ignores_unregistered_models(aggregation: BenchmarkAggregation):
+    unregistered = "org/unregistered"
     frame = pl.DataFrame(
         {
-            "model_name": [FULL_MODEL, PARTIAL_MODEL, "org/unregistered"] * 2,
-            "task_name": [BANKING77] * 3 + [CATALONIA] * 3,
-            "split": ["test"] * 6,
-            "subset": ["default"] * 6,
-            "score": [0.9, 0.1, 0.5, 0.1, 0.9, 1.0],
+            "model_name": [FULL_MODEL, PARTIAL_MODEL, unregistered] * 2
+            + [unregistered],
+            "task_name": [BANKING77] * 3 + [CATALONIA] * 3 + [POEM],
+            "split": ["test"] * 7,
+            "subset": ["default"] * 7,
+            "score": [0.9, 0.1, 0.5, 0.1, 0.9, 1.0, 0.7],
         }
     )
 
@@ -96,6 +99,8 @@ def test_borda_ignores_unregistered_models(aggregation: BenchmarkAggregation):
 
     # Each listed model wins one task, so they should tie for first.
     assert summary.df["Rank (Borda)"].to_list() == [1, 1]
+    # A task only the unregistered model ran must not null the listed models' means.
+    assert summary.df[summary.primary_metric_col].null_count() == 0
 
 
 @_skip_if_datasets_too_old

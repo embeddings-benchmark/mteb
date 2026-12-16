@@ -1090,6 +1090,10 @@ def _create_summary_table(  # noqa: PLR0914
         )
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
         return _no_results_summary()
+    # Rank, rate and check coverage over only the models _attach_model_metadata keeps.
+    pl_df = pl_df.join(_meta_df_no_zs(), on="model_name", how="semi")
+    if pl_df.is_empty():
+        return _no_results_summary()
 
     enum_aggregations = [a for a in aggregations if isinstance(a, BenchmarkAggregation)]
     custom_groupings = [a for a in aggregations if isinstance(a, CustomGrouping)]
@@ -1119,10 +1123,9 @@ def _create_summary_table(  # noqa: PLR0914
     ]
     if not task_cols:
         return _no_results_summary()
-    # Borda and BT must compare only the models kept by _attach_model_metadata.
     per_task = per_task.filter(
         pl.any_horizontal([pl.col(c).is_not_null() for c in task_cols])
-    ).join(_meta_df_no_zs(), on="model_name", how="semi")
+    )
     if per_task.is_empty():
         return _no_results_summary()
 
