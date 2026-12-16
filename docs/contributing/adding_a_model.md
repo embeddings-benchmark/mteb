@@ -317,7 +317,7 @@ This means nothing that runs at import time may use them: top-level imports, dec
     ```
 
 ### Adding model dependencies
-If the model needs other packages, or a specific version of a package that mteb already installs (such as `transformers`), list them in `extra_requirements_groups`, always with a version:
+If the model needs additional packages, or a specific version of a package that mteb already installs (such as `transformers`), list them with their version in `extra_requirements_groups`:
 
 ```python
 ModelMeta(
@@ -327,19 +327,18 @@ ModelMeta(
 )
 ```
 
-If they are not installed, loading the model shows the command to install them: `pip install mteb "flash-attn>=2.6.3" "transformers==4.51.0"`. The extras for images, audio and video are added automatically from `modalities`.
+Packages for images, audio and video are added automatically from `modalities`.
 
-Don't add an extra to `pyproject.toml` for a model. The empty ones there (e.g. `nvembed`) are only kept for backward compatibility.
+!!! note "Import these packages inside the wrapper"
+    Not every user has them installed, so you can't import them at the top of the file:
 
-As these packages are optional, you can't import them at the top of the file, but will instead have to import them inside the wrapper:
+    ```python
+    class MyModel:
+        def __init__(self, model_name: str, revision: str, **kwargs) -> None:
+            import peft
 
-```python
-class VoyageAIModel:
-    def __init__(self, model_name: str, revision: str, **kwargs) -> None:
-        import voyageai
-
-        ...
-```
+            ...
+    ```
 
 ### Local Model Verification using mock tasks
 
