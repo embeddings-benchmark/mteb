@@ -1,5 +1,11 @@
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+from .harrier_models import (
+    harrier_task_prompts,
+    instruction_template as harrier_instruction_template,
+)
 
 sv_embed_saga_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -80,7 +86,12 @@ nordic_saga_large = ModelMeta(
 )
 
 global_saga = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=InstructSentenceTransformerModel,
+    loader_kwargs=dict(
+        instruction_template=harrier_instruction_template,
+        apply_instruction_to_passages=False,
+        prompts_dict=harrier_task_prompts,
+    ),
     name="naiss-se/global-saga",
     model_type=["dense"],
     languages=["swe-Latn", "dan-Latn", "nob-Latn", "nno-Latn", "eng-Latn"],
