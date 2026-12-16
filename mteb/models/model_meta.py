@@ -1223,7 +1223,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         cls,
         model: SentenceTransformer,
         revision: str | None = None,
-        fill_missing: bool = False,
+        fill_missing: bool | None = None,
         compute_metadata: bool | None = None,
         fetch_from_hf: bool = False,
     ) -> Self:
