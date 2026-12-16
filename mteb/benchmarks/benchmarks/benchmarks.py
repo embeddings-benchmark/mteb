@@ -1575,55 +1575,57 @@ MTEB_AFRICA = Benchmark(
     aliases=["AfriMTEB"],
     display_name="African",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
-    tasks=get_tasks(
-        tasks=[
-            # Original tasks
-            "SIB200Classification",
-            "FloresBitextMining",
-            "SIB200ClusteringS2S",
-            "NTREXBitextMining",
-            "AfriXNLI",
-            "EmotionAnalysisPlus",
-            "AfriSentiClassification",
-            "MasakhaNEWSClassification",
-            "AfriHateClassification",
-            "KinNewsClassification",
-            "InjongoIntent",
-            "SIB200Classification.v2",
-            # Additional comprehensive tasks
-            # Retrieval tasks
-            "BelebeleRetrieval",
-            "MIRACLRetrievalHardNegatives",
-            "MrTidyRetrieval",
-            "XQuADRetrieval",
-            "XM3600T2IRetrieval",
-            # Additional classification tasks
-            "AfriSentiLangClassification",
-            "MassiveIntentClassification",
-            "MassiveScenarioClassification",
-            "NaijaSenti",
-            "SouthAfricanLangClassification",
-            "SiswatiNewsClassification",
-            "SwahiliNewsClassification",
-            "TswanaNewsClassification",
-            "IsiZuluNewsClassification",
-            # Additional bitext mining tasks
-            "BibleNLPBitextMining",
-            "NollySentiBitextMining",
-            "Tatoeba",
-            # Additional clustering tasks
-            "MasakhaNEWSClusteringP2P",
-            "MasakhaNEWSClusteringS2S",
-            # Additional other tasks
-            "XNLI",
-            "MIRACLReranking",
-            "SemRel24STS",
-        ],
-        languages=afri_languages,
-        exclusive_language_filter=True,
-    )
-    # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
-    + (get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),),
+    tasks=MTEBTasks(
+        get_tasks(
+            tasks=[
+                # Original tasks
+                "SIB200Classification",
+                "FloresBitextMining",
+                "SIB200ClusteringS2S",
+                "NTREXBitextMining",
+                "AfriXNLI",
+                "EmotionAnalysisPlus",
+                "AfriSentiClassification",
+                "MasakhaNEWSClassification",
+                "AfriHateClassification",
+                "KinNewsClassification",
+                "InjongoIntent",
+                "SIB200Classification.v2",
+                # Additional comprehensive tasks
+                # Retrieval tasks
+                "BelebeleRetrieval",
+                "MIRACLRetrievalHardNegatives",
+                "MrTidyRetrieval",
+                "XQuADRetrieval",
+                "XM3600T2IRetrieval",
+                # Additional classification tasks
+                "AfriSentiLangClassification",
+                "MassiveIntentClassification",
+                "MassiveScenarioClassification",
+                "NaijaSenti",
+                "SouthAfricanLangClassification",
+                "SiswatiNewsClassification",
+                "SwahiliNewsClassification",
+                "TswanaNewsClassification",
+                "IsiZuluNewsClassification",
+                # Additional bitext mining tasks
+                "BibleNLPBitextMining",
+                "NollySentiBitextMining",
+                "Tatoeba",
+                # Additional clustering tasks
+                "MasakhaNEWSClusteringP2P",
+                "MasakhaNEWSClusteringS2S",
+                # Additional other tasks
+                "XNLI",
+                "MIRACLReranking",
+                "SemRel24STS",
+            ],
+            languages=afri_languages,
+            exclusive_language_filter=True,
+        )
+        # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
+        + (get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),)
+    ),
     description="Text embedding quality across African languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity.",
     reference="https://arxiv.org/abs/2510.23896",
     citation=MMTEB_CITATION,
