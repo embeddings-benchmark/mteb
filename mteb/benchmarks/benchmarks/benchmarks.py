@@ -1601,7 +1601,6 @@ MTEB_AFRICA = Benchmark(
             "AfriSentiLangClassification",
             "MassiveIntentClassification",
             "MassiveScenarioClassification",
-            "MultilingualSentimentClassification",
             "NaijaSenti",
             "SouthAfricanLangClassification",
             "SiswatiNewsClassification",
@@ -1622,7 +1621,9 @@ MTEB_AFRICA = Benchmark(
         ],
         languages=afri_languages,
         exclusive_language_filter=True,
-    ),
+    )
+    # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
+    + (get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),),
     description="Text embedding quality across African languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity.",
     reference="https://arxiv.org/abs/2510.23896",
     citation=MMTEB_CITATION,
