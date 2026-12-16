@@ -1,6 +1,7 @@
 name: Publish release
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
@@ -9,7 +10,7 @@ concurrency: publish-${{ github.ref }}
 
 jobs:
   build:
-    if: github.repository == 'embeddings-benchmark/mteb'
+    if: github.repository == 'embeddings-benchmark/mteb' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +28,7 @@ jobs:
 
       - name: Build mteb and mteb-core
         run: |
+          [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(uv version --short)" = "$GITHUB_REF_NAME"
           uv run --no-project python scripts/tools/legacy_extras.py
           uv build

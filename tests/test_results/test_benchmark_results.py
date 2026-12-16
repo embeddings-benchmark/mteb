@@ -289,6 +289,34 @@ def _scored_model_result(
     )
 
 
+@pytest.mark.core
+@pytest.mark.parametrize(
+    ("revisions", "expected"),
+    [
+        (["r2", "r1"], ["r1", "r2"]),
+        ([None, "r2"], ["r1", "r2", "r3"]),
+    ],
+)
+def test_select_models_multiple_revisions(
+    revisions: list[str | None], expected: list[str]
+) -> None:
+    name = "mteb/baseline-random-encoder"
+    results = BenchmarkResults(
+        model_results=[
+            _scored_model_result(name, "r1", 0.25),
+            _scored_model_result(name, "r2", 0.5),
+            _scored_model_result(name, "r3", 0.75),
+        ]
+    )
+
+    selected = results.select_models([name, name], revisions)
+    assert [model.model_revision for model in selected] == expected
+
+    meta = mteb.get_model_meta(name)
+    models = [meta.model_copy(update={"revision": rev}) for rev in revisions]
+    assert results.select_models(models).model_results == selected.model_results
+
+
 @pytest.fixture
 def results_with_missing_revision() -> BenchmarkResults:
     # The benchmark summary table only includes registered models.
