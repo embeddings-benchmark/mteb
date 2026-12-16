@@ -6,6 +6,7 @@ from .harrier_models import (
     harrier_task_prompts,
     instruction_template as harrier_instruction_template,
 )
+from .qwen3_models import q3e_instruct_loader
 
 sv_embed_saga_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -60,7 +61,7 @@ nordic_embed_saga_v2 = ModelMeta(
 )
 
 nordic_saga_large = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=q3e_instruct_loader,
     name="naiss-se/nordic-saga-large",
     model_type=["dense"],
     languages=["swe-Latn", "dan-Latn", "nob-Latn", "nno-Latn", "eng-Latn"],
