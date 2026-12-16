@@ -143,6 +143,9 @@ RUN mkdir -p /data/og && chown -R user:user /data
 COPY --from=og-source --chown=user:user /og-cache /data/og
 USER user
 
+ARG LEADERBOARD_BUILD_ID
+ENV LEADERBOARD_BUILD_ID=${LEADERBOARD_BUILD_ID}
+
 EXPOSE 7860
 
 CMD ["uvicorn", "mteb.api.app:app", "--host", "0.0.0.0", "--port", "7860"]
