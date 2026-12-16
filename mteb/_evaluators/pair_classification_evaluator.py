@@ -12,6 +12,7 @@ from sklearn.metrics.pairwise import (
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:
@@ -87,7 +88,32 @@ class PairClassificationEvaluator(Evaluator):
         self.input2_prompt_type = input2_prompt_type
         self.timer = timer
 
-    def __call__(
+    def _select_unique_texts(
+        self, dataset: Dataset, column_name: str | Mapping[str, str]
+    ) -> tuple[Dataset, list[int] | None]:
+        """Keep the first row of each distinct text, so that each text is encoded once.
+
+        Each column is deduplicated on its own because the columns can have different prompt types.
+
+        Returns:
+            The reduced dataset and each row's position in it, or `dataset` and `None` if the column
+            is not a single text column or has no repeated text.
+        """
+        modalities = self.task_metadata.modalities
+        if not isinstance(column_name, str) or modalities != ["text"]:
+            return dataset, None
+        texts = fast_column_to_list(dataset, "text")
+        first_rows: dict[str, int] = {}
+        for row, text in enumerate(texts):
+            first_rows.setdefault(text, row)
+        if len(first_rows) == len(texts):
+            return dataset, None
+        positions = {text: i for i, text in enumerate(first_rows)}
+        return dataset.select(list(first_rows.values())), [
+            positions[text] for text in texts
+        ]
+
+    def __call__(  # noqa: PLR0914
         self,
         model: EncoderProtocol,
         encode_kwargs: EncodeKwargs,
@@ -108,9 +134,13 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Encoding samples (1/2)",
         ):
+            dataset1, inverse1 = self._select_unique_texts(
+                self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                self.input1_column_name,
+            )
             embeddings1 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                    dataset1,
                     task_metadata=self.task_metadata,
                     input_column=self.task_metadata.modalities[0]
                     if (
@@ -127,6 +157,8 @@ class PairClassificationEvaluator(Evaluator):
                 prompt_type=self.input1_prompt_type,
                 **encode_kwargs,
             )
+            if inverse1 is not None:
+                embeddings1 = embeddings1[inverse1]
         if isinstance(self.input2_column_name, str):
             cols2: str | list[str] = self.input2_column_name
             ds2_col_names: Mapping[str, str] = {
@@ -142,9 +174,13 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Encoding samples (2/2)",
         ):
+            dataset2, inverse2 = self._select_unique_texts(
+                self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                self.input2_column_name,
+            )
             embeddings2 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                    dataset2,
                     task_metadata=self.task_metadata,
                     input_column=self.task_metadata.modalities[0]
                     if (
@@ -161,6 +197,8 @@ class PairClassificationEvaluator(Evaluator):
                 prompt_type=self.input2_prompt_type,
                 **encode_kwargs,
             )
+            if inverse2 is not None:
+                embeddings2 = embeddings2[inverse2]
 
         with self.timer(
             "Scoring",
