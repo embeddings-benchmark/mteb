@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 from argparse import Namespace
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -491,3 +492,31 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
         "mock-run",
     ):
         assert subcommand in captured.err
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        (["--prediction-folder", "preds"], "preds"),
+        (["--save_predictions"], "out"),
+        (["--save_predictions", "--prediction-folder", "preds"], "preds"),
+        ([], None),
+    ],
+)
+def test_evaluate_cli_prediction_folder(argv: list[str], expected: str | None):
+    """``--prediction-folder`` is where predictions go, also next to the deprecated ``--save_predictions``."""
+    args = build_cli().parse_args(
+        ["evaluate", "-m", "dummy", "-t", "STS12", "--output-folder", "out", *argv]
+    )
+
+    with (
+        patch("mteb.get_model"),
+        patch("mteb.get_tasks"),
+        patch("mteb.evaluate") as mock_evaluate,
+        pytest.warns(DeprecationWarning, match="--save_predictions")
+        if "--save_predictions" in argv
+        else nullcontext(),
+    ):
+        evaluate(args)
+
+    assert mock_evaluate.call_args.kwargs["prediction_folder"] == expected
