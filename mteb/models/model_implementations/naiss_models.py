@@ -2,10 +2,8 @@ from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
-from .harrier_models import (
-    harrier_task_prompts,
-    instruction_template as harrier_instruction_template,
-)
+from .harrier_models import harrier_task_prompts
+from .harrier_models import instruction_template as harrier_instruction_template
 from .qwen3_models import q3e_instruct_loader
 
 sv_embed_saga_v2 = ModelMeta(
