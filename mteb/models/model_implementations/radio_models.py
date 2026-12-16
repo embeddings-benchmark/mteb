@@ -163,7 +163,7 @@ radio_b = ModelMeta(
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
     extra_requirements_groups=[
-        "einops>=0.8.1",
+        "einops>=0.8.0",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],
@@ -193,7 +193,7 @@ radio_l = ModelMeta(
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
     extra_requirements_groups=[
-        "einops>=0.8.1",
+        "einops>=0.8.0",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],
@@ -223,7 +223,7 @@ radio_h = ModelMeta(
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
     extra_requirements_groups=[
-        "einops>=0.8.1",
+        "einops>=0.8.0",
         "timm>=1.0.15,<1.1.0",
         "transformers>=4.57.0,<5.0.0",
     ],

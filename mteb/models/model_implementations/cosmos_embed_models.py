@@ -210,7 +210,7 @@ _COSMOS_COMMON = dict(
     loader_kwargs=dict(num_frames=8),
     # the remote code needs transformers<5
     extra_requirements_groups=[
-        "einops>=0.8.1",
+        "einops>=0.8.0",
         "transformers<5",
         "torchvision>=0.16.0",
     ],

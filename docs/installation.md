@@ -35,7 +35,7 @@ To see full list of available models you can look at the [models overview](overv
 
 ### Automatically installing model dependencies
 
-Instead of installing these manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose packages are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
+Instead of installing dependencies manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose dependencies are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
 
 ```bash
 export MTEB_AUTO_INSTALL_EXTRAS=1
