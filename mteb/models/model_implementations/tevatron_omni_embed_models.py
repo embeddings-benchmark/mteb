@@ -185,7 +185,7 @@ omni_embed_v01 = ModelMeta(
     model_type=["dense"],
     citation=_OMNI_EMBED_CITATION,
     extra_requirements_groups=[
-        "peft",
+        "peft>=0.11.0",
         "sentence-transformers>=5.4.0",
         "transformers>=5.3.0",
     ],

@@ -212,7 +212,7 @@ NV_embed_v2 = ModelMeta(
     # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
     # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "transformers==4.42.4; python_version < '3.15'",
     ],
     output_dtypes=OutputDType.FLOAT16,
@@ -249,7 +249,7 @@ NV_embed_v1 = ModelMeta(
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "transformers==4.42.4; python_version < '3.15'",
     ],
     output_dtypes=OutputDType.FLOAT16,
@@ -639,7 +639,7 @@ llama_embed_nemotron_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nvidia/embed-nemotron-dataset-v1",
     contacts=["ybabakhin"],
     citation=LlamaEmbedNemotron_CITATION,
-    extra_requirements_groups=["flash_attention", "transformers==4.51.0"],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers==4.51.0"],
 )
 
 

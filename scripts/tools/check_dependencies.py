@@ -6,7 +6,7 @@
 - `uv lock` on the published `pyproject.toml` (`legacy_extras.py`), with the legacy extras declared as conflicting.
   That lock is ~100 MB, which is why it isn't committed.
 
-It also fails if a model uses a legacy extra.
+It also fails if a model uses an extra instead of listing its packages.
 """
 
 from __future__ import annotations
@@ -24,16 +24,18 @@ from legacy_extras import LEGACY_EXTRAS, filled_pyproject
 import mteb
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# extras for features of mteb that models use; the first three are added automatically from `modalities`
+MODEL_EXTRAS = {"image", "audio", "video", "bm25s"}
 
 
-def _legacy_usage() -> list[str]:
-    """Return an error for every model that uses a legacy extra."""
+def _extras_usage() -> list[str]:
+    """Return an error for every model that uses another extra than the ones in MODEL_EXTRAS."""
     return [
-        f"{meta.name} uses the old extra {group!r}, which is only kept for backward compatibility: list library extras "
-        'and versions in extra_requirements_groups instead, e.g. ["einops", "transformers==4.42.4"]'
+        f"{meta.name} uses the extra {group!r}: list its packages in extra_requirements_groups instead, "
+        'e.g. ["peft>=0.11.0", "transformers==4.51.0"]'
         for meta in mteb.get_model_metas()
-        for group in meta.extra_requirements_groups or []
-        if group in LEGACY_EXTRAS
+        for group in meta._resolve_extras_groups()[0]
+        if group not in MODEL_EXTRAS
     ]
 
 
@@ -87,7 +89,7 @@ def _resolve(groups: tuple[str, ...], requirements: tuple[str, ...]) -> str | No
 
 def main() -> None:
     """Run the checks and exit with an error if any of them fails."""
-    errors = _legacy_usage()
+    errors = _extras_usage()
 
     if error := _lock_published((REPO_ROOT / "pyproject.toml").read_text("utf-8")):
         errors.append(f"Cannot lock the published pyproject.toml:\n{error}")

@@ -165,10 +165,7 @@ siglip_so400m_patch14_224 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_so400m_patch14_384 = ModelMeta(
@@ -194,10 +191,7 @@ siglip_so400m_patch14_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_so400m_patch16_256_i18n = ModelMeta(
@@ -223,10 +217,7 @@ siglip_so400m_patch16_256_i18n = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_256_multilingual = ModelMeta(
@@ -252,10 +243,7 @@ siglip_base_patch16_256_multilingual = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_256 = ModelMeta(
@@ -281,10 +269,7 @@ siglip_base_patch16_256 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_512 = ModelMeta(
@@ -310,10 +295,7 @@ siglip_base_patch16_512 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_384 = ModelMeta(
@@ -339,10 +321,7 @@ siglip_base_patch16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_224 = ModelMeta(
@@ -368,10 +347,7 @@ siglip_base_patch16_224 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_large_patch16_256 = ModelMeta(
@@ -397,10 +373,7 @@ siglip_large_patch16_256 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_large_patch16_384 = ModelMeta(
@@ -426,10 +399,7 @@ siglip_large_patch16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "sentencepiece",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 SIGLIP2_CITATION = """@misc{tschannen_siglip_2025,

@@ -1046,7 +1046,7 @@ jina_embeddings_v5_text_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1102,7 +1102,7 @@ jina_embeddings_v5_text_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1156,7 +1156,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1210,7 +1210,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 jina_reranker_v3 = ModelMeta(
@@ -1417,8 +1417,8 @@ jina_embeddings_v3 = ModelMeta(
     """,
     # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
     extra_requirements_groups=[
-        "einops",
-        "flash_attention",
+        "einops>=0.8.1",
+        "flash-attn>=2.6.3",
         "transformers<5",
         "sentence-transformers>=3.1.0,<5.4.0",
     ],

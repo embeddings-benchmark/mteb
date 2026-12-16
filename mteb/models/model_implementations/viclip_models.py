@@ -221,7 +221,7 @@ viclip_large_patch14 = ModelMeta(
     extra_requirements_groups=[
         "image",
         "video",
-        "einops",
+        "einops>=0.8.1",
         "ftfy>=6.0",
         "fvcore>=0.1.5",
         "setuptools<81",
@@ -243,7 +243,7 @@ viclip_base_patch16 = ModelMeta(
     extra_requirements_groups=[
         "image",
         "video",
-        "einops",
+        "einops>=0.8.1",
         "ftfy>=6.0",
         "fvcore>=0.1.5",
         "setuptools<81",

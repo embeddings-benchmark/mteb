@@ -418,5 +418,5 @@ omniretriever_7b = ModelMeta(
     citation=_OMNIRETRIEVER_CITATION,
     # "audio" is appended automatically from `modalities`; "video" (torchcodec)
     # is not. The WAVE-7B remote code needs peft and this transformers version.
-    extra_requirements_groups=["peft", "video", "transformers>=4.51.0,<4.52.0"],
+    extra_requirements_groups=["video", "peft>=0.11.0", "transformers>=4.51.0,<4.52.0"],
 )

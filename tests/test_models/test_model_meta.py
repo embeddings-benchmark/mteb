@@ -604,8 +604,8 @@ def test_model_meta_dependencies_not_existing_group():
     [
         (["transformers>=999.0.0"], 'pip install mteb "transformers>=999.0.0"'),
         (
-            ["einops", "transformers>=999.0.0"],
-            'pip install mteb[einops] "transformers>=999.0.0"',
+            ["image", "transformers>=999.0.0"],
+            'pip install mteb[image] "transformers>=999.0.0"',
         ),
     ],
 )
@@ -650,7 +650,7 @@ def test_unmet_requirement_accepts_prerelease(monkeypatch: pytest.MonkeyPatch):
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     with pytest.raises(
@@ -658,7 +658,7 @@ def test_model_meta_dependencies_not_installed_group():
         match=(
             'Model google/vggish is missing required dependencies:( torchaudio; extra == "audio",)? '
             + re.escape(
-                'torch-vggish-yamnet==0.2.1; extra == "torch-vggish-yamnet".\nYou can install it with `pip install mteb[torch-vggish-yamnet,audio]`.'
+                'codecarbon<3.0.0,>=2.0.0; extra == "codecarbon".\nYou can install it with `pip install mteb[codecarbon,audio]`.'
             )
         ),
     ):
@@ -669,7 +669,7 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     """When MTEB_AUTO_INSTALL_EXTRAS is set, missing deps trigger an install attempt."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
@@ -689,14 +689,14 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     assert len(install_calls) == 1
     name, groups = install_calls[0]
     assert name == "google/vggish"
-    assert "torch-vggish-yamnet" in groups
+    assert "codecarbon" in groups
 
 
 def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     """Without the env var, no install is attempted and the error is raised directly."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)

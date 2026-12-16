@@ -202,7 +202,7 @@ llama_nemoretriever_colembed_1b_v1 = ModelMeta(
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",
@@ -236,7 +236,7 @@ llama_nemoretriever_colembed_3b_v1 = ModelMeta(
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",
@@ -270,7 +270,7 @@ llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",
@@ -305,7 +305,7 @@ nemotron_colembed_vl_4b_v2 = ModelMeta(
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==5.0.0",
@@ -340,7 +340,7 @@ nemotron_colembed_vl_8b_v2 = ModelMeta(
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==5.0.0",
@@ -527,7 +527,7 @@ llama_nemotron_embed_vl_1b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_EMBED_VL_1B_V2,
     citation=LLAMA_NEMOTRON_VL_1B_V2_CITATION,
     extra_requirements_groups=[
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",

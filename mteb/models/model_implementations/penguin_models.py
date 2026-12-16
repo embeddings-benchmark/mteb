@@ -123,5 +123,5 @@ penguin_encoder = ModelMeta(
     model_type=["dense"],
     citation=PENGUIN_CITATION,
     contacts=None,
-    extra_requirements_groups=["flash_attention", "transformers<5"],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers<5"],
 )

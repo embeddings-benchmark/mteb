@@ -290,5 +290,5 @@ nanovdr_s_multi = ModelMeta(
         "VidoreArxivQARetrieval",
     },
     citation=NANOVDR_CITATION,
-    extra_requirements_groups=["qwen-vl-utils", "transformers>=4.57.0"],
+    extra_requirements_groups=["qwen-vl-utils>=0.0.14", "transformers>=4.57.0"],
 )

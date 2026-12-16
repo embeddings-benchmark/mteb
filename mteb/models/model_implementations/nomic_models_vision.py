@@ -205,5 +205,5 @@ nomic_embed_vision_v1_5 = ModelMeta(
         # DFN-2B
     ),
     citation=NOMIC_EMBED_VISION_CITATION,
-    extra_requirements_groups=["einops"],
+    extra_requirements_groups=["einops>=0.8.1"],
 )

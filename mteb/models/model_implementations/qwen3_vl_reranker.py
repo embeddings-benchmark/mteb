@@ -223,7 +223,7 @@ qwen3_vl_reranker_2b = ModelMeta(
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
     extra_requirements_groups=[
-        "qwen-vl-utils",
+        "qwen-vl-utils>=0.0.14",
         "sentence-transformers>=5.4.0",
         "transformers>=5.3.0",
     ],
@@ -255,7 +255,7 @@ qwen3_vl_reranker_8b = ModelMeta(
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
     extra_requirements_groups=[
-        "qwen-vl-utils",
+        "qwen-vl-utils>=0.0.14",
         "sentence-transformers>=5.4.0",
         "transformers>=5.3.0",
     ],

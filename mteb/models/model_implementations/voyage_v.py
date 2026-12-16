@@ -220,5 +220,6 @@ voyage_v = ModelMeta(
     reference="https://huggingface.co/voyageai/voyage-multimodal-3",
     use_instructions=None,
     training_datasets=set(),  # No overlap with MTEB according to Voyage, could overlap with MIEB, didn't ask
-    extra_requirements_groups=["voyageai"],
+    # voyageai needs zstandard, which has no Python 3.15 wheels
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )

@@ -153,7 +153,7 @@ wemm_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=[
-        "qwen-vl-utils",
+        "qwen-vl-utils>=0.0.14",
         "accelerate>=1.1.0",
         "sentence-transformers>=5.7.0",
         "transformers>=5.2.0",
@@ -185,7 +185,7 @@ wemm_embedding_4b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=[
-        "qwen-vl-utils",
+        "qwen-vl-utils>=0.0.14",
         "accelerate>=1.1.0",
         "sentence-transformers>=5.7.0",
         "transformers>=5.2.0",
@@ -217,7 +217,7 @@ wemm_embedding_9b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     extra_requirements_groups=[
-        "qwen-vl-utils",
+        "qwen-vl-utils>=0.0.14",
         "accelerate>=1.1.0",
         "sentence-transformers>=5.7.0",
         "transformers>=5.2.0",

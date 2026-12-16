@@ -305,7 +305,7 @@ arctic_embed_m_v2_0 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={"trust_remote_code": True},
     # the remote code (GTE) needs transformers<5
-    extra_requirements_groups=["xformers", "transformers<5"],
+    extra_requirements_groups=["xformers>=0.0.29", "transformers<5"],
     name="Snowflake/snowflake-arctic-embed-m-v2.0",
     model_type=["dense"],
     revision="f2a7d59d80dfda5b1d14f096f3ce88bb6bf9ebdc",

@@ -482,7 +482,7 @@ jina_colbert_v2 = ModelMeta(
 }""",
     # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
     extra_requirements_groups=[
-        "einops",
+        "einops>=0.8.1",
         "pylate>=1.3.1; python_version < '3.15'",
         "transformers<5",
         "sentence-transformers>=3.1.0,<5.4.0",

@@ -317,47 +317,29 @@ This means nothing that runs at import time may use them: top-level imports, dec
     ```
 
 ### Adding model dependencies
-If you are adding a model that requires additional dependencies, you can add them to the `pyproject.toml` file, under optional dependencies:
-
-```toml
-voyageai = ["voyageai>=1.0.0,<2.0.0"]
-```
-
-This ensures that the implementation does not break if a package is updated.
-
-As it is an optional dependency, you can't use top-level dependencies, but will instead have to use import inside the wrapper scope:
-
-??? example "Adding optional dependencies"
-    ```python
-
-    class VoyageAIModel:
-        def __init__(self, model_name: str, revision: str, **kwargs) -> None:
-            import voyageai
-            ...
-
-    # in the model meta specify the requirement group:
-    voyage_model = ModelMeta(
-        name="...",
-        extra_requirements_groups=["voyageai"],
-        ...
-    )
-    ```
-
-If the model needs a specific version of a package that mteb already installs, such as `transformers`, `sentence-transformers` or `torch`, add the version to `extra_requirements_groups`, next to the extras. For example, `nvidia/llama-embed-nemotron-8b` needs flash attention and an old version of transformers:
+If the model needs other packages, or a specific version of a package that mteb already installs (such as `transformers`), list them in `extra_requirements_groups`, always with a version:
 
 ```python
 ModelMeta(
     name="nvidia/llama-embed-nemotron-8b",
-    extra_requirements_groups=["flash_attention", "transformers==4.51.0"],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers==4.51.0"],
     ...
 )
 ```
 
-If it is not installed, loading the model shows the command to install it: `pip install mteb[flash_attention] "transformers==4.51.0"`.
+If they are not installed, loading the model shows the command to install them: `pip install mteb "flash-attn>=2.6.3" "transformers==4.51.0"`. The extras for images, audio and video are added automatically from `modalities`.
 
-Packages that limit the version of these also go there instead of in `pyproject.toml`, for example `pylate>=1.3.1`, which needs an older sentence-transformers: all extras have to be installable together.
+Don't add an extra to `pyproject.toml` for a model. The empty ones there (e.g. `nvembed`) are only kept for backward compatibility.
 
-For other packages, use an existing extra where there is one (e.g. `einops`) and otherwise add one, named after the package. Don't add an extra for a single model: the ones in `pyproject.toml` that are empty (e.g. `nvembed`) are only kept for backward compatibility.
+As these packages are optional, you can't import them at the top of the file, but will instead have to import them inside the wrapper:
+
+```python
+class VoyageAIModel:
+    def __init__(self, model_name: str, revision: str, **kwargs) -> None:
+        import voyageai
+
+        ...
+```
 
 ### Local Model Verification using mock tasks
 

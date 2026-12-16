@@ -460,5 +460,5 @@ seed_embedding = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     modalities=["text", "image"],
-    extra_requirements_groups=["ark"],
+    extra_requirements_groups=["volcengine-python-sdk[ark]==3.0.2", "tiktoken>=0.8.0"],
 )

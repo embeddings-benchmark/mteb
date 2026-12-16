@@ -76,7 +76,7 @@ _COMMON = dict(
     output_dtypes=OutputDType.FLOAT32,  # embeddings come out in fp32 (fp32 head; checked)
     extra_requirements_groups=[
         "image",
-        "flash_attention",
+        "flash-attn>=2.6.3",
         "transformers>=5",
         "sentence-transformers>=6",
     ],

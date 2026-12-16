@@ -184,7 +184,7 @@ pe_core_t_16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-T16-384",
-    extra_requirements_groups=["open_clip_torch", "timm>=1.0.18,<1.1.0"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5", "timm>=1.0.18,<1.1.0"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -211,7 +211,7 @@ pe_core_s_16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-S16-384",
-    extra_requirements_groups=["open_clip_torch", "timm>=1.0.18,<1.1.0"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5", "timm>=1.0.18,<1.1.0"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -238,7 +238,7 @@ pe_core_b_16 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-B16-224",
-    extra_requirements_groups=["open_clip_torch", "timm>=1.0.18,<1.1.0"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5", "timm>=1.0.18,<1.1.0"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -265,7 +265,7 @@ pe_core_l_14_336 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-L14-336",
-    extra_requirements_groups=["open_clip_torch", "timm>=1.0.18,<1.1.0"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5", "timm>=1.0.18,<1.1.0"],
     citation=_PE_CORE_CITATION,
 )
 
@@ -292,6 +292,6 @@ pe_core_bigg_14_448 = ModelMeta(
     use_instructions=False,
     training_datasets=_PE_CORE_TRAINING_DATASETS,
     adapted_from="facebook/PE-Core-G14-448",
-    extra_requirements_groups=["open_clip_torch", "timm>=1.0.18,<1.1.0"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5", "timm>=1.0.18,<1.1.0"],
     citation=_PE_CORE_CITATION,
 )

@@ -202,5 +202,5 @@ muq_mulan_large = ModelMeta(
   year = {2025},
 }""",
     # the muq package fails on transformers 5 (EasyDict has no _attn_implementation)
-    extra_requirements_groups=["muq", "transformers<5"],
+    extra_requirements_groups=["muq==0.1.0", "transformers<5"],
 )

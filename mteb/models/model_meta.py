@@ -204,8 +204,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
             precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
             that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
-        extra_requirements_groups: Extras of mteb and versions of packages needed to run the model, e.g.
-            `["flash_attention", "transformers==4.51.0"]`. An entry with a version is a requirement, any other is an extra.
+        extra_requirements_groups: Packages needed to run the model, with their version, e.g.
+            `["flash-attn>=2.6.3", "transformers==4.51.0"]`. An entry without a version is an extra of mteb, e.g. `"bm25s"`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
     """

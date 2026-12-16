@@ -165,7 +165,7 @@ jina_clip_v1 = ModelMeta(
     citation=JINA_CLIP_CITATION,
     superseded_by="jinaai/jina-clip-v2",
     extra_requirements_groups=[
-        "einops",
+        "einops>=0.8.1",
         "peft>=0.15.2",
         "timm>=1.0.15,<1.1.0",
         "torchvision>=0.22.1",
@@ -206,7 +206,7 @@ jina_clip_v2 = ModelMeta(
 }
 """,
     extra_requirements_groups=[
-        "einops",
+        "einops>=0.8.1",
         "peft>=0.15.2",
         "timm>=1.0.15,<1.1.0",
         "torchvision>=0.22.1",
