@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 from datasets import Dataset
@@ -181,7 +183,7 @@ def test_hybrid_search_with_cross_encoder():
 def test_hybrid_search_settings_are_recorded_as_experiment():
     """Non-default settings must not share cached results with the default model."""
 
-    def experiment_name(**kwargs):
+    def experiment_name(**kwargs: Any) -> str | None:
         models = [mteb.get_model("mteb/baseline-random-encoder") for _ in range(2)]
         return HybridSearch(models, **kwargs).mteb_model_meta.experiment_name
 
