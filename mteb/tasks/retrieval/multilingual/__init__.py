@@ -1,3 +1,8 @@
+from .afri_mcqa_answer_retrieval import (
+    AfriMCQAIA2TEngRetrieval,
+    AfriMCQAIA2TRetrieval,
+    AfriMCQAIT2TRetrieval,
+)
 from .afri_mcqa_retrieval import AfriMCQAA2IRetrieval, AfriMCQAI2ARetrieval
 from .audio_caps import AudioCapsA2TRetrieval, AudioCapsT2ARetrieval
 from .belebele_retrieval import BelebeleRetrieval
@@ -188,6 +193,9 @@ from .xpqa_retrieval import XPQARetrieval
 __all__ = [
     "AfriMCQAA2IRetrieval",
     "AfriMCQAI2ARetrieval",
+    "AfriMCQAIA2TEngRetrieval",
+    "AfriMCQAIA2TRetrieval",
+    "AfriMCQAIT2TRetrieval",
     "AudioCapsA2TRetrieval",
     "AudioCapsT2ARetrieval",
     "BelebeleRetrieval",
