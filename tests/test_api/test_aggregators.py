@@ -18,6 +18,25 @@ from mteb.benchmarks.benchmark import Benchmark, CustomGroup, CustomGrouping
 FULL_MODEL = "mteb/baseline-random-encoder"
 
 
+@pytest.mark.parametrize(
+    ("name", "version"),
+    [
+        ("MTEB(eng, v2)", "v2"),
+        ("ViDoRe(v3.1, reranking)", "v3.1 Reranking"),
+        ("RTEB(v1)", "v1"),
+        ("BEIR", None),
+    ],
+)
+def test_benchmark_version(name, version):
+    pytest.importorskip("fastapi")
+    from mteb.api.schemas import BenchmarkSchema
+
+    benchmark = mteb.get_benchmark(name)
+    assert benchmark.version == version
+    schema = BenchmarkSchema.from_benchmark(benchmark)
+    assert schema.model_dump(by_alias=True)["version"] == version
+
+
 def _custom_grouping_schema(grouping: CustomGrouping):
     pytest.importorskip("fastapi")
     from mteb.api.schemas import BenchmarkSchema
