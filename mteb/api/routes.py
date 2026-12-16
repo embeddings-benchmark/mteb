@@ -366,9 +366,9 @@ def _make_filtered_bytes_named(
 
 
 @infra_router.get("/health")
-async def health() -> dict[str, bool]:
-    """Liveness probe."""
-    return {"ok": True}
+async def health() -> dict[str, bool | str]:
+    """Liveness probe identifying the running deployment."""
+    return {"ok": True, "build_id": get_settings().leaderboard_build_id}
 
 
 @infra_router.get("/metrics", include_in_schema=False)

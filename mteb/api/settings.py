@@ -1,6 +1,7 @@
 """Process-level settings for the leaderboard API.
 
 Environment variables (all optional):
+* ``LEADERBOARD_BUILD_ID`` — deployment identifier returned by ``/health``.
 * ``CORS_ORIGINS`` — comma-separated extra origins.
 * ``PRELOAD`` — ``1`` to pre-build every summary in the background.
 * ``CACHE_REPO`` — HF dataset id (default ``mteb/results``). Empty disables hub load.
@@ -41,6 +42,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[Sequence[str], NoDecode] = Field(
         default_factory=lambda: _DEFAULT_CORS_ORIGINS
     )
+    leaderboard_build_id: str = ""
     preload: bool = False
     cache_repo: str | None = "mteb/results"
     og_dir: str = "/data/og"
