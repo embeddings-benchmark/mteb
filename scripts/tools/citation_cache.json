@@ -6981,6 +6981,16 @@
                 "note": ""
             }
         },
+        "tonja_afri-mcqa_2026|10.18653/v1/2026.acl-long.1869||afri-{mcqa}: multimodal cultural question answering for {a}frican languages|2026": {
+            "stored_at": 1797430767.3853085,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Afri-MCQA: Multimodal Cultural Question Answering for African Languages",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tonja_afri-mcqa_2026|||{afri-mcqa}: multimodal cultural question answering for {african} languages|2026": {
             "stored_at": 1796921201.251217,
             "value": {
