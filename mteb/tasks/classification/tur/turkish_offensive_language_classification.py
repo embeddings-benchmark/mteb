@@ -20,7 +20,9 @@ class TurkishOffensiveLanguageClassification(AbsTaskClassification):
         date=("2018-03-01", "2019-09-30"),
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-2.0",
+        # CC BY 2.0 covers the annotations only, not the tweet texts:
+        # https://coltekin.github.io/offensive-turkish/
+        license="not specified",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
