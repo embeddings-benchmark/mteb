@@ -9,6 +9,7 @@ presonance_persian_emotion_v1 = ModelMeta(
     release_date="2026-12-16",
     languages=["fas-Arab"],
     n_parameters=1_598_330,
+    n_embedding_parameters=0,
     memory_usage_mb=None,
     max_tokens=None,
     embed_dim=6,
