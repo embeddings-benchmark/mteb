@@ -890,8 +890,10 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
         self,
         model: str | SentenceTransformer,
         revision: str | None = None,
+        text_matching_media_prompt: str = "",
         **kwargs: Any,
     ) -> None:
+        self.text_matching_media_prompt = text_matching_media_prompt
         if isinstance(model, str):
             from transformers import AutoVideoProcessor
 
@@ -958,10 +960,8 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
                 task_metadata.simplified_task_type
             )
         task = jina_task_name or "retrieval"
-        # All text and image adapters use Query/Document prefix.
-        # Audio/video non-retrieval adapters do not use the prefix.
         if (has_video or has_audio) and task != "retrieval":
-            prompt = ""
+            prompt = self.text_matching_media_prompt if task == "text-matching" else ""
         else:
             prompt = (
                 "Query: "
@@ -1239,6 +1239,7 @@ _V51_OMNI_LOADER_KWARGS = dict(
     target_sampling_rate=16000,
     max_samples=30 * 16000,
     model_prompts=_OMNI_V5_1_MODEL_PROMPTS,
+    text_matching_media_prompt="Document: ",
 )
 
 jina_embeddings_v51_omni_small = ModelMeta(
