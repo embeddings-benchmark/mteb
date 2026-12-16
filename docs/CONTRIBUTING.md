@@ -32,6 +32,10 @@ make test
 
 This is also run by the CI pipeline, so you can be sure that your changes do not break the package. We recommend running the tests in the lowest version of Python supported by the package (see the pyproject.toml) to ensure compatibility.
 
+### Writing tests
+
+Avoid mocks and monkeypatching when you can test the behavior directly with small inputs. For example, test prompt selection with a few dictionaries instead of patching a model loader. If you need a stand-in for a model or task, reuse the helpers in `mteb/mocks` or `tests/mock_models.py` where possible.
+
 ### Running linting
 To run the linting before a PR, you can use the following command:
 
