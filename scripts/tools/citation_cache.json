@@ -2171,6 +2171,16 @@
                 "note": ""
             }
         },
+        "gao_leansearch_2026||2605.13137|leansearch v2: global premise retrieval for lean 4 theorem proving|2026": {
+            "stored_at": 1797356139.5541506,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LeanSearch v2: Global Premise Retrieval for Lean 4 Theorem Proving",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "gao_simcse_2021|10.18653/v1/2021.emnlp-main.552||{s}im{cse}: simple contrastive learning of sentence embeddings|2021": {
             "stored_at": 1796921477.6970468,
             "value": {
@@ -6967,6 +6977,16 @@
                 "verdict": "OK",
                 "found_title": "VideoMAE: Masked Autoencoders Are Data-Efficient Learners for Self-Supervised Video Pre-Training",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "tonja_afri-mcqa_2026|10.18653/v1/2026.acl-long.1869||afri-{mcqa}: multimodal cultural question answering for {a}frican languages|2026": {
+            "stored_at": 1797430767.3853085,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Afri-MCQA: Multimodal Cultural Question Answering for African Languages",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
