@@ -11,7 +11,7 @@ _LANGUAGES = {
     "sv": ["swe-Latn"],
     "sk": ["slk-Latn"],
     "it": ["ita-Latn"],
-    "el": ["ell-Latn"],
+    "el": ["ell-Grek"],
     "lt": ["lit-Latn"],
     "lv": ["lav-Latn"],
     "es": ["spa-Latn"],
