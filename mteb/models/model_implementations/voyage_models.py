@@ -1070,5 +1070,4 @@ voyage_4_nano = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )

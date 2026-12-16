@@ -214,6 +214,7 @@ NV_embed_v2 = ModelMeta(
     extra_requirements_groups=[
         "flash-attn>=2.6.3",
         "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
     ],
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -251,6 +252,7 @@ NV_embed_v1 = ModelMeta(
     extra_requirements_groups=[
         "flash-attn>=2.6.3",
         "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
     ],
     output_dtypes=OutputDType.FLOAT16,
 )

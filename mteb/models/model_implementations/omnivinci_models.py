@@ -300,5 +300,5 @@ omnivinci = ModelMeta(
     # beartype>=0.18.0, accelerate>=1.0.0, s2wrapper @ git+https://github.com/bfshi/scaling_on_scales,
     # deepspeed>=0.9.0, torchvision>=0.15.0, torchaudio>=2.0.0, torchcodec==0.7.0, av>=10.0.0, numpy>=1.23.0,<2.0.0,
     # flash-attn>=2.6.3
-    extra_requirements_groups=["audio", "video", "transformers<5"],
+    extra_requirements_groups=["audio", "video", "transformers<5", "soundfile>=0.13.1"],
 )

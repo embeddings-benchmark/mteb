@@ -208,6 +208,8 @@ llama_nemoretriever_colembed_1b_v1 = ModelMeta(
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",
+        "einops>=0.8.0",
+        "peft>=0.11.0",
     ],
 )
 
@@ -242,6 +244,8 @@ llama_nemoretriever_colembed_3b_v1 = ModelMeta(
         "torchvision>=0.22.0",
         "accelerate>=0.26.0",
         "transformers[torch]==4.49.0",
+        "einops>=0.8.0",
+        "peft>=0.11.0",
     ],
 )
 

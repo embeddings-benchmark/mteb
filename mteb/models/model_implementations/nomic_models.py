@@ -263,6 +263,7 @@ nomic_embed_v1 = ModelMeta(
     public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_finetune.yaml",
     training_datasets=nomic_training_data,
     public_training_data=None,
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 nomic_embed_v1_ablated = ModelMeta(

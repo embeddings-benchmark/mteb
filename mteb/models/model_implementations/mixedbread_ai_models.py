@@ -502,6 +502,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 mxbai_edge_colbert_v0_32m = ModelMeta(
@@ -548,4 +549,5 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
