@@ -121,23 +121,26 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="OmniWikiVT2IRetrieval",
         description=(
-            "Retrieve the English Wikipedia page screenshot that answers an encyclopedic question "
-            "about an entity depicted in a Wikimedia Commons video. Queries combine a .webm video "
-            "and a knowledge-seeking question from WikiVideoQA (arXiv:2612.04507), while the "
-            "corpus consists of Wikipedia page screenshots from Tevatron/wiki-ss-corpus (DSE, "
-            "EMNLP 2024). To prevent frame-overlap leakage and ensure visual-document groundability, "
-            "only videos that are 10-180s, <=100 MiB, decodable by torchcodec, and NOT embedded on "
-            "the target Wikipedia page are retained, alongside one representative non-visual-only "
-            "question per (video, entity) pair whose supporting evidence appears within the "
-            "top-500-word screenshot area (including multi-entity videos where the question "
-            "disambiguates which depicted entity's page to retrieve). The ~50.8k-page corpus is "
-            "the entity-level intersection of WikiVideoQA's official 200k KB (InfoSeek plus CLIP "
-            "visual-neighbor distractors) and Tevatron/wiki-ss-corpus, unioned with all gold pages."
+            "Retrieve the English Wikipedia page screenshot answering an encyclopedic question "
+            "about an entity in a Wikimedia Commons video. Queries pair a .webm video with a "
+            "question from the validation and test splits of WikiVideoQA ([Morini et al., 2026]"
+            "(https://arxiv.org/abs/2612.04507)), and the corpus consists of Wikipedia page "
+            "screenshots from Wiki-SS ([Ma et al., 2024]"
+            "(https://aclanthology.org/2024.emnlp-main.373/)). Upstream QA pairs were generated "
+            "with Claude Sonnet 4.5, filtered with a multimodal LLM judge (calibrated on 1,000 "
+            "human annotations) and LlavaGuard, and audited on 1,500 pairs by humans; we further "
+            "spot-checked screenshot evidence alignment. We retain 10-180s, <=100 MiB videos not "
+            "embedded on the target page (re-encoding AV1 to VP9), keeping one non-visual-only "
+            "question per (video, entity) pair whose evidence appears in the screenshot's top-500 "
+            "words. The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
+            "from WikiVideoQA's 200k KB overlapping Wiki-SS. Upstream QA annotations are "
+            "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
+            "Wikipedia screenshots CC BY-SA 4.0, and videos retain their Wikimedia Commons licenses."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
             "path": "whybe-choi/OmniWikiVT2IRetrieval",
-            "revision": "49de963711fc98d555a7a7de19aedac22f3a1d08",
+            "revision": "8e962195b5c1861ee2f74b51ca26b3f50429477f",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
