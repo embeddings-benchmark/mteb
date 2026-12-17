@@ -295,7 +295,8 @@ _VIDEOPRISM_COMMON = dict(
     citation=_VIDEOPRISM_CITATION,
     # The video extra ships datasets and torchcodec but not torchvision or
     # pillow, which every transformers video processor imports.
-    extra_requirements_groups=["image", "videoprism"],
+    # first release with VideoPrism
+    extra_requirements_groups=["image", "transformers>=5.13.0"],
 )
 
 videoprism_base_f16r288 = ModelMeta(

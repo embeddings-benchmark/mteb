@@ -488,7 +488,7 @@ biovita = ModelMeta(
     extra_requirements_groups=[
         "image",
         "audio",
-        "open_clip_torch",
-        "transformers-v5",
+        "open_clip_torch>=2.31.0,<5",
+        "transformers>=5",
     ],
 )

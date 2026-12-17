@@ -24,7 +24,7 @@ _CITATION = r"""@article{reddy_shopping_2022,
 class ESCIReranking(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="ESCIReranking",
-        description="",
+        description="Rerank Amazon products by their relevance to a shopping query, in English, Spanish and Japanese. Based on the Shopping Queries Dataset, which labels each product as Exact, Substitute, Complement or Irrelevant (ESCI).",
         reference="https://github.com/amazon-science/esci-data/",
         dataset={
             "path": "mteb/ESCIReranking",

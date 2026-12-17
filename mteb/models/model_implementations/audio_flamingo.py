@@ -179,5 +179,5 @@ audio_flamingo_meta = ModelMeta(
   year = {2025},
 }
 """,
-    extra_requirements_groups=["audio-flamingo-3"],
+    extra_requirements_groups=["accelerate>=0.26.0"],
 )

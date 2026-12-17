@@ -223,14 +223,14 @@ dawnrank_0_6b = ModelMeta(
     similarity_fn_name=None,
     framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
-    public_training_code=None,
-    public_training_data=None,
+    public_training_code="https://github.com/yingchen066/DawnRank",
+    public_training_data="https://huggingface.co/datasets/yingchen-ai/DawnRank-Distill-Data",
     training_datasets=DAWNRANK_QWEN3_LINEAGE_TRAINING_DATA,
     adapted_from="Yuanbao-Search/Yuanbao-Reranker-0.6B",
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
-    extra_requirements_groups=["sentence-transformers-v6"],
+    extra_requirements_groups=["sentence-transformers>=6"],
 )
 
 dawnrank_4b = ModelMeta(
@@ -255,12 +255,12 @@ dawnrank_4b = ModelMeta(
     similarity_fn_name=None,
     framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
-    public_training_code=None,
-    public_training_data=None,
+    public_training_code="https://github.com/yingchen066/DawnRank",
+    public_training_data="https://huggingface.co/datasets/yingchen-ai/DawnRank-Distill-Data",
     training_datasets=DAWNRANK_FINETUNE_TRAINING_DATA,
     adapted_from="Yuanbao-Search/Yuanbao-Reranker-4B",
     superseded_by=None,
     citation=None,
     contacts=["yingchen066"],
-    extra_requirements_groups=["sentence-transformers-v6"],
+    extra_requirements_groups=["sentence-transformers>=6"],
 )

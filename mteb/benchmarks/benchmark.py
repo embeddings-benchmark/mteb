@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -288,6 +287,7 @@ class Benchmark:
 
     Args:
         name: The name of the benchmark
+        version: The benchmark release label, e.g. `"v2"` or `"beta"`, if available.
         aliases: Alternative names for the benchmark
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
@@ -335,6 +335,7 @@ class Benchmark:
         BenchmarkAggregation.TASK_TYPES,
     )
     show_zero_shot: bool = True
+    version: str | None = None
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
     # columns descending and adds a 1-indexed ``summary_rank_column`` rank.
@@ -572,18 +573,14 @@ class Benchmark:
             benchmark_config.merge(existing_eval) if existing_eval else benchmark_config
         )
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(benchmark_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.benchmark_hf_repo,
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=benchmark_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.benchmark_hf_repo,
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(

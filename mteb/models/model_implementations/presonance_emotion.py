@@ -144,7 +144,7 @@ class PresonanceEmotionEncoder(AbsEncoder):
 
 presonance_emoset_image = ModelMeta(
     loader=PresonanceEmotionEncoder,
-    extra_requirements_groups=["timm"],
+    extra_requirements_groups=["timm>=1.0.18,<1.1.0"],
     name="saa938/presonance-emoset-ensemble",
     revision=CHECKPOINT_REVISION,
     release_date="2026-11-14",

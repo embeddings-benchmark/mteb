@@ -1068,7 +1068,7 @@ jina_embeddings_v5_text_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1124,7 +1124,7 @@ jina_embeddings_v5_text_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1180,7 +1180,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-small",
     citation=_V5_OMNI_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1226,7 +1226,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-nano",
     citation=_V5_OMNI_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 _V51_OMNI_LOADER_KWARGS = dict(
@@ -1270,7 +1270,7 @@ jina_embeddings_v51_omni_small = ModelMeta(
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-omni-small",
     citation=_V5_OMNI_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 jina_embeddings_v51_omni_nano = ModelMeta(
@@ -1303,7 +1303,7 @@ jina_embeddings_v51_omni_nano = ModelMeta(
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-omni-nano",
     citation=_V5_OMNI_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 jina_reranker_v3 = ModelMeta(
@@ -1429,7 +1429,12 @@ jina_embeddings_v4 = ModelMeta(
   url = {https://aclanthology.org/2025.mrl-main.36/},
   year = {2025},
 }""",
-    extra_requirements_groups=["jina-v4"],
+    # peft>=0.21 leaves the task adapters inactive
+    extra_requirements_groups=[
+        "peft>=0.15.2,<0.21.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )
 
 jina_embeddings_v3 = ModelMeta(
@@ -1503,7 +1508,13 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["jina", "flash_attention"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "flash-attn>=2.6.3",
+        "transformers<5",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(

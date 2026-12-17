@@ -23,7 +23,13 @@ tasks = [
 ]
 
 
-datasets_not_available = []
+datasets_not_available = [
+    # taken down following a request from the rights holder
+    "SwednClustering",
+    "SwednClusteringP2P",
+    "SwednClusteringS2S",
+    "SwednRetrieval",
+]
 
 
 _original_dataset_revisions = list(
