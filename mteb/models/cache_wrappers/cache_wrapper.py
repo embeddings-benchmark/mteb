@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -11,14 +12,13 @@ from mteb.models.cache_wrappers.cache_backends.multi_vector_cache import (
 )
 from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
 from mteb.models.model_meta import (
-    _merge_precision_into_experiment_kwargs,
+    _merge_encode_kwargs_into_experiment_kwargs,
     _serialize_experiment_kwargs_to_name,
 )
 from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
 
-_EXPERIMENTS_FOLDER_NAME = "experiments"
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,6 +37,33 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 logger = logging.getLogger(__name__)
+_EXPERIMENTS_FOLDER_NAME = "experiments"
+_MTEB_VERSION_FILE_NAME = "mteb_version"
+
+
+def _check_mteb_version(cache_path: Path) -> None:
+    """Record the mteb version that created a cache, and warn when another version reuses it.
+
+    The cache key doesn't cover mteb's own code, such as a model's default prompts or pooling,
+    so a cache created by another version can hold embeddings the current version would compute
+    differently.
+    """
+    from mteb import __version__
+
+    version_file = cache_path / _MTEB_VERSION_FILE_NAME
+    if not version_file.exists():
+        cache_path.mkdir(parents=True, exist_ok=True)
+        version_file.write_text(__version__, encoding="utf-8")
+        return
+    cached_version = version_file.read_text(encoding="utf-8").strip()
+    if cached_version != __version__:
+        msg = (
+            f"The embeddings in {cache_path} were cached with mteb {cached_version}, but this is mteb "
+            f"{__version__}. Changes to the model or task code since then don't apply to the cached "
+            "embeddings. Delete the directory to compute them again."
+        )
+        logger.warning(msg)
+        warnings.warn(msg, stacklevel=2)
 
 
 def _to_cpu(vectors: Array) -> Array:
@@ -169,11 +196,11 @@ class _CachedEncoderBase:
         This mirrors the experiment namespacing used by the result cache so that, e.g.,
         an evaluation run with ``encode_kwargs={"precision": "int8"}`` does not reuse (or
         overwrite) the cached float embeddings of the default run. Both ablation
-        parameters carried on the wrapped model's ``experiment_kwargs`` and a
-        ``precision`` encode kwarg are taken into account.
+        parameters carried on the wrapped model's ``experiment_kwargs`` and the encode
+        kwargs that can change the embeddings (all but e.g. ``batch_size``) are taken into account.
         """
         meta = self.mteb_model_meta
-        experiment_kwargs = _merge_precision_into_experiment_kwargs(
+        experiment_kwargs = _merge_encode_kwargs_into_experiment_kwargs(
             meta.experiment_kwargs if meta is not None else None, encode_kwargs
         )
 
@@ -191,7 +218,7 @@ class _CachedEncoderBase:
             task_name: Name of the task
             prompt_type: Prompt role used to encode the inputs
             encode_kwargs: Keyword arguments forwarded to the wrapped model's ``encode``.
-                Settings that change the embeddings (e.g. ``precision``) namespace the cache.
+                Settings that change the embeddings (e.g. ``precision`` or ``truncate_dim``) namespace the cache.
 
         Returns:
             Cache backend instance for the task
@@ -212,6 +239,7 @@ class _CachedEncoderBase:
                 cache_path = cache_path / _EXPERIMENTS_FOLDER_NAME / experiment_name
             if prompt_type is not None:
                 cache_path /= prompt_type.value
+            _check_mteb_version(cache_path)
             cache = self.cache_backend(cache_path)
             cache.load()
             self.cache_dict[cache_key] = cache

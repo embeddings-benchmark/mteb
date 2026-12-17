@@ -1953,19 +1953,28 @@ def _collect_similar_tasks(dataset: str, visited: set[str]) -> set[str]:
     return similar
 
 
-def _merge_precision_into_experiment_kwargs(
+_ENCODE_KWARGS_WITHOUT_EFFECT = frozenset({"batch_size", "show_progress_bar"})
+"""Encode kwargs that don't change the embeddings, so they don't make a run an experiment."""
+
+
+def _merge_encode_kwargs_into_experiment_kwargs(
     experiment_kwargs: Mapping[str, Any] | None,
     encode_kwargs: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Fold a ``precision`` encode kwarg into ``experiment_kwargs["output_dtypes"]``.
+    """Fold the encode kwargs that can change the embeddings into ``experiment_kwargs``.
 
-    ``precision`` is forwarded to ``encode`` and changes the dtype of the produced
-    embeddings, so it must be folded into the same experiment namespace.
+    Encode kwargs are forwarded to the model (e.g. ``truncate_dim`` or ``normalize_embeddings``
+    to sentence-transformers), so runs that set them must not share cached embeddings or results
+    with the default run. ``precision`` is stored as ``output_dtypes``.
     """
     merged = dict(experiment_kwargs) if experiment_kwargs else {}
-    precision = encode_kwargs.get("precision")
-    if precision is not None:
-        merged["output_dtypes"] = OutputDType.from_str(precision).value
+    for key, value in encode_kwargs.items():
+        if key in _ENCODE_KWARGS_WITHOUT_EFFECT or value is None:
+            continue
+        if key == "precision":
+            merged["output_dtypes"] = OutputDType.from_str(value).value
+        else:
+            merged[key] = value
     return merged
 
 

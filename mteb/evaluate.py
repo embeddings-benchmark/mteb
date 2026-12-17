@@ -17,7 +17,10 @@ from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.cache import ResultCache
-from mteb.models.model_meta import ModelMeta, _merge_precision_into_experiment_kwargs
+from mteb.models.model_meta import (
+    ModelMeta,
+    _merge_encode_kwargs_into_experiment_kwargs,
+)
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     MultiVectorWrapper,
@@ -151,30 +154,25 @@ def _sanitize_model(
     return wrapped_model, meta, model_name, model_revision
 
 
-def _apply_precision_to_meta(meta: ModelMeta, encode_kwargs: EncodeKwargs) -> ModelMeta:
-    """Fold a ``precision`` encode kwarg into the model metadata's ``experiment_kwargs``.
+def _apply_encode_kwargs_to_meta(
+    meta: ModelMeta, encode_kwargs: EncodeKwargs,
+) -> ModelMeta:
+    """Fold the encode kwargs that can change the embeddings into the model metadata's ``experiment_kwargs``.
 
-    ``precision`` is forwarded to ``encode`` and changes the dtype of the produced
-    embeddings, so an evaluation that sets it must not share a cache namespace with the
-    default float run (or with a run using a different precision). Deriving
-    ``output_dtypes`` here -- before the cache lookup -- keeps the lookup and the
-    subsequent save consistent, instead of updating the metadata inside ``encode()``
-    after the lookup has already happened.
+    An evaluation that sets them (e.g. ``precision`` or ``truncate_dim``) must not share a
+    cache namespace with the default run (or with a run using other values). Deriving the
+    experiment here -- before the cache lookup -- keeps the lookup and the subsequent save
+    consistent, instead of updating the metadata inside ``encode()`` after the lookup has
+    already happened.
     """
-    precision = encode_kwargs.get("precision")
-    if precision is None:
-        return meta
-
-    experiment_kwargs = _merge_precision_into_experiment_kwargs(
+    experiment_kwargs = _merge_encode_kwargs_into_experiment_kwargs(
         meta.experiment_kwargs, encode_kwargs
     )
-    if experiment_kwargs.get("output_dtypes") == (meta.experiment_kwargs or {}).get(
-        "output_dtypes"
-    ):
+    if experiment_kwargs == dict(meta.experiment_kwargs or {}):
         return meta
 
     logger.warning(
-        f"The 'precision' argument passed in encode_kwargs is setting output_dtypes to {experiment_kwargs['output_dtypes']}."
+        f"encode_kwargs change the embeddings, so results are saved as the experiment {experiment_kwargs}."
     )
     return meta.model_copy(update={"experiment_kwargs": experiment_kwargs}, deep=True)
 
@@ -647,7 +645,7 @@ def evaluate(  # noqa: PLR0913
     _requires_full_installation("torch", "Evaluating a model")
 
     model, meta, model_name, model_revision = _sanitize_model(model)
-    meta = _apply_precision_to_meta(meta, encode_kwargs)
+    meta = _apply_encode_kwargs_to_meta(meta, encode_kwargs)
     _check_model_modalities(meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 

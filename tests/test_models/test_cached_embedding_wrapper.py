@@ -391,6 +391,31 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_embeddings, embeddings)
         assert model.call_count == 1
 
+    def test_cache_warns_for_other_mteb_version(self, cache_dir: Path):
+        model = DummyModel("test_model", revision=None)
+        task_metadata = MockRetrievalTask().metadata
+        version_file = (
+            cache_dir
+            / "mteb__baseline-random-encoder"
+            / "2"
+            / task_metadata.name
+            / "mteb_version"
+        )
+        version_file.parent.mkdir(parents=True)
+        version_file.write_text("0.0.1", encoding="utf-8")
+
+        wrapped_model = CachedEmbeddingWrapper(model, cache_dir)
+        try:
+            with pytest.warns(UserWarning, match="cached with mteb 0.0.1"):
+                wrapped_model.encode(
+                    DataLoader(Dataset.from_dict({"text": ["text"]})),
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                )
+        finally:
+            wrapped_model.close()
+
     @pytest.mark.parametrize(
         "metadata_update",
         [{"name": "mteb/other-encoder"}, {"revision": "3"}],
@@ -426,7 +451,19 @@ class TestCachedEmbeddingWrapper:
         assert second_embeddings.shape == (1, 16)
         assert first_embeddings.shape != second_embeddings.shape
 
-    def test_cache_isolated_by_experiment(self, cache_dir: Path):
+    @pytest.mark.parametrize(
+        ("experiment_kwargs", "experiment_name"),
+        [
+            ({"precision": "int8"}, "output_dtypes_int8"),
+            ({"truncate_dim": 8}, "truncate_dim_8"),
+        ],
+    )
+    def test_cache_isolated_by_experiment(
+        self,
+        cache_dir: Path,
+        experiment_kwargs: dict[str, Any],
+        experiment_name: str,
+    ):
         """Runs that produce different embeddings (e.g. a ``precision`` encode kwarg)
         must not share the embedding cache with the default run.
 
@@ -448,23 +485,23 @@ class TestCachedEmbeddingWrapper:
 
         try:
             default_embeddings = cached_encode()
-            int8_embeddings = cached_encode(precision="int8")
-            cached_default = cached_encode()
-            cached_int8 = cached_encode(precision="int8")
+            experiment_embeddings = cached_encode(**experiment_kwargs)
+            cached_default = cached_encode(batch_size=1, show_progress_bar=False)
+            cached_experiment = cached_encode(**experiment_kwargs)
         finally:
             wrapped_model.close()
 
-        # the int8 run re-encoded instead of reusing the default cache entry
+        # the experiment re-encoded instead of reusing the default cache entry
         assert model.call_count == 2
         np.testing.assert_allclose(cached_default, default_embeddings)
-        np.testing.assert_allclose(cached_int8, int8_embeddings)
+        np.testing.assert_allclose(cached_experiment, experiment_embeddings)
         model_cache_dir = cache_dir / "mteb__baseline-random-encoder" / "2"
         assert (model_cache_dir / task_metadata.name / "vectors.npy").exists()
         assert (
             model_cache_dir
             / task_metadata.name
             / "experiments"
-            / "output_dtypes_int8"
+            / experiment_name
             / "vectors.npy"
         ).exists()
 
