@@ -137,7 +137,7 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
             "path": "whybe-choi/OmniWikiVT2IRetrieval",
-            "revision": "cea3ca0ab736402f333e78e0f2d30c9d38de2332",
+            "revision": "49de963711fc98d555a7a7de19aedac22f3a1d08",
         },
         type="Any2AnyRetrieval",
         category="vt2i",

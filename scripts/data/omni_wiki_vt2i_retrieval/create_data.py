@@ -6,12 +6,12 @@ screenshot (from Tevatron/wiki-ss-corpus, DSE EMNLP 2024) of the target entity d
 video.
 
 Sources (row-aligned; doc_id == 0-based row index in Tevatron/wiki-ss-corpus):
-  aimagelab/WikiVideoQA    108,541 QA pairs / 13,104 videos / 10,678 Wikidata QIDs + 200k KB
+  aimagelab/WikiVideoQA    validation + test splits (21,762 QA pairs) + 200k KB
   Tevatron/wiki-ss-corpus  docid (Wikipedia pageid), title, text (top-500 words), image (809 shards)
 
 Curation filters (all recorded in output/stats.json):
   1. Target entity (qid -> enwiki pageid/title) exists in Tevatron/wiki-ss-corpus.
-  2. Query video is .webm, 10-180s, <=100 MiB raw, >=64x64 resolution, and decodable by torchcodec.
+  2. Query video is .webm, 10-180s, <=100 MiB raw, >=64x64 resolution, VP8/VP9 (AV1 re-encoded to VP9), and decodable by torchcodec.
   3. Query video (exact filename or stem) is NOT embedded on the target Wikipedia page (no frame overlap).
   4. Supporting `evidence` appears inside the wiki-ss-corpus top-500-word screenshot `text`.
   5. Purely visual appearance questions (what color/shape/look like) are excluded.
@@ -21,8 +21,8 @@ Curation filters (all recorded in output/stats.json):
 Corpus:
   (WikiVideoQA 200k KB INTERSECT Tevatron/wiki-ss-corpus) UNION gold target docs.
   Stays independent of Tevatron/wiki-ss-nq train while preserving WikiVideoQA's InfoSeek +
-  CLIP visual-neighbor distractors. Reference counts (2026-12): 1,832 queries / 1,680 unique
-  videos / 1,832 qrels / 1,375 gold docs / 50,820 corpus pages.
+  CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 376 queries /
+  350 unique videos / 376 qrels / 348 gold docs / 50,820 corpus pages.
 
 Usage:
   python create_data.py                      # writes mapping files under output/
@@ -41,6 +41,7 @@ import os
 import re
 import resource
 import struct
+import subprocess
 import time
 import zipfile
 import zlib
@@ -85,10 +86,10 @@ VISUAL_ONLY_RE = re.compile(
 EVIDENCE_MIN_TOKEN_COV = 0.80
 
 EXPECTED = {
-    "queries": 1832,
-    "unique_videos": 1680,
-    "qrels_rows": 1832,
-    "gold_docs": 1375,
+    "queries": 376,
+    "unique_videos": 350,
+    "qrels_rows": 376,
+    "gold_docs": 348,
     "corpus": 50820,
 }
 
@@ -302,7 +303,7 @@ def load_wiki_ss_meta() -> dict[str, list[str]]:
 # Step 2. Load WikiVideoQA rows and resolve Wikidata QID -> enwiki title & pageid
 # --------------------------------------------------------------------------------------
 def load_wvqa_rows() -> list[dict]:
-    """Load train + validation + test splits of aimagelab/WikiVideoQA."""
+    """Load held-out validation + test splits of aimagelab/WikiVideoQA (excluding train)."""
     import pyarrow.parquet as pq
 
     cols = [
@@ -320,7 +321,7 @@ def load_wvqa_rows() -> list[dict]:
         "video_metadata",
     ]
     rows: list[dict] = []
-    for sp in ("train", "validation", "test"):
+    for sp in ("validation", "test"):
         local_pq = os.path.join(CACHE, f"wvqa_{sp}.parquet")
         if os.path.exists(local_pq):
             rows.extend(pq.read_table(local_pq, columns=cols).to_pylist())
@@ -950,10 +951,60 @@ def materialize_query_videos(queries: dict[str, dict], out_dir: str) -> dict[str
         if not (vid in verified and os.path.exists(verified[vid]))
     ]
 
+    def _ensure_vp8_vp9(path: str) -> None:
+        """Re-encode non-VP8/VP9 (e.g. AV1) .webm streams to VP9 for FFmpeg 4+ compatibility."""
+        codec = subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "default=nw=1:nk=1",
+                path,
+            ],
+            text=True,
+        ).strip()
+        if codec in ("vp8", "vp9"):
+            return
+        tmp_vp9 = path + ".vp9.webm"
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-i",
+            path,
+            "-c:v",
+            "libvpx-vp9",
+            "-crf",
+            "32",
+            "-b:v",
+            "0",
+            "-row-mt",
+            "1",
+            "-cpu-used",
+            "4",
+            "-threads",
+            "8",
+            "-c:a",
+            "copy",
+            tmp_vp9,
+        ]
+        r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if r.returncode != 0:
+            cmd[-3] = "libopus"
+            subprocess.run(
+                cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+            )
+        os.replace(tmp_vp9, path)
+
     def _verify(path: str) -> bool:
         try:
             from mteb._content_hashes import hash_video
 
+            _ensure_vp8_vp9(path)
             dec = VideoDecoder(path)
             m = dec.metadata
             if (
