@@ -485,6 +485,7 @@ Octen_VL_Embedding = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=training_data,
+    extra_requirements_groups=["octen>=0.4.0"],
 )
 
 Octen_VL_Embedding_Large = ModelMeta(
@@ -511,4 +512,5 @@ Octen_VL_Embedding_Large = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=training_data,
+    extra_requirements_groups=["octen>=0.4.0"],
 )

@@ -14,9 +14,9 @@
             "black_or_white_images": 0
         },
         "audio_statistics": {
-            "total_duration_seconds": 40309.07240405329,
+            "total_duration_seconds": 40309.07340178572,
             "min_duration_seconds": 0.53453125,
-            "average_duration_seconds": 20.04429259276643,
+            "average_duration_seconds": 20.04429308890389,
             "max_duration_seconds": 271.9077097505669,
             "unique_audios": 2011,
             "average_sampling_rate": 44355.37046245649,

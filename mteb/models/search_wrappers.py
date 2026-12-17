@@ -9,6 +9,7 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import (
+    _unique_text_rows,
     create_dataloader,
 )
 from mteb._ranking import rank_documents
@@ -448,6 +449,15 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
+        # Encode each distinct query text once, after instructions have been appended to it
+        query_positions = None
+        if task_metadata.get_modalities(PromptType.query) == ["text"]:
+            query_rows, positions = _unique_text_rows(
+                cast("Dataset", queries_dataloader.dataset)
+            )
+            if len(query_rows) < len(positions):
+                queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
+                query_positions = positions
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
             query_embeddings = self.model.encode(
@@ -457,6 +467,15 @@ class SearchEncoderWrapper:
                 hf_subset=hf_subset,
                 prompt_type=query_prompt_type,
                 **encode_kwargs,
+            )
+        if query_positions is not None:
+            # Sparse tensors don't support indexing with a list
+            query_embeddings = (
+                query_embeddings.index_select(
+                    0, torch.tensor(query_positions, device=query_embeddings.device)
+                )
+                if isinstance(query_embeddings, torch.Tensor)
+                else query_embeddings[query_positions]
             )
         query_idx_to_id = dict(enumerate(queries["id"]))
 

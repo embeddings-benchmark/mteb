@@ -153,7 +153,8 @@ ovis_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
-    extra_requirements_groups=["openembed"],
+    # transformers<5.15 carries rotary offsets from an image batch into the next text-only batch
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )
 
 ovis_vl_embedding_9b = ModelMeta(
@@ -181,5 +182,5 @@ ovis_vl_embedding_9b = ModelMeta(
     public_training_data=None,
     training_datasets=OVIS_VL_TRAINING_DATASETS,
     citation=OVIS_EMBEDDING_CITATION,
-    extra_requirements_groups=["openembed"],
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )
