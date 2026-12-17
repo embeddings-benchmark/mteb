@@ -89,6 +89,10 @@ def test_retrieval_task_prompt_types_passed_to_hybrid_search():
         pytest.param(np.asarray, id="numpy"),
         pytest.param(torch.tensor, id="torch"),
         pytest.param(lambda rows: torch.tensor(rows).to_sparse_coo(), id="sparse"),
+        pytest.param(
+            lambda rows: [torch.tensor([row], dtype=torch.float32) for row in rows],
+            id="ragged",
+        ),
     ],
 )
 def test_repeated_query_texts_encoded_once(make_array):
@@ -109,6 +113,10 @@ def test_repeated_query_texts_encoded_once(make_array):
             return make_array([vectors[text] for text in texts])
 
         def similarity(self, embeddings1, embeddings2):
+            if isinstance(embeddings1, list):
+                embeddings1 = torch.cat(embeddings1, dim=0)
+            if isinstance(embeddings2, list):
+                embeddings2 = torch.cat(embeddings2, dim=0)
             return (
                 torch.as_tensor(embeddings1).to_dense()
                 @ torch.as_tensor(embeddings2).to_dense().T

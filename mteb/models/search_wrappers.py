@@ -469,14 +469,18 @@ class SearchEncoderWrapper:
                 **encode_kwargs,
             )
         if query_positions is not None:
-            # Sparse tensors don't support indexing with a list
-            query_embeddings = (
-                query_embeddings.index_select(
+            if isinstance(query_embeddings, torch.Tensor):
+                # Sparse tensors don't support indexing with a list
+                query_embeddings = query_embeddings.index_select(
                     0, torch.tensor(query_positions, device=query_embeddings.device)
                 )
-                if isinstance(query_embeddings, torch.Tensor)
-                else query_embeddings[query_positions]
-            )
+            elif isinstance(query_embeddings, np.ndarray):
+                query_embeddings = query_embeddings[query_positions]
+            else:
+                # Ragged (variable-length) multi-vector embeddings are plain sequences
+                # of per-query tensors and don't support fancy indexing with a list.
+                selected: Any = [query_embeddings[i] for i in query_positions]
+                query_embeddings = selected
         query_idx_to_id = dict(enumerate(queries["id"]))
 
         if top_ranked is not None:
