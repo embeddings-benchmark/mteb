@@ -24,28 +24,42 @@ _BIBTEX_CITATION = r"""
 """
 
 
+# Query column of each rephrasing level: level 0 is the original query, levels 1-3
+# are rewritten with less and less wording shared with the page.
+_LEVEL_COLUMNS = {
+    "level_0": "query",
+    "level_1": "rephrase_level_1",
+    "level_2": "rephrase_level_2",
+    "level_3": "rephrase_level_3",
+}
+_LEVEL_LANGS = {level: ["eng-Latn"] for level in _LEVEL_COLUMNS}
+
+
 def _load_data(
     path: str,
     revision: str,
     splits: list[str],
     num_proc: int | None,
+    query_columns: dict[str, str] | None = None,
 ) -> dict[str, dict[str, RetrievalSplitData]]:
-    dataset: dict[str, dict[str, RetrievalSplitData]] = {"default": {}}
+    """Load the BEIR data, one subset per entry of `query_columns` (subset -> column).
+
+    All subsets share the same corpus and qrels and differ only in the query text.
+    """
+    if query_columns is None:
+        query_columns = {"default": "rephrase_level_3"}
+    dataset: dict[str, dict[str, RetrievalSplitData]] = {
+        subset: {} for subset in query_columns
+    }
 
     for split in splits:
-        queries = load_dataset(
+        all_queries = load_dataset(
             path,
             "queries",
             split=split,
             revision=revision,
             num_proc=num_proc,
-        )
-        queries = (
-            queries.cast_column("query-id", Value("string"))
-            .rename_column("query-id", "id")
-            .rename_column("rephrase_level_3", "text")
-            .select_columns(["id", "text"])
-        )
+        ).cast_column("query-id", Value("string"))
 
         corpus = load_dataset(
             path,
@@ -82,12 +96,18 @@ def _load_data(
             for query_id, group in qrels.group_by("query-id", maintain_order=False)
         }
 
-        dataset["default"][split] = RetrievalSplitData(
-            corpus=corpus,
-            queries=queries,
-            relevant_docs=relevant_docs,
-            top_ranked=None,
-        )
+        for subset, column in query_columns.items():
+            queries = (
+                all_queries.rename_column("query-id", "id")
+                .rename_column(column, "text")
+                .select_columns(["id", "text"])
+            )
+            dataset[subset][split] = RetrievalSplitData(
+                corpus=corpus,
+                queries=queries,
+                relevant_docs=relevant_docs,
+                top_ranked=None,
+            )
 
     return dataset
 
@@ -115,6 +135,7 @@ class RealMMRAGFinReportRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGFinReportRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -152,6 +173,7 @@ class RealMMRAGFinSlidesRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGFinSlidesRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -189,6 +211,7 @@ class RealMMRAGTechReportRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGTechReportRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -226,6 +249,7 @@ class RealMMRAGTechSlidesRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGTechSlidesRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -236,5 +260,157 @@ class RealMMRAGTechSlidesRetrieval(AbsTaskRetrieval):
             revision=self.metadata.dataset["revision"],
             splits=self.metadata.eval_splits,
             num_proc=num_proc,
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGFinReportRetrievalv2(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="RealMMRAGFinReportRetrieval.v2",
+        description="REAL-MM-RAG FinReport retrieves relevant page images from 19 financial reports containing text and tables. Each subset is one query rephrasing level: level_0 holds the original queries and level_1 to level_3 hold rephrased queries that share less and less wording with the page. Level 0 is the main setting.",
+        reference="https://aclanthology.org/2025.acl-long.1528/",
+        dataset={
+            "path": "ibm-research/REAL-MM-RAG_FinReport_BEIR",
+            "revision": "e66ef8cc883d823483db7b5b71065eb7c1dae12c",
+        },
+        type="DocumentUnderstanding",
+        category="t2i",
+        eval_splits=["test"],
+        eval_langs=_LEVEL_LANGS,
+        main_score="ndcg_at_5",
+        date=("2005-01-01", "2023-12-31"),
+        domains=["Non-fiction"],
+        task_subtypes=["Image Text Retrieval"],
+        license="https://cdla.dev/permissive-2-0/",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["text", "image"],
+        sample_creation="created",
+        bibtex_citation=_BIBTEX_CITATION,
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_columns={level: _LEVEL_COLUMNS[level] for level in self.hf_subsets},
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGFinSlidesRetrievalv2(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="RealMMRAGFinSlidesRetrieval.v2",
+        description="REAL-MM-RAG FinSlides retrieves relevant page images from 65 table-heavy quarterly financial presentations. Each subset is one query rephrasing level: level_0 holds the original queries and level_1 to level_3 hold rephrased queries that share less and less wording with the page. Level 0 is the main setting.",
+        reference="https://aclanthology.org/2025.acl-long.1528/",
+        dataset={
+            "path": "ibm-research/REAL-MM-RAG_FinSlides_BEIR",
+            "revision": "41167605aed3ab0ff342ac8f318163c6e59b8b31",
+        },
+        type="DocumentUnderstanding",
+        category="t2i",
+        eval_splits=["test"],
+        eval_langs=_LEVEL_LANGS,
+        main_score="ndcg_at_5",
+        date=("2008-01-01", "2024-12-31"),
+        domains=["Non-fiction"],
+        task_subtypes=["Image Text Retrieval"],
+        license="https://cdla.dev/permissive-2-0/",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["text", "image"],
+        sample_creation="created",
+        bibtex_citation=_BIBTEX_CITATION,
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_columns={level: _LEVEL_COLUMNS[level] for level in self.hf_subsets},
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGTechReportRetrievalv2(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="RealMMRAGTechReportRetrieval.v2",
+        description="REAL-MM-RAG TechReport retrieves relevant page images from 17 text-heavy IBM FlashSystem documents containing visual elements and tables. Each subset is one query rephrasing level: level_0 holds the original queries and level_1 to level_3 hold rephrased queries that share less and less wording with the page. Level 0 is the main setting.",
+        reference="https://aclanthology.org/2025.acl-long.1528/",
+        dataset={
+            "path": "ibm-research/REAL-MM-RAG_TechReport_BEIR",
+            "revision": "13642f1f8d39e032757f4d0ee73814452fc76d17",
+        },
+        type="DocumentUnderstanding",
+        category="t2i",
+        eval_splits=["test"],
+        eval_langs=_LEVEL_LANGS,
+        main_score="ndcg_at_5",
+        date=("2024-01-01", "2025-02-18"),
+        domains=["Non-fiction"],
+        task_subtypes=["Image Text Retrieval"],
+        license="https://cdla.dev/permissive-2-0/",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["text", "image"],
+        sample_creation="created",
+        bibtex_citation=_BIBTEX_CITATION,
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_columns={level: _LEVEL_COLUMNS[level] for level in self.hf_subsets},
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGTechSlidesRetrievalv2(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="RealMMRAGTechSlidesRetrieval.v2",
+        description="REAL-MM-RAG TechSlides retrieves relevant page images from 62 technical presentations on business and IT automation. Each subset is one query rephrasing level: level_0 holds the original queries and level_1 to level_3 hold rephrased queries that share less and less wording with the page. Level 0 is the main setting.",
+        reference="https://aclanthology.org/2025.acl-long.1528/",
+        dataset={
+            "path": "ibm-research/REAL-MM-RAG_TechSlides_BEIR",
+            "revision": "614ad5cac2edd86756045f04075d335a3825a692",
+        },
+        type="DocumentUnderstanding",
+        category="t2i",
+        eval_splits=["test"],
+        eval_langs=_LEVEL_LANGS,
+        main_score="ndcg_at_5",
+        date=("2024-01-01", "2025-02-18"),
+        domains=["Non-fiction"],
+        task_subtypes=["Image Text Retrieval"],
+        license="https://cdla.dev/permissive-2-0/",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["text", "image"],
+        sample_creation="created",
+        bibtex_citation=_BIBTEX_CITATION,
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_columns={level: _LEVEL_COLUMNS[level] for level in self.hf_subsets},
         )
         self.data_loaded = True

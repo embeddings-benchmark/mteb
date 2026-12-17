@@ -445,9 +445,13 @@ from .ravenea import RAVENEAI2TRetrieval
 from .re_mu_q_it2t_retrieval import ReMuQIT2TRetrieval
 from .real_mm_rag_retrieval import (
     RealMMRAGFinReportRetrieval,
+    RealMMRAGFinReportRetrievalv2,
     RealMMRAGFinSlidesRetrieval,
+    RealMMRAGFinSlidesRetrievalv2,
     RealMMRAGTechReportRetrieval,
+    RealMMRAGTechReportRetrievalv2,
     RealMMRAGTechSlidesRetrieval,
+    RealMMRAGTechSlidesRetrievalv2,
 )
 from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
@@ -976,9 +980,13 @@ __all__ = [
     "ReMe",
     "ReMuQIT2TRetrieval",
     "RealMMRAGFinReportRetrieval",
+    "RealMMRAGFinReportRetrievalv2",
     "RealMMRAGFinSlidesRetrieval",
+    "RealMMRAGFinSlidesRetrievalv2",
     "RealMMRAGTechReportRetrieval",
+    "RealMMRAGTechReportRetrievalv2",
     "RealMMRAGTechSlidesRetrieval",
+    "RealMMRAGTechSlidesRetrievalv2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",

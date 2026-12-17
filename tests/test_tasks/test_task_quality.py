@@ -669,6 +669,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Quora-PLHardNegatives",
         "QuoraRetrieval-Fa.v2",
         "R2MEDBiologyRetrieval",
+        # RealMMRAG*.v2: same queries at 4 rephrasing levels, a few rephrasings equal
+        # another level's text
+        "RealMMRAGFinSlidesRetrieval.v2",
+        "RealMMRAGTechSlidesRetrieval.v2",
         "RedditClustering",
         "RedditClustering-VN",
         "RedditClustering.v2",
@@ -987,6 +991,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "RParisMediumI2IRetrieval",
         "ReMuQIT2TRetrieval",
         "RealMMRAGFinSlidesRetrieval",
+        # RealMMRAG*.v2: corpus is shared across the 4 query-level subsets
+        "RealMMRAGFinReportRetrieval.v2",
+        "RealMMRAGFinSlidesRetrieval.v2",
+        "RealMMRAGTechReportRetrieval.v2",
+        "RealMMRAGTechSlidesRetrieval.v2",
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
