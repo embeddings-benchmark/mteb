@@ -391,11 +391,18 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_embeddings, embeddings)
         assert model.call_count == 1
 
-    def test_cache_isolated_by_model(self, cache_dir: Path):
+    @pytest.mark.parametrize(
+        "metadata_update",
+        [{"name": "mteb/other-encoder"}, {"revision": "3"}],
+        ids=["different-name", "different-revision"],
+    )
+    def test_cache_isolated_by_model(
+        self, cache_dir: Path, metadata_update: dict[str, str]
+    ):
         first_model = DummyModel("test_model", revision=None)
         second_model = DummyModel("test_model", revision=None, embed_dim=16)
-        second_model.mteb_model_meta = mteb.get_model_meta(
-            "sentence-transformers/all-MiniLM-L6-v2"
+        second_model.mteb_model_meta = first_model.mteb_model_meta.model_copy(
+            update=metadata_update
         )
         task_metadata = MockRetrievalTask().metadata
         inputs = DataLoader(Dataset.from_dict({"text": ["same input"]}))
