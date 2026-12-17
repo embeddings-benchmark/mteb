@@ -8251,6 +8251,16 @@
                 "note": ""
             }
         },
+        "zhang_aligning_2023|||aligning step-by-step instructional diagrams to video demonstrations|2023": {
+            "stored_at": 1797518522.2545033,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Aligning Step-by-Step Instructional Diagrams to Video Demonstrations",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "zhang_bagging-based_2026||2602.05787|bagging-based model merging for robust general text embeddings|2026": {
             "stored_at": 1796921579.5295937,
             "value": {
