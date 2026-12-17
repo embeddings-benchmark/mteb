@@ -198,7 +198,8 @@ blip2_opt_2_7b = ModelMeta(
     use_instructions=False,
     training_datasets=blip2_training_datasets,
     citation=BLIP2_CITATION,
-    extra_requirements_groups=["blip2"],
+    # lavis needs scikit-image, which has no Python 3.15 wheels
+    extra_requirements_groups=["salesforce-lavis>=1.0.2; python_version < '3.15'"],
 )
 
 blip2_opt_6_7b_coco = ModelMeta(
@@ -224,5 +225,5 @@ blip2_opt_6_7b_coco = ModelMeta(
     use_instructions=False,
     training_datasets=blip2_training_datasets,
     citation=BLIP2_CITATION,
-    extra_requirements_groups=["blip2"],
+    extra_requirements_groups=["salesforce-lavis>=1.0.2; python_version < '3.15'"],
 )

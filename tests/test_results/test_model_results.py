@@ -123,6 +123,32 @@ def test_to_dataframe(
     )
 
 
+@pytest.mark.parametrize(
+    ("aggregation_level", "expected_scores"),
+    [("subset", [0.5, 0.6]), ("split", [0.55]), ("task", [0.55])],
+)
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_to_dataframe_keeps_missing_revision(
+    model_result: ModelResult,
+    aggregation_level: str,
+    output_format: str,
+    expected_scores: list[float],
+) -> None:
+    model_result.model_revision = None
+    df = model_result.to_dataframe(
+        aggregation_level=aggregation_level,
+        include_model_revision=True,
+        format=output_format,
+    )
+
+    if output_format == "wide":
+        scores = df[(model_result.model_name, None)]
+    else:
+        assert df["model_revision"].isna().all()
+        scores = df["score"]
+    assert scores.tolist() == pytest.approx(expected_scores)
+
+
 def test_modalities_from_task_results() -> None:
     def task_result(task_name: str) -> TaskResult:
         return TaskResult(
@@ -212,3 +238,28 @@ def test_to_dataframe_nulls_partly_evaluated_task() -> None:
     split_scores = dict(zip(split_df["split"], split_df["score"], strict=True))
     assert pd.isna(split_scores["test"])
     assert split_scores["validation"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_language_aggregation_counts_repeated_language_once(output_format):
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
+    df = pd.DataFrame(
+        {
+            "model_name": ["model"] * 2,
+            "task_name": ["task"] * 2,
+            "split": ["test"] * 2,
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng-Latn", "eng-Latn"], ["eng-Latn", "deu-Latn"]],
+            "score": [0.9, 0.3],
+        }
+    )
+    result = _aggregate_and_pivot(
+        df,
+        columns=["model_name"],
+        aggregation_level="language",
+        output_format=output_format,
+        aggregation_fn=None,
+    )
+    score_column = "model" if output_format == "wide" else "score"
+    scores = dict(zip(result["language"], result[score_column], strict=True))
+    assert scores == pytest.approx({"deu-Latn": 0.3, "eng-Latn": 0.6})

@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from mteb.benchmarks.benchmark import (
     Benchmark,
     BenchmarkAggregation,
@@ -8,6 +12,11 @@ from mteb.benchmarks.benchmark import (
     VidoreBenchmark,
 )
 from mteb.get_tasks import MTEBTasks, get_task, get_tasks
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from mteb.abstasks.abstask import AbsTask
 
 MMTEB_CITATION = r"""@article{enevoldsen_mmteb_2025,
   author = {Kenneth Enevoldsen and Isaac Chung and Imene Kerboua and Márton Kardos and Ashwin Mathur and David Stap and Jay Gala and Wissam Siblini and Dominik Krzemiński and Genta Indra Winata and Saba Sturua and Saiteja Utpala and Mathieu Ciancone and Marion Schaeffer and Gabriel Sequeira and Diganta Misra and Shreeya Dhakal and Jonathan Rystrøm and Roman Solomatin and Ömer Çağatan and Akash Kundu and Martin Bernstorff and Shitao Xiao and Akshita Sukhlecha and Bhavish Pahwa and Rafał Poświata and Kranthi Kiran GV and Shawon Ashraf and Daniel Auras and Björn Plüster and Jan Philipp Harries and Loïc Magne and Isabelle Mohr and Mariya Hendriksen and Dawei Zhu and Hippolyte Gisserot-Boukhlef and Tom Aarsen and Jan Kostkan and Konrad Wojtasik and Taemin Lee and Marek Šuppa and Crystina Zhang and Roberta Rocca and Mohammed Hamdy and Andrianos Michail and John Yang and Manuel Faysse and Aleksei Vatolin and Nandan Thakur and Manan Dey and Dipam Vasani and Pranjal Chitale and Simone Tedeschi and Nguyen Tai and Artem Snegirev and Michael Günther and Mengzhou Xia and Weijia Shi and Xing Han Lù and Jordan Clive and Gayatri Krishnakumar and Anna Maksimova and Silvan Wehrli and Maria Tikhonova and Henil Panchal and Aleksandr Abramov and Malte Ostendorff and Zheng Liu and Simon Clematide and Lester James Miranda and Alena Fenogenova and Guangyu Song and Ruqiya Bin Safi and Wen-Ding Li and Alessia Borghini and Federico Cassano and Hongjin Su and Jimmy Lin and Howard Yen and Lasse Hansen and Sara Hooker and Chenghao Xiao and Vaibhav Adlakha and Orion Weller and Siva Reddy and Niklas Muennighoff},
@@ -21,6 +30,7 @@ MMTEB_CITATION = r"""@article{enevoldsen_mmteb_2025,
 
 MTEB_EN = Benchmark(
     name="MTEB(eng, v2)",
+    version="v2",
     aliases=["MTEB(eng)"],
     display_name="English",
     icon="https://github.com/lipis/flag-icons/raw/refs/heads/main/flags/4x3/us.svg",
@@ -87,6 +97,7 @@ MTEB_EN = Benchmark(
 
 MTEB_ENG_CLASSIC = Benchmark(
     name="MTEB(eng, v1)",
+    version="v1",
     aliases=["MTEB(eng, classic)", "MTEB"],
     display_name="English",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/gb.svg",
@@ -186,6 +197,7 @@ MTEB_ENG_CLASSIC = Benchmark(
 
 MTEB_MAIN_RU = Benchmark(
     name="MTEB(rus, v1)",
+    version="v1",
     aliases=["MTEB(rus)"],
     display_name="Russian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ru.svg",
@@ -253,6 +265,7 @@ MTEB_MAIN_RU = Benchmark(
 
 MTEB_MAIN_RU_v1_1 = Benchmark(
     name="MTEB(rus, v1.1)",
+    version="v1.1",
     display_name="Russian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ru.svg",
     tasks=MTEBTasks(
@@ -415,6 +428,7 @@ MTEB_RETRIEVAL_WITH_DOMAIN_INSTRUCTIONS = Benchmark(
 MTEB_RETRIEVAL_LAW = Benchmark(
     # This benchmark is likely in the need of an update
     name="MTEB(Law, v1)",
+    version="v1",
     aliases=["MTEB(law)"],
     display_name="Legal",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-map-library.svg",
@@ -437,6 +451,7 @@ MTEB_RETRIEVAL_LAW = Benchmark(
 
 MTEB_RETRIEVAL_MEDICAL = Benchmark(
     name="MTEB(Medical, v1)",
+    version="v1",
     aliases=["MTEB(Medical)"],
     display_name="Medical",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-map-hospital.svg",
@@ -495,7 +510,7 @@ MTEB_MINERS_BITEXT_MINING = Benchmark(
 
 SEB = Benchmark(
     name="MTEB(Scandinavian, v1)",
-    aliases=["MTEB(Scandinavian)", "SEB"],
+    version="v1",
     display_name="Scandinavian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
     language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
@@ -536,7 +551,51 @@ SEB = Benchmark(
         ],
         languages=["dan", "swe", "nno", "nob"],
     ),
-    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms.",
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Superseded by MTEB(Scandinavian, v1.1), which removes the SweDN tasks following a takedown request and TwitterHjerneRetrieval due to low quality.",
+    reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
+    citation=r"""
+@article{enevoldsen_scandinavian_2024,
+  author = {Enevoldsen, Kenneth and Kardos, Márton and Muennighoff, Niklas and Nielbo, Kristoffer},
+  language = {en},
+  month = feb,
+  shorttitle = {The {Scandinavian} {Embedding} {Benchmarks}},
+  title = {The {Scandinavian} {Embedding} {Benchmarks}: {Comprehensive} {Assessment} of {Multilingual} and {Monolingual} {Text} {Embedding}},
+  url = {https://openreview.net/forum?id=pJl_i7HIA72},
+  urldate = {2024-04-12},
+  year = {2024},
+}
+""",
+    contacts=["KennethEnevoldsen", "x-tabdeveloping", "Samoed"],
+    superseded_by=["MTEB(Scandinavian, v1.1)"],
+)
+
+# SweDN tasks were removed following a takedown request from the rights holder
+_swedn_tasks = {
+    "SwednRetrieval",
+    "SwednClustering",
+    "SwednClusteringP2P",
+    "SwednClusteringS2S",
+}
+
+
+def _remove_swedn_tasks(tasks: Iterable[AbsTask]) -> MTEBTasks:
+    return MTEBTasks(t for t in tasks if t.metadata.name not in _swedn_tasks)
+
+
+SEB_v1_1 = Benchmark(
+    name="MTEB(Scandinavian, v1.1)",
+    version="v1.1",
+    aliases=["MTEB(Scandinavian)", "SEB"],
+    display_name="Scandinavian",
+    icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/dk.svg",
+    language_view=["dan-Latn", "swe-Latn", "nno-Latn", "nob-Latn"],
+    tasks=MTEBTasks(
+        t
+        for t in _remove_swedn_tasks(SEB.tasks)
+        # low quality, see the v1.1 description
+        if t.metadata.name != "TwitterHjerneRetrieval"
+    ),
+    description="Scandinavian text embedding quality covering Danish, Swedish, Norwegian Bokmål, and Nynorsk and spanning classification, clustering, retrieval as well as bitext  tasks across dialects or written forms. Compared to v1, v1.1 removes the SweDN tasks (SwednRetrieval, SwednClusteringP2P, SwednClusteringS2S) following a takedown request from the rights holder, and TwitterHjerneRetrieval due to low quality.",
     reference="https://kennethenevoldsen.github.io/scandinavian-embedding-benchmark/",
     citation=r"""
 @article{enevoldsen_scandinavian_2024,
@@ -633,6 +692,7 @@ RAR_b = Benchmark(
 
 MTEB_FRA = Benchmark(
     name="MTEB(fra, v1)",
+    version="v1",
     aliases=["MTEB(fra)"],
     display_name="French",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/fr.svg",
@@ -692,6 +752,7 @@ MTEB_FRA = Benchmark(
 
 MTEB_DEU = Benchmark(
     name="MTEB(deu, v1)",
+    version="v1",
     aliases=["MTEB(deu)"],
     display_name="German",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/de.svg",
@@ -749,6 +810,7 @@ MTEB_DEU = Benchmark(
 
 MTEB_KOR = Benchmark(
     name="MTEB(kor, v1)",
+    version="v1",
     aliases=[],
     display_name="Korean",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/kr.svg",
@@ -776,6 +838,7 @@ MTEB_KOR = Benchmark(
 
 MTEB_KOR_V2 = Benchmark(
     name="MTEB(kor, v2)",
+    version="v2",
     aliases=["MTEB(kor)"],
     display_name="Korean",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/kr.svg",
@@ -825,6 +888,7 @@ MTEB_KOR_V2 = Benchmark(
 
 MTEB_POL = Benchmark(
     name="MTEB(pol, v1)",
+    version="v1",
     aliases=["MTEB(pol)"],
     display_name="Polish",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/pl.svg",
@@ -879,6 +943,7 @@ MTEB_POL = Benchmark(
 
 MTEB_PT = Benchmark(
     name="MTEB(por, v1)",
+    version="v1",
     aliases=["MTEB(por)"],
     display_name="Portuguese",
     icon="https://raw.githubusercontent.com/lipis/flag-icons/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/br.svg",
@@ -941,6 +1006,7 @@ MTEB_PT = Benchmark(
 
 MTEB_SLK = Benchmark(
     name="MTEB(slk, v1)",
+    version="v1",
     aliases=["MTEB(slk)"],
     display_name="Slovak",
     icon="https://github.com/lipis/flag-icons/raw/59d15a43b2e643fc94e519904d148c616dec20e7/flags/4x3/sk.svg",
@@ -1022,6 +1088,7 @@ MTEB_SLK = Benchmark(
 
 MTEB_SPA = Benchmark(
     name="MTEB(spa, v1)",
+    version="v1",
     aliases=["MTEB(spa)"],
     display_name="Spanish",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/es.svg",
@@ -1062,6 +1129,7 @@ MTEB_SPA = Benchmark(
 
 MTEB_code = Benchmark(
     name="MTEB(Code, v1)",
+    version="v1",
     aliases=["MTEB(code)"],
     display_name="Code",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-tech-electronics.svg",
@@ -1225,6 +1293,7 @@ mteb_multilingual_tasks = get_tasks(
 
 MTEB_multilingual_v1 = Benchmark(
     name="MTEB(Multilingual, v1)",
+    version="v1",
     display_name="Multilingual",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
     tasks=MTEBTasks(
@@ -1239,6 +1308,7 @@ MTEB_multilingual_v1 = Benchmark(
 
 MTEB_multilingual_v2 = Benchmark(
     name="MTEB(Multilingual, v2)",
+    version="v2",
     display_name="Multilingual",
     language_view=[
         "eng-Latn",  # English
@@ -1299,7 +1369,7 @@ def _remove_v2_1_tasks(tasks: MTEBTasks) -> MTEBTasks:
 
 MTEB_multilingual_v2_1 = Benchmark(
     name="MTEB(Multilingual, v2.1)",
-    aliases=["MTEB(Multilingual)", "MMTEB"],
+    version="v2.1",
     display_name="Multilingual",
     language_view=MTEB_multilingual_v2.language_view,
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
@@ -1308,10 +1378,26 @@ MTEB_multilingual_v2_1 = Benchmark(
     reference="https://arxiv.org/abs/2502.13595",
     citation=MMTEB_CITATION,
     contacts=["KennethEnevoldsen", "isaac-chung"],
+    superseded_by=["MTEB(Multilingual, v2.2)"],
+)
+
+MTEB_multilingual_v2_2 = Benchmark(
+    name="MTEB(Multilingual, v2.2)",
+    version="v2.2",
+    aliases=["MTEB(Multilingual)", "MMTEB"],
+    display_name="Multilingual",
+    language_view=MTEB_multilingual_v2.language_view,
+    icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
+    tasks=_remove_swedn_tasks(_remove_v2_1_tasks(mteb_multilingual_tasks)),
+    description="MMTEB measures multilingual text embedding quality across 250+ languages spanning classification, clustering, retrieval semantic similarity and more, driven by curated community contributions. Compared to v2, v2.1 removes 10 tasks due to concerns about relevance and quality, and v2.2 further removes SwednClusteringP2P following a takedown request from the rights holder.",
+    reference="https://arxiv.org/abs/2502.13595",
+    citation=MMTEB_CITATION,
+    contacts=["KennethEnevoldsen", "isaac-chung"],
 )
 
 MTEB_JPN = Benchmark(
     name="MTEB(jpn, v1)",
+    version="v1",
     aliases=["MTEB(jpn)"],
     display_name="Japanese",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/jp.svg",
@@ -1382,6 +1468,7 @@ indic_languages = [
 
 MTEB_INDIC = Benchmark(
     name="MTEB(Indic, v1)",
+    version="v1",
     aliases=["MTEB(Indic)"],
     display_name="Indic",
     language_view="all",
@@ -1508,56 +1595,60 @@ afri_languages_lite = [
 
 MTEB_AFRICA = Benchmark(
     name="MTEB(Africa, v1)",
+    version="v1",
     aliases=["AfriMTEB"],
     display_name="African",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
-    tasks=get_tasks(
-        tasks=[
-            # Original tasks
-            "SIB200Classification",
-            "FloresBitextMining",
-            "SIB200ClusteringS2S",
-            "NTREXBitextMining",
-            "AfriXNLI",
-            "EmotionAnalysisPlus",
-            "AfriSentiClassification",
-            "MasakhaNEWSClassification",
-            "AfriHateClassification",
-            "KinNewsClassification",
-            "InjongoIntent",
-            "SIB200Classification.v2",
-            # Additional comprehensive tasks
-            # Retrieval tasks
-            "BelebeleRetrieval",
-            "MIRACLRetrievalHardNegatives",
-            "MrTidyRetrieval",
-            "XQuADRetrieval",
-            "XM3600T2IRetrieval",
-            # Additional classification tasks
-            "AfriSentiLangClassification",
-            "MassiveIntentClassification",
-            "MassiveScenarioClassification",
-            "MultilingualSentimentClassification",
-            "NaijaSenti",
-            "SouthAfricanLangClassification",
-            "SiswatiNewsClassification",
-            "SwahiliNewsClassification",
-            "TswanaNewsClassification",
-            "IsiZuluNewsClassification",
-            # Additional bitext mining tasks
-            "BibleNLPBitextMining",
-            "NollySentiBitextMining",
-            "Tatoeba",
-            # Additional clustering tasks
-            "MasakhaNEWSClusteringP2P",
-            "MasakhaNEWSClusteringS2S",
-            # Additional other tasks
-            "XNLI",
-            "MIRACLReranking",
-            "SemRel24STS",
-        ],
-        languages=afri_languages,
-        exclusive_language_filter=True,
+    tasks=MTEBTasks(
+        get_tasks(
+            tasks=[
+                # Original tasks
+                "SIB200Classification",
+                "FloresBitextMining",
+                "SIB200ClusteringS2S",
+                "NTREXBitextMining",
+                "AfriXNLI",
+                "EmotionAnalysisPlus",
+                "AfriSentiClassification",
+                "MasakhaNEWSClassification",
+                "AfriHateClassification",
+                "KinNewsClassification",
+                "InjongoIntent",
+                "SIB200Classification.v2",
+                # Additional comprehensive tasks
+                # Retrieval tasks
+                "BelebeleRetrieval",
+                "MIRACLRetrievalHardNegatives",
+                "MrTidyRetrieval",
+                "XQuADRetrieval",
+                "XM3600T2IRetrieval",
+                # Additional classification tasks
+                "AfriSentiLangClassification",
+                "MassiveIntentClassification",
+                "MassiveScenarioClassification",
+                "NaijaSenti",
+                "SouthAfricanLangClassification",
+                "SiswatiNewsClassification",
+                "SwahiliNewsClassification",
+                "TswanaNewsClassification",
+                "IsiZuluNewsClassification",
+                # Additional bitext mining tasks
+                "BibleNLPBitextMining",
+                "NollySentiBitextMining",
+                "Tatoeba",
+                # Additional clustering tasks
+                "MasakhaNEWSClusteringP2P",
+                "MasakhaNEWSClusteringS2S",
+                # Additional other tasks
+                "XNLI",
+                "MIRACLReranking",
+                "SemRel24STS",
+            ],
+            languages=afri_languages,
+            exclusive_language_filter=True,
+        )
+        # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
+        + (get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),)
     ),
     description="Text embedding quality across African languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity.",
     reference="https://arxiv.org/abs/2510.23896",
@@ -1567,6 +1658,7 @@ MTEB_AFRICA = Benchmark(
 
 MTEB_AFRICA_LITE = Benchmark(
     name="MTEB(Africa, v1, lite)",
+    version="v1",
     aliases=["AfriMTEB-Lite"],
     display_name="African Lite",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-globe.svg",
@@ -1720,6 +1812,7 @@ _mteb_eu_tasks = get_tasks(
 
 MTEB_EU = Benchmark(
     name="MTEB(Europe, v1)",
+    version="v1",
     display_name="European",
     language_view="all",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/eu.svg",
@@ -1733,6 +1826,7 @@ MTEB_EU = Benchmark(
 
 MTEB_EU_v1_1 = Benchmark(
     name="MTEB(Europe, v1.1)",
+    version="v1.1",
     aliases=["MTEB(Europe)"],
     display_name="European",
     language_view="all",
@@ -1982,6 +2076,7 @@ _BRIGHT_LONG_TASKS = [
 
 BRIGHT_V1_1 = Benchmark(
     name="BRIGHT(v1.1)",
+    version="v1.1",
     display_name="Reasoning Retrieval",
     tasks=get_tasks(tasks=[*_BRIGHT_SHORT_TASKS, *_BRIGHT_LONG_TASKS]),
     description="Reasoning-intensive retrieval quality across real-world queries spanning diverse domains including economics, psychology, mathematics, and coding. v1.1 restructures tasks into separate datasets and adds per-task prompts.",
@@ -2141,6 +2236,7 @@ NANOBEIR_EXTENDED = Benchmark(
 
 C_MTEB = Benchmark(
     name="MTEB(cmn, v1)",
+    version="v1",
     aliases=["MTEB(Chinese)", "CMTEB"],
     display_name="Chinese",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/cn.svg",
@@ -2207,6 +2303,7 @@ C_MTEB = Benchmark(
 
 FA_MTEB = Benchmark(
     name="MTEB(fas, v1)",
+    version="v1",
     aliases=["FaMTEB(fas, beta)"],
     display_name="Persian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ir.svg",
@@ -2306,6 +2403,7 @@ FA_MTEB = Benchmark(
 
 FA_MTEB_2 = Benchmark(
     name="MTEB(fas, v2)",
+    version="v2",
     display_name="Persian",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/ir.svg",
     tasks=get_tasks(
@@ -2395,6 +2493,7 @@ FA_MTEB_2 = Benchmark(
 
 CHEMTEB = Benchmark(
     name="ChemTEB",
+    version="v1",
     aliases=["ChemTEB(v1)"],
     display_name="Chemical",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-purge.svg",
@@ -2447,6 +2546,7 @@ CHEMTEB = Benchmark(
 
 CHEMTEB_V1_1 = Benchmark(
     name="ChemTEB(v1.1)",
+    version="v1.1",
     aliases=["ChemTEB(latest)"],
     display_name="Chemical",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-purge.svg",
@@ -2551,6 +2651,7 @@ BEIR_NL = Benchmark(
 
 MTEB_NL = Benchmark(
     name="MTEB(nld, v1)",
+    version="v1",
     display_name="Dutch",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/nl.svg",
     tasks=MTEBTasks(
@@ -3106,6 +3207,8 @@ ENCODECHKA = Benchmark(
 
 VIDORE = Benchmark(
     name="ViDoRe(v1)",
+    display_name="ViDoRe",
+    version="v1",
     tasks=get_tasks(
         tasks=[
             "VidoreArxivQARetrieval",
@@ -3137,6 +3240,8 @@ VIDORE = Benchmark(
 
 VIDORE_V2 = Benchmark(
     name="ViDoRe(v2)",
+    display_name="ViDoRe",
+    version="v2",
     tasks=get_tasks(
         tasks=[
             "Vidore2ESGReportsRetrieval",
@@ -3159,7 +3264,8 @@ VIDORE_V2 = Benchmark(
 
 VIDORE_V3 = VidoreBenchmark(
     name="ViDoRe(v3)",
-    display_name="ViDoRe V3",
+    version="v3",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3205,7 +3311,8 @@ VIDORE_V3 = VidoreBenchmark(
 
 VIDORE_V3_1 = VidoreBenchmark(
     name="ViDoRe(v3.1)",
-    display_name="ViDoRe v3.1",
+    version="v3 Image+Text",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3300,8 +3407,9 @@ _VIDORE_V3_1_RERANKING_NEMOTRON_3_5_EMBED_8B = [
 
 VIDORE_V3_1_RERANKING = VidoreBenchmark(
     name="ViDoRe(v3.1, reranking)",
+    version="v3.1 Reranking",
     aliases=["ViDoRe(v3.1, reranking, beta)"],
-    display_name="ViDoRe v3.1 Reranking",
+    display_name="ViDoRe",
     language_view=[
         "deu-Latn",
         "eng-Latn",
@@ -3369,8 +3477,9 @@ VIDORE_V3_1_RERANKING = VidoreBenchmark(
 
 VISUAL_DOCUMENT_RETRIEVAL = Benchmark(
     name="ViDoRe(v1&v2)",
+    version="v1&v2",
     aliases=["VisualDocumentRetrieval"],
-    display_name="ViDoRe (V1&V2)",
+    display_name="ViDoRe",
     tasks=get_tasks(
         tasks=[
             # v1
@@ -3438,6 +3547,7 @@ R2MED = Benchmark(
 
 VN_MTEB = Benchmark(
     name="VN-MTEB (vie, v1)",
+    version="v1",
     display_name="Vietnamese",
     icon="https://raw.githubusercontent.com/lipis/flag-icons/refs/heads/main/flags/4x3/vn.svg",
     tasks=get_tasks(
@@ -3525,6 +3635,7 @@ VN_MTEB = Benchmark(
 
 MTEB_THA = Benchmark(
     name="MTEB(tha, v1)",
+    version="v1",
     aliases=["MTEB(tha)"],
     display_name="Thai",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/th.svg",
@@ -3629,6 +3740,7 @@ JINA_VDR = Benchmark(
 
 HUME = HUMEBenchmark(
     name="HUME(v1)",
+    version="v1",
     display_name="Human Benchmark",
     # icon="https://raw.githubusercontent.com/huggingface/benchmarks/main/benchmarks/assets/hume.png",
     tasks=get_tasks(
@@ -3666,6 +3778,7 @@ HUME = HUMEBenchmark(
 
 JMTEB_V2 = Benchmark(
     name="JMTEB(v2)",
+    version="v2",
     display_name="Japanese",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/jp.svg",
     tasks=get_tasks(
@@ -3727,7 +3840,8 @@ JMTEB_V2 = Benchmark(
 
 JMTEB_LITE_V1 = Benchmark(
     name="JMTEB-lite(v1)",
-    display_name="Japanese",
+    version="v1",
+    display_name="Japanese Lite",
     icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/jp.svg",
     tasks=get_tasks(
         languages=["jpn"],
@@ -3788,7 +3902,8 @@ JMTEB_LITE_V1 = Benchmark(
 
 KOVIDORE_V2 = Benchmark(
     name="KoViDoRe(v2)",
-    display_name="KoViDoRe v2",
+    version="v2",
+    display_name="KoViDoRe",
     tasks=get_tasks(
         tasks=[
             "KoVidore2CybersecurityRetrieval",
@@ -3822,6 +3937,7 @@ Kriz, Reno},
 
 VISRAG_RETRIEVAL = Benchmark(
     name="VisRAG Retrieval(v1)",
+    version="v1",
     aliases=["VisRAG", "VisRAG Retrieval", "VisRag", "VisRAG(v1)"],
     display_name="VisRAG Retrieval",
     tasks=MTEBTasks(
@@ -3893,6 +4009,7 @@ _MAEB_AUDIO_ONLY_TASKS = [
 
 MAEB_AUDIO = Benchmark(
     name="MAEB(v1, audio-only)",
+    version="v1",
     aliases=["MAEB(beta, audio-only)", "MAEB(audio-only)"],
     display_name="MAEB Audio-Only",
     icon="https://raw.githubusercontent.com/DennisSuitters/LibreICONS/master/svg/libre-gui-activity.svg",
@@ -3904,6 +4021,7 @@ MAEB_AUDIO = Benchmark(
 )
 MAEB = Benchmark(
     name="MAEB(v1)",
+    version="v1",
     aliases=["MAEB(beta)", "MAEB"],
     display_name="MAEB",
     icon="https://raw.githubusercontent.com/DennisSuitters/LibreICONS/master/svg/libre-gui-activity.svg",
@@ -3976,6 +4094,7 @@ MAEB = Benchmark(
 
 MVEB = Benchmark(
     name="MVEB(v1)",
+    version="v1",
     aliases=["MVEB(beta)", "MVEB"],
     display_name="MVEB",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
@@ -4029,6 +4148,7 @@ MVEB = Benchmark(
 
 MVEB_TEXT_VIDEO = Benchmark(
     name="MVEB(text, video, v1)",
+    version="v1",
     aliases=["MVEB(text, video, beta)", "MVEB(text, video)"],
     display_name="MVEB Video-Text",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
@@ -4078,6 +4198,7 @@ MVEB_TEXT_VIDEO = Benchmark(
 
 MVEB_VIDEO = Benchmark(
     name="MVEB(video, v1)",
+    version="v1",
     aliases=["MVEB(video, beta)", "MVEB(video)"],
     display_name="MVEB Video-Only",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-gui-video.svg",
@@ -4112,6 +4233,7 @@ MVEB_VIDEO = Benchmark(
 
 CoREB = Benchmark(
     name="CoREB(v1)",
+    version="v1",
     aliases=["CoREB"],
     display_name="CoREB",
     icon="https://github.com/DennisSuitters/LibreICONS/raw/2d2172d15e3c6ca03c018629d60050e4b99e5c55/svg-color/libre-tech-electronics.svg",

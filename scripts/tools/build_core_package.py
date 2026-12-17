@@ -8,10 +8,10 @@ It is generated from the root `pyproject.toml` at release time, so adding a depe
 means editing that file.
 
 Usage:
-    python scripts/build_core_package.py [--outdir dist]
+    python scripts/tools/build_core_package.py [--outdir dist]
 
     # rewrite pyproject.toml in place, to install `mteb-core` from the working tree (used by CI)
-    python scripts/build_core_package.py --edit-pyproject
+    python scripts/tools/build_core_package.py --edit-pyproject
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ try:
 except ModuleNotFoundError:  # Python < 3.11
     import tomli as tomllib
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # left out of `mteb-core`; only needed to load and run models, so only in a full `mteb` install
 FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence-transformers"}

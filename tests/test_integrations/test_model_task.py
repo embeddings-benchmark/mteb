@@ -80,7 +80,11 @@ from mteb.mocks import (
     MockVisualSTSTask,
     MockZeroShotClassificationTask,
 )
-from mteb.mocks.mock_tasks import MockAsymCustomTextImagePairClassificationTaskV2
+from mteb.mocks.mock_tasks import (
+    MockAsymCustomTextImagePairClassificationTaskV2,
+    MockLargeClassificationTask,
+    MockLargeRegressionTask,
+)
 from tests.test_integrations._model_info import ModelInfo, assert_final_score
 
 logging.basicConfig(level=logging.INFO)
@@ -107,7 +111,9 @@ DENSE_MODEL = ModelInfo(
         MockMultilingualInstructionReranking: 0.63093,
         MockBitextMiningTask: 1.0,
         MockClassificationTask: 1.0,
+        MockLargeClassificationTask: 0.55,
         MockRegressionTask: 1.0,
+        MockLargeRegressionTask: 0.06667,
         MockClusteringTask: 1.0,
         LegacyMockClusteringFastTask: 1.0,
         MockPairClassificationTask: 0.5,
@@ -177,7 +183,9 @@ SPARSE_MODEL = ModelInfo(
         MockMultilingualInstructionReranking: 0.63093,
         MockBitextMiningTask: 0.5,
         MockClassificationTask: 1.0,
+        MockLargeClassificationTask: 0.5,
         MockRegressionTask: 1.0,
+        MockLargeRegressionTask: 0.04444,
         MockClusteringTask: 1.0,
         LegacyMockClusteringFastTask: 1.0,
         MockPairClassificationTask: 0.5,
