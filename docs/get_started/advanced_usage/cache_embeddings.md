@@ -23,7 +23,7 @@ cached_model = CachedEmbeddingWrapper(model, cache_path="embedding_cache")
 results = mteb.evaluate(cached_model, tasks=[task])
 ```
 
-Tasks that use query and document prompts store each prompt type in a separate subdirectory of the task folder. Runs with non-default model keyword arguments, or `encode_kwargs` other than `batch_size` and `show_progress_bar` (such as `precision` or `truncate_dim`), are stored in an `experiments/` subdirectory.
+Tasks that use query and document prompts store each prompt type in a separate subdirectory of the task folder. Runs with non-default model keyword arguments, or `encode_kwargs` other than `batch_size` and `show_progress_bar` (such as `precision` or `truncate_dim`), are stored in an `experiments/` subdirectory. Embeddings encoded with a task prompt (the task metadata's `prompt` for the encoded role) are stored in a `task_prompts/<prompt_hash>/` subdirectory, so changing a task's prompt doesn't reuse embeddings made with the old one.
 
 Each cache directory records the mteb version that created it in an `mteb_version` file. The cache key doesn't cover mteb's own code, such as a model's default prompts, so mteb warns when it reuses embeddings cached by another version. Delete the directory to compute them again.
 

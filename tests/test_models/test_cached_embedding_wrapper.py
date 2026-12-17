@@ -378,77 +378,37 @@ class TestCachedEmbeddingWrapper:
     def test_cache_isolated_by_task_prompt(
         self,
         cache_dir: Path,
-        monkeypatch,
         prompts: tuple[str | dict[str, str], str | dict[str, str]],
     ):
         model = DummyModel("test_model", revision=None)
+        inputs = DataLoader(Dataset.from_dict({"text": ["same text"]}))
+        base_metadata = MockRetrievalTask().metadata
+        first_metadata = base_metadata.model_copy(update={"prompt": prompts[0]})
+        second_metadata = base_metadata.model_copy(update={"prompt": prompts[1]})
 
-        def encode_with_prompt(
-            inputs: DataLoader[BatchedInput],
-            *,
-            task_metadata: TaskMetadata,
-            hf_split: str,
-            hf_subset: str,
-            prompt_type: PromptType | None = None,
-            **kwargs: Any,
-        ) -> Array:
-            model.call_count += 1
-            vector = [1.0, 0.0] if task_metadata.prompt == prompts[0] else [0.0, 1.0]
-            return torch.tensor([vector] * len(inputs.dataset))
+        def encode(task_metadata: TaskMetadata, prompt_type: PromptType) -> Array:
+            wrapper = CachedEmbeddingWrapper(model, cache_dir)
+            try:
+                return wrapper.encode(
+                    inputs,
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                    prompt_type=prompt_type,
+                )
+            finally:
+                wrapper.close()
 
-        monkeypatch.setattr(model, "encode", encode_with_prompt)
-        wrapper = CachedEmbeddingWrapper(model, cache_dir)
-        inputs = DataLoader(Dataset.from_dict({"text": ["same query"]}))
-        task_metadata = TaskMetadata(
-            name="PromptCacheTask",
-            description="Task used to test prompt-aware embedding caching.",
-            dataset={"path": "test", "revision": "test"},
-            type="Retrieval",
-            eval_langs=["eng-Latn"],
-            main_score="ndcg_at_10",
-        )
-        first_metadata = task_metadata.model_copy(update={"prompt": prompts[0]})
-        second_metadata = task_metadata.model_copy(update={"prompt": prompts[1]})
-
-        try:
-            first = wrapper.encode(
-                inputs,
-                task_metadata=first_metadata,
-                hf_subset="default",
-                hf_split="test",
-            )
-            second = wrapper.encode(
-                inputs,
-                task_metadata=second_metadata,
-                hf_subset="default",
-                hf_split="test",
-            )
-            cached_first = wrapper.encode(
-                inputs,
-                task_metadata=first_metadata,
-                hf_subset="default",
-                hf_split="test",
-            )
-        finally:
-            wrapper.close()
-
-        np.testing.assert_array_equal(first, [[1.0, 0.0]])
-        np.testing.assert_array_equal(second, [[0.0, 1.0]])
-        np.testing.assert_array_equal(cached_first, first)
-
-        reopened_wrapper = CachedEmbeddingWrapper(model, cache_dir)
-        try:
-            persisted_second = reopened_wrapper.encode(
-                inputs,
-                task_metadata=second_metadata,
-                hf_subset="default",
-                hf_split="test",
-            )
-        finally:
-            reopened_wrapper.close()
-
-        np.testing.assert_array_equal(persisted_second, second)
+        first = encode(first_metadata, PromptType.query)
+        encode(second_metadata, PromptType.query)
         assert model.call_count == 2
+        np.testing.assert_allclose(encode(first_metadata, PromptType.query), first)
+        assert model.call_count == 2
+
+        encode(first_metadata, PromptType.document)
+        encode(second_metadata, PromptType.document)
+        # Query-only prompts don't apply to documents, so they share one cache
+        assert model.call_count == (4 if isinstance(prompts[0], str) else 3)
 
     def test_cache_reused_by_new_wrapper(self, cache_dir: Path):
         model = DummyModel("test_model", revision=None)

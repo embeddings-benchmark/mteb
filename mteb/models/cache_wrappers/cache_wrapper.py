@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import warnings
 from pathlib import Path
@@ -68,14 +67,19 @@ def _check_mteb_version(cache_path: Path) -> None:
         warnings.warn(msg, stacklevel=2)
 
 
-def _task_prompt_hash(prompt: str | PromptDict | None) -> str | None:
-    """Return a stable hash for a task prompt, or ``None`` when no prompt is set."""
-    if prompt is None:
+def _task_prompt_hash(
+    prompt: str | PromptDict | None, prompt_type: PromptType | None
+) -> str | None:
+    """Hash the task prompt used for `prompt_type`, or return ``None`` if the task has none for it.
+
+    Only the prompt of the encoded role counts, so changing a query prompt keeps the cached documents.
+    """
+    role_prompt: object = prompt
+    if prompt is not None and not isinstance(prompt, str):
+        role_prompt = prompt.get(prompt_type.value) if prompt_type else None
+    if not isinstance(role_prompt, str) or not role_prompt:
         return None
-    prompt_json = json.dumps(
-        prompt, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    )
-    return hashlib.sha256(prompt_json.encode("utf-8")).hexdigest()
+    return hashlib.sha256(role_prompt.encode("utf-8")).hexdigest()
 
 
 def _to_cpu(vectors: Array) -> Array:
@@ -131,7 +135,7 @@ class _CachedEncoderBase:
         """Return cached embeddings, encoding only the inputs missing from the cache with `encode_fn`."""
         task_name = task_metadata.name
         try:
-            task_prompt_hash = _task_prompt_hash(task_metadata.prompt)
+            task_prompt_hash = _task_prompt_hash(task_metadata.prompt, prompt_type)
             cache = self._get_or_create_cache(
                 task_name,
                 prompt_type,
@@ -239,7 +243,7 @@ class _CachedEncoderBase:
             prompt_type: Prompt role used to encode the inputs
             encode_kwargs: Keyword arguments forwarded to the wrapped model's ``encode``.
                 Settings that change the embeddings (e.g. ``precision`` or ``truncate_dim``) namespace the cache.
-            task_prompt_hash: Hash of the task metadata prompt, if one is set.
+            task_prompt_hash: Hash of the task metadata prompt for `prompt_type`, if there is one.
 
         Returns:
             Cache backend instance for the task
