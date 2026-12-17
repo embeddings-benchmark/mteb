@@ -670,7 +670,7 @@ class UEmbedEncoder(AbsEncoder):
         second = torch.as_tensor(embeddings2)
         if first.is_sparse:
             return torch.sparse.sum(
-                first.coalesce() * second.coalesce(), dim=1
+                first.coalesce() * second.coalesce(), dim=-1
             ).to_dense()
         return (first * second).sum(dim=-1)
 
