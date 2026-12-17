@@ -18,6 +18,9 @@ _EVAL_LANGS = {
 
 
 class MultilingualNanoArguAnaRetrieval(AbsTaskRetrieval):
+    # 20 of the 50 queries are also in the corpus under the same id (as in ArguAna), and are not relevant to themselves.
+    ignore_identical_ids = True
+
     metadata = TaskMetadata(
         name="MultilingualNanoArguAnaRetrieval",
         description="A small translated argument retrieval dataset for debate contexts. The task is to retrieve the best counter-argument for a given argument. It consists of arguments sourced from debate portals on various controversial topics. This is a machine-translated multilingual subset of the ArguAna dataset.",

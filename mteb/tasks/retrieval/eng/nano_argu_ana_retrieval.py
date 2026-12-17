@@ -3,6 +3,9 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class NanoArguAnaRetrieval(AbsTaskRetrieval):
+    # 20 of the 50 queries are also in the corpus under the same id (as in ArguAna), and are not relevant to themselves.
+    ignore_identical_ids = True
+
     metadata = TaskMetadata(
         name="NanoArguAnaRetrieval",
         description="NanoArguAna is a smaller subset of ArguAna, a dataset for argument retrieval in debate contexts.",
