@@ -22,10 +22,9 @@ PADDING = [0.0, 0.0, 0.0]
 class DummyProcessor:
     @staticmethod
     def _process(token_ids) -> dict[str, torch.Tensor]:
-        input_ids = pad_sequence(
-            [torch.tensor(ids) for ids in token_ids],
-            batch_first=True,
-            padding_side="left",
+        max_len = max(len(ids) for ids in token_ids)
+        input_ids = torch.tensor(
+            [[0] * (max_len - len(ids)) + list(ids) for ids in token_ids]
         )
         return {"input_ids": input_ids, "attention_mask": input_ids.ne(0).long()}
 
