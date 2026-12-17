@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
 
-from .bge_models import bge_m3_training_data
+from .bge_models import BGE_15_CITATION, bge_m3_training_data
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -84,7 +84,7 @@ class BGEReranker(RerankerWrapper):
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]
@@ -152,7 +152,7 @@ class JinaReranker(RerankerWrapper):
         with torch.inference_mode():
             queries = [text for batch in inputs1 for text in batch["query"]]
             instructions = None
-            if "instruction" in inputs2.dataset.features:
+            if "instruction" in inputs1.dataset.features:
                 instructions = [
                     text for batch in inputs1 for text in batch["instruction"]
                 ]
@@ -203,6 +203,7 @@ jina_reranker_multilingual = ModelMeta(
         "ONNX",
         "safetensors",
     ],
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 bge_reranker_v2_m3 = ModelMeta(
@@ -262,7 +263,7 @@ bge_reranker_v2_m3 = ModelMeta(
     training_datasets=bge_m3_training_data,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     citation="""
-@inproceedings{li2023making,
+@inproceedings{li_llama2vec_2024,
   address = {Bangkok, Thailand},
   author = {Li, Chaofan and Liu, Zheng and Xiao, Shitao and Shao, Yingxia and Lian, Defu},
   booktitle = {Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -275,7 +276,7 @@ bge_reranker_v2_m3 = ModelMeta(
   url = {https://aclanthology.org/2024.acl-long.191/},
   year = {2024},
 }
-    @inproceedings{bge-m3,
+    @inproceedings{chen_m3-embedding_2024,
   address = {Bangkok, Thailand},
   author = {Chen, Jianlyu and Xiao, Shitao and Zhang, Peitian and Luo, Kun and Lian, Defu and Liu, Zheng},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2024},
@@ -289,7 +290,82 @@ bge_reranker_v2_m3 = ModelMeta(
   year = {2024},
 }
     """,
-    extra_requirements_groups=["flagembedding"],
+    # FlagEmbedding needs lz4, which has no Python 3.15 wheels
+    extra_requirements_groups=["FlagEmbedding==1.3.4; python_version < '3.15'"],
+)
+
+bge_reranker_training_data = {
+    # source: https://github.com/FlagOpen/FlagEmbedding/blob/1.1/FlagEmbedding/reranker/README.md
+    "T2Reranking",
+    "T2Retrieval",
+    "MMarcoReranking",
+    "MMarcoRetrieval",
+    "DuRetrieval",
+    # nli-zh (shibing624/nli_zh) combines these five datasets
+    "ATEC",
+    "BQ",
+    "LCQMC",
+    "PAWSX",
+    "STSB",
+    "MSMARCO",
+    "MSMARCOHardNegatives",
+    "NanoMSMARCORetrieval",
+    "NQ",
+    "NQHardNegatives",
+    "NanoNQRetrieval",
+    "HotpotQA",
+    "HotpotQAHardNegatives",
+    "NanoHotpotQARetrieval",
+    "MrTidyRetrieval",
+    # not in mteb
+    # NLI (SimCSE)
+}
+
+_BGE_RERANKER_COMMON = dict(
+    loader=CrossEncoderWrapper,
+    model_type=["cross-encoder"],
+    languages=["eng-Latn", "zho-Hans"],
+    open_weights=True,
+    max_tokens=512,
+    embed_dim=None,
+    license="mit",
+    public_training_code="https://github.com/FlagOpen/FlagEmbedding",
+    public_training_data=None,
+    similarity_fn_name=None,
+    use_instructions=False,
+    training_datasets=bge_reranker_training_data,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "ONNX",
+        "safetensors",
+    ],
+    citation=BGE_15_CITATION,
+)
+
+bge_reranker_base = ModelMeta(
+    **_BGE_RERANKER_COMMON,
+    name="BAAI/bge-reranker-base",
+    revision="2cfc18c9415c912f9d8155881c133215df768a70",
+    release_date="2023-09-11",  # initial commit of hf model
+    n_parameters=278_044_931,
+    n_embedding_parameters=192_001_536,
+    memory_usage_mb=1061,
+    adapted_from="FacebookAI/xlm-roberta-base",
+    reference="https://huggingface.co/BAAI/bge-reranker-base",
+)
+
+bge_reranker_large = ModelMeta(
+    **_BGE_RERANKER_COMMON,
+    name="BAAI/bge-reranker-large",
+    revision="55611d7bca2a7133960a6d3b71e083071bbfc312",
+    release_date="2023-09-12",  # initial commit of hf model
+    n_parameters=559_891_971,
+    n_embedding_parameters=256_002_048,
+    memory_usage_mb=2136,
+    adapted_from="FacebookAI/xlm-roberta-large",
+    reference="https://huggingface.co/BAAI/bge-reranker-large",
 )
 
 # SBERT MS MARCO CrossEncoders (Version 2 models). Same training/data/citation for all.
@@ -313,14 +389,14 @@ _MS_MARCO_V2_COMMON = dict(
         "safetensors",
         "ONNX",
     ],
-    citation="""@inproceedings{reimers-2019-sentence-bert,
-    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-    author = "Reimers, Nils and Gurevych, Iryna",
-    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",
-    month = "11",
-    year = "2019",
-    publisher = "Association for Computational Linguistics",
-    url = "https://arxiv.org/abs/1908.10084",
+    citation="""@misc{reimers_sentence-bert_2019,
+  archiveprefix = {arXiv},
+  author = {Nils Reimers and Iryna Gurevych},
+  eprint = {1908.10084},
+  primaryclass = {cs.CL},
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  url = {https://arxiv.org/abs/1908.10084},
+  year = {2019},
 }
 """,
 )

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-GME_CITATION = """@misc{zhang2024gme,
+GME_CITATION = """@misc{zhang_gme_2024,
       title={GME: Improving Universal Multimodal Retrieval by Multimodal LLMs},
       author={Zhang, Xin and Zhang, Yanzhao and Xie, Wen and Li, Mingxin and Dai, Ziqi and Long, Dingkun and Xie, Pengjun and Zhang, Meishan and Li, Wenjie and Zhang, Min},
       year={2024},
@@ -385,7 +385,7 @@ gme_qwen2vl_2b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    extra_requirements_groups=["gme"],
+    extra_requirements_groups=["transformers<4.52.0"],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -412,6 +412,6 @@ gme_qwen2vl_7b = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=GME_CITATION,
-    extra_requirements_groups=["gme"],
+    extra_requirements_groups=["transformers<4.52.0"],
     output_dtypes=OutputDType.FLOAT16,
 )

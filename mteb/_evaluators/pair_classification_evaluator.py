@@ -10,15 +10,14 @@ from sklearn.metrics.pairwise import (
     paired_manhattan_distances,
 )
 
-from mteb._create_dataloaders import _create_dataloader_from_texts, create_dataloader
+from mteb._create_dataloaders import _unique_text_rows, create_dataloader
 from mteb._evaluators.evaluator import Evaluator
-from mteb.similarity_functions import compute_pairwise_similarity
+from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from datasets import Dataset
-    from numpy.typing import NDArray
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models import EncoderProtocol
@@ -88,7 +87,26 @@ class PairClassificationEvaluator(Evaluator):
         self.input2_prompt_type = input2_prompt_type
         self.timer = timer
 
-    def __call__(
+    def _select_unique_texts(
+        self, dataset: Dataset, column_name: str | Mapping[str, str]
+    ) -> tuple[Dataset, list[int] | None]:
+        """Keep the first row of each distinct text, so that each text is encoded once.
+
+        Each column is deduplicated on its own because the columns can have different prompt types.
+
+        Returns:
+            The reduced dataset and each row's position in it, or `dataset` and `None` if the column
+            is not a single text column or has no repeated text.
+        """
+        modalities = self.task_metadata.modalities
+        if not isinstance(column_name, str) or modalities != ["text"]:
+            return dataset, None
+        first_rows, positions = _unique_text_rows(dataset)
+        if len(first_rows) == len(positions):
+            return dataset, None
+        return dataset.select(first_rows), positions
+
+    def __call__(  # noqa: PLR0914
         self,
         model: EncoderProtocol,
         encode_kwargs: EncodeKwargs,
@@ -109,9 +127,13 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Encoding samples (1/2)",
         ):
+            dataset1, inverse1 = self._select_unique_texts(
+                self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                self.input1_column_name,
+            )
             embeddings1 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                    dataset1,
                     task_metadata=self.task_metadata,
                     input_column=self.task_metadata.modalities[0]
                     if (
@@ -128,6 +150,8 @@ class PairClassificationEvaluator(Evaluator):
                 prompt_type=self.input1_prompt_type,
                 **encode_kwargs,
             )
+            if inverse1 is not None:
+                embeddings1 = embeddings1[inverse1]
         if isinstance(self.input2_column_name, str):
             cols2: str | list[str] = self.input2_column_name
             ds2_col_names: Mapping[str, str] = {
@@ -143,9 +167,13 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Encoding samples (2/2)",
         ):
+            dataset2, inverse2 = self._select_unique_texts(
+                self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                self.input2_column_name,
+            )
             embeddings2 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                    dataset2,
                     task_metadata=self.task_metadata,
                     input_column=self.task_metadata.modalities[0]
                     if (
@@ -162,6 +190,8 @@ class PairClassificationEvaluator(Evaluator):
                 prompt_type=self.input2_prompt_type,
                 **encode_kwargs,
             )
+            if inverse2 is not None:
+                embeddings2 = embeddings2[inverse2]
 
         with self.timer(
             "Scoring",
@@ -169,20 +199,29 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Evaluating pair similarity...",
         ):
-            cosine_scores = 1 - paired_cosine_distances(embeddings1, embeddings2)
-            manhattan_distances = paired_manhattan_distances(embeddings1, embeddings2)
-            euclidean_distances = paired_euclidean_distances(embeddings1, embeddings2)
+            embeddings1_np = np.asarray(_upcast_low_precision(embeddings1))
+            embeddings2_np = np.asarray(_upcast_low_precision(embeddings2))
+            cosine_scores = 1 - paired_cosine_distances(embeddings1_np, embeddings2_np)
+            manhattan_distances = paired_manhattan_distances(
+                embeddings1_np, embeddings2_np
+            )
+            euclidean_distances = paired_euclidean_distances(
+                embeddings1_np, embeddings2_np
+            )
 
             similarity_scores = compute_pairwise_similarity(
                 model, embeddings1, embeddings2
             )
 
-            embeddings1_np = np.asarray(embeddings1)
-            embeddings2_np = np.asarray(embeddings2)
+            dot_dtype = np.result_type(embeddings1_np, embeddings2_np, np.float32)
             dot_scores = np.asarray(
                 [
-                    np.dot(embeddings1_np[i], embeddings2_np[i])
-                    for i in range(len(embeddings1_np))
+                    np.dot(left, right)
+                    for left, right in zip(
+                        embeddings1_np.astype(dot_dtype, copy=False),
+                        embeddings2_np.astype(dot_dtype, copy=False),
+                        strict=True,
+                    )
                 ]
             )
         return PairClassificationDistances(
@@ -192,35 +231,3 @@ class PairClassificationEvaluator(Evaluator):
             similarity_scores=similarity_scores.tolist(),
             dot_scores=dot_scores.tolist(),
         )
-
-    @staticmethod
-    def _encode_unique_texts(
-        all_texts: list[str],
-        model: EncoderProtocol,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        **encode_kwargs: Any,
-    ) -> NDArray[np.floating]:
-        index_map = {}
-        all_unique_texts: list[str] = []
-        all_texts_indexes = []
-        for text in all_texts:
-            text_hash = hash(text)
-            if text_hash not in index_map:
-                index_map[text_hash] = len(all_unique_texts)
-                all_unique_texts.append(text)
-            all_texts_indexes.append(index_map[text_hash])
-        logger.warning(
-            f"A total on {len(all_texts) - len(all_unique_texts)}/{len(all_texts)} duplicate texts were found during encoding. Only encoding unique text and duplicating embeddings across."
-        )
-        all_unique_texts_embs = np.asarray(
-            model.encode(
-                _create_dataloader_from_texts(all_unique_texts, **encode_kwargs),
-                task_metadata=task_metadata,
-                hf_split=hf_split,
-                hf_subset=hf_subset,
-                **encode_kwargs,
-            )
-        )
-        return all_unique_texts_embs[all_texts_indexes]

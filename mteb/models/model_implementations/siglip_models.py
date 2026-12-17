@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-SIGLIP_CITATION = """@inproceedings{zhai2023sigmoid,
+SIGLIP_CITATION = """@inproceedings{zhai_sigmoid_2023,
   author = {Zhai, Xiaohua and Mustafa, Basil and Kolesnikov, Alexander and Beyer, Lucas},
   booktitle = {2023 IEEE/CVF International Conference on Computer Vision (ICCV)},
   doi = {10.1109/iccv51070.2023.01100},
@@ -165,10 +165,7 @@ siglip_so400m_patch14_224 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_so400m_patch14_384 = ModelMeta(
@@ -194,10 +191,7 @@ siglip_so400m_patch14_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_so400m_patch16_256_i18n = ModelMeta(
@@ -223,10 +217,7 @@ siglip_so400m_patch16_256_i18n = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_256_multilingual = ModelMeta(
@@ -252,10 +243,7 @@ siglip_base_patch16_256_multilingual = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_256 = ModelMeta(
@@ -281,10 +269,7 @@ siglip_base_patch16_256 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_512 = ModelMeta(
@@ -310,10 +295,7 @@ siglip_base_patch16_512 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_384 = ModelMeta(
@@ -339,10 +321,7 @@ siglip_base_patch16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_base_patch16_224 = ModelMeta(
@@ -368,10 +347,7 @@ siglip_base_patch16_224 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_large_patch16_256 = ModelMeta(
@@ -397,10 +373,7 @@ siglip_large_patch16_256 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 siglip_large_patch16_384 = ModelMeta(
@@ -426,13 +399,10 @@ siglip_large_patch16_384 = ModelMeta(
     use_instructions=False,
     training_datasets=siglip_training_datasets,
     citation=SIGLIP_CITATION,
-    extra_requirements_groups=[
-        "siglip",
-        "image",
-    ],
+    extra_requirements_groups=["image", "sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
-SIGLIP2_CITATION = """@misc{tschannen2025siglip2multilingualvisionlanguage,
+SIGLIP2_CITATION = """@misc{tschannen_siglip_2025,
       title={SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features},
       author={Michael Tschannen and Alexey Gritsenko and Xiao Wang and Muhammad Ferjad Naeem and Ibrahim Alabdulmohsin and Nikhil Parthasarathy and Talfan Evans and Lucas Beyer and Ye Xia and Basil Mustafa and Olivier Henaff and Jeremiah Harmsen and Andreas Steiner and Xiaohua Zhai},
       year={2025},

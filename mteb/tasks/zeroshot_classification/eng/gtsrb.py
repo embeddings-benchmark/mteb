@@ -1,19 +1,18 @@
-from pathlib import Path
-
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class GTSRBZeroShotClassification(AbsTaskZeroShotClassification):
+class GTSRBZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="GTSRBZeroShot",
         description="The German Traffic Sign Recognition Benchmark (GTSRB) is a multi-class classification dataset for traffic signs. It consists of dataset of more than 50,000 traffic sign images. The dataset comprises 43 classes with unbalanced class frequencies.",
         reference="https://benchmark.ini.rub.de/",
         dataset={
-            "path": "mteb/wds_gtsrb",
-            "revision": "a8f4bb6c8b6f76f4bdc548a7f2979057e546ab44",
+            "path": "mteb/GTSRBZeroShot",
+            "revision": "0ac34f3215677b9e9ae8325f3ec63b072bf6304b",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -32,7 +31,7 @@ class GTSRBZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{6033395,
+@inproceedings{stallkamp_german_2011,
   author = {Stallkamp, Johannes and Schlipsing, Marc and Salmen, Jan and Igel, Christian},
   booktitle = {The 2011 International Joint Conference on Neural Networks},
   doi = {10.1109/IJCNN.2011.6033395},
@@ -45,13 +44,3 @@ class GTSRBZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    input_column_name: str = "webp"
-    label_column_name: str = "cls"
-
-    def get_candidate_labels(self) -> list[str]:  # noqa: PLR6301
-        path = Path(__file__).parent / "templates" / "GTSRB_labels.txt"
-        with path.open(encoding="utf-8") as f:
-            labels = f.readlines()
-
-        return [f"a close up photo of a '{c}' traffic sign." for c in labels]

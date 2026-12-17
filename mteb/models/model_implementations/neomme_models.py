@@ -347,7 +347,7 @@ NEOMME_TRAINING_DATA = (
     }
 )
 
-NEOMME_CITATION = """@misc{lac2026neomme,
+NEOMME_CITATION = """@misc{lac_neomme_2026,
     title={NeoMME: A Single-Tower Multimodal-Native Multilingual Foundation Encoder for Efficient Fine-Tuning and Inference},
     author={Aurélien Lac and Tony Wu},
     year={2026},
@@ -381,7 +381,8 @@ neomme_260m_retriever = ModelMeta(
     adapted_from="Hcompany/NeoMME-260M",
     modalities=["image", "text"],
     model_type=["late-interaction"],
-    extra_requirements_groups=["neomme", "image"],
+    # native NeoMME classes
+    extra_requirements_groups=["image", "transformers>=5.17.0,<6.0.0"],
     citation=NEOMME_CITATION,
 )
 
@@ -409,6 +410,6 @@ neomme_800m_retriever = ModelMeta(
     adapted_from="Hcompany/NeoMME-800M",
     modalities=["image", "text"],
     model_type=["late-interaction"],
-    extra_requirements_groups=["neomme", "image"],
+    extra_requirements_groups=["image", "transformers>=5.17.0,<6.0.0"],
     citation=NEOMME_CITATION,
 )

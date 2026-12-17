@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-COLNANOVDR_CITATION = """@inproceedings{nanovdr2026,
+COLNANOVDR_CITATION = """@inproceedings{liu_nanovdr_2026,
   author = {Liu, Zhuchenyang and Zhang, Yao and Xiao, Yu},
   booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
   doi = {10.18653/2026.emnlp-main.71},
@@ -158,7 +158,10 @@ colnanovdr_colvec_4b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
+    extra_requirements_groups=[
+        "sentence-transformers>=6",
+        "transformers>=5.14.1,<6.0.0",
+    ],
 )
 
 colnanovdr_colvec_8b = ModelMeta(
@@ -185,5 +188,8 @@ colnanovdr_colvec_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
+    extra_requirements_groups=[
+        "sentence-transformers>=6",
+        "transformers>=5.14.1,<6.0.0",
+    ],
 )

@@ -225,6 +225,14 @@ from .flickr_audio_image_retrieval import (
     FlickrAudioToImageRetrieval,
     FlickrImageToAudioRetrieval,
 )
+from .foleybench_retrieval import (
+    FoleyBenchA2VRetrieval,
+    FoleyBenchLongA2VRetrieval,
+    FoleyBenchLongV2ARetrieval,
+    FoleyBenchLongVT2ARetrieval,
+    FoleyBenchV2ARetrieval,
+    FoleyBenchVT2ARetrieval,
+)
 from .forb_i2i_retrieval import FORBI2I, FORBI2IV2
 from .giga_speech import (
     GigaSpeechA2TRetrieval,
@@ -266,6 +274,7 @@ from .incompe_bench_retrieval import (
 from .info_seek_it2it_retrieval import InfoSeekIT2ITRetrieval
 from .info_seek_it2t_retrieval import InfoSeekIT2TRetrieval
 from .insave_vt2v_retrieval import InsAVE80KVT2VRetrieval
+from .inspire_expresso_retrieval import INSPIREExpressoAT2ARetrieval
 from .irpapers_t2i_retrieval import IRPapersT2IRetrieval
 from .irpapers_t2it_retrieval import IRPapersT2ITRetrieval
 from .jl_corpus import JLCorpusA2TRetrieval, JLCorpusT2ARetrieval
@@ -292,7 +301,7 @@ from .libri_tts import (
 )
 from .librispeech_speaker_retrieval import LibriSpeechSpeakerA2ARetrieval
 from .limit_retrieval import LIMITRetrieval, LIMITSmallRetrieval
-from .lit_search_retrieval import LitSearchRetrieval
+from .lit_search_retrieval import LitSearchRetrieval, LitSearchRetrievalV2
 from .llava_it2t_retrieval import LLaVAIT2TRetrieval
 from .lmeb_retrieval import (
     LMEBMLDR,
@@ -336,6 +345,7 @@ from .macs import (
     MACST2ARetrievalV2,
 )
 from .mars_vl_pairs import MarsVLPairsI2TRetrieval, MarsVLPairsT2IRetrieval
+from .mathlib_qr_retrieval import MathlibQRRetrieval
 from .medical_qa_retrieval import MedicalQARetrieval
 from .memotion_i2t_retrieval import MemotionI2TRetrieval
 from .memotion_t2i_retrieval import MemotionT2IRetrieval
@@ -346,6 +356,10 @@ from .mm_long_bench_doc_retrieval import MMLongBenchDocRetrieval
 from .mmdocir_t2i_retrieval import MMDocIRT2IRetrieval
 from .mmdocir_t2it_retrieval import MMDocIRT2ITRetrieval
 from .mmedit_retrieval import MMEditAT2ARetrieval
+from .moisesdb_stem_retrieval import (
+    MoisesDBStemCategoryAT2ARetrieval,
+    MoisesDBStemInstrumentAT2ARetrieval,
+)
 from .moment_seeker import MomentSeekerTI2VRetrieval, MomentSeekerTV2VRetrieval
 from .mscoco_i2t_retrieval import MSCOCOI2TRetrieval
 from .mscoco_t2i_retrieval import MSCOCOT2IRetrieval
@@ -458,6 +472,7 @@ from .shot2story_retrieval import (
 from .shs100k_retrieval import SHS100KA2ARetrieval
 from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
+from .skillret_retrieval import SkillRetRetrieval
 from .sop_i2i_retrieval import SOPI2IRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
@@ -788,6 +803,12 @@ __all__ = [
     "Flickr30kT2IRetrieval",
     "FlickrAudioToImageRetrieval",
     "FlickrImageToAudioRetrieval",
+    "FoleyBenchA2VRetrieval",
+    "FoleyBenchLongA2VRetrieval",
+    "FoleyBenchLongV2ARetrieval",
+    "FoleyBenchLongVT2ARetrieval",
+    "FoleyBenchV2ARetrieval",
+    "FoleyBenchVT2ARetrieval",
     "GLDv2I2IRetrieval",
     "GLDv2I2TRetrieval",
     "GigaSpeechA2TRetrieval",
@@ -812,6 +833,7 @@ __all__ = [
     "HotpotQA",
     "HotpotQAHardNegatives",
     "HotpotQAHardNegativesV2",
+    "INSPIREExpressoAT2ARetrieval",
     "IRPapersT2IRetrieval",
     "IRPapersT2ITRetrieval",
     "ImageCoDeT2IRetrieval",
@@ -847,6 +869,7 @@ __all__ = [
     "LibriTTST2ARetrieval",
     "LibriTTST2ARetrievalV2",
     "LitSearchRetrieval",
+    "LitSearchRetrievalV2",
     "LoCoMo",
     "LoTTERetrieval",
     "LocalizedNarrativesA2IRetrieval",
@@ -877,11 +900,14 @@ __all__ = [
     "MSVDV2TRetrieval",
     "MarsVLPairsI2TRetrieval",
     "MarsVLPairsT2IRetrieval",
+    "MathlibQRRetrieval",
     "MedicalQARetrieval",
     "MemBench",
     "MemGovern",
     "MemotionI2TRetrieval",
     "MemotionT2IRetrieval",
+    "MoisesDBStemCategoryAT2ARetrieval",
+    "MoisesDBStemInstrumentAT2ARetrieval",
     "MomentSeekerTI2VRetrieval",
     "MomentSeekerTV2VRetrieval",
     "NFCorpus",
@@ -972,6 +998,7 @@ __all__ = [
     "Shot2Story20KVT2ARetrieval",
     "SketchyI2IRetrieval",
     "SketchyI2IRetrievalV2",
+    "SkillRetRetrieval",
     "SoundingEarthA2IRetrieval",
     "SoundingEarthA2IRetrievalV2",
     "SoundingEarthI2ARetrieval",

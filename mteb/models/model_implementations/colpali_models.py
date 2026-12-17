@@ -19,9 +19,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# colpali_engine needs torch<2.14, which has no Python 3.15 wheels
 _REQUIREMENT_GROUPS = (
     "image",
-    "colpali_engine",
+    "colpali_engine>=0.3.12; python_version < '3.15'",
 )
 
 
@@ -196,7 +197,7 @@ class ColPaliWrapper(ColPaliEngineWrapper):
 
 
 COLPALI_CITATION = """
-@inproceedings{faysse2024colpali,
+@inproceedings{faysse_colpali_2025,
   archiveprefix = {arXiv},
   author = {Manuel Faysse and Hugues Sibille and Tony Wu and Bilel Omrani and Gautier Viaud and CELINE HUDELOT and Pierre Colombo},
   booktitle = {The Thirteenth International Conference on Learning Representations},

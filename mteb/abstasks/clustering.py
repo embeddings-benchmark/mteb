@@ -12,7 +12,9 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics.cluster import adjusted_mutual_info_score, v_measure_score
 
 from mteb._create_dataloaders import create_dataloader
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 from mteb.types import HFSubset
 from mteb.types.statistics import ClusteringFastDescriptiveStatistics
 
@@ -46,11 +48,13 @@ def _evaluate_clustering_bootstrapped(
     max_depth: int | None,
     rng_state: random.Random,
     seed: int,
+    cluster_all_documents: bool = False,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, list[list[int]]]]:
     """Bootstrapped evaluation of clustering performance.
 
-    The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done without replacement to get a diverse set of
-    samples.
+    The bootstrapping is done by sampling N samples from the corpus and clustering them. It is done with replacement, so the same
+    document can be drawn more than once. With `cluster_all_documents=True`, each of the `n_clusters` experiments clusters all
+    documents of the level once in their order.
 
     Returns:
         A tuple containing:
@@ -70,6 +74,7 @@ def _evaluate_clustering_bootstrapped(
         max_depth = min(max_depth, max(map(len, labels)))
     else:
         max_depth = max(map(len, labels))
+    embeddings = _to_numpy_compatible(embeddings)
     # Evaluate on each level til max depth
     for i_level in range(max_depth):
         level_labels: list[str | int] = []
@@ -92,13 +97,19 @@ def _evaluate_clustering_bootstrapped(
             n_init=1,  # default when kmeans++ is used
             random_state=seed,
         )
-        for _ in range(n_clusters):
-            # sample N samples from the corpus with replacement
-            n_embeddings = len(level_embeddings)
-            cluster_indices = rng_state.choices(range(n_embeddings), k=cluster_size)
+        for i in range(n_clusters):
+            if cluster_all_documents:
+                # every document of the level once, with one k-means seed per experiment
+                clustering_model.set_params(random_state=seed + i)
+                _embeddings = level_embeddings
+                _labels = np_level_labels
+            else:
+                # sample N samples from the corpus with replacement
+                n_embeddings = len(level_embeddings)
+                cluster_indices = rng_state.choices(range(n_embeddings), k=cluster_size)
 
-            _embeddings = level_embeddings[cluster_indices]
-            _labels = np_level_labels[cluster_indices]
+                _embeddings = level_embeddings[cluster_indices]
+                _labels = np_level_labels[cluster_indices]
             cluster_assignment = clustering_model.fit_predict(_embeddings)
             for metric, func in metric_funcs.items():
                 scores[metric][f"Level {i_level}"].append(
@@ -129,12 +140,16 @@ class AbsTaskClustering(AbsTask):
             If both are set to None, the entire dataset will be embedded for clustering.
         max_documents_per_cluster: Number of documents to sample for each clustering experiment.
         n_clusters: Number of clustering experiments to run.
+        cluster_all_documents: Whether to cluster all embedded documents without resampling. If False, each of the `n_clusters` experiments
+            clusters `max_documents_per_cluster` documents drawn with replacement from each label level. If True, each experiment clusters
+            all embedded documents that have a label at that level, once, each with its own k-means seed, and `max_documents_per_cluster`
+            is not used.
         k_mean_batch_size: Batch size to use for k-means clustering.
         max_depth: Maximum depth to evaluate clustering. If None, evaluates all levels.
         input_column_name: Name of the column(s) containing the input sentences or data points. Default is "sentences".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
-            (see https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io).
+            (see [mteb.types._encoder_io][mteb.types._encoder_io]).
         label_column_name: Name of the column containing the true cluster labels.
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
     """
@@ -143,6 +158,7 @@ class AbsTaskClustering(AbsTask):
     max_document_to_embed: int | None = None
     max_documents_per_cluster: int = 16_384
     n_clusters: int = 10
+    cluster_all_documents: bool = False
     k_mean_batch_size: int = 512
     max_depth = None
     abstask_prompt = "Identify categories in user passages."
@@ -168,6 +184,7 @@ class AbsTaskClustering(AbsTask):
         timer: TimingStack,
         **kwargs: Any,
     ) -> ScoresDict:
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError(
                 "Expected encoder model to be an instance of EncoderProtocol."
@@ -239,7 +256,7 @@ class AbsTaskClustering(AbsTask):
             )
 
         labels = []
-        for label in downsampled_dataset[self.label_column_name]:
+        for label in fast_column_to_list(downsampled_dataset, self.label_column_name):
             if not isinstance(label, list):
                 label = [label]  # noqa: PLW2901
             labels.append(label)
@@ -259,6 +276,7 @@ class AbsTaskClustering(AbsTask):
                 max_depth=self.max_depth,
                 rng_state=self.rng_state,
                 seed=self.seed,
+                cluster_all_documents=self.cluster_all_documents,
             )
 
         if prediction_folder:
@@ -294,6 +312,8 @@ class AbsTaskClustering(AbsTask):
         else:
             col_map = {col: col for col in self.input_column_name}
 
+        col_inputs: dict[Modalities, list[Any]]
+        labels: list[int | list[int]]
         if hf_subset:
             ds = self.dataset[hf_subset][split]
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
@@ -307,7 +327,8 @@ class AbsTaskClustering(AbsTask):
                     col_inputs[mod].extend(ds[col])
                 labels.extend(ds[self.label_column_name])
         else:
-            ds = self.dataset[split]
+            # monolingual tasks store a DatasetDict keyed by split directly
+            ds = cast("Dataset", self.dataset[split])
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = ds[self.label_column_name]
 
@@ -316,11 +337,15 @@ class AbsTaskClustering(AbsTask):
                 col_inputs[mod] = [
                     item for sublist in col_inputs[mod] for item in sublist
                 ]
-        if labels and isinstance(labels[0], list):
-            labels = [item for sublist in labels for item in sublist]
+        labels = [
+            label
+            for entry in labels
+            for label in (entry if isinstance(entry, list) else [entry])
+        ]
 
         modality_stats = calculate_single_input_modality_statistics(
-            col_inputs, max_workers=num_proc
+            col_inputs,
+            max_workers=num_proc,
         )
         return ClusteringFastDescriptiveStatistics(
             num_samples=len(labels),

@@ -1,17 +1,18 @@
+from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
-from mteb.abstasks.zeroshot_classification import (
-    AbsTaskZeroShotClassification,
-)
 
 
-class BirdsnapZeroShotClassification(AbsTaskZeroShotClassification):
+class BirdsnapZeroShotClassification(AbsTaskRetrieval):
+    query_prompt_type = None
+    document_prompt_type = None
+
     metadata = TaskMetadata(
         name="BirdsnapZeroShot",
         description="Classifying bird images from 500 species. ",
         reference="https://openaccess.thecvf.com/content_cvpr_2014/html/Berg_Birdsnap_Large-scale_Fine-grained_2014_CVPR_paper.html",
         dataset={
-            "path": "mteb/birdsnap",
-            "revision": "fd23015508be94f0b5b59d61630e4ea2536509e4",
+            "path": "mteb/BirdsnapZeroShot",
+            "revision": "05dc46ce92b0d12cc0f8e314e701233718691d90",
         },
         type="ZeroShotClassification",
         category="i2t",
@@ -30,7 +31,7 @@ class BirdsnapZeroShotClassification(AbsTaskZeroShotClassification):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{Berg_2014_CVPR,
+@inproceedings{berg_birdsnap_2014,
   author = {Berg, Thomas and Liu, Jiongxin and Woo Lee, Seung and Alexander, Michelle L. and Jacobs, David W. and Belhumeur, Peter N.},
   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   month = {June},
@@ -39,12 +40,3 @@ class BirdsnapZeroShotClassification(AbsTaskZeroShotClassification):
 }
 """,
     )
-
-    # Override default column name in the subclass
-    label_column_name: str = "common"
-
-    def get_candidate_labels(self) -> list[str]:
-        return [
-            f"a photo of a {name}, a type of bird."
-            for name in self.dataset["test"].features[self.label_column_name].names
-        ]

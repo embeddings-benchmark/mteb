@@ -84,7 +84,7 @@ langs = [
     "zho-Hans",
 ]
 
-PERPLEXITY_CITATION = """@inproceedings{eslami2026diffusionpretraineddensecontextualembeddings,
+PERPLEXITY_CITATION = """@inproceedings{eslami_diffusion-pretrained_2026,
   address = {San Diego, California, USA},
   author = {Eslami, Sedigheh and Gaiduk, Maksim and Krimmel, Markus and Milliken, Louis Mark and Wang, Bo and Bykov, Denis},
   booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 6: Industry Track)},
@@ -131,7 +131,7 @@ pplx_embed_v1_0_6b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=PERPLEXITY_CITATION,
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )
 
 pplx_embed_v1_4b = ModelMeta(
@@ -166,11 +166,11 @@ pplx_embed_v1_4b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=PERPLEXITY_CITATION,
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )
 
 _PPLX_LATE_V2_CITATION = """
-@misc{krimmel2026pplxembedv2latetechnicalreport,
+@misc{krimmel_pplx-embed-v2-late_2026,
       title={pplx-embed-v2-late Technical Report},
       author={Markus Krimmel and Louis Milliken and Ekaterina Glazkova and Maximilian Schall and Antoine Chaffin and Sedigheh Eslami and Jonas Golde and Denis Bykov and Claire Beamer and Jeremy Yang and Bo Wang},
       year={2026},
@@ -205,7 +205,11 @@ pplx_embed_v2_late_0_6b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=[
+        "image",
+        "sentence-transformers>=6",
+        "transformers>=5.4.0",
+    ],
     citation=_PPLX_LATE_V2_CITATION,
 )
 
@@ -233,6 +237,10 @@ pplx_embed_v2_late_9b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=[
+        "image",
+        "sentence-transformers>=6",
+        "transformers>=5.4.0",
+    ],
     citation=_PPLX_LATE_V2_CITATION,
 )

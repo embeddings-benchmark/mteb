@@ -5,7 +5,7 @@ from mteb.models.model_implementations.pylate_models import (
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SparseEncoderWrapper
 
-sparseup_citation = r"""@misc{formal2026sparseupbetterrecipestraining,
+sparseup_citation = r"""@misc{formal_sparseup_2026,
       title={SPARSEUP: Towards Better Recipes for Training Modern Learned Sparse Retrievers},
       author={Thibault Formal and Pierre Erbacher and Cosimo Rulli and Paulo Roberto Moura Junior},
       year={2026},

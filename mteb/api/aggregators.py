@@ -36,10 +36,14 @@ from mteb.benchmarks._benchmark_metrics import (
     _recompute_lenient_means,
 )
 from mteb.benchmarks._create_table import (
+    _BT_SCORE_COLS,
     _CUSTOM_GROUP_COL_PREFIX,
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _parse_experiment_kwargs,
+    _scored,
+    _training_datasets_cached,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -72,6 +76,7 @@ _SUMMARY_META_COLS = frozenset(
         "Total Parameters (B)",
         "Embedding Dimensions",
         "Max Tokens",
+        *_BT_SCORE_COLS,
         "Mean (Task)",
         "Mean (TaskType)",
         "Mean (Subset)",
@@ -374,6 +379,8 @@ def _build_summary_rows(  # noqa: PLR0914
                 scores_by_task, task_to_type
             )
 
+        bt_score, bt_score_low, bt_score_high = (row.get(c) for c in _BT_SCORE_COLS)
+
         rows.append(
             SummaryRowSchema.model_construct(
                 rank=rank,
@@ -395,6 +402,9 @@ def _build_summary_rows(  # noqa: PLR0914
                     if summary.mean_private_col
                     else None
                 ),
+                bt_score=bt_score,
+                bt_score_low=bt_score_low,
+                bt_score_high=bt_score_high,
                 scores_by_task_type=scores_by_task_type,
                 scores_by_task=scores_by_task,
                 scores_by_custom_group=scores_by_custom_group,
@@ -454,10 +464,10 @@ def _extract_variant_kwargs(
         .collect()
     )
     for vr in _ensure_experiment_id(variant_pl).iter_rows(named=True):
-        exp = vr["experiments"]
+        exp = _parse_experiment_kwargs(vr["experiments"])
         if not exp:
             continue
-        clean = {k: v for k, v in dict(exp).items() if _has_meaningful_value(v)}
+        clean = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
         if not clean:
             continue
         vid = vr[_EXPERIMENT_ID_COL]
@@ -491,9 +501,14 @@ def _build_per_language_rows(
     )
     grouped = (
         long_df.lazy()
+        .with_columns(pl.col("language").list.unique())
         .explode("language")
+        # Average within each task first, so tasks with more splits or subsets
+        # don't weigh more in a language's score.
+        .group_by(["model_name", _EXPERIMENT_ID_COL, "language", "task_name"])
+        .agg(pl.col("score").mean())
         .group_by(["model_name", _EXPERIMENT_ID_COL, "language"])
-        .agg(pl.col("score").mean().alias("score"))
+        .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )
     model_names = grouped["model_name"].to_list()
@@ -533,9 +548,10 @@ def build_task_scores(  # noqa: PLR0914
     """Per-model scores for a single task across every benchmark hosting it.
 
     ``subset_scores`` is nested ``{subset: {split: score}}`` so the UI can pivot
-    either way. The rolled-up ``score`` means across subsets (using max across
-    splits per subset), but only when the model covers every (subset, split);
-    ``null`` otherwise so partial-coverage models can't outrank full-coverage peers.
+    either way. The rolled-up ``score`` means across subsets (using the mean
+    across splits per subset), but only when the model covers every (subset, split)
+    in the task metadata; ``null`` otherwise so partial-coverage models can't
+    outrank full-coverage peers.
     """
     cls = _TASKS_REGISTRY[name]
     task_meta = task_to_meta_schema(cls)
@@ -562,7 +578,7 @@ def build_task_scores(  # noqa: PLR0914
     all_splits: set[str] = set()
     if not task_frame.is_empty():
         # Each score belongs to a single run, task, split, and subset.
-        deduped = _ensure_experiment_id(task_frame).drop_nulls("score")
+        deduped = _scored(_ensure_experiment_id(task_frame))
         all_subsets = set(deduped["subset"].unique().to_list())
         all_splits = set(deduped["split"].unique().to_list())
         for mn, eid, subset, split, cell_score in deduped.select(
@@ -579,21 +595,24 @@ def build_task_scores(  # noqa: PLR0914
             continue
         score: float | None
 
-        fully_covered = all_subsets.issubset(subset_scores.keys()) and all(
-            all_splits.issubset(subset_scores[subset].keys()) for subset in all_subsets
+        # Coverage comes from the metadata: a split or subset that no model has
+        # run is still required.
+        fully_covered = all(
+            subset in subset_scores
+            and set(eval_splits or all_splits).issubset(subset_scores[subset])
+            for subset in (hf_subsets or all_subsets)
         )
         if fully_covered:
             score = sum(
-                max(splits.values()) for splits in subset_scores.values()
+                sum(splits.values()) / len(splits) for splits in subset_scores.values()
             ) / len(subset_scores)
         else:
             score = None
 
-        trained_on: bool | None
-        if meta.training_datasets:
-            trained_on = name in meta.training_datasets
-        else:
-            trained_on = None
+        # Same lookup as the benchmark scores and the zero-shot %: also counts the
+        # source model's data and tasks adapted from a listed dataset.
+        training = _training_datasets_cached(model_name)
+        trained_on: bool | None = name in training if training else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(

@@ -6,7 +6,7 @@ class Touche2020PL(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Touche2020-PL",
         description="Touché Task 1: Argument Retrieval for Controversial Questions",
-        reference="https://webis.de/events/touche-20/shared-task-1.html",
+        reference="https://touche.webis.de/clef20/touche20-web/argument-retrieval-for-controversial-questions.html",
         dataset={
             "path": "mteb/Touche2020-PL",
             "revision": "ec535fbc3776cfc96d72ad0cb5e8f81e74b2fd4e",
@@ -28,7 +28,7 @@ class Touche2020PL(AbsTaskRetrieval):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@inproceedings{wojtasik2024beirpl,
+@inproceedings{wojtasik_beir-pl_2024,
   address = {Torino, Italia},
   archiveprefix = {arXiv},
   author = {Wojtasik, Konrad and Wo{\l}owiec, Kacper and Shishkin, Vadim and Janz, Arkadiusz and Piasecki, Maciej},

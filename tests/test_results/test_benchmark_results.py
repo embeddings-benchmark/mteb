@@ -1,5 +1,6 @@
 """Tests for the BenchmarkResult class"""
 
+import json
 import os
 from pathlib import Path
 
@@ -12,7 +13,9 @@ import mteb
 from mteb import Benchmark
 from mteb.cache import ResultCache
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.models import ModelMeta
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 _POLARS_TOO_OLD = Version(pl.__version__) < Version("1.40.0")
 
@@ -36,6 +39,14 @@ def test_indexing(benchmark_results: BenchmarkResults) -> None:
     assert isinstance(model_res, ModelResult), (
         "indexing into the list should return a ModelResult"
     )
+
+
+@pytest.mark.core
+def test_select_models_rejects_single_string(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    with pytest.raises(TypeError, match="`names` must be a list of strings"):
+        benchmark_results.select_models("sentence-transformers/all-MiniLM-L6-v2")
 
 
 @pytest.mark.core
@@ -119,6 +130,282 @@ def test_join_revisions(benchmark_results: BenchmarkResults) -> None:
     assert len(bench_res.model_revisions) == 1
     revision = bench_res.model_revisions[0]["revision"]
     assert revision == mteb.get_model_meta(model_name).revision
+
+
+@_skip_if_datasets_too_old
+def test_to_dataset_matches_pre_agg_df() -> None:
+    """`_to_dataset` (built via `_build_pl_df`) must produce the same rows as the pandas
+    `_build_pre_agg_df` path it replaced.
+
+    Covers a null score, a NaN score (as `validate_and_filter_scores` inserts for a missing
+    subset -- must come out as null, not a literal NaN, matching the old pandas round-trip),
+    multiple splits/subsets with different languages, and an `experiments` struct that folds
+    in an `embed_dim` override. Regression test for the `_build_pl_df` /
+    `TaskResult._long_columns` / `ModelResult._long_columns` split.
+    """
+
+    def task_result(main_scores: tuple[float | None, float | None]) -> TaskResult:
+        return TaskResult(
+            task_name="SciFact",
+            dataset_revision="1",
+            mteb_version="2.27.0",
+            evaluation_time=1.0,
+            scores={
+                "train": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": 0.5,
+                    }
+                ],
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": main_scores[0],
+                    },
+                    {
+                        "hf_subset": "other",
+                        "languages": ["eng-Latn", "fra-Latn"],
+                        "main_score": main_scores[1],
+                    },
+                ],
+            },
+        )
+
+    model_meta = ModelMeta(
+        name="unregistered/test-model",
+        revision="test",
+        release_date=None,
+        languages=None,
+        loader=None,
+        n_parameters=None,
+        memory_usage_mb=None,
+        max_tokens=None,
+        embed_dim=256,
+        license=None,
+        open_weights=None,
+        public_training_code=None,
+        public_training_data=None,
+        framework=[],
+        similarity_fn_name=None,
+        use_instructions=None,
+        training_datasets=None,
+        experiment_kwargs={"vector_type": "single_vector"},
+    )
+    bench = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_name="mteb/baseline-random-encoder",
+                model_revision="2",
+                task_results=[task_result((0.7, None))],
+            ),
+            ModelResult(
+                model_name="unregistered/test-model",
+                model_revision="test",
+                model_meta=model_meta,
+                task_results=[task_result((0.6, float("nan")))],
+            ),
+        ]
+    )
+
+    pl_new = bench._to_dataset().to_polars()
+    pl_old = pl.from_pandas(bench._build_pre_agg_df(include_model_revision=True))
+
+    # The NaN score must come out as an actual null, not a literal NaN.
+    assert pl_new["score"].is_nan().sum() == 0
+    assert pl_new["score"].null_count() == 2
+
+    key_columns = ["model_name", "model_revision", "task_name", "split", "subset"]
+
+    def _canonical_experiments(exp: object) -> str | None:
+        """Canonicalize `experiments`, whichever of the two formats it's in.
+
+        `_to_dataset` stores it as a JSON string, `_build_pre_agg_df` as a dict/struct
+        (see `BenchmarkResults._build_pl_df`). Both are re-dumped with sorted keys so
+        the two paths compare equal regardless of key order or representation.
+        """
+        if not exp:
+            return None
+        parsed = json.loads(exp) if isinstance(exp, str) else dict(exp)
+        clean = {k: v for k, v in parsed.items() if v is not None}
+        return json.dumps(clean, sort_keys=True, default=str) if clean else None
+
+    def normalize(df: pl.DataFrame) -> list[dict]:
+        df = df.with_columns(
+            pl.col(c).cast(pl.String)
+            for c in df.columns
+            if df.schema[c] == pl.Categorical
+        )
+        df = df.with_columns(pl.col("score").fill_nan(None))
+        df = df.with_columns(
+            pl.col("experiments").map_elements(
+                _canonical_experiments, return_dtype=pl.String
+            )
+        )
+        df = df.with_columns(pl.col("language").list.sort())
+        return df.sort(key_columns).to_dicts()
+
+    new_rows = normalize(pl_new)
+    old_rows = normalize(pl_old)
+    assert len(new_rows) == 6
+    assert new_rows == old_rows
+    overridden = next(
+        r for r in new_rows if r["model_name"] == "unregistered/test-model"
+    )
+    assert overridden["experiments"] is not None
+    experiments = json.loads(overridden["experiments"])
+    assert experiments["embed_dim"] == 256
+    assert experiments["vector_type"] == "single_vector"
+
+
+def _scored_model_result(
+    model_name: str,
+    revision: str | None,
+    score: float,
+    *,
+    mteb_version: str | None = "2.27.0",
+) -> ModelResult:
+    return ModelResult(
+        model_name=model_name,
+        model_revision=revision,
+        task_results=[
+            TaskResult(
+                task_name="SciFact",
+                dataset_revision="1",
+                mteb_version=mteb_version,
+                evaluation_time=1.0,
+                scores={
+                    "test": [
+                        {
+                            "hf_subset": "default",
+                            "languages": ["eng-Latn"],
+                            "main_score": score,
+                        }
+                    ]
+                },
+            )
+        ],
+    )
+
+
+@pytest.mark.core
+@pytest.mark.parametrize(
+    ("revisions", "expected"),
+    [
+        (["r2", "r1"], ["r1", "r2"]),
+        ([None, "r2"], ["r1", "r2", "r3"]),
+    ],
+)
+def test_select_models_multiple_revisions(
+    revisions: list[str | None], expected: list[str]
+) -> None:
+    name = "mteb/baseline-random-encoder"
+    results = BenchmarkResults(
+        model_results=[
+            _scored_model_result(name, "r1", 0.25),
+            _scored_model_result(name, "r2", 0.5),
+            _scored_model_result(name, "r3", 0.75),
+        ]
+    )
+
+    selected = results.select_models([name, name], revisions)
+    assert [model.model_revision for model in selected] == expected
+
+    meta = mteb.get_model_meta(name)
+    models = [meta.model_copy(update={"revision": rev}) for rev in revisions]
+    assert results.select_models(models).model_results == selected.model_results
+
+
+@pytest.fixture
+def results_with_missing_revision() -> BenchmarkResults:
+    # The benchmark summary table only includes registered models.
+    name = "mteb/baseline-random-encoder"
+    experiment = _scored_model_result(name, None, 0.5)
+    experiment.experiment_name = "named"
+    return BenchmarkResults(
+        model_results=[
+            _scored_model_result(name, None, 0.25),
+            experiment,
+            _scored_model_result("sentence-transformers/all-MiniLM-L6-v2", "rev", 0.75),
+        ]
+    )
+
+
+@pytest.mark.core
+def test_join_revisions_keeps_missing_revision(
+    results_with_missing_revision: BenchmarkResults,
+) -> None:
+    joined = results_with_missing_revision.join_revisions()
+
+    assert joined.model_results == results_with_missing_revision.model_results
+
+
+@pytest.mark.core
+@pytest.mark.parametrize("winning_revision", [None, "winner"])
+def test_join_revisions_keeps_winning_row(winning_revision: str | None) -> None:
+    model = "org/model-not-in-registry"
+    winner = _scored_model_result(model, winning_revision, 0.75)
+    # A parseable MTEB version outranks an explicit model revision.
+    loser = _scored_model_result(model, "loser", 0.25, mteb_version=None)
+    loser.model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"name": model, "revision": loser.model_revision}
+    )
+    if winning_revision is None:
+        winner.model_meta = loser.model_meta.model_copy(update={"revision": None})
+    joined = BenchmarkResults(model_results=[loser, winner]).join_revisions()
+
+    assert len(joined.model_results) == 1
+    assert joined[0].task_results == winner.task_results
+    assert joined[0].model_revision == winner.model_revision
+    assert joined[0].model_meta is winner.model_meta
+
+
+@pytest.mark.core
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_to_dataframe_keeps_missing_revision(
+    results_with_missing_revision: BenchmarkResults, output_format: str
+) -> None:
+    df = results_with_missing_revision.to_dataframe(
+        include_model_revision=True, format=output_format
+    )
+
+    if output_format == "wide":
+        name = "mteb/baseline-random-encoder"
+        assert df[(name, None, "")].item() == 0.25
+        assert df[(name, None, "named")].item() == 0.5
+        assert df[("sentence-transformers/all-MiniLM-L6-v2", "rev", "")].item() == 0.75
+    else:
+        assert sorted(df["score"]) == [0.25, 0.5, 0.75]
+        assert df["model_revision"].isna().sum() == 2
+
+
+@pytest.mark.core
+def test_get_aggregated_scores_keeps_missing_revision(
+    results_with_missing_revision: BenchmarkResults,
+) -> None:
+    scores = results_with_missing_revision.get_aggregated_scores()
+
+    assert {name: score["Mean(Task)"] for name, score in scores.items()} == {
+        "mteb/baseline-random-encoder": 0.25,
+        "mteb/baseline-random-encoder (named)": 0.5,
+        "sentence-transformers/all-MiniLM-L6-v2": 0.75,
+    }
+
+
+@pytest.mark.core
+@pytest.mark.skipif(_POLARS_TOO_OLD, reason="requires polars >= 1.40.0")
+def test_get_benchmark_result_keeps_missing_revision(
+    results_with_missing_revision: BenchmarkResults,
+) -> None:
+    results = results_with_missing_revision
+    results.benchmark = Benchmark(
+        name="MockBenchmark", tasks=[mteb.get_task("SciFact")]
+    )
+
+    df = results.get_benchmark_result()
+
+    assert sorted(df["Mean (Task)"]) == [0.25, 0.5, 0.75]
 
 
 @pytest.mark.core
@@ -307,11 +594,17 @@ def test_join_revisions_compares_version_ranges(
     assert [m.model_revision for m in joined.model_results] == [expected_revision]
 
 
-def test_get_aggregated_scores_without_benchmark_joins_model_parts() -> None:
+@pytest.mark.parametrize("first_revision", [None, "first"])
+def test_get_aggregated_scores_without_benchmark_joins_model_parts(
+    first_revision: str | None,
+) -> None:
     """Parts of a model kept from two revisions are combined, and an experiment stays apart."""
 
     def _model_result(
-        revision: str, task_name: str, score: float, experiment_name: str | None = None
+        revision: str | None,
+        task_name: str,
+        score: float,
+        experiment_name: str | None = None,
     ) -> ModelResult:
         task_result = TaskResult(
             dataset_revision="1",
@@ -337,7 +630,7 @@ def test_get_aggregated_scores_without_benchmark_joins_model_parts() -> None:
 
     results = BenchmarkResults(
         model_results=[
-            _model_result("first", "NFCorpus", 0.2),
+            _model_result(first_revision, "NFCorpus", 0.2),
             _model_result("second", "Banking77Classification", 0.8),
             _model_result("first", "NFCorpus", 0.6, experiment_name="normalize_False"),
         ]
@@ -551,3 +844,88 @@ def test_dataframe_exports_each_experiment(include_model_revision):
     key = (model, "rev") if include_model_revision else (model,)
     assert wide[(*key, "")].item() == 0.2
     assert wide[(*key, "named")].item() == 0.8
+
+
+@pytest.mark.parametrize("include_model_revision", [False, True])
+def test_to_dataframe_nulls_partly_evaluated_tasks(
+    benchmark_results: BenchmarkResults, include_model_revision: bool
+):
+    # In the mock cache all-MiniLM-L6-v2 has no test/catalan score for this task.
+    partial = "sentence-transformers/all-MiniLM-L6-v2"
+    full = "mteb/baseline-random-encoder"
+    task = mteb.get_task("CataloniaTweetClassification")
+    results = (
+        benchmark_results.select_models([partial, full])
+        .join_revisions()
+        .select_tasks([task])
+    )
+
+    def scores(
+        level: str, by: tuple[str, ...] = (), aggregation_fn=None
+    ) -> dict[tuple[str, ...], float]:
+        df = results.to_dataframe(
+            aggregation_level=level,
+            aggregation_fn=aggregation_fn,
+            include_model_revision=include_model_revision,
+            format="long",
+        )
+        rows = df[["model_name", *by, "score"]].itertuples(index=False)
+        return {tuple(keys): score for *keys, score in rows}
+
+    task_scores = scores("task")
+    assert pd.isna(task_scores[(partial,)])
+    assert task_scores[(full,)] == pytest.approx(0.3373515)
+
+    split_scores = scores("split", by=("split",))
+    assert pd.isna(split_scores[(partial, "test")])
+    assert split_scores[(partial, "validation")] == pytest.approx(0.444954)
+
+    language_scores = scores("language", by=("language",))
+    assert pd.isna(language_scores[(partial, "cat-Latn")])
+    assert pd.isna(language_scores[(partial, "spa-Latn")])
+    assert language_scores[(full, "cat-Latn")] == pytest.approx(0.339179)
+
+    # A custom aggregation still gets every score, missing ones included.
+    custom = scores("task", aggregation_fn=lambda task_scores: task_scores.mean())
+    assert custom[(partial,)] == pytest.approx(0.451613)
+
+
+@pytest.mark.parametrize("aggregation_level", ["task", "language"])
+def test_to_dataframe_wide_keeps_partly_evaluated_models(
+    benchmark_results: BenchmarkResults, aggregation_level: str
+):
+    partial = "sentence-transformers/all-MiniLM-L6-v2"
+    task = mteb.get_task("CataloniaTweetClassification")
+    results = (
+        benchmark_results.select_models([partial]).join_revisions().select_tasks([task])
+    )
+
+    df = results.to_dataframe(aggregation_level=aggregation_level)
+
+    assert len(df) > 0
+    assert df[partial].isna().all()
+
+
+@pytest.mark.parametrize("cls", [ModelResult, BenchmarkResults])
+def test_load_saved_results_with_loader_name(cls, tmp_path):
+    """Results read from the cache hold the name of the model loader, not the function."""
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    loader_name = meta.loader.__name__
+    model_result = ModelResult(
+        model_name=meta.name,
+        model_revision=meta.revision,
+        task_results=[],
+        model_meta=ModelMeta.model_construct(**{**dict(meta), "loader": loader_name}),
+    )
+    results = (
+        model_result
+        if cls is ModelResult
+        else BenchmarkResults(model_results=[model_result])
+    )
+    path = tmp_path / "results.json"
+    results.to_disk(path)
+
+    loaded = cls.from_disk(path)
+
+    loaded_result = loaded if cls is ModelResult else loaded.model_results[0]
+    assert loaded_result.model_meta.loader.__name__ == loader_name

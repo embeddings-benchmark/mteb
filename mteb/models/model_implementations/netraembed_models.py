@@ -79,14 +79,14 @@ class NetraEmbedWrapper(ColPaliEngineWrapper):
         return self.mdl(**inputs, embedding_dim=self.embed_dim)
 
 
-NETRAEMBED_CITATION = r"""@misc{kolavi2025m3druniversalmultilingualmultimodal,
-  archiveprefix = {arXiv},
-  author = {Adithya S Kolavi and Vyoman Jain},
-  eprint = {2512.03514},
-  primaryclass = {cs.IR},
-  title = {M3DR: Towards Universal Multilingual Multimodal Document Retrieval},
-  url = {https://arxiv.org/abs/2512.03514},
-  year = {2025},
+NETRAEMBED_CITATION = r"""@misc{kolavi_m3dr_2025,
+    title={M3DR: Towards Universal Multilingual Multimodal Document Retrieval},
+    author={Adithya S Kolavi and Vyoman Jain},
+    year={2025},
+    eprint={2512.03514},
+    archivePrefix={arXiv},
+    primaryClass={cs.IR},
+    url={https://arxiv.org/abs/2512.03514},
 }"""
 
 NETRAEMBED_LANGUAGES = [
@@ -155,7 +155,11 @@ colnetraembed = ModelMeta(
     training_datasets=NETRAEMBED_TRAINING_DATA,
     adapted_from="google/gemma-3-4b-it",
     citation=NETRAEMBED_CITATION,
-    extra_requirements_groups=["netraembed"],
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.20.2,<6.0.0",
+    ],
 )
 
 netraembed = ModelMeta(
@@ -186,5 +190,8 @@ netraembed = ModelMeta(
     training_datasets=NETRAEMBED_TRAINING_DATA,
     adapted_from="google/gemma-3-4b-it",
     citation=NETRAEMBED_CITATION,
-    extra_requirements_groups=["netraembed"],
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.20.2,<6.0.0",
+    ],
 )

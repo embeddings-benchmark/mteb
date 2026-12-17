@@ -1,3 +1,8 @@
+from .afri_mcqa_answer_retrieval import (
+    AfriMCQAIA2TEngRetrieval,
+    AfriMCQAIA2TRetrieval,
+    AfriMCQAIT2TRetrieval,
+)
 from .afri_mcqa_retrieval import AfriMCQAA2IRetrieval, AfriMCQAI2ARetrieval
 from .audio_caps import AudioCapsA2TRetrieval, AudioCapsT2ARetrieval
 from .belebele_retrieval import BelebeleRetrieval
@@ -93,6 +98,10 @@ from .mmarco_retrieval import MMarcoRetrievalMultilingual
 from .mr_tidy_retrieval import MrTidyRetrieval
 from .multi30k_retrieval import Multi30kI2TRetrieval, Multi30kT2IRetrieval
 from .multi_long_doc_retrieval import MultiLongDocRetrieval
+from .multivent2_retrieval import (
+    MultiVENT2MiniT2VARetrieval,
+    MultiVENT2MiniT2VRetrieval,
+)
 from .mupler_retrieval import MuPLeRRetrieval
 from .nanobeir_multilingual import (
     MultilingualNanoArguAnaRetrieval,
@@ -184,6 +193,9 @@ from .xpqa_retrieval import XPQARetrieval
 __all__ = [
     "AfriMCQAA2IRetrieval",
     "AfriMCQAI2ARetrieval",
+    "AfriMCQAIA2TEngRetrieval",
+    "AfriMCQAIA2TRetrieval",
+    "AfriMCQAIT2TRetrieval",
     "AudioCapsA2TRetrieval",
     "AudioCapsT2ARetrieval",
     "BelebeleRetrieval",
@@ -268,6 +280,8 @@ __all__ = [
     "Multi30kI2TRetrieval",
     "Multi30kT2IRetrieval",
     "MultiLongDocRetrieval",
+    "MultiVENT2MiniT2VARetrieval",
+    "MultiVENT2MiniT2VRetrieval",
     "MultilingualNanoArguAnaRetrieval",
     "MultilingualNanoClimateFeverRetrieval",
     "MultilingualNanoDBPediaRetrieval",

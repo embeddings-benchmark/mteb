@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import PromptType
 
-QWEN3_VL_EMBEDDING_CITATION = """@article{qwen3vlembedding,
+QWEN3_VL_EMBEDDING_CITATION = """@article{li_qwen3-vl-embedding_2026,
   title={Qwen3-VL-Embedding and Qwen3-VL-Reranker: A Unified Framework for State-of-the-Art Multimodal Retrieval and Ranking},
   author={Li, Mingxin and Zhang, Yanzhao and Long, Dingkun and Chen Keqin and Song, Sibo and Bai, Shuai and Yang, Zhibo and Xie, Pengjun and Yang, An and Liu, Dayiheng and Zhou, Jingren and Lin, Junyang},
   journal={arXiv preprint arXiv:2601.04720},
@@ -202,7 +202,11 @@ qwen3_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 qwen3_vl_embedding_8b = ModelMeta(
@@ -228,7 +232,11 @@ qwen3_vl_embedding_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 
@@ -295,5 +303,9 @@ dna_vl_steer_2b = ModelMeta(
     # It contains no MTEB task data, so there is no leaderboard contamination.
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

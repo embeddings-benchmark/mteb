@@ -83,6 +83,7 @@ class BenchmarkSchema(_CamelModel):
 
     name: str
     display_name: str
+    version: str | None = None
     icon: str | None = None
     description: str
     reference: str | None = None
@@ -114,7 +115,7 @@ class BenchmarkSchema(_CamelModel):
         simplified_types: set[str] = set()
         task_names: list[str] = []
         domains: set[str] = set()
-        modalities: set[str] = set()
+        modalities: set[Modalities] = set()
         for task in benchmark.tasks:
             for lang in task.languages:
                 languages.add(language_label(lang))
@@ -124,7 +125,7 @@ class BenchmarkSchema(_CamelModel):
             for dom in task.metadata.domains or []:
                 domains.add(str(dom))
             for mod in task.metadata.modalities:
-                modalities.add(str(mod))
+                modalities.add(mod)
         # URLs go through the /icon proxy; emoji/text pass through verbatim.
         icon_value: str | None
         if benchmark.icon and _is_url(benchmark.icon):
@@ -146,6 +147,7 @@ class BenchmarkSchema(_CamelModel):
                 agg_values.append(value)
         return cls(
             name=benchmark.name,
+            version=benchmark.version,
             display_name=benchmark.display_name or benchmark.name,
             icon=icon_value,
             description=benchmark.description or "",
@@ -234,7 +236,11 @@ class TaskMetaSchema(_CamelModel):
             modalities=metadata.modalities,
             description=metadata.description,
             reference=metadata.reference,
-            citation=metadata.bibtex_citation,
+            citation=(
+                metadata.bibtex_citation
+                if isinstance(metadata.bibtex_citation, str)
+                else None
+            ),
             is_public=metadata.is_public,
             source_dataset=metadata.dataset["path"],
             license=metadata.license,
@@ -349,6 +355,9 @@ class SummaryRowSchema(_CamelModel):
     mean_task_type: float | None
     mean_public: float | None = None
     mean_private: float | None = None
+    bt_score: float | None = None
+    bt_score_low: float | None = None
+    bt_score_high: float | None = None
     scores_by_task_type: dict[str, float]
     scores_by_task: dict[str, float]
     scores_by_custom_group: dict[str, dict[str, float]] = Field(default_factory=dict)
@@ -424,8 +433,8 @@ class BenchmarkLeadersSchema(_CamelModel):
 class TaskScoreRowSchema(_CamelModel):
     """One row of `/tasks/{name}/scores`.
 
-    ``score`` is mean across subsets (each subset = max across splits the model
-    ran), or ``null`` for partial coverage. ``subset_scores[subset][split]``
+    ``score`` is mean across subsets (each subset = mean across its splits), or
+    ``null`` for partial coverage. ``subset_scores[subset][split]``
     lets the frontend pivot either way without a second request.
     """
 

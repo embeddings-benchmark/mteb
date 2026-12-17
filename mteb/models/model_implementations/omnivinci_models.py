@@ -259,7 +259,7 @@ class OmniVinciWrapper(AbsEncoder):
 
 
 _OMNIVINCI_CITATION = r"""
-@article{ye2025omnivinci,
+@article{ye_omnivinci_2025,
     title={OmniVinci: Enhancing Architecture and Data for Omni-Modal Understanding LLM},
     author={Ye, Hanrong and Yang, Chao-Han Huck and Goel, Arushi and Huang, Wei and Zhu, Ligeng and Su, Yuanhang and Lin, Sean and Cheng, An-Chieh and Wan, Zhen and Tian, Jinchuan and others},
     journal={arXiv preprint arXiv:2510.15870},
@@ -295,5 +295,10 @@ omnivinci = ModelMeta(
     # the remote code needs transformers 4.46 plus packages mteb does not ship
     # (openai-whisper, kaldiio, decord, s2wrapper from git); see the model card
     # https://huggingface.co/nvidia/omnivinci
-    extra_requirements_groups=["audio", "video", "transformers-v4"],
+    # the remote code was written for transformers==4.46.0, torch==2.8.*, einops>=0.8.0, openai-whisper>=20240930,
+    # soundfile>=0.13.1, opencv-python-headless>=4.0.0, kaldiio>=2.18.0, decord>=0.6.0, librosa>=0.10.0,
+    # beartype>=0.18.0, accelerate>=1.0.0, s2wrapper @ git+https://github.com/bfshi/scaling_on_scales,
+    # deepspeed>=0.9.0, torchvision>=0.15.0, torchaudio>=2.0.0, torchcodec==0.7.0, av>=10.0.0, numpy>=1.23.0,<2.0.0,
+    # flash-attn>=2.6.3
+    extra_requirements_groups=["audio", "video", "transformers<5", "soundfile>=0.13.1"],
 )

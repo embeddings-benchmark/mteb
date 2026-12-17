@@ -379,7 +379,7 @@ class OmniRetrieverWrapper(AbsEncoder):
 
 
 _OMNIRETRIEVER_CITATION = r"""
-@inproceedings{liu2026omniretriever,
+@inproceedings{liu_omniretriever_2026,
   author = {Liu, Yunze and Wu, Chi-Hao and Zhou, Enmin and Shen, Junxiao},
   booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
   doi = {10.18653/2026.emnlp-main.541},
@@ -417,7 +417,6 @@ omniretriever_7b = ModelMeta(
     model_type=["dense"],
     citation=_OMNIRETRIEVER_CITATION,
     # "audio" is appended automatically from `modalities`; "video" (torchcodec)
-    # is not, and "omniretriever" carries peft plus the transformers pin the
-    # WAVE-7B remote code needs.
-    extra_requirements_groups=["omniretriever", "video"],
+    # is not. The WAVE-7B remote code needs peft and this transformers version.
+    extra_requirements_groups=["video", "peft>=0.11.0", "transformers>=4.51.0,<4.52.0"],
 )

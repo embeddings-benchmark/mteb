@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import tempfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -182,8 +181,7 @@ class BenchmarkAggregation(HelpfulStrEnum):
     def aggregate(self, task_results: list[TaskResult]) -> dict[str, float | None]:
         """Compute this aggregation's per-model scores in Python.
 
-        Mirrors the polars branch that
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
+        Mirrors the polars branch that _create_summary_table
         would take for this enum value, so
         [Benchmark.get_score][mteb.benchmarks.benchmark.Benchmark.get_score]
         and the leaderboard summary stay numerically consistent on the same
@@ -283,10 +281,13 @@ def _get_benchmarks_on_leaderboard() -> set[str]:
 
 @dataclass
 class Benchmark:
+    # Docstring convention: dataclass constructor fields go under Args;
+    # ClassVars go under Attributes because they are not constructor parameters.
     """A benchmark object intended to run a certain benchmark within MTEB.
 
     Args:
         name: The name of the benchmark
+        version: The benchmark release label, e.g. `"v2"` or `"beta"`, if available.
         aliases: Alternative names for the benchmark
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
@@ -301,7 +302,9 @@ class Benchmark:
             [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping]
             instances — a `CustomGrouping`'s mere presence in this sequence
             turns on its dynamic per-group columns, no separate field needed.
-        summary_sort_column: The column to sort benchmarks by on leaderboard
+
+    Attributes:
+        summary_sort_column: The column or columns to sort benchmarks by on the leaderboard.
 
     Examples:
         >>> Benchmark(
@@ -332,6 +335,7 @@ class Benchmark:
         BenchmarkAggregation.TASK_TYPES,
     )
     show_zero_shot: bool = True
+    version: str | None = None
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
     # columns descending and adds a 1-indexed ``summary_rank_column`` rank.
@@ -383,17 +387,6 @@ class Benchmark:
         return _build_per_task_pivot(pl_df)
 
     def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
-        """Create summary table from a long polars pre-agg frame.
-
-        Thin wrapper around
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
-        that forwards
-        [aggregations][mteb.benchmarks.benchmark.Benchmark.aggregations],
-        [summary_sort_column][mteb.benchmarks.benchmark.Benchmark.summary_sort_column],
-        and
-        [summary_rank_column][mteb.benchmarks.benchmark.Benchmark.summary_rank_column].
-        Called by the leaderboard app.
-        """
         from mteb.benchmarks._create_table import _create_summary_table
 
         return _create_summary_table(
@@ -580,23 +573,19 @@ class Benchmark:
             benchmark_config.merge(existing_eval) if existing_eval else benchmark_config
         )
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(benchmark_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.benchmark_hf_repo,
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=benchmark_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.benchmark_hf_repo,
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(
             name=self.name,
-            description=self.description,
+            description=self.description or "",
             tasks=[
                 HFEvalTaskConfig(
                     id=self.name,
@@ -797,7 +786,7 @@ class MIEBBenchmark(Benchmark):
     )
     # Rank rows by the per-type mean column rather than Borda count. Honoured
     # by ``Benchmark._create_summary_table`` (passed as ``sort_by``).
-    summary_sort_column: ClassVar[str] = "Mean (TaskType)"
+    summary_sort_column = "Mean (TaskType)"
 
 
 @dataclass
@@ -822,9 +811,9 @@ class VidoreBenchmark(Benchmark):
     # so the computed zero-shot percentage is 100 % for every row. Hide the
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
-    summary_sort_column: ClassVar[Sequence[str]] = (
+    summary_sort_column = (
         "Mean (Task)",
         "Mean (Public)",
         "Mean (Private)",
     )
-    summary_rank_column: ClassVar[str] = "Rank (Mean Task)"
+    summary_rank_column = "Rank (Mean Task)"

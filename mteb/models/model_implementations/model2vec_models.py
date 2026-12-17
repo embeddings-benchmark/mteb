@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-MODEL2VEC_CITATION = """@software{minishlab2024model2vec,
+MODEL2VEC_CITATION = """@software{tulkens_model2vec_2024,
   author       = {Stephan Tulkens and {van Dongen}, Thomas},
   title        = {Model2Vec: Fast State-of-the-Art Static Embeddings},
   year         = {2024},
@@ -745,7 +745,7 @@ pubmed_bert_100k = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-100K#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_500k = ModelMeta(
@@ -771,7 +771,7 @@ pubmed_bert_500k = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-500K#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_1m = ModelMeta(
@@ -797,7 +797,7 @@ pubmed_bert_1m = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-1M#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_2m = ModelMeta(
