@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import json
 import logging
+from pathlib import PurePath, PureWindowsPath
 from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, unquote
 
@@ -38,7 +39,8 @@ def get_cache() -> ResultCache:
 # v4: preserve the stored experiment ID even when experiment kwargs are absent.
 # v5: the unified task frame retains separate rows per experiment.
 # v6: keep the experiment kwargs in the unified frame for task-detail responses.
-_CACHE_SCHEMA_VERSION = 6
+# v7: record the expected per-benchmark shard files in the manifest.
+_CACHE_SCHEMA_VERSION = 7
 
 _UNIFIED_SCHEMA = {
     "model_name": pl.Utf8,
@@ -150,6 +152,9 @@ def _read_disk_cache(  # noqa: PLR0911
     except (OSError, json.JSONDecodeError) as exc:
         logger.warning("disk cache manifest unreadable (%s); rebuilding", exc)
         return None
+    if not isinstance(manifest, dict):
+        logger.warning("disk cache manifest has an invalid shape; rebuilding")
+        return None
     if manifest.get("repo_id") != repo_id:
         logger.info("disk cache repo_id mismatch; rebuilding")
         return None
@@ -159,6 +164,17 @@ def _read_disk_cache(  # noqa: PLR0911
     if current_sha is not None and manifest.get("sha") != current_sha:
         logger.info("disk cache SHA mismatch (HF dataset updated); rebuilding")
         return None
+    shard_names = manifest.get("shards")
+    if not isinstance(shard_names, list) or any(
+        not isinstance(name, str)
+        or PurePath(name).name != name
+        or PureWindowsPath(name).name != name
+        or not name.endswith(".parquet")
+        or name == _UNIFIED_FILE
+        for name in shard_names
+    ):
+        logger.warning("disk cache shard list is invalid; rebuilding")
+        return None
     unified_path = cache_dir / _UNIFIED_FILE
     if not unified_path.exists():
         logger.warning("disk cache unified frame missing; rebuilding")
@@ -167,9 +183,11 @@ def _read_disk_cache(  # noqa: PLR0911
     try:
         unified = pl.read_parquet(unified_path)
         loaded: dict[str, pl.DataFrame] = {}
-        for parquet_path in cache_dir.glob("*.parquet"):
-            if parquet_path.name == _UNIFIED_FILE:
-                continue
+        for shard_name in shard_names:
+            parquet_path = cache_dir / shard_name
+            if not parquet_path.is_file():
+                logger.warning("disk cache shard missing (%s); rebuilding", shard_name)
+                return None
             bench_name = unquote(parquet_path.stem)
             loaded[bench_name] = pl.read_parquet(parquet_path)
     except (OSError, pl.exceptions.PolarsError) as exc:
@@ -208,7 +226,12 @@ def _finalize_disk_cache(
     _atomic_write(cache_dir / _UNIFIED_FILE, unified.write_parquet)
 
     manifest_body = json.dumps(
-        {"repo_id": repo_id, "sha": sha, "schema_version": _CACHE_SCHEMA_VERSION}
+        {
+            "repo_id": repo_id,
+            "sha": sha,
+            "schema_version": _CACHE_SCHEMA_VERSION,
+            "shards": sorted(name for name in keep if name != _UNIFIED_FILE),
+        }
     )
     _atomic_write(
         cache_dir / _MANIFEST_FILE,
