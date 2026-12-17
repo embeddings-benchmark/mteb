@@ -154,7 +154,9 @@ class Qwen3RerankerWrapper:
         import torch
 
         with torch.inference_mode():
-            queries = [text for batch in inputs1 for text in batch["text"]]
+            queries = [
+                text for batch in inputs1 for text in batch.get("query", batch["text"])
+            ]
             instructions = None
             if "instruction" in inputs1.dataset.features:
                 instructions = [
