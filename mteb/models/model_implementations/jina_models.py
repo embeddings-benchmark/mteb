@@ -861,9 +861,7 @@ _OMNI_V5_1_MODEL_PROMPTS = {
     "AudioMultilabelClassification": "retrieval",
     "AudioReranking": "clustering",
     "VideoZeroshotClassification": "text-matching",
-    "VideoClustering": "classification",
     "VisionCentricQA": "clustering",
-    "ImageClustering": "classification",
 }
 
 
