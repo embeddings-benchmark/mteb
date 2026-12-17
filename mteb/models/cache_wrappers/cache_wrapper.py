@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import warnings
 from pathlib import Path
@@ -19,7 +21,6 @@ from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
 
-
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
     from torch.utils.data import DataLoader
 
-    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.abstasks.task_metadata import PromptDict, TaskMetadata
     from mteb.models.cache_wrappers.cache_backend_protocol import (
         CacheBackendProtocol,
     )
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _EXPERIMENTS_FOLDER_NAME = "experiments"
+_TASK_PROMPTS_FOLDER_NAME = "task_prompts"
 _MTEB_VERSION_FILE_NAME = "mteb_version"
 
 
@@ -64,6 +66,16 @@ def _check_mteb_version(cache_path: Path) -> None:
         )
         logger.warning(msg)
         warnings.warn(msg, stacklevel=2)
+
+
+def _task_prompt_hash(prompt: str | PromptDict | None) -> str | None:
+    """Return a stable hash for a task prompt, or ``None`` when no prompt is set."""
+    if prompt is None:
+        return None
+    prompt_json = json.dumps(
+        prompt, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(prompt_json.encode("utf-8")).hexdigest()
 
 
 def _to_cpu(vectors: Array) -> Array:
@@ -96,7 +108,7 @@ class _CachedEncoderBase:
         self.cache_path.mkdir(parents=True, exist_ok=True)
         self.cache_backend = cache_backend
         self.cache_dict: dict[
-            tuple[str, PromptType | None, str | None], CacheBackendProtocol
+            tuple[str, PromptType | None, str | None, str | None], CacheBackendProtocol
         ] = {}
         logger.info(f"Initialized {type(self).__name__}")
 
@@ -119,7 +131,13 @@ class _CachedEncoderBase:
         """Return cached embeddings, encoding only the inputs missing from the cache with `encode_fn`."""
         task_name = task_metadata.name
         try:
-            cache = self._get_or_create_cache(task_name, prompt_type, kwargs)
+            task_prompt_hash = _task_prompt_hash(task_metadata.prompt)
+            cache = self._get_or_create_cache(
+                task_name,
+                prompt_type,
+                kwargs,
+                task_prompt_hash=task_prompt_hash,
+            )
 
             all_items: Dataset = inputs.dataset  # ty: ignore[invalid-assignment]
             cached_vectors: list[Array] = []
@@ -211,6 +229,8 @@ class _CachedEncoderBase:
         task_name: str,
         prompt_type: PromptType | None,
         encode_kwargs: dict[str, Any] | None = None,
+        *,
+        task_prompt_hash: str | None = None,
     ) -> CacheBackendProtocol:
         """Get or create cache for the wrapped model and a specific task, prompt type and experiment.
 
@@ -219,12 +239,13 @@ class _CachedEncoderBase:
             prompt_type: Prompt role used to encode the inputs
             encode_kwargs: Keyword arguments forwarded to the wrapped model's ``encode``.
                 Settings that change the embeddings (e.g. ``precision`` or ``truncate_dim``) namespace the cache.
+            task_prompt_hash: Hash of the task metadata prompt, if one is set.
 
         Returns:
             Cache backend instance for the task
         """
         experiment_name = self._experiment_name(encode_kwargs or {})
-        cache_key = (task_name, prompt_type, experiment_name)
+        cache_key = (task_name, prompt_type, experiment_name, task_prompt_hash)
         if cache_key not in self.cache_dict:
             cache_path = self.cache_path
             meta = self.mteb_model_meta
@@ -235,6 +256,8 @@ class _CachedEncoderBase:
                     / (meta.revision or "no_revision_available")
                 )
             cache_path /= task_name
+            if task_prompt_hash is not None:
+                cache_path = cache_path / _TASK_PROMPTS_FOLDER_NAME / task_prompt_hash
             if experiment_name is not None:
                 cache_path = cache_path / _EXPERIMENTS_FOLDER_NAME / experiment_name
             if prompt_type is not None:
