@@ -78,6 +78,6 @@ webtile_scavenge_270m = ModelMeta(
     memory_usage_mb=1034,
     modalities=["text"],
     output_dtypes=OutputDType.FLOAT32,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
     contacts=["bokroxy"],
 )
