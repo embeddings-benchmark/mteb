@@ -9,6 +9,7 @@ from mteb.benchmarks.benchmark import (
     CustomGrouping,
     HUMEBenchmark,
     MIEBBenchmark,
+    RealMMRAGBenchmark,
     VidoreBenchmark,
 )
 from mteb.get_tasks import MTEBTasks, get_task, get_tasks
@@ -3965,6 +3966,103 @@ VISRAG_RETRIEVAL = Benchmark(
   year = {2025},
 }
 """,
+)
+
+
+_REAL_MM_RAG_TASKS = {
+    "FinReport": "RealMMRAGFinReportRetrieval.v2",
+    "FinSlides": "RealMMRAGFinSlidesRetrieval.v2",
+    "TechReport": "RealMMRAGTechReportRetrieval.v2",
+    "TechSlides": "RealMMRAGTechSlidesRetrieval.v2",
+}
+
+
+def _real_mm_rag_group(
+    label: str, sets: list[str], level: str, description: str
+) -> CustomGroup:
+    return CustomGroup(
+        label=label,
+        tasks=[get_task(_REAL_MM_RAG_TASKS[s], hf_subsets=[level]) for s in sets],
+        description=description,
+    )
+
+
+_REAL_MM_RAG_LEVELS = {
+    "level_0": "Original queries.",
+    "level_1": "Queries lightly rephrased.",
+    "level_2": "Queries rephrased further.",
+    "level_3": "Queries most strongly rephrased, sharing the least wording with the page.",
+}
+
+REAL_MM_RAG = RealMMRAGBenchmark(
+    name="REAL-MM-RAG(v1)",
+    version="v1",
+    aliases=["REAL-MM-RAG", "RealMMRAG"],
+    display_name="REAL-MM-RAG",
+    tasks=get_tasks(tasks=list(_REAL_MM_RAG_TASKS.values())),
+    description="Real-world multi-modal document retrieval over long financial and technical reports and slide decks rich in tables, charts and figures. Each task holds the same queries at four rephrasing levels, from the original wording (level 0) to strong rephrasing (level 3). Models are ranked on level 0; the rephrased levels show how robust a model is when the query does not reuse the page's words.",
+    reference="https://aclanthology.org/2025.acl-long.1528/",
+    citation=r"""
+@inproceedings{wasserman_real-mm-rag_2025,
+  address = {Vienna, Austria},
+  author = {Wasserman, Navve and Pony, Roi and Naparstek, Oshri and Goldfarb, Adi Raz and Schwartz, Eli and Barzelay, Udi and Karlinsky, Leonid},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.acl-long.1528},
+  editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  isbn = {979-8-89176-251-0},
+  month = jul,
+  pages = {31660--31683},
+  publisher = {Association for Computational Linguistics},
+  title = {{REAL}-{MM}-{RAG}: A Real-World Multi-Modal Retrieval Benchmark},
+  url = {https://aclanthology.org/2025.acl-long.1528/},
+  year = {2025},
+}
+""",
+    aggregations=(
+        CustomGrouping(
+            name="Rephrasing",
+            groups=tuple(
+                _real_mm_rag_group(
+                    f"Level {level[-1]}", list(_REAL_MM_RAG_TASKS), level, description
+                )
+                for level, description in _REAL_MM_RAG_LEVELS.items()
+            ),
+        ),
+        CustomGrouping(
+            name="Domain",
+            groups=(
+                _real_mm_rag_group(
+                    "Finance",
+                    ["FinReport", "FinSlides"],
+                    "level_0",
+                    "Financial reports and slides, original queries.",
+                ),
+                _real_mm_rag_group(
+                    "Tech",
+                    ["TechReport", "TechSlides"],
+                    "level_0",
+                    "Technical reports and slides, original queries.",
+                ),
+            ),
+        ),
+        CustomGrouping(
+            name="Format",
+            groups=(
+                _real_mm_rag_group(
+                    "Reports",
+                    ["FinReport", "TechReport"],
+                    "level_0",
+                    "Long text-heavy reports, original queries.",
+                ),
+                _real_mm_rag_group(
+                    "Slides",
+                    ["FinSlides", "TechSlides"],
+                    "level_0",
+                    "Slide decks, original queries.",
+                ),
+            ),
+        ),
+    ),
 )
 
 _MAEB_CITATION = """@misc{assadi_maeb_2026,

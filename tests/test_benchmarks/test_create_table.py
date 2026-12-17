@@ -506,3 +506,40 @@ def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
         assert set(incomplete(partial_only)["model_name"]) == {PARTIAL_MODEL}
         assert incomplete(pl_df.filter(pl.col("model_name") == FULL_MODEL)).is_empty()
     assert _build_per_task_pivot(partial_only) is None
+
+
+def test_real_mm_rag_ranks_on_level_0():
+    """REAL-MM-RAG ranks on the original queries, not the mean over levels."""
+    benchmark = mteb.get_benchmark("REAL-MM-RAG")
+    # FULL_MODEL wins level 0, PARTIAL_MODEL wins every rephrased level.
+    level_scores = {
+        FULL_MODEL: [0.9, 0.1, 0.1, 0.1],
+        PARTIAL_MODEL: [0.8, 0.7, 0.7, 0.7],
+    }
+    rows = [
+        {
+            "model_name": model,
+            "task_name": task.metadata.name,
+            "split": "test",
+            "subset": f"level_{level}",
+            "score": score,
+        }
+        for model, scores in level_scores.items()
+        for task in benchmark.tasks
+        for level, score in enumerate(scores)
+    ]
+    summary = benchmark._create_summary_table(pl.DataFrame(rows))
+
+    level_0 = "__cg__Rephrasing::Level 0"
+    assert summary.primary_metric_col == level_0
+    assert summary.rank_col == "Rank (Level 0)"
+    assert summary.df.select("Model", "Rank (Level 0)", "Rank (Borda)").rows() == [
+        (FULL_MODEL, 1, 2),
+        (PARTIAL_MODEL, 2, 1),
+    ]
+    assert set(summary.custom_group_cols) == {"Rephrasing", "Domain", "Format"}
+    full = summary.df.row(0, named=True)
+    assert full[level_0] == pytest.approx(0.9)
+    assert full["__cg__Rephrasing::Level 3"] == pytest.approx(0.1)
+    assert full["__cg__Domain::Finance"] == pytest.approx(0.9)
+    assert full["__cg__Format::Slides"] == pytest.approx(0.9)

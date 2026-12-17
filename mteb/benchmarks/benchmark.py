@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Literal, cast
@@ -817,3 +817,39 @@ class VidoreBenchmark(Benchmark):
         "Mean (Private)",
     )
     summary_rank_column = "Rank (Mean Task)"
+
+
+@dataclass
+class RealMMRAGBenchmark(Benchmark):
+    """Wrapper for the REAL-MM-RAG benchmark.
+
+    Its tasks have one subset per query rephrasing level, so a task score is the
+    mean over all levels. The leaderboard instead ranks on the original queries:
+    the `main_column` custom group (`Rephrasing::Level 0`) is the sort column and
+    the primary metric. The other custom groups show the rephrased levels and the
+    domain and format splits.
+    """
+
+    main_column: ClassVar[str] = "Rephrasing::Level 0"
+    summary_rank_column = "Rank (Level 0)"
+
+    def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
+        from mteb.benchmarks._create_table import (
+            _CUSTOM_GROUP_COL_PREFIX,
+            _create_summary_table,
+        )
+
+        main_col = f"{_CUSTOM_GROUP_COL_PREFIX}{self.main_column}"
+        try:
+            summary = _create_summary_table(
+                pl_df,
+                aggregations=self.aggregations,
+                sort_by=main_col,
+                rank_column_name=self.summary_rank_column,
+            )
+        except pl.exceptions.ColumnNotFoundError:
+            # No model has level-0 scores yet: keep the default Borda ranking.
+            return super()._create_summary_table(pl_df)
+        if summary.is_empty:
+            return summary
+        return replace(summary, primary_metric_col=main_col)
