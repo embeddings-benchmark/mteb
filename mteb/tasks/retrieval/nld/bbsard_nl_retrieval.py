@@ -52,6 +52,7 @@ class BBSARDNLRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Gegeven een juridische vraag, haal documenten op die kunnen helpen bij het beantwoorden van de vraag"
         },
+        superseded_by="bBSARDNLRetrieval.v2",
     )
 
 
@@ -59,13 +60,14 @@ class BBSARDNLRetrievalv2(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="bBSARDNLRetrieval.v2",
         description="Given a legal question from a Belgian citizen, retrieve the relevant articles of Belgian law. "
-        "This version is based on the Dutch test set of bLLeQA, which extends and corrects bBSARD: the questions were "
-        "translated from French by an LLM, then reviewed and corrected by a bilingual legal expert, who also checked "
-        "that the cited articles support the answers. The articles are the official Dutch texts.",
+        "This version uses the articles and relevance annotations of bLLeQA, which extends and corrects bBSARD, for "
+        "the 590 questions that are in both datasets. The questions come from all bLLeQA splits and were translated "
+        "from French by an LLM, then reviewed and corrected by a bilingual legal expert, who also checked that the "
+        "cited articles support the answers. The articles are the official Dutch texts.",
         reference="https://aclanthology.org/2026.knowfm-1.4/",
         dataset={
             "path": "clips-hub/mteb-nl-bbsard-v2",
-            "revision": "0479e6b76cf924e762d4bf72b29ea27aa1daa974",
+            "revision": "14f03c3776ba5149a7e241604f13c1677f49b50a",
         },
         type="Retrieval",
         category="t2t",
@@ -83,8 +85,6 @@ class BBSARDNLRetrievalv2(AbsTaskRetrieval):
         # articles: found (official Dutch texts), questions: machine-translated and human-edited
         sample_creation="multiple",
         adapted_from=["bBSARDNLRetrieval"],
-        is_public=False,
-        contributed_by="CLiPS, University of Antwerp",
         bibtex_citation=r"""
 @inproceedings{banar_blleqa_2026,
   address = {San Diego, California, United States},

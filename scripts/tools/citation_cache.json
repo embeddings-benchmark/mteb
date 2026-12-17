@@ -551,6 +551,16 @@
                 "note": ""
             }
         },
+        "banar_blleqa_2026|10.18653/v1/2026.knowfm-1.4||b{ll}e{qa}: benchmarking {llm}s for grounded legal question-answering in {f}rench and {d}utch|2026": {
+            "stored_at": 1797511833.3943949,
+            "value": {
+                "verdict": "OK",
+                "found_title": "bLLeQA: Benchmarking LLMs for Grounded Legal Question-Answering in French and Dutch",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "banar_mteb-nl_2026|10.18653/v1/2026.findings-acl.1236||{mteb}-{nl} and {e}5-{nl}: embedding benchmark and models for {d}utch|2026": {
             "stored_at": 1796920727.0468574,
             "value": {
