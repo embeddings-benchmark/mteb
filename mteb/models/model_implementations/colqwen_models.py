@@ -30,51 +30,6 @@ from .colpali_models import (
 logger = logging.getLogger(__name__)
 
 
-def _to_pil_images(
-    images: Sequence[Any], device: str, *, convert_rgb: bool = False
-) -> list[Any]:
-    from PIL import Image
-
-    to_pil_image = None
-    pil_images = []
-    for image in images:
-        pil_image = image
-        if not isinstance(pil_image, Image.Image):
-            if to_pil_image is None:
-                from torchvision.transforms.functional import to_pil_image
-            pil_image = to_pil_image(pil_image.to(device))
-        if convert_rgb:
-            pil_image = pil_image.convert("RGB")
-        pil_images.append(pil_image)
-    return pil_images
-
-
-def _encode_colqwen_modalities(
-    modality_inputs: list[Mapping[str, torch.Tensor]],
-    forward: Callable[[dict[str, torch.Tensor]], torch.Tensor],
-    device: str,
-) -> list[torch.Tensor]:
-    import torch
-
-    modality_embeddings = []
-    for inputs in modality_inputs:
-        model_inputs = {key: value.to(device) for key, value in inputs.items()}
-        embeddings = forward(model_inputs).cpu().to(torch.float32)
-        if len(modality_inputs) == 1:
-            return list(embeddings)
-
-        # The processor pads each modality independently. Strip those positions
-        # before joining so a sample has padding only after its fused tokens.
-        masks = inputs["attention_mask"].cpu().bool()
-        modality_embeddings.append(
-            [embedding[mask] for embedding, mask in zip(embeddings, masks, strict=True)]
-        )
-
-    return [
-        torch.cat(tokens, dim=0) for tokens in zip(*modality_embeddings, strict=True)
-    ]
-
-
 class ColQwen2Wrapper(ColPaliEngineWrapper):
     """Wrapper for ColQwen2 model."""
 
@@ -167,72 +122,61 @@ class ColQwen3_5Wrapper(AbsEncoder):  # noqa: N801
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        if (
-            "text" not in inputs.dataset.features
-            and "image" not in inputs.dataset.features
-        ):
-            raise ValueError("No text or image features found in inputs.")
         return self.get_fused_embeddings(inputs, **kwargs)
 
-    def _encode_inputs(self, encoded_inputs: dict[str, torch.Tensor]) -> torch.Tensor:
+    def encode_input(self, inputs: dict[str, torch.Tensor]) -> torch.Tensor:
         # Clear stale rope_deltas cache to avoid shape mismatches across batches
         if hasattr(self.model, "rope_deltas"):
             self.model.rope_deltas = None
         # ColQwen3_5.forward returns the projection tensor directly (not a named tuple)
-        return self.model(**encoded_inputs)
+        return self.model(**inputs)
 
     def get_fused_embeddings(
         self,
-        image_texts_pairs: DataLoader[BatchedInput] | None = None,
+        image_texts_pairs: DataLoader[BatchedInput],
         batch_size: int = 32,
         show_progress_bar: bool = True,
+        *,
+        modalities: Sequence[str] | None = None,
         **kwargs: Any,
-    ) -> Array:
+    ) -> torch.Tensor:
         import torch
 
-        contains_image = "image" in image_texts_pairs.dataset.features
-        contains_text = "text" in image_texts_pairs.dataset.features
-        contains_both = contains_image and contains_text
-
-        if contains_both:
-            progress_desc = "Encoding images+texts"
-        elif contains_image:
-            progress_desc = "Encoding images"
-        elif contains_text:
-            progress_desc = "Encoding texts"
-        else:
+        if modalities is None:
+            modalities = image_texts_pairs.dataset.features
+        processors = {}
+        if "text" in modalities:
+            processors["text"] = self.processor.process_queries
+        if "image" in modalities:
+            processors["image"] = self.processor.process_images
+        if not processors:
             raise ValueError("No text or image features found in inputs.")
 
-        all_embeds: list[torch.Tensor] = []
+        all_embeds = []
         with torch.no_grad():
             for batch in tqdm(
-                image_texts_pairs,
-                disable=not show_progress_bar,
-                desc=progress_desc,
+                image_texts_pairs, disable=not show_progress_bar, desc="Encoding"
             ):
-                if contains_both and len(batch["image"]) != len(batch["text"]):
-                    raise ValueError(
-                        "The number of texts and images must have the same length"
+                parts = []
+                for key, process in processors.items():
+                    features = process(batch[key])
+                    inputs = {k: v.to(self.device) for k, v in features.items()}
+                    embeddings = self.encode_input(inputs).cpu().float()
+                    if len(processors) == 1:
+                        all_embeds.extend(embeddings)
+                        continue
+
+                    # Each modality is padded independently. Keep only real tokens for MaxSim.
+                    masks = features["attention_mask"].cpu().bool()
+                    parts.append(
+                        [row[mask] for row, mask in zip(embeddings, masks, strict=True)]
+                    )
+                if parts:
+                    all_embeds.extend(
+                        torch.cat(pair) for pair in zip(*parts, strict=True)
                     )
 
-                modality_inputs = []
-                if contains_text:
-                    modality_inputs.append(
-                        self.processor.process_queries(batch["text"])
-                    )
-                if contains_image:
-                    imgs = _to_pil_images(batch["image"], self.device, convert_rgb=True)
-                    modality_inputs.append(self.processor.process_images(imgs))
-                all_embeds.extend(
-                    _encode_colqwen_modalities(
-                        modality_inputs, self._encode_inputs, self.device
-                    )
-                )
-
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return torch.nn.utils.rnn.pad_sequence(all_embeds, batch_first=True)
 
     def similarity(self, a: Array, b: Array) -> Array:
         import torch
