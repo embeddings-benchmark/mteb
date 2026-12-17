@@ -6561,6 +6561,16 @@
                 "note": ""
             }
         },
+        "stolov_similar_2026||2612.19826|similar but not asserted: relever, a benchmark for relation evidence retrieval|2026": {
+            "stored_at": 1797525947.6001477,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Similar but Not Asserted: RELEVER, a Benchmark for Relation Evidence Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "stoter_classification_2018|10.1109/icassp.2018.8462159||classification vs. regression in supervised learning for single channel speaker count estimation|2018": {
             "stored_at": 1796920680.5409753,
             "value": {
