@@ -170,7 +170,7 @@ class VisRAGRetWrapper(AbsEncoder):
         raise ValueError("Inputs contain neither 'text' nor 'image' features.")
 
 
-VISRAG_CITATION = """@inproceedings{yu2024visrag,
+VISRAG_CITATION = """@inproceedings{yu_visrag_2025,
   archiveprefix = {arXiv},
   author = {Shi Yu and Chaoyue Tang and Bokai Xu and Junbo Cui and Junhao Ran and Yukun Yan and Zhenghao Liu and Shuo Wang and Xu Han and Zhiyuan Liu and Maosong Sun},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -213,6 +213,11 @@ visrag_ret = ModelMeta(
     modalities=["image", "text"],
     model_type=["dense"],
     citation=VISRAG_CITATION,
-    extra_requirements_groups=("visrag-ret",),
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=(
+        "accelerate>=0.26.0",
+        "sentencepiece>=0.1.99",
+        "timm>=1.0.15,<1.1.0",
+        "torchvision>=0.16.0",
+        "transformers>=4.49.0,<4.53",
+    ),
 )

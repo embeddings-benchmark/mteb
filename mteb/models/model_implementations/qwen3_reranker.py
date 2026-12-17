@@ -53,6 +53,25 @@ class Qwen3RerankerWrapper:
         self.token_false_id = self.tokenizer.convert_tokens_to_ids("no")
         self.token_true_id = self.tokenizer.convert_tokens_to_ids("yes")
 
+        output_embeddings = self.model.get_output_embeddings()
+        if output_embeddings is None:
+            msg = f"Model {model_name_or_path!r} does not expose output embeddings."
+            raise ValueError(msg)
+        lm_weight = output_embeddings.weight.detach()
+        self.diff_head = (
+            lm_weight[self.token_true_id].float()
+            - lm_weight[self.token_false_id].float()
+        ).contiguous()
+        lm_bias = getattr(output_embeddings, "bias", None)
+        self.diff_bias = (
+            (
+                lm_bias.detach()[self.token_true_id].float()
+                - lm_bias.detach()[self.token_false_id].float()
+            )
+            if lm_bias is not None
+            else None
+        )
+
         self.prefix = (
             "<|im_start|>system\nJudge whether the Document meets the requirements "
             "based on the Query and the Instruct provided. Note that the answer can "
@@ -94,17 +113,31 @@ class Qwen3RerankerWrapper:
             inputs[key] = inputs[key].to(self.device)
         return inputs
 
-    def compute_logits(self, inputs: dict) -> list[float]:
+    def compute_logits(self, inputs: dict[str, Any]) -> list[float]:
         import torch
 
+        model_inputs = dict(inputs)
+        if (
+            model_inputs.get("position_ids") is None
+            and model_inputs.get("attention_mask") is not None
+            and model_inputs["attention_mask"].ndim == 2
+        ):
+            model_inputs["position_ids"] = (
+                model_inputs["attention_mask"].long().cumsum(dim=-1) - 1
+            ).clamp(min=0)
+        if model_inputs.get("use_cache") is None:
+            model_inputs["use_cache"] = False
+
         with torch.no_grad():
-            batch_scores = self.model(**inputs).logits[:, -1, :]
-            true_vector = batch_scores[:, self.token_true_id]
-            false_vector = batch_scores[:, self.token_false_id]
-            batch_scores = torch.stack([false_vector, true_vector], dim=1)
-            # upcast the logits to float32 before the softmax
-            batch_scores = torch.nn.functional.log_softmax(batch_scores.float(), dim=1)
-            return batch_scores[:, 1].exp().tolist()
+            last_hidden = (
+                self.model.base_model(**model_inputs)
+                .last_hidden_state[:, -1, :]
+                .float()
+            )
+            margin = (last_hidden * self.diff_head.to(last_hidden.device)).sum(dim=-1)
+            if self.diff_bias is not None:
+                margin += self.diff_bias.to(last_hidden.device)
+            return torch.sigmoid(margin.cpu().double()).tolist()
 
     def predict(
         self,
@@ -174,7 +207,7 @@ qwen3_reranker_training_data = {
     # + synthetic data
 }
 
-QWEN3_CITATION = """@article{qwen3embedding,
+QWEN3_CITATION = """@article{zhang_qwen3_2025,
   title={Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models},
   author={Zhang, Yanzhao and Li, Mingxin and Long, Dingkun and Zhang, Xin and Lin, Huan and Yang, Baosong and Xie, Pengjun and Yang, An and Liu, Dayiheng and Lin, Junyang and Huang, Fei and Zhou, Jingren},
   journal={arXiv preprint arXiv:2506.05176},
@@ -211,7 +244,6 @@ qwen3_reranker_0_6b = ModelMeta(
     model_type=["cross-encoder"],
     citation=QWEN3_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 qwen3_reranker_4b = ModelMeta(
@@ -243,7 +275,6 @@ qwen3_reranker_4b = ModelMeta(
     model_type=["cross-encoder"],
     citation=QWEN3_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 qwen3_reranker_8b = ModelMeta(
@@ -275,5 +306,4 @@ qwen3_reranker_8b = ModelMeta(
     model_type=["cross-encoder"],
     citation=QWEN3_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )

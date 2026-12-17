@@ -9,7 +9,6 @@ from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import AudioCollator, fixed_numpy_seed
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -186,7 +185,7 @@ clap_htsat_fused = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/LAION-AI/CLAP",
-    public_training_data="https://laion.ai/blog/laion-audio-630k/",
+    public_training_data="https://github.com/LAION-AI/audio-dataset/tree/main/laion-audio-630k",
     framework=["PyTorch"],
     reference="https://huggingface.co/laion/clap-htsat-fused",
     similarity_fn_name="cosine",
@@ -195,7 +194,7 @@ clap_htsat_fused = ModelMeta(
         # LAION-Audio-630K (not in MTEB)
     ),
     citation="""
-@inproceedings{wu2024largescalecontrastivelanguageaudiopretraining,
+@inproceedings{wu_large-scale_2023,
   author = {Wu, Yusong and Chen, Ke and Zhang, Tianyu and Hui, Yuchen and Berg-Kirkpatrick, Taylor and Dubnov, Shlomo},
   booktitle = {ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp49357.2023.10095969},
@@ -225,7 +224,7 @@ clap_htsat_unfused = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/LAION-AI/CLAP",
-    public_training_data="https://laion.ai/blog/laion-audio-630k/",
+    public_training_data="https://github.com/LAION-AI/audio-dataset/tree/main/laion-audio-630k",
     framework=["PyTorch"],
     reference="https://huggingface.co/laion/clap-htsat-unfused",
     similarity_fn_name="cosine",
@@ -234,7 +233,7 @@ clap_htsat_unfused = ModelMeta(
         # LAION-Audio-630K (not in MTEB)
     ),
     citation="""
-@inproceedings{wu2024largescalecontrastivelanguageaudiopretraining,
+@inproceedings{wu_large-scale_2023,
   author = {Wu, Yusong and Chen, Ke and Zhang, Tianyu and Hui, Yuchen and Berg-Kirkpatrick, Taylor and Dubnov, Shlomo},
   booktitle = {ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp49357.2023.10095969},
@@ -262,7 +261,7 @@ larger_clap_general = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/LAION-AI/CLAP",
-    public_training_data="https://laion.ai/blog/laion-audio-630k/",
+    public_training_data="https://github.com/LAION-AI/audio-dataset/tree/main/laion-audio-630k",
     framework=["PyTorch"],
     reference="https://huggingface.co/laion/larger_clap_general",
     similarity_fn_name="cosine",
@@ -271,7 +270,7 @@ larger_clap_general = ModelMeta(
         # LAION-Audio-630K (not in MTEB)
     ),
     citation="""
-@inproceedings{wu2024largescalecontrastivelanguageaudiopretraining,
+@inproceedings{wu_large-scale_2023,
   author = {Wu, Yusong and Chen, Ke and Zhang, Tianyu and Hui, Yuchen and Berg-Kirkpatrick, Taylor and Dubnov, Shlomo},
   booktitle = {ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp49357.2023.10095969},
@@ -299,7 +298,7 @@ larger_clap_music = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/LAION-AI/CLAP",
-    public_training_data="https://laion.ai/blog/laion-audio-630k/",
+    public_training_data="https://github.com/LAION-AI/audio-dataset/tree/main/laion-audio-630k",
     framework=["PyTorch"],
     reference="https://huggingface.co/laion/larger_clap_music",
     similarity_fn_name="cosine",
@@ -308,7 +307,7 @@ larger_clap_music = ModelMeta(
         # LAION-Audio-630K (not in MTEB)
     ),
     citation="""
-@inproceedings{wu2024largescalecontrastivelanguageaudiopretraining,
+@inproceedings{wu_large-scale_2023,
   author = {Wu, Yusong and Chen, Ke and Zhang, Tianyu and Hui, Yuchen and Berg-Kirkpatrick, Taylor and Dubnov, Shlomo},
   booktitle = {ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp49357.2023.10095969},
@@ -336,7 +335,7 @@ larger_clap_music_and_speech = ModelMeta(
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/LAION-AI/CLAP",
-    public_training_data="https://laion.ai/blog/laion-audio-630k/",
+    public_training_data="https://github.com/LAION-AI/audio-dataset/tree/main/laion-audio-630k",
     framework=["PyTorch"],
     reference="https://huggingface.co/laion/larger_clap_music_and_speech",
     similarity_fn_name="cosine",
@@ -345,7 +344,7 @@ larger_clap_music_and_speech = ModelMeta(
         # LAION-Audio-630K (not in MTEB)
     ),
     citation="""
-@inproceedings{wu2024largescalecontrastivelanguageaudiopretraining,
+@inproceedings{wu_large-scale_2023,
   author = {Wu, Yusong and Chen, Ke and Zhang, Tianyu and Hui, Yuchen and Berg-Kirkpatrick, Taylor and Dubnov, Shlomo},
   booktitle = {ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp49357.2023.10095969},
@@ -389,6 +388,9 @@ clap_large_v2 = ModelMeta(
     training_datasets=None,
     adapted_from="LCO-Embedding/LCO-Embedding-Omni-7B",
     # the checkpoint's Qwen2-VL processor needs torchvision and Pillow
-    extra_requirements_groups=["multimodal-sbert", "image"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "image",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

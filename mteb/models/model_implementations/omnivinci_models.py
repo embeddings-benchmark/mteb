@@ -9,9 +9,12 @@ from typing import TYPE_CHECKING, Any
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.modality_collators import VideoCollator, single_clip_dataloader
+from mteb.models.modality_collators import (
+    VideoCollator,
+    sampled_frame_rate,
+    single_clip_dataloader,
+)
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -21,7 +24,7 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
-    from mteb.types._encoder_io import AudioInputItem
+    from mteb.types._encoder_io import AudioInputItem, VideoMetadata
 
 
 class OmniVinciWrapper(AbsEncoder):
@@ -86,8 +89,16 @@ class OmniVinciWrapper(AbsEncoder):
         self.processor.config.load_audio_in_video = False
 
     @staticmethod
-    def _save_frames_as_video(frames: torch.Tensor) -> str:
-        """Write a ``(T, C, H, W)`` uint8 tensor to a temporary MP4 file."""
+    def _save_frames_as_video(
+        frames: torch.Tensor, video_metadata: VideoMetadata
+    ) -> str:
+        """Write sampled frames to a temporary MP4 that plays at their real spacing.
+
+        OmniVinci's loader times each frame as index / container fps and feeds
+        these times to its time embeddings (it was a fixed 24 fps).
+        """
+        from fractions import Fraction
+
         import torchvision
         from torch.nn import functional as F
 
@@ -99,7 +110,10 @@ class OmniVinciWrapper(AbsEncoder):
         os.close(fd)
         # torchvision.io.write_video expects (T, H, W, C) uint8
         torchvision.io.write_video(
-            path, frames.permute(0, 2, 3, 1).contiguous(), fps=24
+            path,
+            frames.permute(0, 2, 3, 1).contiguous(),
+            # a Fraction: torchvision rounds float rates to integers
+            fps=Fraction(sampled_frame_rate(video_metadata)).limit_denominator(1000),
         )
         return path
 
@@ -157,7 +171,7 @@ class OmniVinciWrapper(AbsEncoder):
             content: list[dict[str, Any]] = []
 
             if i < len(videos) and videos[i] is not None:
-                path = self._save_frames_as_video(videos[i])
+                path = self._save_frames_as_video(videos[i], batch["video_metadata"][i])
                 temp_files.append(path)
                 content.append({"type": "video", "video": path})
 
@@ -245,7 +259,7 @@ class OmniVinciWrapper(AbsEncoder):
 
 
 _OMNIVINCI_CITATION = r"""
-@article{ye2025omnivinci,
+@article{ye_omnivinci_2025,
     title={OmniVinci: Enhancing Architecture and Data for Omni-Modal Understanding LLM},
     author={Ye, Hanrong and Yang, Chao-Han Huck and Goel, Arushi and Huang, Wei and Zhu, Ligeng and Su, Yuanhang and Lin, Sean and Cheng, An-Chieh and Wan, Zhen and Tian, Jinchuan and others},
     journal={arXiv preprint arXiv:2510.15870},
@@ -281,6 +295,10 @@ omnivinci = ModelMeta(
     # the remote code needs transformers 4.46 plus packages mteb does not ship
     # (openai-whisper, kaldiio, decord, s2wrapper from git); see the model card
     # https://huggingface.co/nvidia/omnivinci
-    extra_requirements_groups=["audio", "video", "transformers-v4"],
-    output_dtypes=OutputDType.FLOAT16,
+    # the remote code was written for transformers==4.46.0, torch==2.8.*, einops>=0.8.0, openai-whisper>=20240930,
+    # soundfile>=0.13.1, opencv-python-headless>=4.0.0, kaldiio>=2.18.0, decord>=0.6.0, librosa>=0.10.0,
+    # beartype>=0.18.0, accelerate>=1.0.0, s2wrapper @ git+https://github.com/bfshi/scaling_on_scales,
+    # deepspeed>=0.9.0, torchvision>=0.15.0, torchaudio>=2.0.0, torchcodec==0.7.0, av>=10.0.0, numpy>=1.23.0,<2.0.0,
+    # flash-attn>=2.6.3
+    extra_requirements_groups=["audio", "video", "transformers<5", "soundfile>=0.13.1"],
 )

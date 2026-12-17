@@ -120,6 +120,7 @@ VOYAGE_TOTAL_TOKEN_LIMITS = {
     "voyage-3.5": 320_000,
     "voyage-2": 320_000,
     "voyage-3-large": 120_000,
+    "voyage-code-4": 120_000,
     "voyage-code-3": 120_000,
     "voyage-large-2-instruct": 120_000,
     "voyage-finance-2": 120_000,
@@ -133,6 +134,7 @@ VOYAGE_TOTAL_TOKEN_LIMITS = {
 }
 
 OUTPUT_TYPES = [
+    OutputDType.FLOAT32,  # default; the quantized types are opt-in via the API
     OutputDType.INT8,
     OutputDType.UINT8,
     OutputDType.BINARY,
@@ -390,7 +392,8 @@ voyage_4_large_2048d_evolved = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    # voyageai needs zstandard, which has no Python 3.15 wheels
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
     adapted_from="mongodb/voyage-4-large (embed_dim=2048)",
     experiment_kwargs=None,
 )
@@ -420,7 +423,7 @@ voyage_4_large_2048d = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_4 = ModelMeta(
@@ -448,7 +451,7 @@ voyage_4 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_4_lite = ModelMeta(
@@ -476,7 +479,7 @@ voyage_4_lite = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_4_large = ModelMeta(
@@ -504,7 +507,7 @@ voyage_4_large = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3_large = ModelMeta(
@@ -534,7 +537,7 @@ voyage_3_large = ModelMeta(
     public_training_data=None,
     superseded_by="mongodb/voyage-4-large",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 
@@ -565,7 +568,7 @@ voyage_3_5 = ModelMeta(
     public_training_data=None,
     superseded_by="mongodb/voyage-4",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3_5_int8 = ModelMeta(
@@ -595,7 +598,7 @@ voyage_3_5_int8 = ModelMeta(
     public_training_data=None,
     adapted_from="mongodb/voyage-3.5",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3_5_binary = ModelMeta(
@@ -625,7 +628,7 @@ voyage_3_5_binary = ModelMeta(
     public_training_data=None,
     adapted_from="mongodb/voyage-3.5",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_large_2_instruct = ModelMeta(
@@ -653,7 +656,7 @@ voyage_large_2_instruct = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_finance_2 = ModelMeta(
@@ -681,7 +684,7 @@ voyage_finance_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_law_2 = ModelMeta(
@@ -709,7 +712,7 @@ voyage_law_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_code_2 = ModelMeta(
@@ -737,7 +740,7 @@ voyage_code_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_code_3 = ModelMeta(
@@ -765,8 +768,38 @@ voyage_code_3 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,  # src: private communication with Voyage
     public_training_code=None,
     public_training_data=None,
+    superseded_by="mongodb/voyage-code-4",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
+)
+
+voyage_code_4 = ModelMeta(
+    name="mongodb/voyage-code-4",
+    model_type=["dense"],
+    revision="1",
+    release_date="2026-08-13",
+    languages=None,  # supported languages not specified
+    loader=VoyageModel,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+        max_tokens=32000,
+    ),
+    max_tokens=32000,
+    embed_dim=1024,
+    open_weights=False,
+    n_parameters=None,
+    n_embedding_parameters=None,
+    memory_usage_mb=None,
+    license=None,
+    reference="https://blog.voyageai.com/2026/08/13/voyage-code-4/",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["API"],
+    use_instructions=True,
+    training_datasets=VOYAGE_TRAINING_DATA,
+    public_training_code=None,
+    public_training_data=None,
+    output_dtypes=OUTPUT_TYPES,
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 
@@ -795,7 +828,7 @@ voyage_large_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_2 = ModelMeta(
@@ -823,7 +856,7 @@ voyage_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_multilingual_2 = ModelMeta(
@@ -851,7 +884,7 @@ voyage_multilingual_2 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3 = ModelMeta(
@@ -879,7 +912,7 @@ voyage_3 = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3_lite = ModelMeta(
@@ -908,7 +941,7 @@ voyage_3_lite = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     superseded_by="mongodb/voyage-4-lite",
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 voyage_3_exp = ModelMeta(
@@ -998,7 +1031,7 @@ voyage_3_exp = ModelMeta(
     },
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
+    extra_requirements_groups=["voyageai>0.3.0,<2.0.0; python_version < '3.15'"],
 )
 
 
@@ -1037,5 +1070,4 @@ voyage_4_nano = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["voyageai"],
 )

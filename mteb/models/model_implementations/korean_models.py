@@ -359,7 +359,6 @@ kure_reranker_base = ModelMeta(
     public_training_code=None,
     public_training_data="https://huggingface.co/datasets/lightonai/embeddings-fine-tuning",
     training_datasets=kure_training_data,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -388,7 +387,6 @@ kure_v3 = ModelMeta(
     public_training_code="https://github.com/nlpai-lab/KURE/tree/main/train/dense",
     public_training_data="https://huggingface.co/datasets/lightonai/embeddings-fine-tuning",
     training_datasets=kure_training_data,
-    output_dtypes=OutputDType.BF16,
 )
 
 kure_sparse_base = ModelMeta(
@@ -417,7 +415,7 @@ kure_sparse_base = ModelMeta(
     public_training_code="https://github.com/nlpai-lab/KURE/tree/main/train/sparse",
     public_training_data="https://huggingface.co/datasets/lightonai/embeddings-fine-tuning",
     training_datasets=kure_training_data,
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
 )
 
 kure_sparse_nano = ModelMeta(
@@ -450,5 +448,5 @@ kure_sparse_nano = ModelMeta(
     # includes MS MARCO and Quora, both already in kure_training_data
     training_datasets=kure_training_data,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
 )

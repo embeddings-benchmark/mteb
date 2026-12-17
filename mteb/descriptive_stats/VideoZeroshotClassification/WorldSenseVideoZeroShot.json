@@ -1,11 +1,24 @@
 {
     "test": {
-        "num_samples": 1047,
-        "text_statistics": null,
-        "image_statistics": null,
-        "audio_statistics": null,
-        "video_statistics": {
-            "total_duration_seconds": 50231.42041700006,
+        "num_samples": 1055,
+        "num_queries": 1047,
+        "num_documents": 8,
+        "number_of_characters": 78,
+        "documents_text_statistics": {
+            "total_text_length": 78,
+            "min_text_length": 5,
+            "average_text_length": 9.75,
+            "max_text_length": 18,
+            "unique_texts": 8
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": null,
+        "queries_image_statistics": null,
+        "queries_audio_statistics": null,
+        "queries_video_statistics": {
+            "total_duration_seconds": 50231.42042680705,
             "total_frames": 1881954,
             "min_width": 202,
             "average_width": 605.1537726838586,
@@ -14,8 +27,8 @@
             "average_height": 388.93982808022923,
             "max_height": 720,
             "min_duration_seconds": 15.6,
-            "average_duration_seconds": 47.97652379847188,
-            "max_duration_seconds": 60.0,
+            "average_duration_seconds": 47.97652380783864,
+            "max_duration_seconds": 60,
             "unique_videos": 568,
             "average_fps": 35.54727793696275,
             "fps": {
@@ -79,44 +92,16 @@
                 "360x480": 1
             }
         },
-        "label_statistics": {
-            "min_labels_per_text": 1,
-            "average_label_per_text": 1.0,
-            "max_labels_per_text": 1,
-            "unique_labels": 8,
-            "labels": {
-                "4": {
-                    "count": 291
-                },
-                "1": {
-                    "count": 127
-                },
-                "7": {
-                    "count": 134
-                },
-                "2": {
-                    "count": 185
-                },
-                "6": {
-                    "count": 105
-                },
-                "3": {
-                    "count": 57
-                },
-                "0": {
-                    "count": 58
-                },
-                "5": {
-                    "count": 90
-                }
-            }
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 1047,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 8,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
         },
-        "candidates_labels_text_statistics": {
-            "total_text_length": 78,
-            "min_text_length": 5,
-            "average_text_length": 9.75,
-            "max_text_length": 18,
-            "unique_texts": 8
-        }
+        "top_ranked_statistics": null
     }
 }

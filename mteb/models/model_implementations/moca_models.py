@@ -9,7 +9,6 @@ from tqdm.auto import tqdm
 from mteb._requires_package import suggest_package
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -22,7 +21,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-MOCA_CITATION = """@inproceedings{chen2025moca,
+MOCA_CITATION = """@inproceedings{chen_moca_2026,
   address = {San Diego, California, United States},
   author = {Chen, Haonan and Liu, Hong and Luo, Yuping and Wang, Liang and Yang, Nan and Wei, Furu and Dou, Zhicheng},
   booktitle = {Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -303,6 +302,6 @@ moca_qwen25vl_3b = ModelMeta(
     training_datasets=moca_training_datasets,
     adapted_from="Qwen/Qwen2.5-VL-3B-Instruct",
     citation=MOCA_CITATION,
-    extra_requirements_groups=["moca"],
-    output_dtypes=OutputDType.BF16,
+    # needs transformers with _update_causal_mask
+    extra_requirements_groups=["transformers>=4.49.0,<4.53"],
 )

@@ -18,11 +18,14 @@ def instruction_template(
 
 
 GTE_CITATION = """
-@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }
 """
 
@@ -59,7 +62,6 @@ gte_qwen2_7b_instruct = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     max_tokens=32_768,
-    output_dtypes=OutputDType.BF16,
 )
 
 gte_qwen1_5_7b_instruct = ModelMeta(
@@ -89,11 +91,14 @@ gte_qwen1_5_7b_instruct = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -115,7 +120,7 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     n_parameters=1543268864,
     n_embedding_parameters=232_928_256,
     memory_usage_mb=6776,
-    embed_dim=8960,
+    embed_dim=1536,
     license="apache-2.0",
     max_tokens=32_768,
     reference="https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct",
@@ -125,11 +130,14 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -145,7 +153,7 @@ gte_small_zh = ModelMeta(
     n_parameters=30258688,
     n_embedding_parameters=10_817_536,
     memory_usage_mb=58,
-    embed_dim=1024,
+    embed_dim=512,
     license="mit",
     max_tokens=512,
     reference="https://huggingface.co/thenlper/gte-small-zh",
@@ -155,11 +163,14 @@ gte_small_zh = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,  # Not disclosed
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -175,7 +186,7 @@ gte_base_zh = ModelMeta(
     n_parameters=102267648,
     n_embedding_parameters=16_226_304,
     memory_usage_mb=195,
-    embed_dim=1024,
+    embed_dim=768,
     license="mit",
     max_tokens=512,
     reference="https://huggingface.co/thenlper/gte-base-zh",
@@ -185,11 +196,14 @@ gte_base_zh = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,  # Not disclosed
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -215,11 +229,14 @@ gte_large_zh = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,  # Not disclosed
-    citation="""@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+    citation="""@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -347,7 +364,7 @@ gte_multilingual_base = ModelMeta(
     public_training_code=None,
     public_training_data=None,  # couldn't find
     training_datasets=gte_multi_training_data,
-    citation="""@inproceedings{zhang2024mgte,
+    citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
   booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track},
@@ -390,7 +407,7 @@ gte_modernbert_base = ModelMeta(
     public_training_code=None,  # couldn't find
     public_training_data=None,
     training_datasets=gte_multi_training_data,  # English part of gte_multi_training_data,
-    citation="""@inproceedings{zhang2024mgte,
+    citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
   booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track},
@@ -404,11 +421,14 @@ gte_modernbert_base = ModelMeta(
   year = {2024},
 }
 
-@article{li2023towards,
-  title={Towards general text embeddings with multi-stage contrastive learning},
-  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
-  journal={arXiv preprint arXiv:2308.03281},
-  year={2023}
+@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
 }""",
     output_dtypes=OutputDType.FLOAT16,
 )
@@ -420,7 +440,7 @@ gte_base_en_v15 = ModelMeta(
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
-    revision="a829fd0e060bb84554da0dfd354d0de0f7712b7f",  # can be any
+    revision="892d11dc7320304e154eff120028c58cffd4e739",
     release_date="2024-06-20",  # initial commit of hf model
     n_parameters=136776192,
     n_embedding_parameters=23_445_504,
@@ -443,7 +463,7 @@ gte_base_en_v15 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    citation="""@inproceedings{zhang2024mgte,
+    citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
   booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track},
@@ -456,7 +476,7 @@ gte_base_en_v15 = ModelMeta(
   url = {https://aclanthology.org/2024.emnlp-industry.103/},
   year = {2024},
 }
-@misc{li2023towards,
+@misc{li_general_2023,
   title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
   author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
   year={2023},

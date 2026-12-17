@@ -15,10 +15,12 @@ from huggingface_hub import HfApi
 import mteb
 from mteb.api._errors import FRAME_LOAD_ERRORS
 from mteb.api.settings import get_settings
+from mteb.benchmarks._create_table import _EXPERIMENT_ID_COL, _ensure_experiment_id
 from mteb.cache.result_cache import ResultCache
 from mteb.results.benchmark_results import BenchmarkResults
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
     from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -33,7 +35,10 @@ def get_cache() -> ResultCache:
 # Bump when the on-disk parquet schema changes so old caches are rebuilt.
 # v3: model_meta's model_type/embed_dim/output_dtypes folded into the
 # `experiments` struct column (no more separate `model_meta` column).
-_CACHE_SCHEMA_VERSION = 3
+# v4: preserve the stored experiment ID even when experiment kwargs are absent.
+# v5: the unified task frame retains separate rows per experiment.
+# v6: keep the experiment kwargs in the unified frame for task-detail responses.
+_CACHE_SCHEMA_VERSION = 6
 
 _UNIFIED_SCHEMA = {
     "model_name": pl.Utf8,
@@ -41,18 +46,28 @@ _UNIFIED_SCHEMA = {
     "split": pl.Utf8,
     "subset": pl.Utf8,
     "score": pl.Float64,
+    _EXPERIMENT_ID_COL: pl.Utf8,
 }
 
 
 def _dedupe_unified(combined: pl.DataFrame) -> pl.DataFrame:
-    """One row per (model, task, split, subset) with max score across duplicate revisions."""
+    """One row per (model, experiment, task, split, subset) with max score across duplicate revisions."""
     if combined.is_empty():
         return pl.DataFrame(schema=_UNIFIED_SCHEMA)
+    aggregates = [pl.col("score").max()]
+    if "experiments" in combined.columns:
+        aggregates.append(pl.col("experiments").drop_nulls().first())
+    key_cols = ["model_name", _EXPERIMENT_ID_COL, "task_name", "split", "subset"]
     return (
-        combined.lazy()
+        _ensure_experiment_id(combined)
+        .lazy()
         .drop_nulls("score")
-        .group_by(["model_name", "task_name", "split", "subset"])
-        .agg(pl.col("score").max())
+        # Grouping on raw String keys lets polars' parallel hashing blow up
+        # memory; Categorical avoids it.
+        .with_columns(pl.col(c).cast(pl.Categorical) for c in key_cols)
+        .group_by(key_cols)
+        .agg(aggregates)
+        .with_columns(pl.col(c).cast(pl.String) for c in key_cols)
         .collect(engine="streaming")
     )
 
@@ -164,57 +179,141 @@ def _read_disk_cache(  # noqa: PLR0911
     return loaded, unified
 
 
+def _atomic_write(path: Path, write: Callable[[Path], object]) -> None:
+    """Call ``write(tmp_path)`` to produce the content, then move it to ``path``.
+
+    So a reader of ``path`` never sees a half-written file, and a crash mid-write
+    never leaves one there either. ``write`` is e.g. ``df.write_parquet`` or
+    ``lambda p: p.write_text(...)`` -- anything that writes its content to the
+    path it's given.
+    """
+    tmp_path = path.with_name(path.name + ".tmp")
+    write(tmp_path)
+    tmp_path.replace(path)
+
+
+def _finalize_disk_cache(
+    repo_id: str, sha: str | None, unified: pl.DataFrame, keep: set[str]
+) -> None:
+    """Write the unified frame and the manifest, and delete any stale per-benchmark file.
+
+    "Stale" means not in ``keep``: a benchmark since removed, or one left over from
+    a run that was interrupted before finishing. The manifest is written only after
+    everything in ``keep`` is in place, and `_read_disk_cache` won't trust a cache
+    without one -- so a reader never sees a cache that's only partly written.
+    """
+    cache_dir = _disk_cache_dir()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    keep |= {_UNIFIED_FILE}
+    _atomic_write(cache_dir / _UNIFIED_FILE, unified.write_parquet)
+
+    manifest_body = json.dumps(
+        {"repo_id": repo_id, "sha": sha, "schema_version": _CACHE_SCHEMA_VERSION}
+    )
+    _atomic_write(
+        cache_dir / _MANIFEST_FILE,
+        lambda p: p.write_text(manifest_body, encoding="utf-8"),
+    )
+
+    for p in cache_dir.glob("*.parquet"):
+        if p.name not in keep:
+            p.unlink(missing_ok=True)
+
+
 def _write_disk_cache(
     repo_id: str,
     sha: str | None,
-    loaded: dict[str, pl.DataFrame],
+    shards: Iterable[tuple[str, pl.DataFrame]],
     unified: pl.DataFrame,
 ) -> None:
     """Persist split + unified frames so the next restart skips the cold work.
 
-    Each shard is written via ``.tmp`` + ``os.replace`` so readers and abrupt
-    exits never see a torn state.
+    ``shards`` is consumed one at a time, so it can be a generator -- benchmarks
+    overlap heavily, so a dict of all of them at once can need several times
+    ``unified``'s memory.
     """
-    cache_dir = _disk_cache_dir()
     try:
+        cache_dir = _disk_cache_dir()
         cache_dir.mkdir(parents=True, exist_ok=True)
-
-        # Skip placeholder empty frames (cheap to recreate on read).
-        new_shards: list[tuple[Path, pl.DataFrame]] = [
-            (cache_dir / _UNIFIED_FILE, unified)
-        ]
-        for bench_name, df in loaded.items():
+        keep = set()
+        for bench_name, df in shards:
             if df.height == 0:
                 continue
-            safe_name = quote(bench_name, safe="")
-            new_shards.append((cache_dir / f"{safe_name}.parquet", df))
-
-        for final_path, df in new_shards:
-            tmp_path = final_path.with_name(final_path.name + ".tmp")
-            df.write_parquet(tmp_path)
-            tmp_path.replace(final_path)
-
-        manifest_path = cache_dir / _MANIFEST_FILE
-        manifest_tmp = manifest_path.with_name(manifest_path.name + ".tmp")
-        manifest_tmp.write_text(
-            json.dumps(
-                {
-                    "repo_id": repo_id,
-                    "sha": sha,
-                    "schema_version": _CACHE_SCHEMA_VERSION,
-                }
-            ),
-            encoding="utf-8",
-        )
-        manifest_tmp.replace(manifest_path)
-
-        keep = {p.name for p, _ in new_shards}
-        for p in cache_dir.glob("*.parquet"):
-            if p.name not in keep:
-                p.unlink(missing_ok=True)
+            name = f"{quote(bench_name, safe='')}.parquet"
+            _atomic_write(cache_dir / name, df.write_parquet)
+            keep.add(name)
+        _finalize_disk_cache(repo_id, sha, unified, keep)
     except OSError as exc:
         # Failing to write is non-fatal — the in-memory result is still valid.
         logger.warning("disk cache write failed: %s", exc)
+
+
+def _resolve_disk_cache_target() -> tuple[str | None, str | None]:
+    """Resolve which HF repo, if any, backs the disk cache, and its current commit.
+
+    Returns:
+        ``(disk_cache_repo, current_sha)``. Both are ``None`` when the disk
+        cache is off or no ``cache_repo`` is configured.
+    """
+    settings = get_settings()
+    repo_id = settings.cache_repo
+    disk_cache_repo = repo_id if settings.disk_cache and repo_id else None
+    current_sha = (
+        _hf_dataset_sha(disk_cache_repo)
+        if disk_cache_repo and settings.disk_cache_verify
+        else None
+    )
+    return disk_cache_repo, current_sha
+
+
+def _load_combined(repo_id: str | None) -> pl.DataFrame:
+    """Load the combined long frame from the Hub, or rebuild it from the local cache."""
+    combined: pl.DataFrame | None = None
+    if repo_id:
+        combined = _load_default_from_hub(repo_id)
+        if combined is not None and not combined.is_empty():
+            logger.info(
+                "Loaded default config (%d rows) from hub '%s'",
+                combined.height,
+                repo_id,
+            )
+        else:
+            combined = None
+
+    if combined is None:
+        logger.info("Building combined results frame from local ResultCache")
+        all_results = get_cache()._load_from_cache(rebuild=True)
+        combined = all_results._to_results_df()
+
+    if not combined.is_empty():
+        combined = _ensure_experiment_id(combined)
+    return combined
+
+
+def _populate_disk_cache() -> None:
+    """Populate the disk cache for the Docker build's one-shot data refresh.
+
+    Doesn't populate the process-wide cache itself; a later
+    ``_load_per_benchmark_frames()`` call reads this back from disk.
+    """
+    disk_cache_repo, current_sha = _resolve_disk_cache_target()
+    if disk_cache_repo is None:
+        logger.info("DISK_CACHE disabled or no cache_repo configured; nothing to bake")
+        return
+
+    combined = _load_combined(disk_cache_repo)
+    unified = _dedupe_unified(combined)
+    _write_disk_cache(
+        disk_cache_repo,
+        current_sha,
+        BenchmarkResults._iter_benchmark_splits(combined),
+        unified,
+    )
+    logger.info(
+        "Baked disk cache: unified=%d rows / %d unique tasks",
+        unified.height,
+        unified.select(pl.col("task_name").n_unique()).item() if unified.height else 0,
+    )
 
 
 @functools.cache
@@ -225,11 +324,7 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
     and skips the HF download + split on subsequent restarts. Invalidated via
     the HF dataset commit SHA.
     """
-    settings = get_settings()
-    repo_id = settings.cache_repo
-    disk_cache_repo: str | None = repo_id if settings.disk_cache and repo_id else None
-
-    current_sha = _hf_dataset_sha(disk_cache_repo) if disk_cache_repo else None
+    disk_cache_repo, current_sha = _resolve_disk_cache_target()
 
     if disk_cache_repo:
         cached = _read_disk_cache(disk_cache_repo, current_sha)
@@ -246,25 +341,7 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
             )
             return loaded, unified
 
-    cache = get_cache()
-    combined: pl.DataFrame | None = None
-
-    if repo_id:
-        combined = _load_default_from_hub(repo_id)
-        if combined is not None and not combined.is_empty():
-            logger.info(
-                "Loaded default config (%d rows) from hub '%s'",
-                combined.height,
-                repo_id,
-            )
-        else:
-            combined = None
-
-    if combined is None:
-        logger.info("Building combined results frame from local ResultCache")
-        all_results = cache._load_from_cache(rebuild=True)
-        combined = all_results._to_results_df()
-
+    combined = _load_combined(get_settings().cache_repo)
     loaded = BenchmarkResults.split_leaderboard_frame(combined)
     empty = pl.DataFrame(schema=dict(combined.schema))
     for bench in mteb.get_benchmarks():
@@ -278,6 +355,6 @@ def _load_per_benchmark_frames() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]
     )
 
     if disk_cache_repo:
-        _write_disk_cache(disk_cache_repo, current_sha, loaded, unified)
+        _write_disk_cache(disk_cache_repo, current_sha, loaded.items(), unified)
 
     return loaded, unified

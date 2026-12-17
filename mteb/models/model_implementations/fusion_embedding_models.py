@@ -274,14 +274,20 @@ fusion_embedding_1_2b_preview = ModelMeta(
     },
     model_type=["dense"],
     citation="""
-@article{tonmoy2026fusion,
+@article{tonmoy_fusion_2026,
   title   = {Fusion Embedding: A Unified Embedding Space for Text, Image, Video, and Audio},
   author  = {Tonmoy, Abdul Basit and Hoque, Kazi Fardinul and Arham, Md. Shahrier Islam and Luthra, Arman},
   journal = {arXiv preprint arXiv:2607.18666},
   year    = {2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )
 
 fusion_embedding_2_2b_preview = ModelMeta(
@@ -338,12 +344,18 @@ fusion_embedding_2_2b_preview = ModelMeta(
     },
     model_type=["dense"],
     citation="""
-@article{tonmoy2026fusion,
+@article{tonmoy_fusion_2026,
   title   = {Fusion Embedding: A Unified Embedding Space for Text, Image, Video, and Audio},
   author  = {Tonmoy, Abdul Basit and Hoque, Kazi Fardinul and Arham, Md. Shahrier Islam and Luthra, Arman},
   journal = {arXiv preprint arXiv:2607.18666},
   year    = {2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )

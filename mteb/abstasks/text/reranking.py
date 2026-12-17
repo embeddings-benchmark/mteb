@@ -142,7 +142,7 @@ class AbsTaskReranking(AbsTaskRetrieval):
             else:
                 cur_dataset = datasets.load_dataset(
                     **self.metadata.dataset, name=hf_subset
-                )
+                )  # ty: ignore[no-matching-overload]
 
             for split in cur_dataset:
                 corpus = []

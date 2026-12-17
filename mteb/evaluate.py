@@ -11,7 +11,7 @@ from datasets.exceptions import DatasetNotFoundError
 from tqdm.auto import tqdm
 
 from mteb._helpful_enum import HelpfulStrEnum
-from mteb._requires_package import _requires_full_installation
+from mteb._requires_package import _is_package_available, _requires_full_installation
 from mteb.abstasks import AbsTaskBitextMining, AbsTaskRetrieval
 from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
@@ -81,23 +81,11 @@ class OverwriteStrategy(HelpfulStrEnum):
     ONLY_CACHE = "only-cache"
 
 
-def _is_sentence_transformers_model(model: object) -> bool:
-    """Whether `model`'s class comes from the `sentence_transformers` package.
-
-    Used to decide whether a failed optional import (e.g. `SparseEncoder`, `MultiVectorEncoder`
-    not existing in the installed sentence-transformers version) should raise an actionable
-    `ImportError`, or silently return `False` so an unrelated custom `EncoderProtocol` model
-    (which just happens to reach this fallback check, e.g. a bare `ModelMeta`) isn't penalized
-    for sentence-transformers being outdated or partially unavailable.
-    """
-    return type(model).__module__.startswith("sentence_transformers")
-
-
 def _is_sparse_encoder(model: object) -> TypeGuard[SparseEncoder]:
     try:
         from sentence_transformers.sparse_encoder import SparseEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith("sentence_transformers.sparse_encoder"):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'SparseEncoder' isn't available "
                 "in your installed version. Please upgrade with `pip install -U sentence-transformers` "
@@ -111,7 +99,9 @@ def _is_multi_vector_encoder(model: object) -> TypeGuard[MultiVectorEncoder]:
     try:
         from sentence_transformers import MultiVectorEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith(
+            "sentence_transformers.multi_vector_encoder"
+        ):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'MultiVectorEncoder' isn't "
                 "available in your installed version. Please upgrade with "
@@ -128,11 +118,17 @@ def _sanitize_model(
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     wrapped_model: MTEBModels | ModelMeta
-    if isinstance(model, SentenceTransformer):
-        wrapped_model = SentenceTransformerEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif isinstance(model, CrossEncoder):
+    if isinstance(model, CrossEncoder):
         wrapped_model = CrossEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_sparse_encoder(model):
+        wrapped_model = SparseEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_multi_vector_encoder(model):
+        wrapped_model = MultiVectorWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif isinstance(model, SentenceTransformer):
+        wrapped_model = SentenceTransformerEncoderWrapper(model)
         meta = wrapped_model.mteb_model_meta
     elif isinstance(model, ModelMeta):
         wrapped_model = model
@@ -145,12 +141,6 @@ def _sanitize_model(
             else ModelMeta.create_empty()
         )
         wrapped_model = cast("MTEBModels | ModelMeta", model)
-    elif _is_sparse_encoder(model):
-        wrapped_model = SparseEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif _is_multi_vector_encoder(model):
-        wrapped_model = MultiVectorWrapper(model)
-        meta = wrapped_model.mteb_model_meta
     else:
         meta = ModelMeta.create_empty()
         wrapped_model = meta
@@ -209,19 +199,16 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
     Returns:
         The results of the evaluation.
     """
-    if co2_tracker is None or co2_tracker is True:
-        try:
-            from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
-        except ImportError:
-            if co2_tracker is True:
-                raise ImportError(
-                    "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
-                ) from None
-            co2_tracker = False
-        else:
-            co2_tracker = True
+    if co2_tracker is None:
+        co2_tracker = _is_package_available("codecarbon")
+    elif co2_tracker and not _is_package_available("codecarbon"):
+        raise ImportError(
+            "Codecarbon is required when co2_tracker=True. Please install it using `pip install mteb[codecarbon]` to track CO₂ emissions."
+        )
 
     if co2_tracker:
+        from codecarbon import EmissionsTracker  # type: ignore[import-not-found]
+
         with EmissionsTracker(
             save_to_file=False,
             save_to_api=False,
@@ -340,7 +327,12 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
                         date=datetime.datetime.now(tz=datetime.UTC),
                         evaluation_phases=timer.phases if timer.phases else None,
                     )
-                    cache.save_to_cache(new_result, model_meta)
+                    cache.save_to_cache(
+                        new_result,
+                        model_meta,
+                        encode_kwargs=encode_kwargs,
+                        evaluated_splits={split: list(res)},
+                    )
 
         duration = general_timer.phases[0]["end"] - general_timer.phases[0]["start"]
 
@@ -473,6 +465,16 @@ def _requires_merge(task: AbsTask, existing_results: TaskResult) -> bool:
     return False
 
 
+def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
+    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    first_stage = getattr(task, "_previous_results_model_meta", None)
+    return any(
+        score.get("previous_results_model_meta") != first_stage
+        for scores in existing_results.scores.values()
+        for score in scores
+    )
+
+
 def _check_cache(
     task: AbsTask,
     meta: ModelMeta,
@@ -498,6 +500,13 @@ def _check_cache(
     existing_results: TaskResult | None = None
     if cache and overwrite_strategy != OverwriteStrategy.ALWAYS:
         existing_results = cache.load_task_result(task.metadata.name, meta)
+        if existing_results is not None and _has_other_first_stage(
+            task, existing_results
+        ):
+            logger.info(
+                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+            )
+            existing_results = None
 
     dont_overwrite = overwrite_strategy in {
         OverwriteStrategy.NEVER,
@@ -624,6 +633,10 @@ def evaluate(  # noqa: PLR0913
             "No batch size defined in encode_kwargs. Setting `encode_kwargs['batch_size'] = 32`. Explicitly set the batch size to silence this message."
         )
 
+    # The modality checks and the evaluation each iterate over the tasks.
+    if not isinstance(tasks, (AbsTask, Benchmark)):
+        tasks = list(tasks)
+
     if num_proc is None and _has_non_text_task(tasks):
         logger.info(
             "`num_proc` is not set, so data loading runs in a single process. Consider setting `num_proc` (e.g. `mteb.evaluate(..., num_proc=4)`) to speed up data loading. "
@@ -638,7 +651,7 @@ def evaluate(  # noqa: PLR0913
     _check_model_modalities(meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
-    return _evaluate_resolved(
+    result = _evaluate_resolved(
         model,
         meta,
         model_name,
@@ -655,6 +668,14 @@ def evaluate(  # noqa: PLR0913
         num_proc=num_proc,
         timer=timer,
     )
+    try:
+        result.experiment_name = meta.experiment_name
+    except (TypeError, ValueError) as exc:
+        # Leave metadata unset so to_dataframe() won't retry serialization.
+        logger.warning("Could not name experiment for %s: %s", model_name, exc)
+    else:
+        result.model_meta = meta
+    return result
 
 
 def _evaluate_resolved(  # noqa: PLR0913
@@ -693,7 +714,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             return ModelResult(
                 model_name=model_name,
                 model_revision=model_revision,
-                task_results=[existing_results],
+                task_results=[existing_results.validate_and_filter_scores(tasks)],
             )
 
         results = _evaluate_resolved(
@@ -715,15 +736,21 @@ def _evaluate_resolved(  # noqa: PLR0913
         )
         combined_results = tasks.combine_task_results(results.task_results)
 
-        if existing_results:
-            combined_results = existing_results.merge(combined_results)
+        # without all subtasks there is no score, so don't save it as a finished result
+        if not results.exceptions:
+            if existing_results:
+                combined_results = existing_results.merge(combined_results)
 
-        if cache:
-            cache.save_to_cache(
-                combined_results,
-                meta,
-                encode_kwargs=encode_kwargs,
-            )
+            if cache:
+                cache.save_to_cache(
+                    combined_results,
+                    meta,
+                    encode_kwargs=encode_kwargs,
+                )
+
+            if existing_results:
+                # the cache may hold more splits/subsets than the task asks for
+                combined_results = combined_results.validate_and_filter_scores(tasks)
 
         return ModelResult(
             model_name=results.model_name,
@@ -765,8 +792,8 @@ def _evaluate_resolved(  # noqa: PLR0913
             if _res.exceptions:
                 exceptions.extend(_res.exceptions)
         return ModelResult(
-            model_name=_res.model_name,
-            model_revision=_res.model_revision,
+            model_name=model_name,
+            model_revision=model_revision,
             task_results=evaluate_results,
             exceptions=exceptions,
         )
@@ -785,22 +812,22 @@ def _evaluate_resolved(  # noqa: PLR0913
         return ModelResult(
             model_name=model_name,
             model_revision=model_revision,
-            task_results=[existing_results],
+            task_results=[existing_results.validate_and_filter_scores(task)],
         )
     if existing_results:
         logger.info(
             f"Found existing results for {task.metadata.name}, only running missing splits (subsets): {missing_eval}"
         )
 
-    if isinstance(model, ModelMeta):
-        logger.info(
-            f"Loading model {model_name} with revision {model_revision} from ModelMeta."
-        )
-        model = model.load_model()
-        logger.info("✓ Model loaded")
-
     if raise_error is False:
         try:
+            if isinstance(model, ModelMeta):
+                logger.info(
+                    f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                )
+                model = model.load_model()
+                logger.info("✓ Model loaded")
+
             result = _evaluate_task(
                 model=model,
                 splits=missing_eval,
@@ -820,6 +847,13 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
             result = TaskError(task_name=task.metadata.name, exception=str(e))
     else:
+        if isinstance(model, ModelMeta):
+            logger.info(
+                f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+            )
+            model = model.load_model()
+            logger.info("✓ Model loaded")
+
         result = _evaluate_task(
             model=model,
             splits=missing_eval,
@@ -844,11 +878,17 @@ def _evaluate_resolved(  # noqa: PLR0913
         )
 
     if cache:
+        # Intermediate saves already recorded settings for every evaluated subset.
         cache.save_to_cache(
             result,
             meta,
             encode_kwargs=encode_kwargs,
+            evaluated_splits={},
         )
+
+    if existing_results:
+        # the cache may hold more splits/subsets than the task asks for
+        result = result.validate_and_filter_scores(task)
 
     return ModelResult(
         model_name=model_name,

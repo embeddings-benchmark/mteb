@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -51,6 +52,10 @@ class MuQMuLanWrapper(AbsEncoder):
             .to(self.device)
         )
         self.model.eval()
+        # MuQ calls its tokenizer without truncation, but the text encoder only has
+        # 512 positions, so longer texts would crash
+        text_model = self.model.mulan_module.text
+        text_model._tokenizer = partial(text_model.tokenizer, truncation=True)
 
     def get_audio_embeddings(
         self,
@@ -184,7 +189,7 @@ muq_mulan_large = ModelMeta(
         # Million Song Dataset (not in MTEB)
     ),
     citation="""
-@article{zhu2025muqselfsupervisedmusicrepresentation,
+@article{zhu_muq_2025,
   author = {Zhu, Haina and Zhou, Yizhi and Chen, Hangting and Yu, Jianwei and Ma, Ziyang and Gu, Rongzhi and Luo, Yi and Tan, Wei and Chen, Xie},
   doi = {10.1109/taslpro.2025.3602320},
   issn = {2998-4173},
@@ -197,5 +202,5 @@ muq_mulan_large = ModelMeta(
   year = {2025},
 }""",
     # the muq package fails on transformers 5 (EasyDict has no _attn_implementation)
-    extra_requirements_groups=["muq", "transformers-v4"],
+    extra_requirements_groups=["muq==0.1.0", "transformers<5"],
 )

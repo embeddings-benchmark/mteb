@@ -3,7 +3,6 @@ from mteb.models.model_meta import (
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType
 
 inf_retriever_v1_training_data = {
     # eng_Latn
@@ -36,7 +35,7 @@ inf_retriever_v1_training_data = {
     # and other private data of INF TECH (not in MTEB),
 }
 
-INF_RETRIEVER_CITATION = """@misc{infly-ai_2025,
+INF_RETRIEVER_CITATION = """@misc{yang_inf-retriever-v1_2025,
   author       = {Junhan Yang and Jiahe Wan and Yichen Yao and Wei Chu and Yinghui Xu and Yuan Qi},
   title        = {inf-retriever-v1 (Revision 5f469d7)},
   year         = 2025,
@@ -71,7 +70,6 @@ inf_retriever_v1 = ModelMeta(
     public_training_data=None,
     training_datasets=inf_retriever_v1_training_data,
     citation=INF_RETRIEVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 inf_retriever_v1_1_5b = ModelMeta(
@@ -100,5 +98,4 @@ inf_retriever_v1_1_5b = ModelMeta(
     public_training_data=None,
     training_datasets=inf_retriever_v1_training_data,
     citation=INF_RETRIEVER_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

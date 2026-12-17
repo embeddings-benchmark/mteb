@@ -155,7 +155,7 @@ model_prompts = {
 }
 
 REPLLAMA_CITATION = """
-@inproceedings{rankllama,
+@inproceedings{ma_fine-tuning_2024,
   author = {Ma, Xueguang and Wang, Liang and Yang, Nan and Wei, Furu and Lin, Jimmy},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -201,8 +201,7 @@ repllama_llama2_original = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -234,6 +233,5 @@ repllama_llama2_reproduced = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )

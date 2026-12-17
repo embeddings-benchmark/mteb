@@ -1,3 +1,7 @@
+from typing import Any
+
+from datasets import load_dataset
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -30,7 +34,7 @@ class BeehiveStatesClassification(AbsTaskClassification):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{nolasco2019beehive,
+@inproceedings{nolasco_audio-based_2019,
   author = {Ines Nolasco and Alessandro Terenzi and Stefania Cecchi and Simone Orcioni and Helen L. Bear and Emmanouil Benetos},
   booktitle = {2019 IEEE International Conference on Acoustics, Speech and Signal Processing},
   doi = {10.1109/ICASSP.2019.8682981},
@@ -44,3 +48,20 @@ class BeehiveStatesClassification(AbsTaskClassification):
 
     input_column_name = "audio"
     label_column_name = "label"
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        # each row is a ~55 MB recording, so the default writer batch of 1000 rows
+        # overflows Arrow's 2 GB limit while building the cache
+        self.dataset = {
+            hf_subset: load_dataset(
+                name=hf_subset,
+                **self.metadata.dataset,
+                num_proc=num_proc,
+                writer_batch_size=10,
+            )
+            for hf_subset in self.hf_subsets
+        }
+        self.dataset_transform(num_proc=num_proc)
+        self.data_loaded = True

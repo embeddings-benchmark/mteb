@@ -1,7 +1,8 @@
 """Contains test cases for the mteb.languages submodule"""
 
+from dataclasses import dataclass
+
 import pytest
-from attr import dataclass
 
 from mteb.languages import LanguageScripts
 from mteb.languages.iso_mappings import (
@@ -78,6 +79,9 @@ def test_langscripts(test_case: LangScriptTestCase):
         ("no", "nor-Latn"),
         ("nb", "nob-Latn"),
         ("nn", "nno-Latn"),
+        ("ur-Latn", "urd-Latn"),
+        ("ps-Arab", "pus-Arab"),
+        ("zh-Hant", "zho-Hant"),
     ],
 )
 def test_hf_iso_639_1_codes(hf_lang, expected):
@@ -111,6 +115,10 @@ def test_hf_already_formatted():
 
 def test_hf_unknown_code_returns_none():
     assert _hf_lang_to_iso_lang_script("xx") is None
+    assert _hf_lang_to_iso_lang_script("xx-Latn") is None
+    assert _hf_lang_to_iso_lang_script("ur-Fake") is None
+    assert _hf_lang_to_iso_lang_script("ur-PK") is None
+    assert _hf_lang_to_iso_lang_script("eng-a-bc") is None
     assert _hf_lang_to_iso_lang_script("zzz") is None
     assert _hf_lang_to_iso_lang_script("invalid") is None
 
@@ -149,3 +157,35 @@ def test_hf_langs_deduplication():
 def test_hf_langs_sorted_output():
     result = _hf_langs_to_iso_lang_scripts(["zh", "en", "ar"])
     assert result == ["ara-Arab", "eng-Latn", "zho-Hans"]
+
+
+@pytest.mark.parametrize(
+    ("languages", "contains", "not_contains"),
+    [
+        (["zho-Hant"], ["zho-Hant", "zho"], ["zho-Hans"]),
+        (
+            ["eng-Latn", "fra"],
+            ["eng-Latn", "fra", "fra-Latn", "fra-Cyrl"],
+            ["eng-Cyrl"],
+        ),
+        (["fra"], ["fra", "fra-Latn"], ["eng", "eng-Latn"]),
+    ],
+)
+def test_contains_langscript(languages, contains, not_contains):
+    langscripts = LanguageScripts.from_languages_and_scripts(languages)
+
+    for code in contains:
+        assert langscripts.contains_langscript(code)
+    for code in not_contains:
+        assert not langscripts.contains_langscript(code)
+
+
+def test_contains_language_ignores_script_of_filter():
+    langscripts = LanguageScripts.from_languages_and_scripts(["zho-Hant"])
+
+    assert langscripts.contains_language("zho-Hans")
+
+
+def test_language_with_script_cannot_be_combined_with_script():
+    with pytest.raises(ValueError, match="script"):
+        LanguageScripts.from_languages_and_scripts(["zho-Hant"], ["Hant"])

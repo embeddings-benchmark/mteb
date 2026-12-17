@@ -1,6 +1,7 @@
 """Process-level settings for the leaderboard API.
 
 Environment variables (all optional):
+* ``LEADERBOARD_BUILD_ID`` — deployment identifier returned by ``/health``.
 * ``CORS_ORIGINS`` — comma-separated extra origins.
 * ``PRELOAD`` — ``1`` to pre-build every summary in the background.
 * ``CACHE_REPO`` — HF dataset id (default ``mteb/results``). Empty disables hub load.
@@ -9,6 +10,8 @@ Environment variables (all optional):
 * ``PRELOAD_CONCURRENCY`` — concurrent summary builds during preload (default 4).
 * ``LOG_LEVEL`` — root logging level (default ``INFO``).
 * ``DISK_CACHE`` — ``1`` (default) to persist per-benchmark frames; ``0`` to always rebuild.
+* ``DISK_CACHE_VERIFY`` — ``1`` (default) to rebuild the disk cache when the Hub dataset has a newer commit;
+  ``0`` to trust the cache as is (CI boot test of a baked image).
 * ``HTTP_MAX_AGE`` — ``Cache-Control: max-age`` (seconds) for JSON endpoints; default 4h.
 * ``OTEL_EXPORTER_OTLP_ENDPOINT`` / ``OTEL_SERVICE_NAME`` — standard OTEL.
 """
@@ -16,9 +19,7 @@ Environment variables (all optional):
 from __future__ import annotations
 
 import functools
-from collections.abc import (
-    Sequence,  # noqa: TC003 — pydantic evaluates field annotations at runtime
-)
+from collections.abc import Sequence
 from typing import Annotated
 
 from pydantic import Field, field_validator
@@ -41,6 +42,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[Sequence[str], NoDecode] = Field(
         default_factory=lambda: _DEFAULT_CORS_ORIGINS
     )
+    leaderboard_build_id: str = ""
     preload: bool = False
     cache_repo: str | None = "mteb/results"
     og_dir: str = "/data/og"
@@ -48,6 +50,7 @@ class Settings(BaseSettings):
     preload_concurrency: int = Field(default=4, ge=1)
     log_level: str = Field(default="INFO")
     disk_cache: bool = True
+    disk_cache_verify: bool = True
     # 4h default; ETag drives 304 after expiry. ``0`` in dev for fresh data on refresh.
     http_max_age: int = Field(default=4 * 60 * 60, ge=0)
 

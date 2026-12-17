@@ -70,8 +70,8 @@ colsmol_256m = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.FLOAT16,
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 colsmol_500m = ModelMeta(
@@ -100,6 +100,5 @@ colsmol_500m = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )

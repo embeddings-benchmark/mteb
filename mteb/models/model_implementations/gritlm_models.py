@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 from .e5_instruct import E5_MISTRAL_TRAINING_DATA
 
@@ -28,7 +27,7 @@ def gritlm_instruction(
 
 
 GRITLM_CITATION = """
-@misc{muennighoff2024generative,
+@misc{muennighoff_generative_2024,
       title={Generative Representational Instruction Tuning},
       author={Niklas Muennighoff and Hongjin Su and Liang Wang and Nan Yang and Furu Wei and Tao Yu and Amanpreet Singh and Douwe Kiela},
       year={2024},
@@ -67,7 +66,6 @@ gritlm7b = ModelMeta(
     public_training_code="https://github.com/ContextualAI/gritlm",
     public_training_data=None,
     citation=GRITLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 gritlm8x7b = ModelMeta(
@@ -87,7 +85,7 @@ gritlm8x7b = ModelMeta(
     n_embedding_parameters=None,
     n_active_parameters_override=13_000_000_000,
     memory_usage_mb=89079,
-    embed_dim=32768,
+    embed_dim=4096,
     license="apache-2.0",
     max_tokens=32768,
     reference="https://huggingface.co/GritLM/GritLM-8x7B",
@@ -100,5 +98,4 @@ gritlm8x7b = ModelMeta(
     # section 3.1 "We finetune our final models from Mistral 7B [68] and Mixtral 8x7B [69] using adaptations of E5 [160] and the Tülu 2 data
     public_training_code="https://github.com/ContextualAI/gritlm",
     public_training_data=None,
-    output_dtypes=OutputDType.BF16,
 )

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
 from mteb.abstasks import AbsTaskPairClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -34,7 +36,7 @@ class VideoConPairClassification(AbsTaskPairClassification):
         sample_creation="LM-generated and verified",
         is_beta=True,
         bibtex_citation=r"""
-@inproceedings{bansal2023videocon,
+@inproceedings{bansal_videocon_2024,
   author = {Bansal, Hritik and Bitton, Yonatan and Szpektor, Idan and Chang, Kai-Wei and Grover, Aditya},
   booktitle = {2024 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   doi = {10.1109/cvpr52733.2024.01321},
@@ -48,6 +50,6 @@ class VideoConPairClassification(AbsTaskPairClassification):
 """,
     )
 
-    input1_column_name = ({"video": "video"},)
-    input2_column_name = ({"text": "text"},)
+    input1_column_name: ClassVar[dict[str, str]] = {"video": "video"}
+    input2_column_name: ClassVar[dict[str, str]] = {"text": "text"}
     label_column_name: str = "label"

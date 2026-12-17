@@ -11,7 +11,7 @@ from mteb._requires_package import (
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import FramesCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     import torch
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-VLM2VEC_CITATION = """@inproceedings{jiang2024vlm2vec,
+VLM2VEC_CITATION = """@inproceedings{jiang_vlm2vec_2025,
   archiveprefix = {arXiv},
   author = {Ziyan Jiang and Rui Meng and Xinyi Yang and Semih Yavuz and Yingbo Zhou and Wenhu Chen},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -35,7 +35,7 @@ VLM2VEC_CITATION = """@inproceedings{jiang2024vlm2vec,
 
 
 class VLM2VecWrapper(AbsEncoder):
-    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model.py"""
+    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model/model.py"""
 
     def __init__(
         self,
@@ -126,7 +126,7 @@ class VLM2VecWrapper(AbsEncoder):
             reps = torch.nn.functional.normalize(reps, p=2, dim=-1)
         return reps
 
-    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/collator.py
+    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/collator/eval_collator.py
     def get_image_embeddings(
         self,
         images: DataLoader[BatchedInput],
@@ -592,8 +592,7 @@ vlm2vec_lora = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec_full = ModelMeta(
@@ -619,8 +618,7 @@ vlm2vec_full = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec2 = ModelMeta(
@@ -648,7 +646,7 @@ vlm2vec2 = ModelMeta(
     modalities=["text", "image", "video"],
     model_type=["dense"],
     citation="""
-@article{meng2025vlm2vecv2advancingmultimodalembedding,
+@article{meng_vlm2vec-v2_2026,
   archiveprefix = {arXiv},
   author = {Rui Meng and Ziyan Jiang and Ye Liu and Mingyi Su and Xinyi Yang and Yuepeng Fu and Can Qin and Raghuveer Thirukovalluru and Xuan Zhang and Zeyuan Chen and Ran Xu and Caiming Xiong and Yingbo Zhou and Wenhu Chen and Semih Yavuz},
   eprint = {2507.04590},
@@ -660,6 +658,5 @@ vlm2vec2 = ModelMeta(
   year = {2026},
 }""",
     contacts=None,
-    output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["peft", "transformers-v4"],
+    extra_requirements_groups=["peft>=0.11.0", "transformers<5"],
 )

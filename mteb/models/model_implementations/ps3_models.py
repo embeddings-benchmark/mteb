@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
-PS3_CITATION = """@inproceedings{shi2025scaling,
+PS3_CITATION = """@inproceedings{shi_scaling_2025,
   author = {Shi, Baifeng and Li, Boyi and Cai, Han and Lu, Yao and Liu, Sifei and Pavone, Marco and Kautz, Jan and Han, Song and Darrell, Trevor and Molchanov, Pavlo and Yin, Hongxu},
   booktitle = {2025 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   doi = {10.1109/cvpr52734.2025.00900},
@@ -214,7 +214,12 @@ ps3_1_5k_siglip = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    # timm 1.0.16 changed the ViT Block signature that ps3 subclasses
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip = ModelMeta(
@@ -242,7 +247,11 @@ ps3_4k_siglip = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_1_5k_siglip2 = ModelMeta(
@@ -270,7 +279,11 @@ ps3_1_5k_siglip2 = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip2 = ModelMeta(
@@ -298,5 +311,9 @@ ps3_4k_siglip2 = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )

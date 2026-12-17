@@ -364,7 +364,7 @@ speecht5_asr = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{ao2022speecht5unifiedmodalencoderdecoderpretraining,
+@inproceedings{ao_speecht5_2022,
   address = {Dublin, Ireland},
   author = {Ao, Junyi and Wang, Rui and Zhou, Long and Wang, Chengyi and Ren, Shuo and Wu, Yu and Liu, Shujie and Ko, Tom and Li, Qing and Zhang, Yu and Wei, Zhihua and Qian, Yao and Li, Jinyu and Wei, Furu},
   booktitle = {Proceedings of the 60th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -377,7 +377,7 @@ speecht5_asr = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece>=0.2.0"],
 )
 
 # TTS model - Optimized for Text-to-Speech tasks
@@ -405,7 +405,7 @@ speecht5_tts = ModelMeta(
     ),
     modalities=["text"],
     citation="""
-@inproceedings{ao2022speecht5unifiedmodalencoderdecoderpretraining,
+@inproceedings{ao_speecht5_2022,
   address = {Dublin, Ireland},
   author = {Ao, Junyi and Wang, Rui and Zhou, Long and Wang, Chengyi and Ren, Shuo and Wu, Yu and Liu, Shujie and Ko, Tom and Li, Qing and Zhang, Yu and Wei, Zhihua and Qian, Yao and Li, Jinyu and Wei, Furu},
   booktitle = {Proceedings of the 60th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -418,7 +418,7 @@ speecht5_tts = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece>=0.2.0"],
 )
 
 # This model meta is for a multimodal model that combined from asr and tts.
@@ -446,7 +446,7 @@ speecht5_multimodal = ModelMeta(
     ),
     modalities=["audio", "text"],
     citation="""
-@inproceedings{ao2022speecht5unifiedmodalencoderdecoderpretraining,
+@inproceedings{ao_speecht5_2022,
   address = {Dublin, Ireland},
   author = {Ao, Junyi and Wang, Rui and Zhou, Long and Wang, Chengyi and Ren, Shuo and Wu, Yu and Liu, Shujie and Ko, Tom and Li, Qing and Zhang, Yu and Wei, Zhihua and Qian, Yao and Li, Jinyu and Wei, Furu},
   booktitle = {Proceedings of the 60th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -459,5 +459,5 @@ speecht5_multimodal = ModelMeta(
   url = {https://aclanthology.org/2022.acl-long.393/},
   year = {2022},
 }""",
-    extra_requirements_groups=["speecht5"],
+    extra_requirements_groups=["sentencepiece>=0.2.0"],
 )

@@ -23,7 +23,7 @@ from mteb.models.model_implementations.colpali_models import (
     COLPALI_TRAINING_DATA,
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
+from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 
 if TYPE_CHECKING:
     import torch
@@ -43,6 +43,20 @@ SUPPORTED_LANGUAGES = [
     "ita-Latn",  # Italian
     "por-Latn",  # Portuguese
 ]
+
+MOEDERN_COLBERT_LANGUAGES = [
+    "deu-Latn",
+    "eng-Latn",
+    "spa-Latn",
+    "nld-Latn",
+    "fra-Latn",
+    "ita-Latn",
+    "por-Latn",
+]
+
+_MOEDERN_COLBERT_LOADER_KWARGS = dict(
+    trust_remote_code=True,
+)
 
 
 class SLMBaseWrapper(AbsEncoder):
@@ -283,8 +297,9 @@ slm_colqwen3_1_7b_turbo = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_2b = ModelMeta(
@@ -311,8 +326,9 @@ slm_colqwen3_2b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_4b = ModelMeta(
@@ -339,8 +355,9 @@ slm_colqwen3_4b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-4B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_8b = ModelMeta(
@@ -367,8 +384,9 @@ slm_colqwen3_8b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-8B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_collfm2_450m = ModelMeta(
@@ -394,8 +412,9 @@ slm_collfm2_450m = ModelMeta(
     adapted_from="LiquidAI/LFM2-VL-450M",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colministral3_3b = ModelMeta(
@@ -422,6 +441,88 @@ slm_colministral3_3b = ModelMeta(
     adapted_from="mistralai/Ministral-3B-Instruct-2410",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
+)
+
+slm_moederncolbert_1_5m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-1.5M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="9d360b8b88ae11bea5784bf9012ff509fdd5c2da",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=1_468_064,
+    n_embedding_parameters=480_032,
+    n_active_parameters_override=880_000,
+    memory_usage_mb=6,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-1.5M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
+)
+
+slm_moederncolbert_27m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="d2b7b1feaaac1bf87510ca9525208c3daeabcc5a",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=27_042_080,
+    n_embedding_parameters=2_400_160,
+    n_active_parameters_override=12_300_000,
+    memory_usage_mb=103,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-27M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
+)
+
+slm_moederncolbert_115m = ModelMeta(
+    loader=MultiVectorWrapper,
+    loader_kwargs=_MOEDERN_COLBERT_LOADER_KWARGS,
+    name="VAGOsolutions/SauerkrautLM-MoEdernColBERT-115M",
+    model_type=["late-interaction"],
+    languages=MOEDERN_COLBERT_LANGUAGES,
+    open_weights=True,
+    revision="66380d2ade3b5027bba83bdcdba052d0bb86dcdb",
+    public_training_code=None,
+    public_training_data=None,
+    release_date="2026-10-17",
+    n_parameters=114_565_504,
+    n_embedding_parameters=5_760_384,
+    n_active_parameters_override=67_400_000,
+    memory_usage_mb=437,
+    max_tokens=32768,
+    embed_dim=128,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.MAX_SIM,
+    framework=["ColBERT", "safetensors", "Sentence Transformers", "PyTorch"],
+    reference="https://huggingface.co/VAGOsolutions/SauerkrautLM-MoEdernColBERT-115M",
+    use_instructions=False,
+    adapted_from=None,
+    superseded_by=None,
+    training_datasets=None,
 )

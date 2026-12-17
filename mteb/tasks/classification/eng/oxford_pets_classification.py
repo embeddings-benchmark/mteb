@@ -13,7 +13,7 @@ class OxfordPetsClassification(AbsTaskClassification):
         reference="https://ieeexplore.ieee.org/abstract/document/6248092",
         dataset={
             "path": "mteb/OxfordPets",
-            "revision": "557b480fae8d69247be74d9503b378a09425096f",
+            "revision": "0aa151cd59d5b9bd21f78c2201b12d24f3c7fd4b",
         },
         type="ImageClassification",
         category="i2c",
@@ -32,7 +32,7 @@ class OxfordPetsClassification(AbsTaskClassification):
         modalities=["image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{6248092,
+@inproceedings{parkhi_cats_2012,
   author = {Parkhi, Omkar M and Vedaldi, Andrea and Zisserman, Andrew and Jawahar, C. V.},
   booktitle = {2012 IEEE Conference on Computer Vision and Pattern Recognition},
   doi = {10.1109/CVPR.2012.6248092},

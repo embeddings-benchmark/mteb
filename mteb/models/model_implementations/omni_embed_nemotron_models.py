@@ -9,7 +9,6 @@ from mteb.models.model_meta import (
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
-from mteb.types import OutputDType
 
 
 class OmniEmbedNemotronWrapper(SentenceTransformerEncoderWrapper):
@@ -64,7 +63,7 @@ class OmniEmbedNemotronWrapper(SentenceTransformerEncoderWrapper):
 
 
 _OMNI_EMBED_NEMOTRON_CITATION = r"""
-@article{xu2025omni,
+@article{xu_omni-embed-nemotron_2025,
     title={Omni-Embed-Nemotron: A Unified Multimodal Retrieval Model for Text, Image, Audio, and Video},
     author={Xu, Mengyao and Zhou, Wenfei and Babakhin, Yauhen and Moreira, Gabriel and Ak, Ronay and Osmulski, Radek and Liu, Bo and Oldridge, Even and Schifferer, Benedikt},
     journal={arXiv preprint arXiv:2510.03458},
@@ -118,6 +117,10 @@ omni_embed_nemotron_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_OMNI_EMBED_NEMOTRON_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
-    output_dtypes=OutputDType.BF16,
+    # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a
+    # text-only model
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0,<5.21.0",
+    ],
 )

@@ -6,7 +6,6 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -14,7 +13,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-E5_V_CITATION = """@article{jiang2024e5v,
+E5_V_CITATION = """@article{jiang_e5-v_2024,
       title={E5-V: Universal Embeddings with Multimodal Large Language Models},
       author={Jiang, Ting and Song, Minghui and Zhang, Zihan and Huang, Haizhen and Deng, Weiwei and Sun, Feng and Zhang, Qi and Wang, Deqing and Zhuang, Fuzhen},
       journal={arXiv preprint arXiv:2407.12580},
@@ -160,7 +159,8 @@ e5_v = ModelMeta(
     ),
     name="royokong/e5-v",
     model_type=["dense"],
-    extra_requirements_groups=["e5-v"],
+    # https://github.com/embeddings-benchmark/mteb/issues/1647; its tokenizers 0.19 cannot build for Python 3.15
+    extra_requirements_groups=["transformers<=4.44.2; python_version < '3.15'"],
     languages=["eng-Latn"],
     revision="0c1f22679417b3ae925d779442221c40cd1861ab",
     release_date="2024-07-17",
@@ -182,5 +182,4 @@ e5_v = ModelMeta(
         # princeton-nlp/datasets-for-simcse
     ),
     citation=E5_V_CITATION,
-    output_dtypes=OutputDType.FLOAT16,
 )

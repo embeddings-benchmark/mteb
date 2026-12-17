@@ -4,7 +4,7 @@ from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
 INTERNVIDEO2_CITATION = """
-@inbook{wang2024internvideo2,
+@inbook{wang_internvideo2_2024,
   author = {Wang, Yi and Li, Kunchang and Li, Xinhao and Yu, Jiashuo and He, Yinan and Chen, Guo and Pei, Baoqi and Zheng, Rongkun and Wang, Zun and Shi, Yansong and Jiang, Tianxiang and Li, Songze and Xu, Jilan and Zhang, Hongjie and Huang, Yifei and Qiao, Yu and Wang, Yali and Wang, Limin},
   booktitle = {Computer Vision – ECCV 2024},
   doi = {10.1007/978-3-031-73013-9_23},
@@ -43,5 +43,14 @@ internvideo2_clip_1b_224p_f8 = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     citation=INTERNVIDEO2_CITATION,
-    extra_requirements_groups=["internvideo2"],
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "sentencepiece>=0.2.0",
+        "protobuf>=3.0.0",
+        "open_clip_torch>=2.24.0",
+        "peft>=0.13.0",
+        "timm>=1.0.9",
+        "torchaudio>=2.0.0",
+        "transformers<5",
+    ],
 )

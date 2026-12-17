@@ -127,8 +127,8 @@ Once we have decided on task, we can implement them as follows:
 
 === "Clustering"
 
-    For our classification task we use the [swedn](https://huggingface.co/datasets/mteb/SwednClusteringP2P) dataset of Swedish newspapers
-    along four main categories. It contains three splits "headlines", "articles" and "summaries", here we will look at the headlines only.
+    For our clustering task we use the [AlloProf](https://huggingface.co/datasets/mteb/AlloProfClusteringS2S.v2) dataset of French
+    educational resources, where the titles of the resources are clustered by subject.
 
     The clustering task performs multiple experiments to get a more consistent estimate and reports the average. Here we set it to 10 experiments
     using 1000 samples, but typically you would set it higher. Using the default is also a reasonable idea.
@@ -143,14 +143,14 @@ Once we have decided on task, we can implement them as follows:
     class MyClusteringTask(AbsTaskClustering):
         metadata = mteb.TaskMetadata(  # minimal metadata
             name="MyClusteringTask",
-            description="A dummy clustering task on swedish news articles",
+            description="A dummy clustering task on French educational resources",
             main_score="v_measure",
-            eval_langs=["swe-Latn"],
-            eval_splits=["headlines"],  # just use the headlines split for evaluation
+            eval_langs=["fra-Latn"],
+            eval_splits=["test"],
             type="Clustering",
             dataset={
-                "path": "mteb/SwednClusteringP2P",
-                "revision": "f8dbf10ec231cc25e9f63454d5cd2d90af95e5f8",
+                "path": "mteb/AlloProfClusteringS2S.v2",
+                "revision": "c802b993cf2a8dcaeadb6f9cc8ccd364e251feaa",
             },
         )
 
@@ -169,14 +169,14 @@ Once we have decided on task, we can implement them as follows:
     task = MyClusteringTask()
     task.load_data()
 
-    print(task.dataset["headlines"][0])  # check one of the samples:
-    # {'sentences': 'Ryssland kritiserar utökade Irak-sanktioner', 'labels': 'domestic news'}
+    print(task.dataset["test"][3])  # check one of the samples:
+    # {'sentences': 'Charles Darwin', 'labels': 6}
 
     # ensure that we can evaluate the model on the task
     mdl = mteb.get_model("mteb/baseline-random-encoder")
     results = mteb.evaluate(mdl, task)
     print(results[0].get_score())  # print the v_measure score of the random baseline
-    # 0.006444026234557669
+    # 0.253484514457549
     ```
 
 
@@ -226,6 +226,10 @@ Once we have decided on task, we can implement them as follows:
     print(results[0].get_score())  # print the ndcg_at_10 score of the random baseline
     # 0.021194685839832323
     ```
+
+    By default, queries are encoded with `PromptType.query` and documents with `PromptType.document`. For a symmetric
+    task, e.g. one where queries and documents are both statutes, set `document_prompt_type = PromptType.query` on the task
+    (or `query_prompt_type = PromptType.document`) so both sides get the same prompt.
 
 
 === "Multiple Choice Retrieval"
@@ -294,6 +298,61 @@ Once we have decided on task, we can implement them as follows:
     results = mteb.evaluate(mdl, task)
     print(results[0].get_score())  # print the accuracy score of the random baseline
     ```
+
+=== "Zero-shot Classification"
+
+    Zero-shot classification is implemented as a retrieval task: the inputs (e.g. images) are the queries, the
+    candidate labels (e.g. "a photo of a cat.") are the corpus, and the qrels mark the correct label of each input
+    as its only relevant document. Besides the retrieval metrics, classification metrics (`accuracy`, `f1`, ...) are
+    reported, so `accuracy` is usually the main score. Below we use [CIFAR10](https://huggingface.co/datasets/mteb/CIFAR10ZeroShot):
+
+    ```python
+    import mteb
+    from mteb.abstasks import AbsTaskRetrieval
+
+
+    class MyZeroShotClassificationTask(AbsTaskRetrieval):
+        # encode inputs and labels without a prompt type, like the other zero-shot classification tasks
+        query_prompt_type = None
+        document_prompt_type = None
+
+        metadata = mteb.TaskMetadata(  # minimal metadata
+            name="MyZeroShotClassificationTask",
+            description="Classifying images from 10 classes.",
+            main_score="accuracy",
+            eval_langs=["eng-Latn"],
+            eval_splits=["test"],
+            type="ZeroShotClassification",
+            category="i2t",  # image inputs (queries) are matched to text labels (corpus)
+            modalities=["image", "text"],
+            dataset={
+                "path": "mteb/CIFAR10ZeroShot",
+                "revision": "a56fb36de8a8d9d81dcf0f16554c3cb36f44e68b",
+            },
+        )
+    ```
+
+    Once we have the task we can then test to make sure that everything works as intended:
+
+    ```python
+    # ensure that the dataset can be loaded without errors
+    task = MyZeroShotClassificationTask()
+    task.load_data()
+
+    test_set = task.dataset["default"]["test"]
+    print(test_set["corpus"][0])  # the candidate labels
+    # {'id': '0', 'text': 'a photo of a airplane.'}
+    print(test_set["relevant_docs"]["0"])  # the correct label of the first image
+    # {'3': 1}
+
+    # ensure that we can evaluate the model on the task
+    mdl = mteb.get_model("mteb/baseline-random-encoder")
+    results = mteb.evaluate(mdl, task)
+    print(results[0].get_score())  # print the accuracy score of the random baseline
+    ```
+
+    If your dataset is stored as inputs with a label column, convert it by building the corpus from the label names
+    and a qrel from each input to its label, then push it with [`push_dataset_to_hub`][mteb.AbsTask.push_dataset_to_hub].
 
 === "Multilingual Semantic Similarity"
 
@@ -535,7 +594,7 @@ Once we have decided on task, we can implement them as follows:
 To run a task locally you do not necessarily need to fill out all the fields in the `TaskMetadata`, but if you want to include the dataset in
 `mteb` we require that all fields are filled out. This is to ensure that we have enough information about the dataset to be able to include it in the benchmark and to make it easier for users to understand the dataset and its characteristics.
 
-If you are making a PR, feel free to leave fields and `None` if you are unsure about how to fill. You can always ask about it during the PR.
+If you are making a PR, feel free to leave fields as `None` if you are unsure about how to fill. You can always ask about it during the PR.
 
 Here is an example of how to fill out the `TaskMetadata` for the poem sentiment classification dataset, we implemented above and which is also
 available within `mteb` as `PoemSentimentClassification.v2`, for more details about the fields see the [TaskMetadata documentation](../api/task.md#metadata).
@@ -565,8 +624,8 @@ TaskMetadata(
     license="cc-by-4.0",
     annotations_creators="human-annotated",
     dialect=[
-        "eng-Latn-US",
-        "en-Latn-GB",
+        "en-US",
+        "en-GB",
     ],  # dialects is often unknown if so just use []
     sample_creation="found",  # the text was not created for the purpose of the dataset, but rather found and annotated
     adapted_from=[
@@ -641,6 +700,18 @@ version and setting `superseded_by` on the older classes.
 That way the fix keeps its own identity, and results on the old and the new version remain distinguishable.
 
 
+### Common review issues
+
+??? tip "Check these before you open a PR"
+
+    - **License**: Check the license at the original source of the data and make sure it permits redistribution. The license of a dataset doesn't always cover the underlying data, e.g. FineWeb's ODC-BY covers the collection, not the web pages in it.
+    - **Quality**: Check for labels leaking through the text, file names, recording conditions or speaker identity, and for overlap between train and test. Our tests catch only some of these.
+    - **Novelty**: Check that `mteb` doesn't already have a task built on the same data.
+    - **Format**: Upload the data already in the [`mteb` format](#pushing-the-dataset-to-the-hub), so `load_data` and `dataset_transform` aren't needed. If you converted or sampled it, include the script and say how many rows were dropped and why.
+    - **Evaluation**: Don't override evaluation methods or add model-specific code to a task. If a task needs new evaluation behaviour, open an issue first.
+    - **Existing tasks**: Don't change the data or scoring of an existing task or benchmark, as this breaks reproducibility. Add a [new version](#improving-or-cleaning-a-task) instead.
+    - **Metadata**: Fill the fields as described in [`TaskMetadata`][mteb.TaskMetadata], and run `make format-citation-keys format-citations` after adding a citation.
+
 ### Submit a Pull Request
 
 Once added, here is a checklist to ensure that everything works before you submit the PR:
@@ -648,8 +719,8 @@ Once added, here is a checklist to ensure that everything works before you submi
 ```markdown
 - [ ] I have outlined why this dataset is filling an existing gap in `mteb`
 - [ ] I have tested that the dataset runs with the `mteb` package.
-- [ ] I have run the following models on the task (adding the results to the pr). These can be run using the `mteb run -m {model_name} -t {task_name}` command.
-  - [ ] `mteb/baseline-random encoder`
+- [ ] I have run the following models on the task (adding the results to the pr). These can be run using the `mteb evaluate -m {model_name} -t {task_name}` command.
+  - [ ] `mteb/baseline-random-encoder`
   - [ ] `intfloat/multilingual-e5-small` or another small model
 - [ ] I have checked that the performance is neither trivial (close to perfect scores) nor random.
 - [ ] I have considered the size of the dataset and reduced it if it is too big (e.g. 2048 examples for binary classification)
@@ -663,14 +734,14 @@ An easy way to test it is using:
     import mteb
 
     # sample model:
-    model = mteb.get_model("mteb/baseline-random encoder")
+    model = mteb.get_model("mteb/baseline-random-encoder")
     task = mteb.get_task("{name of your task}")
 
     results = mteb.evaluate(model, task)
     ```
 === "CLI"
     ```bash
-    mteb run -m mteb/baseline-random encoder -t {name of your task}
+    mteb evaluate -m mteb/baseline-random-encoder -t {name of your task}
     ```
 
 

@@ -17,7 +17,7 @@ class MorisienMTBitextMining(AbsTaskBitextMining):
             "revision": "45f511e86cc511a422a130f2d23a2697e279efa2",
         },
         description=(
-            "Machine translation test set aligning Mauritian Creole (Kreol Morisien) with English and French, "
+            "Human-aligned parallel text test set pairing Mauritian Creole (Kreol Morisien) with English and French, "
             "from the held-out test split of MorisienMT."
         ),
         reference="https://arxiv.org/abs/2206.02421",
@@ -38,7 +38,7 @@ class MorisienMTBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{b2026morisienembed,
+@misc{b_morisien-embed_2026,
   author = {B, Singaraj},
   doi = {10.5281/zenodo.21877805},
   publisher = {Zenodo},
@@ -46,7 +46,7 @@ class MorisienMTBitextMining(AbsTaskBitextMining):
   year = {2026},
 }
 
-@article{dabre2022morisienmt,
+@article{dabre_morisienmt_2022,
   author = {Dabre, Raj and Sukhoo, Aneerav},
   journal = {arXiv preprint arXiv:2206.02421},
   title = {MorisienMT: A Dataset for Mauritian Creole Machine Translation},
