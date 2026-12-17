@@ -10,6 +10,7 @@ import email.utils
 import functools
 import json
 import logging
+import re
 import time
 from collections import OrderedDict
 from importlib.resources import files
@@ -107,6 +108,29 @@ _SPLIT_COMMAS = BeforeValidator(_split_commas)
 _Value = TypeVar("_Value")
 
 
+def _accepts_gzip(accept_encoding: str) -> bool:
+    """Whether the client accepts gzip with a non-zero quality value."""
+    for coding in accept_encoding.split(","):
+        name, *parameters = coding.split(";")
+        if name.strip().lower() != "gzip":
+            continue
+
+        quality = 1.0
+        for parameter in parameters:
+            key, separator, value = parameter.partition("=")
+            if key.strip().lower() == "q":
+                if not separator:
+                    return False
+                value = value.strip()
+                if re.fullmatch(r"(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)", value) is None:
+                    return False
+                quality = float(value)
+                break
+
+        return 0 < quality <= 1
+    return False
+
+
 def _cached_json(request: Request, payload: Serialized) -> Response:
     """JSON response from a cached `Serialized` payload (handles 304 + gzip + Cache-Control)."""
     max_age = get_settings().http_max_age
@@ -121,9 +145,8 @@ def _cached_json(request: Request, payload: Serialized) -> Response:
         request.headers.get("if-modified-since") == _PROCESS_START_HTTP_DATE
     ):
         return Response(status_code=304, headers=headers)
-    use_gzip = (
-        payload.body_gzip is not None
-        and "gzip" in request.headers.get("accept-encoding", "").lower()
+    use_gzip = payload.body_gzip is not None and _accepts_gzip(
+        request.headers.get("accept-encoding", "")
     )
     if use_gzip:
         headers["content-encoding"] = "gzip"
