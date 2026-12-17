@@ -9,6 +9,11 @@ from mteb.types import OutputDType
 
 from .arctic_models import arctic_v1_training_datasets
 from .bge_models import bge_training_data
+from .google_embeddinggemma import (
+    GECKO_TRAINING_DATA,
+    MULTILINGUAL_EVALUATED_LANGUAGES,
+    EmbeddingGemma2Wrapper,
+)
 from .harrier_models import (
     harrier_task_prompts,
     harrier_training_data,
@@ -110,5 +115,35 @@ axiomorph_harrier_250m_v1 = ModelMeta(
     modalities=["text"],
     output_dtypes=OutputDType.FLOAT32,
     citation=None,
+    contacts=["dmelcher5151"],
+)
+
+axiomorph_embeddinggemma2_99m_v1 = ModelMeta(
+    loader=EmbeddingGemma2Wrapper,  # type: ignore[call-arg]
+    name="axiomorph-research/Axiomorph-EmbeddingGemma2-99M-v1",
+    model_type=["dense"],
+    revision="be112168ac34626094bce91236f63f6e086df7f1",
+    release_date="2026-12-17",
+    languages=MULTILINGUAL_EVALUATED_LANGUAGES,
+    n_parameters=233_253_632,
+    n_embedding_parameters=134_217_728,
+    memory_usage_mb=890,
+    max_tokens=8192,
+    embed_dim=[768, 512, 256, 128],
+    license="apache-2.0",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    reference="https://huggingface.co/axiomorph-research/Axiomorph-EmbeddingGemma2-99M-v1",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=True,
+    training_datasets=GECKO_TRAINING_DATA,
+    adapted_from="google/embeddinggemma-2",
+    superseded_by=None,
+    modalities=["text", "image", "audio", "video"],
+    output_dtypes=OutputDType.FLOAT32,
+    citation=None,
+    extra_requirements_groups=["embeddinggemma"],
     contacts=["dmelcher5151"],
 )
