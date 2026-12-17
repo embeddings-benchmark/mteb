@@ -82,7 +82,7 @@ def _load_default_from_hub(repo_id: str) -> pl.DataFrame | None:
     ``dataset_info`` block doesn't fail the cast. Falls back to load_dataset.
     """
     try:
-        return pl.read_parquet(f"hf://datasets/{repo_id}/data/train-*.parquet")
+        return BenchmarkResults.load_leaderboard_frame(repo_id, from_hub=True)
     except FRAME_LOAD_ERRORS as exc:
         logger.warning(
             "Hub load failed for %s: %s: %s", repo_id, type(exc).__name__, exc

@@ -30,13 +30,15 @@ class MenuEntry:
     size: str = "sm"
 
 
+DEFAULT_BENCHMARK_NAME = "MTEB(Multilingual, v2.2)"
+
 GP_BENCHMARK_ENTRIES = [
     MenuEntry(
         name="General Purpose",
         description="",
         open=False,
         benchmarks=mteb.get_benchmarks(
-            ["MTEB(Multilingual, v2.2)", "MTEB(eng, v2)", "HUME(v1)"]
+            [DEFAULT_BENCHMARK_NAME, "MTEB(eng, v2)", "HUME(v1)"]
         )
         + [
             MenuEntry(
