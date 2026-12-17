@@ -24,5 +24,5 @@ marqo_fashion_siglip = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     adapted_from="google/siglip-base-patch16-224",
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
