@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from datasets import Dataset, Video
+from datasets import Dataset
 from torch.utils.data import DataLoader
 
 from mteb._create_dataloaders import _custom_collate_fn
@@ -190,6 +190,8 @@ def test_video_with_unsupported_audio(encoder):
     The audio placeholder would fail if the collator tried to resample it.
     """
     pytest.importorskip("torchcodec")
+    from datasets import Video
+
     clips = create_mock_video_bytes(np.random.default_rng(0), n=1, fps=4)
     dataset = Dataset.from_dict({"video": clips, "audio": ["unused"]}).cast_column(
         "video", Video()
