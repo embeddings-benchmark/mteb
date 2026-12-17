@@ -124,18 +124,54 @@ from .coco_modality_equivalence import (
 )
 from .covers80_retrieval import Covers80A2ARetrieval
 from .covr_r_retrieval import CoVRRVT2VRetrieval
-from .cqa_dupstack_android_retrieval import CQADupstackAndroidRetrieval
-from .cqa_dupstack_english_retrieval import CQADupstackEnglishRetrieval
-from .cqa_dupstack_gaming_retrieval import CQADupstackGamingRetrieval
-from .cqa_dupstack_gis_retrieval import CQADupstackGisRetrieval
-from .cqa_dupstack_mathematica_retrieval import CQADupstackMathematicaRetrieval
-from .cqa_dupstack_physics_retrieval import CQADupstackPhysicsRetrieval
-from .cqa_dupstack_programmers_retrieval import CQADupstackProgrammersRetrieval
-from .cqa_dupstack_stats_retrieval import CQADupstackStatsRetrieval
-from .cqa_dupstack_tex_retrieval import CQADupstackTexRetrieval
-from .cqa_dupstack_unix_retrieval import CQADupstackUnixRetrieval
-from .cqa_dupstack_webmasters_retrieval import CQADupstackWebmastersRetrieval
-from .cqa_dupstack_wordpress_retrieval import CQADupstackWordpressRetrieval
+from .cqa_dupstack_android_retrieval import (
+    CQADupstackAndroidRetrieval,
+    CQADupstackAndroidRetrievalV2,
+)
+from .cqa_dupstack_english_retrieval import (
+    CQADupstackEnglishRetrieval,
+    CQADupstackEnglishRetrievalV2,
+)
+from .cqa_dupstack_gaming_retrieval import (
+    CQADupstackGamingRetrieval,
+    CQADupstackGamingRetrievalV2,
+)
+from .cqa_dupstack_gis_retrieval import (
+    CQADupstackGisRetrieval,
+    CQADupstackGisRetrievalV2,
+)
+from .cqa_dupstack_mathematica_retrieval import (
+    CQADupstackMathematicaRetrieval,
+    CQADupstackMathematicaRetrievalV2,
+)
+from .cqa_dupstack_physics_retrieval import (
+    CQADupstackPhysicsRetrieval,
+    CQADupstackPhysicsRetrievalV2,
+)
+from .cqa_dupstack_programmers_retrieval import (
+    CQADupstackProgrammersRetrieval,
+    CQADupstackProgrammersRetrievalV2,
+)
+from .cqa_dupstack_stats_retrieval import (
+    CQADupstackStatsRetrieval,
+    CQADupstackStatsRetrievalV2,
+)
+from .cqa_dupstack_tex_retrieval import (
+    CQADupstackTexRetrieval,
+    CQADupstackTexRetrievalV2,
+)
+from .cqa_dupstack_unix_retrieval import (
+    CQADupstackUnixRetrieval,
+    CQADupstackUnixRetrievalV2,
+)
+from .cqa_dupstack_webmasters_retrieval import (
+    CQADupstackWebmastersRetrieval,
+    CQADupstackWebmastersRetrievalV2,
+)
+from .cqa_dupstack_wordpress_retrieval import (
+    CQADupstackWordpressRetrieval,
+    CQADupstackWordpressRetrievalV2,
+)
 from .cub200_i2i_retrieval import CUB200I2I
 from .dapfam_patent_retrieval import (
     DAPFAMAllTitlAbsClmToFullTextRetrieval,
@@ -696,17 +732,29 @@ __all__ = [
     "COCOModalEquivI2TRetrieval",
     "COCOModalEquivT2IRetrieval",
     "CQADupstackAndroidRetrieval",
+    "CQADupstackAndroidRetrievalV2",
     "CQADupstackEnglishRetrieval",
+    "CQADupstackEnglishRetrievalV2",
     "CQADupstackGamingRetrieval",
+    "CQADupstackGamingRetrievalV2",
     "CQADupstackGisRetrieval",
+    "CQADupstackGisRetrievalV2",
     "CQADupstackMathematicaRetrieval",
+    "CQADupstackMathematicaRetrievalV2",
     "CQADupstackPhysicsRetrieval",
+    "CQADupstackPhysicsRetrievalV2",
     "CQADupstackProgrammersRetrieval",
+    "CQADupstackProgrammersRetrievalV2",
     "CQADupstackStatsRetrieval",
+    "CQADupstackStatsRetrievalV2",
     "CQADupstackTexRetrieval",
+    "CQADupstackTexRetrievalV2",
     "CQADupstackUnixRetrieval",
+    "CQADupstackUnixRetrievalV2",
     "CQADupstackWebmastersRetrieval",
+    "CQADupstackWebmastersRetrievalV2",
     "CQADupstackWordpressRetrieval",
+    "CQADupstackWordpressRetrievalV2",
     "CaReBenchT2VRetrieval",
     "CaReBenchV2TRetrieval",
     "ChatDoctorRetrieval",

@@ -1,5 +1,6 @@
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+from ._cqadupstack_utils import CQADupstackV2Retrieval, build_cqadupstack_v2_metadata
 
 
 class CQADupstackTexRetrieval(AbsTaskRetrieval):
@@ -24,6 +25,7 @@ class CQADupstackTexRetrieval(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
+        superseded_by="CQADupstackTexRetrieval.v2",
         bibtex_citation=r"""
 @inproceedings{hoogeveen_cqadupstack_2015,
   acmid = {2838934},
@@ -44,3 +46,8 @@ class CQADupstackTexRetrieval(AbsTaskRetrieval):
 }
 """,
     )
+
+
+class CQADupstackTexRetrievalV2(CQADupstackV2Retrieval):
+    metadata = build_cqadupstack_v2_metadata(CQADupstackTexRetrieval.metadata)
+    _forum = "tex"
