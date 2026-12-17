@@ -145,15 +145,15 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
         modalities=["video", "text", "image"],
-        date=("2026-12-01", "2026-12-09"),
+        date=("2001-01-15", "2026-12-09"),
         domains=["Encyclopaedic", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
-        license="not specified",
-        annotations_creators="LM-generated and reviewed",
+        license="cc-by-sa-4.0",
+        annotations_creators="LM-generated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=_BIBTEX_VT2I,
         prompt={
-            "query": "Find the Wikipedia page screenshot that answers the question about the entity shown in this video."
+            "query": "Find the Wikipedia page screenshot that answers the question about the relevant entity shown in this video."
         },
     )
