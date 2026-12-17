@@ -22,9 +22,6 @@ resolution-markers = [
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
-[manifest]
-overrides = [{ name = "salesforce-lavis", marker = "python_full_version < '3.15'" }]
-
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -2592,7 +2589,7 @@ wheels = [
 
 [[package]]
 name = "mteb"
-version = "2.28.9"
+version = "2.28.10"
 source = { editable = "." }
 default-groups = ["citations", "docs", "lint", "test", "typing"]
 dependencies = [
