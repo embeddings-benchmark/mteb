@@ -19,23 +19,23 @@ Installation is as simple as:
 
 ## Model Specific Installations
 
-If you want to run certain models implemented within mteb you will often need some additional dependencies. These can be installed using:
+Some models implemented within mteb need additional packages, or a specific version of e.g. `transformers`. If they are missing, loading the model raises an error with the command to install them, for example:
 
 === "pip"
     ```bash
-    pip install mteb[cohere]
+    pip install mteb "cohere==5.14.0"
     ```
 
 === "uv"
     ```bash
-    uv add "mteb[cohere]"
+    uv add mteb "cohere==5.14.0"
     ```
 
-If a specific model requires a dependency it will raise an error with the recommended installation. To see full list of available models you can look at the [models overview](overview/available_models/text.md).
+To see full list of available models you can look at the [models overview](overview/available_models/text.md).
 
 ### Automatically installing model dependencies
 
-Instead of installing extras manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose extras are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
+Instead of installing dependencies manually for every model, you can let mteb install the missing ones for you by setting the `MTEB_AUTO_INSTALL_EXTRAS` environment variable. When it is set to a truthy value (`1`, `true`, `yes`, `on`), loading a model whose dependencies are missing will install them automatically (using `uv` if it is available, otherwise `pip`) before raising:
 
 ```bash
 export MTEB_AUTO_INSTALL_EXTRAS=1
@@ -100,6 +100,9 @@ If you're a contributor currently using pip, here's how to migrate to uv for fas
    - `pip install -e .` → `uv sync`
    - `pip install mteb[extra]` → `uv sync --extra extra`
    - `python -m pytest` → `uv run pytest`
+
+   Old extras for models, such as `nvembed`, are empty in the repository, so `uv sync --extra nvembed` installs
+   nothing. Loading the model shows the command to install what it needs, or set `MTEB_AUTO_INSTALL_EXTRAS=1`.
 
 ### Development Groups
 For contributors, uv provides organized dependency groups:

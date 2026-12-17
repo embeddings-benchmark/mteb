@@ -99,9 +99,9 @@ class CompressionWrapper:
     ) -> Array:
         """Encodes the given inputs using the encoder, then quantizes the embeddings.
 
-        Generates embeddings for the given inputs, then compresses them based on the specified output dtype. While
-        embeddings returned by this function are compressed to the value range determined by the output type, it returns
-        32- or 16-bit floats to avoid issues with potential downstream calculations and array conversions.
+        Generates embeddings for the given inputs, then compresses them based on the specified output dtype. Integer
+        codes are mapped back to the original embedding scale, so embeddings from separate calls can be compared. It
+        returns 32- or 16-bit floats to avoid issues with potential downstream calculations and array conversions.
 
         Args:
             inputs: Batch of inputs to encode.
@@ -140,7 +140,8 @@ class CompressionWrapper:
         """Compresses embeddings to represent each dimension with lower bit-precision.
 
         Takes full-precision embeddings as input and quantizes them to the chosen bit range. When quantizing to
-        integers, the minimum and maximum values per dimension need to be estimated first.
+        integers, the minimum and maximum values per dimension need to be estimated first. They differ between calls,
+        so the integer codes are mapped back to embedding values before returning.
 
         Args:
             embeddings: The embeddings to quantize.
@@ -175,10 +176,9 @@ class CompressionWrapper:
                 if self._quantization_level in [OutputDType.INT8, OutputDType.UINT8]  # noqa: PLR6201
                 else 4
             )
+            if embeddings.dtype not in {torch.float32, torch.float64}:
+                embeddings = embeddings.float()
             if self.clipping_margin is not None:
-                # Quantile requires float32 or float64 inputs.
-                if embeddings.dtype not in {torch.float32, torch.float64}:
-                    embeddings = embeddings.float()
                 margins = embeddings.new_tensor(self.clipping_margin)
                 cutoffs = torch.quantile(embeddings, margins, dim=0)
                 embeddings = torch.clip(embeddings, cutoffs[0], cutoffs[1])
@@ -186,12 +186,8 @@ class CompressionWrapper:
             steps = (maxs - mins) / (2**num_bits - 1)
             # Constant dimensions map to the lowest code without dividing by zero.
             steps = torch.where(steps == 0, 1, steps)
-            subtract = (
-                0
-                if self._quantization_level in [OutputDType.UINT8, OutputDType.UINT4]  # noqa: PLR6201
-                else int(2**num_bits * 0.5)
-            )
-            quantized = torch.floor((embeddings - mins) / steps) - subtract
+            codes = torch.round((embeddings - mins) / steps)
+            quantized = codes * steps + mins
         elif self._quantization_level == OutputDType.BINARY:
             quantized = torch.where(embeddings > 0, 1.0, 0.0)
         else:

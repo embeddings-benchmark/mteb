@@ -29,6 +29,9 @@ from mteb.types.statistics import (
 
 KNOWN_ISSUES: dict[str, list[str]] = {
     "short_text": [
+        "AfriMCQAIA2TEngRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIA2TRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIT2TRetrieval",  # a correct answer can be one character, such as a count
         "ARCChallenge",
         "AVMemeExamVideoAudioCentricQA",
         "AVMemeExamVideoCentricQA",
@@ -471,6 +474,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
         "TRArguAna",
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
@@ -569,6 +575,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
+        "INSPIREExpressoAT2ARetrieval",  # instructions recur across distinct reference recordings
         "IndicNLPNewsClassification",
         "IndonesianMongabayConservationClassification",
         "InfoSeekIT2ITRetrieval",
@@ -955,6 +962,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
+        "AfriMCQAIA2TEngRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIA2TRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIT2TRetrieval",  # several questions are asked about one photograph by design
         "BioVITAA2IReranking",  # the species and genus subsets share one image index, so the cross-subset aggregate counts each image twice
         "BioVITAI2AReranking",
         "BioVITAI2TReranking",
@@ -1063,6 +1073,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "VoxPopuliAccentPairClassification",  # pairs constructed combinatorially from a small pool of audio clips
     ],
     "duplicate_audio": [
+        "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
         "AmbientAcousticContext",
         "AmbientAcousticContextClustering",
@@ -1076,6 +1087,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FSD2019Kaggle.v2",
         "GTZANGenre",  # repeated short clips sampled from the same tracks
         "GTZANGenreClustering",  # repeated short clips sampled from the same tracks
+        "INSPIREExpressoAT2ARetrieval",  # each reference recording has four different instructions
         "Kinetics400VA",  # multiple clips can share the same soundtrack/source video
         "Kinetics400VAZeroShot",
         "Kinetics600VA",

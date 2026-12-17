@@ -43,6 +43,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
     def __init__(
         self,
         model_name: str,
+        api_model_name: str,
         max_tokens: int,
         tokenizer_name: str = "cl100k_base",
         embed_dim: int | None = None,
@@ -54,7 +55,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
         from volcenginesdkarkruntime import Ark
 
         self._client = Ark()
-        self._model_name = model_name
+        self._model_name = api_model_name
         self._max_tokens = max_tokens
         self._embed_dim = embed_dim
         self._available_embed_dims = available_embed_dims
@@ -136,7 +137,8 @@ class SeedTextEmbeddingModel(AbsEncoder):
         all_embeddings = []
 
         for sublist in tqdm(sublists, leave=False, disable=not show_progress_bar):
-            while retries > 0:
+            retries_left = retries
+            while retries_left > 0:
                 try:
                     embedding = self._encode(sublist, task_name, prompt_type)
                     all_embeddings.extend(embedding)
@@ -145,10 +147,10 @@ class SeedTextEmbeddingModel(AbsEncoder):
                     # Sleep due to too many requests
                     time.sleep(1)
                     logger.warning(
-                        f"Retrying... {retries} retries left. Error: {str(e)}"
+                        f"Retrying... {retries_left} retries left. Error: {str(e)}"
                     )
-                    retries -= 1
-                    if retries == 0:
+                    retries_left -= 1
+                    if retries_left == 0:
                         raise e
 
         return np.array(all_embeddings)
@@ -244,7 +246,7 @@ seed_embedding = ModelMeta(
     ],
     loader=SeedTextEmbeddingModel,  # type: ignore[call-arg]
     loader_kwargs=dict(
-        model_name="doubao-embedding-large-text-250515",
+        api_model_name="doubao-embedding-large-text-250515",
         max_tokens=32000,  # tiktoken
         available_embed_dims=[2048, 1024, 512, 256],
     ),
@@ -262,5 +264,5 @@ seed_embedding = ModelMeta(
     training_datasets=seed_1_5_training_data,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["ark"],
+    extra_requirements_groups=["volcengine-python-sdk[ark]==3.0.2", "tiktoken>=0.8.0"],
 )

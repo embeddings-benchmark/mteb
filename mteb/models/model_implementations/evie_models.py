@@ -335,7 +335,12 @@ evie_8b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=EVIE_TRAINING_DATA,
-    extra_requirements_groups=["evie"],
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "torchvision>=0.22.1",
+        "transformers>=5.13.1,<6.0.0",
+    ],
     citation=_CITATION,
 )
 
@@ -366,7 +371,11 @@ evie_4_5b = ModelMeta(
     similarity_fn_name=ScoringFunction.MAX_SIM,
     use_instructions=False,
     training_datasets=EVIE_TRAINING_DATA,
-    extra_requirements_groups=["evie"],
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "torchvision>=0.22.1",
+        "transformers>=5.13.1,<6.0.0",
+    ],
     citation=_CITATION,
 )
 
@@ -421,6 +430,12 @@ omnievie_4b = ModelMeta(
     training_datasets=EVIE_TRAINING_DATA,
     adapted_from="Qwen/Qwen3.5-4B",
     output_dtypes=OutputDType.FLOAT16,
-    extra_requirements_groups=["image", "video", "evie"],
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "torchvision>=0.22.1",
+        "transformers>=5.13.1,<6.0.0",
+    ],
     citation=_OMNIEVIE_CITATION,
 )

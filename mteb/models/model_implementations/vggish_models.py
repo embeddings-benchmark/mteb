@@ -241,5 +241,5 @@ vggish = ModelMeta(
     location = {New Orleans, LA, USA}
 }
 """,
-    extra_requirements_groups=["torch-vggish-yamnet"],
+    extra_requirements_groups=["torch-vggish-yamnet==0.2.1"],
 )

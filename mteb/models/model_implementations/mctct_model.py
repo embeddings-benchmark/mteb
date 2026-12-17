@@ -254,5 +254,5 @@ mctct_large = ModelMeta(
   url = {https://doi.org/10.1109/icassp43922.2022.9746832},
   year = {2022},
 }""",
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )

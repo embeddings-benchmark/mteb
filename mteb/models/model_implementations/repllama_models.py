@@ -201,7 +201,7 @@ repllama_llama2_original = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -233,5 +233,5 @@ repllama_llama2_reproduced = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )

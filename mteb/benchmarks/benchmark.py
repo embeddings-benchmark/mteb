@@ -287,6 +287,7 @@ class Benchmark:
 
     Args:
         name: The name of the benchmark
+        version: The benchmark release label, e.g. `"v2"` or `"beta"`, if available.
         aliases: Alternative names for the benchmark
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
@@ -334,6 +335,7 @@ class Benchmark:
         BenchmarkAggregation.TASK_TYPES,
     )
     show_zero_shot: bool = True
+    version: str | None = None
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
     # columns descending and adds a 1-indexed ``summary_rank_column`` rank.

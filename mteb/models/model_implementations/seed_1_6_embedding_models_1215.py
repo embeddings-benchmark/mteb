@@ -630,5 +630,4 @@ seed_embedding = ModelMeta(
     training_datasets=doubao_embedding_training_data,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["ark"],
 )

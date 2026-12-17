@@ -274,6 +274,7 @@ from .incompe_bench_retrieval import (
 from .info_seek_it2it_retrieval import InfoSeekIT2ITRetrieval
 from .info_seek_it2t_retrieval import InfoSeekIT2TRetrieval
 from .insave_vt2v_retrieval import InsAVE80KVT2VRetrieval
+from .inspire_expresso_retrieval import INSPIREExpressoAT2ARetrieval
 from .irpapers_t2i_retrieval import IRPapersT2IRetrieval
 from .irpapers_t2it_retrieval import IRPapersT2ITRetrieval
 from .jl_corpus import JLCorpusA2TRetrieval, JLCorpusT2ARetrieval
@@ -344,6 +345,7 @@ from .macs import (
     MACST2ARetrievalV2,
 )
 from .mars_vl_pairs import MarsVLPairsI2TRetrieval, MarsVLPairsT2IRetrieval
+from .mathlib_qr_retrieval import MathlibQRRetrieval
 from .medical_qa_retrieval import MedicalQARetrieval
 from .memotion_i2t_retrieval import MemotionI2TRetrieval
 from .memotion_t2i_retrieval import MemotionT2IRetrieval
@@ -831,6 +833,7 @@ __all__ = [
     "HotpotQA",
     "HotpotQAHardNegatives",
     "HotpotQAHardNegativesV2",
+    "INSPIREExpressoAT2ARetrieval",
     "IRPapersT2IRetrieval",
     "IRPapersT2ITRetrieval",
     "ImageCoDeT2IRetrieval",
@@ -897,6 +900,7 @@ __all__ = [
     "MSVDV2TRetrieval",
     "MarsVLPairsI2TRetrieval",
     "MarsVLPairsT2IRetrieval",
+    "MathlibQRRetrieval",
     "MedicalQARetrieval",
     "MemBench",
     "MemGovern",
