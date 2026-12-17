@@ -5,6 +5,8 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import tempfile
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, unquote
 
@@ -21,7 +23,6 @@ from mteb.results.benchmark_results import BenchmarkResults
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
-    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -182,14 +183,21 @@ def _read_disk_cache(  # noqa: PLR0911
 def _atomic_write(path: Path, write: Callable[[Path], object]) -> None:
     """Call ``write(tmp_path)`` to produce the content, then move it to ``path``.
 
-    So a reader of ``path`` never sees a half-written file, and a crash mid-write
-    never leaves one there either. ``write`` is e.g. ``df.write_parquet`` or
-    ``lambda p: p.write_text(...)`` -- anything that writes its content to the
-    path it's given.
+    Each writer gets its own temporary file so concurrent writes to the same target
+    cannot replace or remove one another's work. A reader of ``path`` sees either
+    the previous file or a complete replacement. ``write`` is e.g.
+    ``df.write_parquet`` or ``lambda p: p.write_text(...)`` -- anything that writes
+    its content to the path it's given.
     """
-    tmp_path = path.with_name(path.name + ".tmp")
-    write(tmp_path)
-    tmp_path.replace(path)
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, prefix=".mteb-cache-", suffix=".tmp", delete=False
+    ) as tmp_file:
+        tmp_path = Path(tmp_file.name)
+    try:
+        write(tmp_path)
+        tmp_path.replace(path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def _finalize_disk_cache(
