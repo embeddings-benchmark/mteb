@@ -380,24 +380,22 @@ class VideoCollator:
     def __init__(
         self,
         *,
-        target_sampling_rate: int,
+        target_sampling_rate: int | None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
         max_samples: int | None = None,
         min_frames: int = DEFAULT_MIN_FRAMES,
-        process_audio: bool = True,
     ) -> None:
         """Initialize the collator.
 
         Args:
-            target_sampling_rate: The sampling rate to resample audio to.
+            target_sampling_rate: The sampling rate to resample audio to, or None to skip audio processing.
             fps: Target frames per second for video downsampling.
             max_frames: Safety cap on frames per video for FPS mode.
             num_frames: If set, use fixed-sample mode instead of FPS-based.
             max_samples: Maximum number of audio samples to keep. If None, no truncation.
             min_frames: Minimum number of frames in FPS-based sampling.
-            process_audio: Whether to resample audio found in the input rows.
         """
         self.fps = fps
         self.max_frames = max_frames
@@ -405,7 +403,6 @@ class VideoCollator:
         self.min_frames = min_frames
         self.target_sampling_rate = target_sampling_rate
         self.max_samples = max_samples
-        self.process_audio = process_audio
 
     def __call__(self, inputs: list[dict[str, Any]]) -> BatchedInput:
         """Collate a batch of inputs containing video and/or audio by resampling videos and audios according to the specified parameters."""
@@ -414,7 +411,7 @@ class VideoCollator:
             # rows can lack one modality (None) in mixed-modality datasets
             if "video" in row:
                 row["video"], row["video_metadata"] = _sample_video(row["video"], self)
-            if self.process_audio and row.get("audio") is not None:
+            if self.target_sampling_rate is not None and row.get("audio") is not None:
                 audio_array = AudioCollator.resample_audio(
                     row,
                     target_sampling_rate=self.target_sampling_rate,

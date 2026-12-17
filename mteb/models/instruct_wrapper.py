@@ -2,20 +2,20 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, get_args
 
-import numpy as np
-from tqdm.auto import tqdm
 from typing_extensions import deprecated
 
 from mteb._requires_package import _is_package_available
-from mteb.types import PromptType
+from mteb.types import Modalities, PromptType
 
 from .abs_encoder import AbsEncoder, PromptSource
+from .sentence_transformer_wrapper import _encode_batches, _setup_modality_collator
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from sentence_transformers import SentenceTransformer
     from torch.utils.data import DataLoader
     from typing_extensions import Unpack
 
@@ -147,7 +147,7 @@ class InstructSentenceTransformerModel(AbsEncoder):
 
     def __init__(  # noqa: PLR0913
         self,
-        model_name: str,
+        model_name: str | SentenceTransformer,
         revision: str,
         *,
         device: str | None = None,
@@ -175,7 +175,7 @@ class InstructSentenceTransformerModel(AbsEncoder):
         Applied for models like e5-instruct, jasper, qwen3-vl-embedding, etc.
 
         Arguments:
-            model_name: Model name of the sentence transformers model.
+            model_name: Model name or an initialized SentenceTransformer.
             revision: Revision of the sentence transformers model.
             device: Device used to load the model.
             instruction_template: Model template. Should contain the string '{instruction}'.
@@ -199,8 +199,6 @@ class InstructSentenceTransformerModel(AbsEncoder):
             max_samples: Audio maximum number of samples (multimodal inputs only).
             **kwargs: Kwargs for Sentence Transformer model.
         """
-        from sentence_transformers import SentenceTransformer
-
         if (
             isinstance(instruction_template, str)
             and "{instruction}" not in instruction_template
@@ -229,14 +227,20 @@ class InstructSentenceTransformerModel(AbsEncoder):
 
         kwargs.setdefault("tokenizer_kwargs", {}).update(tokenizer_params)
 
-        self.model_name = model_name
-        self.model = SentenceTransformer(
-            model_name,
-            revision=revision,
-            device=device,
-            truncate_dim=embed_dim,
-            **kwargs,
-        )
+        if isinstance(model_name, str):
+            from sentence_transformers import SentenceTransformer
+
+            self.model_name: str | None = model_name
+            self.model = SentenceTransformer(
+                model_name,
+                revision=revision,
+                device=device,
+                truncate_dim=embed_dim,
+                **kwargs,
+            )
+        else:
+            self.model = model_name
+            self.model_name = model_name.model_card_data.model_name
         if max_seq_length:
             # https://github.com/huggingface/sentence-transformers/issues/3575
             self.model.max_seq_length = max_seq_length
@@ -300,73 +304,26 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 f"Using instruction: '{instruction}' for task: '{task_metadata.name}'"
             )
 
-        features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
-        supported_modalities = getattr(self.mteb_model_meta, "modalities", None) or (
-            "text",
-            "image",
-            "audio",
-            "video",
+        modalities = (
+            self.mteb_model_meta.modalities
+            if self.mteb_model_meta is not None
+            else list(get_args(Modalities))
         )
-        input_modalities = set(features).intersection(supported_modalities)
-        if not input_modalities:
-            raise ValueError("The dataset has no modality supported by the model.")
-
-        if "video" in input_modalities:
-            from mteb.models.modality_collators import VideoCollator
-
-            inputs.collate_fn = VideoCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-                max_samples=self.max_samples,
-                min_frames=self.min_frames,
-                process_audio="audio" in input_modalities,
-            )
-        elif "audio" in input_modalities:
-            from mteb.models.modality_collators import AudioCollator
-
-            inputs.collate_fn = AudioCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                max_samples=self.max_samples,
-            )
-
-        if input_modalities != {"text"}:
-            all_embeddings = []
-            for batch in tqdm(inputs, desc="Building multimodal embeddings"):
-                modality_batch = {
-                    k: v for k, v in batch.items() if k in input_modalities
-                }
-                if "video" in modality_batch:
-                    # sentence-transformers' video format, which passes the frames'
-                    # timing to the processor
-                    modality_batch["video"] = [
-                        {"array": video, "video_metadata": metadata}
-                        if video is not None
-                        else None
-                        for video, metadata in zip(
-                            batch["video"], batch["video_metadata"], strict=True
-                        )
-                    ]
-                batched_input = [
-                    dict(zip(modality_batch, sample, strict=True))
-                    for sample in zip(*modality_batch.values(), strict=True)
-                ]
-
-                embeddings = self.model.encode(
-                    batched_input, prompt=instruction, **kwargs
-                )
-                all_embeddings.append(embeddings)
-
-            return cast("Array", np.concatenate(all_embeddings, axis=0))
-
-        sentences = [text for batch in inputs for text in batch["text"]]
-        embeddings = cast(
-            "Array",
-            self.model.encode(
-                sentences,
-                prompt=instruction,
-                **kwargs,
-            ),
+        is_multimodal = _setup_modality_collator(
+            inputs,
+            supported_modalities=modalities,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            min_frames=self.min_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
         )
-        return embeddings
+        return _encode_batches(
+            inputs,
+            is_multimodal=is_multimodal,
+            encode_function=self.model.encode,
+            prompt=instruction,
+            modalities=modalities,
+            **kwargs,
+        )
