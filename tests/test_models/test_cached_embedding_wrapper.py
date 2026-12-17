@@ -361,6 +361,88 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_document_embeddings, document_embeddings)
         assert model.call_count == 2
 
+    @pytest.mark.parametrize(
+        "prompts",
+        [
+            ("first instruction", "second instruction"),
+            ({"query": "first instruction"}, {"query": "second instruction"}),
+        ],
+    )
+    def test_cache_isolated_by_task_prompt(
+        self,
+        cache_dir: Path,
+        monkeypatch,
+        prompts: tuple[str | dict[str, str], str | dict[str, str]],
+    ):
+        model = DummyModel("test_model", revision=None)
+
+        def encode_with_prompt(
+            inputs: DataLoader[BatchedInput],
+            *,
+            task_metadata: TaskMetadata,
+            hf_split: str,
+            hf_subset: str,
+            prompt_type: PromptType | None = None,
+            **kwargs: Any,
+        ) -> Array:
+            model.call_count += 1
+            vector = [1.0, 0.0] if task_metadata.prompt == prompts[0] else [0.0, 1.0]
+            return torch.tensor([vector] * len(inputs.dataset))
+
+        monkeypatch.setattr(model, "encode", encode_with_prompt)
+        wrapper = CachedEmbeddingWrapper(model, cache_dir)
+        inputs = DataLoader(Dataset.from_dict({"text": ["same query"]}))
+        task_metadata = TaskMetadata(
+            name="PromptCacheTask",
+            description="Task used to test prompt-aware embedding caching.",
+            dataset={"path": "test", "revision": "test"},
+            type="Retrieval",
+            eval_langs=["eng-Latn"],
+            main_score="ndcg_at_10",
+        )
+        first_metadata = task_metadata.model_copy(update={"prompt": prompts[0]})
+        second_metadata = task_metadata.model_copy(update={"prompt": prompts[1]})
+
+        try:
+            first = wrapper.encode(
+                inputs,
+                task_metadata=first_metadata,
+                hf_subset="default",
+                hf_split="test",
+            )
+            second = wrapper.encode(
+                inputs,
+                task_metadata=second_metadata,
+                hf_subset="default",
+                hf_split="test",
+            )
+            cached_first = wrapper.encode(
+                inputs,
+                task_metadata=first_metadata,
+                hf_subset="default",
+                hf_split="test",
+            )
+        finally:
+            wrapper.close()
+
+        np.testing.assert_array_equal(first, [[1.0, 0.0]])
+        np.testing.assert_array_equal(second, [[0.0, 1.0]])
+        np.testing.assert_array_equal(cached_first, first)
+
+        reopened_wrapper = CachedEmbeddingWrapper(model, cache_dir)
+        try:
+            persisted_second = reopened_wrapper.encode(
+                inputs,
+                task_metadata=second_metadata,
+                hf_subset="default",
+                hf_split="test",
+            )
+        finally:
+            reopened_wrapper.close()
+
+        np.testing.assert_array_equal(persisted_second, second)
+        assert model.call_count == 2
+
     def test_cache_reused_by_new_wrapper(self, cache_dir: Path):
         model = DummyModel("test_model", revision=None)
         task_metadata = MockRetrievalTask().metadata
