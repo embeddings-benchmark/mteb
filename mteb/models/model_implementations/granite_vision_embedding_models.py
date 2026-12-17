@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta
 from mteb.types import OutputDType
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class GraniteVisionEmbeddingWrapper:
+class GraniteVisionEmbeddingWrapper(AbsEncoder):
     def __init__(
         self,
         model_name: str,
