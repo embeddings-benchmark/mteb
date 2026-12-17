@@ -3688,6 +3688,7 @@ MTEB_TUR = Benchmark(
             "TSTimelineNewsCategoryClassification",
             "THYSentimentClassification",
             "TurkishIronyClassification",
+            "TurkishOffensiveLanguageClassification",
             # Clustering
             "TurkishAbstractCorpusClustering",
             "TurkishColumnWritingClustering",
@@ -3714,7 +3715,7 @@ MTEB_TUR = Benchmark(
     description="TR-MTEB v1.1: the tasks of TR-MTEB (Baysan and Gungor, 2025) with pinned dataset revisions and "
     "corrected evaluation. Seven translated retrieval tasks now use the full corpus and every relevant document of "
     "each query, so their TR-MTEB v1 scores are not comparable; TRSNLI and TRMultiNLI drop the pairs without a "
-    "gold label.",
+    "gold label; TurkishOffensiveLanguageClassification parses the OffensEval data correctly and reports macro F1.",
     reference="https://aclanthology.org/2025.findings-emnlp.471/",
     citation=r"""
 @inproceedings{baysan_tr-mteb_2025,
