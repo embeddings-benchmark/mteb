@@ -299,7 +299,7 @@ llama_embed_nemotron_evaluated_languages = [
     "nld-Latn",
     "nob-Latn",
     "nor-Latn",
-    "orm-Ethi",
+    "orm-Latn",
     "pcm-Latn",
     "pol-Latn",
     "por-Latn",
