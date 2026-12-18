@@ -9,8 +9,8 @@ language. The candidates are the four written answer options of that question
 (`top_ranked`), and the correct one is the only relevant document. The main
 score is accuracy at rank one, and chance is 25%.
 
-All 73 languages of the speech release are included, with 65,524 queries on
-35,618 passages and 859 hours of query audio (45 GB as FLAC). The Hub dataset
+All 73 languages of the speech release are included, with 65,371 queries on
+35,535 passages and 856.73 hours of query audio. The Hub dataset
 is `omkar334/BelebeleAT2TReranking`, with configurations
 `<lang>-queries`, `<lang>-corpus`, `<lang>-qrels`, `<lang>-top_ranked` and one
 `metadata` configuration.
@@ -18,17 +18,20 @@ is `omkar334/BelebeleAT2TReranking`, with configurations
 ## Selection rule
 
 `create_data.py` reads the pinned source revision
-`1355a3bf763d9b3d3862ad0ce7d157819576fbf4`. A source row is kept when
+`1355a3bf763d9b3d3862ad0ce7d157819576fbf4` and applies three checks.
 
-1. every sentence of the passage has at least one recording (true for every
-   row of every language at this revision), and
-2. the question is not empty and the four options are non-empty and distinct
-   after trimming and case folding. This drops 176 of 65,700 rows, between 0
-   and 7 per language.
+1. The question is non-empty, the answer index is 1 to 4 and the four options
+   are non-empty and distinct after case folding and normalizing whitespace.
+2. Every sentence has at least one non-silent recording. We try takes in
+   source order after resampling to 16 kHz and converting to 16-bit PCM.
+   Silent Spanish FLEURS takes contain only -1, 0 and 1. We skip such takes
+   and exclude the entire passage if any sentence has no usable take.
+3. Within a passage, we keep the first valid occurrence of each question
+   after the same case and whitespace normalization. Query IDs retain the
+   original row numbers.
 
-The passage audio is the first released take of each sentence, resampled to
-16 kHz where needed, concatenated in sentence order and stored as 16-bit mono
-FLAC (each file is decoded again and checked sample by sample). Speakers can
+The selected takes are concatenated in sentence order and stored as 16-bit
+mono FLAC (each file is decoded again and checked sample by sample). Speakers can
 change between sentences. Questions about the same passage share its
 recording. Spoken questions and answers are not used, and the passage text is
 never part of a query. It is kept in the `metadata` configuration, with the
@@ -36,12 +39,21 @@ options, answer, duration and recording sources, for analysis only.
 
 Candidate ids are content hashes of the option text and the candidate order is
 a hash of the query and option ids, so neither carries the source answer
-position. Model free checks over all languages: the answer is the single
-longest option in 21.7% of queries (below chance), and the answer string
-appears in the question in 56 of 65,524 queries.
+position.
 
-Passages last 10.7 s to 287 s (median 44.6 s). Every passage fits the 300 s
-audio window of the Qwen2.5-Omni based wrappers.
+## Spanish and Shona rebuild
+
+The [original conversion](https://huggingface.co/datasets/omkar334/BelebeleAT2TReranking/tree/5107d2d1f5322c27b01246b76ad9ae4a845edb56)
+took the first recording of each sentence and filtered questions independently.
+We rebuilt Spanish and Shona from the same source and kept the other 71 subsets
+unchanged.
+
+In Spanish, 189 passages contained at least one silent sentence, including
+four fully silent passages. Alternate takes restored 106 passages (201
+queries). The other 83 passages (152 queries) had no usable alternative for
+at least one sentence. In Shona, `sna_Latn-0440` and `sna_Latn-0441` have
+the same passage and question but different options and answers. The
+converter keeps `0440` with its original options and answer.
 
 ## Licence and sources
 
@@ -59,10 +71,21 @@ python scripts/data/belebele_audio_qa/create_data.py --push --repo-id=<user>/Bel
 ```
 
 Each language needs its 4 to 9 GB source Parquet file and one to two minutes of
-CPU time. The build writes `_logs/<lang>/rows.jsonl` (status and reason per
-source row), `metadata.jsonl` and `audit.json`.
+CPU time. The build writes `_logs/<lang>/rows.jsonl` (status, drop reason or
+number of fallback sentences), `metadata.jsonl` and `audit.json`.
+
+To verify just the two affected subsets locally, use
+`--languages=spa_Latn,sna_Latn` with a separate output directory. The
+`--push` command generates the dataset card and metadata from the languages
+in that directory, so a two-language build cannot replace the full dataset.
 
 ## Per language audit
+
+Of the 65,700 source rows, 176 failed the original checks. We also excluded
+152 Spanish questions with incomplete audio and one duplicate Shona question.
+The correct answer is the single longest option in 21.7% of queries and
+appears in the question in 56 of 65,371 queries. Passage recordings range
+from 10.7 to 287 seconds.
 
 | Subset | Queries | Passages | Audio hours | Median s | Max s | FLEURS takes | Meta takes |
 |---|---|---|---|---|---|---|---|
@@ -121,9 +144,9 @@ source row), `metadata.jsonl` and `audit.json`.
 | `rus_Cyrl` | 898 | 488 | 10.76 | 41.3 | 128.4 | 3214 | 85 |
 | `slk_Latn` | 898 | 488 | 10.37 | 40.6 | 116.3 | 2800 | 499 |
 | `slv_Latn` | 898 | 488 | 10.31 | 39.1 | 122.3 | 3111 | 188 |
-| `sna_Latn` | 897 | 487 | 13.96 | 53.8 | 148.9 | 3115 | 180 |
+| `sna_Latn` | 896 | 487 | 13.94 | 53.8 | 148.9 | 3110 | 180 |
 | `snd_Arab` | 893 | 487 | 11.69 | 46.0 | 142.1 | 3279 | 0 |
-| `spa_Latn` | 898 | 488 | 10.98 | 43.3 | 135.7 | 3193 | 106 |
+| `spa_Latn` | 746 | 405 | 8.89 | 41.6 | 99.0 | 2600 | 95 |
 | `srp_Cyrl` | 898 | 488 | 12.15 | 46.8 | 121.9 | 3141 | 158 |
 | `swe_Latn` | 898 | 488 | 11.49 | 44.6 | 134.4 | 3057 | 242 |
 | `swh_Latn` | 898 | 488 | 14.57 | 55.9 | 170.6 | 3175 | 124 |

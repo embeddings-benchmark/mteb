@@ -1,51 +1,51 @@
 {
     "test": {
-        "num_samples": 314789,
-        "num_queries": 65524,
-        "num_documents": 249265,
-        "number_of_characters": 11230557,
+        "num_samples": 314062,
+        "num_queries": 65371,
+        "num_documents": 248691,
+        "number_of_characters": 11202647,
         "documents_text_statistics": {
-            "total_text_length": 6523892,
+            "total_text_length": 6508599,
             "min_text_length": 1,
-            "average_text_length": 26.172515194672336,
+            "average_text_length": 26.171429605413948,
             "max_text_length": 169,
-            "unique_texts": 232551
+            "unique_texts": 232059
         },
         "documents_image_statistics": null,
         "documents_audio_statistics": null,
         "documents_video_statistics": null,
         "queries_text_statistics": {
-            "total_text_length": 4706665,
+            "total_text_length": 4694048,
             "min_text_length": 4,
-            "average_text_length": 71.83116110127587,
+            "average_text_length": 71.80627495372566,
             "max_text_length": 237,
-            "unique_texts": 65515
+            "unique_texts": 65363
         },
         "queries_image_statistics": null,
         "queries_audio_statistics": {
-            "total_duration_seconds": 3091837.5715625,
+            "total_duration_seconds": 3084225.0966875,
             "min_duration_seconds": 10.669375,
-            "average_duration_seconds": 47.18633739641201,
+            "average_duration_seconds": 47.180326087829464,
             "max_duration_seconds": 286.98,
-            "unique_audios": 35618,
+            "unique_audios": 35535,
             "average_sampling_rate": 16000.0,
             "sampling_rates": {
-                "16000": 65524
+                "16000": 65371
             }
         },
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 65524,
+            "num_relevant_docs": 65371,
             "min_relevant_docs_per_query": 1,
             "average_relevant_docs_per_query": 1.0,
             "max_relevant_docs_per_query": 1,
-            "unique_relevant_docs": 65178,
+            "unique_relevant_docs": 65025,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
         },
         "top_ranked_statistics": {
-            "num_top_ranked": 262096,
+            "num_top_ranked": 261484,
             "min_top_ranked_per_query": 4,
             "average_top_ranked_per_query": 4.0,
             "max_top_ranked_per_query": 4
@@ -2912,52 +2912,52 @@
                 }
             },
             "sna_Latn": {
-                "num_samples": 4285,
-                "num_queries": 897,
-                "num_documents": 3388,
-                "number_of_characters": 178047,
+                "num_samples": 4280,
+                "num_queries": 896,
+                "num_documents": 3384,
+                "number_of_characters": 177794,
                 "documents_text_statistics": {
-                    "total_text_length": 105101,
+                    "total_text_length": 104910,
                     "min_text_length": 1,
-                    "average_text_length": 31.021546635183,
+                    "average_text_length": 31.00177304964539,
                     "max_text_length": 130,
-                    "unique_texts": 3379
+                    "unique_texts": 3375
                 },
                 "documents_image_statistics": null,
                 "documents_audio_statistics": null,
                 "documents_video_statistics": null,
                 "queries_text_statistics": {
-                    "total_text_length": 72946,
+                    "total_text_length": 72884,
                     "min_text_length": 20,
-                    "average_text_length": 81.3221850613155,
+                    "average_text_length": 81.34375,
                     "max_text_length": 191,
                     "unique_texts": 896
                 },
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 50265.8149375,
+                    "total_duration_seconds": 50185.29493750005,
                     "min_duration_seconds": 16.38,
-                    "average_duration_seconds": 56.03769781215161,
+                    "average_duration_seconds": 56.010373814174166,
                     "max_duration_seconds": 148.92,
                     "unique_audios": 487,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 897
+                        "16000": 896
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 897,
+                    "num_relevant_docs": 896,
                     "min_relevant_docs_per_query": 1,
                     "average_relevant_docs_per_query": 1.0,
                     "max_relevant_docs_per_query": 1,
-                    "unique_relevant_docs": 889,
+                    "unique_relevant_docs": 888,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 3588,
+                    "num_top_ranked": 3584,
                     "min_top_ranked_per_query": 4,
                     "average_top_ranked_per_query": 4.0,
                     "max_top_ranked_per_query": 4
@@ -3016,52 +3016,52 @@
                 }
             },
             "spa_Latn": {
-                "num_samples": 4310,
-                "num_queries": 898,
-                "num_documents": 3412,
-                "number_of_characters": 173411,
+                "num_samples": 3588,
+                "num_queries": 746,
+                "num_documents": 2842,
+                "number_of_characters": 145754,
                 "documents_text_statistics": {
-                    "total_text_length": 99618,
+                    "total_text_length": 84516,
                     "min_text_length": 1,
-                    "average_text_length": 29.196365767878078,
+                    "average_text_length": 29.738212526389866,
                     "max_text_length": 132,
-                    "unique_texts": 3404
+                    "unique_texts": 2834
                 },
                 "documents_image_statistics": null,
                 "documents_audio_statistics": null,
                 "documents_video_statistics": null,
                 "queries_text_statistics": {
-                    "total_text_length": 73793,
+                    "total_text_length": 61238,
                     "min_text_length": 17,
-                    "average_text_length": 82.17483296213808,
+                    "average_text_length": 82.08847184986595,
                     "max_text_length": 180,
-                    "unique_texts": 898
+                    "unique_texts": 746
                 },
                 "queries_image_statistics": null,
                 "queries_audio_statistics": {
-                    "total_duration_seconds": 39534.227125,
+                    "total_duration_seconds": 32002.272250000024,
                     "min_duration_seconds": 14.46,
-                    "average_duration_seconds": 44.024751809576834,
-                    "max_duration_seconds": 135.72,
-                    "unique_audios": 488,
+                    "average_duration_seconds": 42.89848827077751,
+                    "max_duration_seconds": 98.969375,
+                    "unique_audios": 405,
                     "average_sampling_rate": 16000.0,
                     "sampling_rates": {
-                        "16000": 898
+                        "16000": 746
                     }
                 },
                 "queries_video_statistics": null,
                 "relevant_docs_statistics": {
-                    "num_relevant_docs": 898,
+                    "num_relevant_docs": 746,
                     "min_relevant_docs_per_query": 1,
                     "average_relevant_docs_per_query": 1.0,
                     "max_relevant_docs_per_query": 1,
-                    "unique_relevant_docs": 893,
+                    "unique_relevant_docs": 741,
                     "num_missing_query_ids": 0,
                     "num_missing_corpus_ids": 0,
                     "queries_with_all_gold_black_or_white": 0
                 },
                 "top_ranked_statistics": {
-                    "num_top_ranked": 3592,
+                    "num_top_ranked": 2984,
                     "min_top_ranked_per_query": 4,
                     "average_top_ranked_per_query": 4.0,
                     "max_top_ranked_per_query": 4

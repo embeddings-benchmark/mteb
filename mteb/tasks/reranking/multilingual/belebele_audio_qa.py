@@ -88,17 +88,16 @@ class BelebeleAT2TReranking(AbsTaskRetrieval):
             "multiple-choice question answering. Given the recording of a "
             "FLORES-200 passage read aloud and a written Belebele question in "
             "the same language, rank the four original written answer options. "
-            "Covers the 73 languages of the 2M-Belebele speech release with "
-            "about 900 questions on 488 passages each. The passage audio is the "
-            "first released take of each sentence (from FLEURS or new Meta "
-            "recordings) concatenated in order, so speakers can change between "
+            "The task covers 65,371 questions on 35,535 passages in 73 languages. "
+            "Each passage combines the first non-silent take of each sentence "
+            "from FLEURS or new Meta recordings, so speakers can change between "
             "sentences. Questions about the same passage share its recording. "
             "Spoken questions and answers are not used."
         ),
         reference="https://aclanthology.org/2025.findings-acl.569/",
         dataset={
             "path": "omkar334/BelebeleAT2TReranking",
-            "revision": "5107d2d1f5322c27b01246b76ad9ae4a845edb56",
+            "revision": "8d448c6717e6266447f1b902489b0812396df1b1",
         },
         type="Any2AnyReranking",
         category="at2t",

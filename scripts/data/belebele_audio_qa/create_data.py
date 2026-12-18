@@ -6,11 +6,12 @@ question. Its candidates are the four written answer options, ranked through
 
 Selection rule, applied per language:
 
-1. Every sentence of the passage has at least one recording.
+1. Every sentence of the passage has at least one non-silent recording.
 2. The question is not empty, the gold index is 1 to 4, and the four options
    are non-empty and distinct after trimming and case folding.
+3. Keep only the first valid occurrence of a question within its passage.
 
-The passage audio is the first released take of each sentence, resampled to
+The passage audio is the first non-silent take of each sentence, resampled to
 16 kHz where needed and concatenated in sentence order (speakers can change
 between sentences). It is stored as 16-bit mono FLAC. Spoken questions and
 answers, the passage transcript and the source metadata are never part of a
@@ -79,41 +80,54 @@ def _fold(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
-def _passage_audio(segments: Any, query_id: str) -> tuple[bytes, dict[str, Any]]:
-    """Concatenate the first take of each sentence and encode it as FLAC."""
+def _sentence_pcm(recording: Any, query_id: str) -> tuple[Any, int]:
+    """Convert a take to the samples that will be stored, keeping its source rate."""
+    import numpy as np
+    from scipy.signal import resample_poly
+
+    rate = recording["sampling_rate"].as_py()
+    samples = recording["wav"].values.to_numpy(zero_copy_only=False).astype(np.float32)
+    if (
+        not isinstance(rate, int)
+        or rate <= 0
+        or samples.size == 0
+        or not np.isfinite(samples).all()
+    ):
+        raise ValueError(f"invalid sentence waveform in {query_id}")
+    if rate != SAMPLE_RATE:
+        divisor = math.gcd(rate, SAMPLE_RATE)
+        samples = resample_poly(samples, SAMPLE_RATE // divisor, rate // divisor)
+    waveform = np.clip(samples, -1.0, 32767 / 32768)
+    return np.rint(waveform * 32768).astype(np.int16), rate
+
+
+def _passage_audio(segments: Any, query_id: str) -> tuple[bytes, dict[str, Any]] | None:
+    """Use the first non-silent take per sentence, or skip the incomplete passage."""
     import numpy as np
     import soundfile as sf
-    from scipy.signal import resample_poly
 
     clips: list[Any] = []
     rates: Counter[int] = Counter()
     sources: Counter[str] = Counter()
     genders: Counter[str] = Counter()
     langs: set[str] = set()
+    fallback_sentences = 0
     for sentence_takes in segments.values:
-        take = sentence_takes.values[0]
-        recording = take["audio"]
-        rate = recording["sampling_rate"].as_py()
-        samples = recording["wav"].values.to_numpy(zero_copy_only=False)
-        samples = samples.astype(np.float32)
-        if (
-            not isinstance(rate, int)
-            or rate <= 0
-            or samples.size == 0
-            or not np.isfinite(samples).all()
-            or not samples.any()
-        ):
-            raise ValueError(f"invalid sentence waveform in {query_id}")
+        for index, take in enumerate(sentence_takes.values):
+            clip, rate = _sentence_pcm(take["audio"], query_id)
+            # Silent Spanish FLEURS takes contain only -1, 0 and 1 in 16-bit PCM.
+            if clip.min() < -1 or clip.max() > 1:
+                if index:
+                    fallback_sentences += 1
+                break
+        else:
+            return None
+        clips.append(clip)
         rates[rate] += 1
         sources[take["source"].as_py()] += 1
         genders[str(take["gender"].as_py())] += 1
         langs.add(take["flores_lang"].as_py())
-        if rate != SAMPLE_RATE:
-            divisor = math.gcd(rate, SAMPLE_RATE)
-            samples = resample_poly(samples, SAMPLE_RATE // divisor, rate // divisor)
-        clips.append(samples)
-    waveform = np.clip(np.concatenate(clips), -1.0, 32767 / 32768)
-    pcm = np.rint(waveform * 32768).astype(np.int16)
+    pcm = np.concatenate(clips)
     buffer = io.BytesIO()
     sf.write(buffer, pcm, SAMPLE_RATE, format="FLAC", subtype="PCM_16")
     stored = buffer.getvalue()
@@ -123,6 +137,7 @@ def _passage_audio(segments: Any, query_id: str) -> tuple[bytes, dict[str, Any]]
     info = {
         "duration_seconds": round(pcm.size / SAMPLE_RATE, 3),
         "num_sentences": len(clips),
+        "fallback_sentences": fallback_sentences,
         "source_sampling_rates": dict(sorted(rates.items())),
         "take_sources": dict(sorted(sources.items())),
         "take_genders": dict(sorted(genders.items())),
@@ -199,6 +214,7 @@ def build_language(parquet_path: Path, lang: str, output_dir: Path) -> dict[str,
     tables: dict[str, list[dict[str, Any]]] = {name: [] for name in TABLES}
     documents: dict[str, str] = {}
     passage_audio: dict[str, str] = {}
+    seen_questions: set[tuple[str, str]] = set()
     sources: Counter[str] = Counter()
     rates: Counter[int] = Counter()
     for row_index, (row, segments) in enumerate(_iter_rows(parquet_path)):
@@ -208,7 +224,22 @@ def build_language(parquet_path: Path, lang: str, output_dir: Path) -> dict[str,
         if reason:
             log.append(entry | {"status": "dropped", "reason": reason})
             continue
-        stored, info = _passage_audio(segments, query_id)
+        passage_id = _sha(row["flores_passage"])[:16]
+        key = (passage_id, _fold(row["question"]))
+        if key in seen_questions:
+            log.append(
+                entry
+                | {"status": "dropped", "reason": "duplicate question for passage"}
+            )
+            continue
+        audio = _passage_audio(segments, query_id)
+        if audio is None:
+            log.append(
+                entry | {"status": "dropped", "reason": "silent passage sentence"}
+            )
+            continue
+        seen_questions.add(key)
+        stored, info = audio
         if info["take_languages"] != [lang]:
             raise ValueError(f"{query_id}: recordings tagged {info['take_languages']}")
         sources.update(info["take_sources"])
@@ -220,7 +251,6 @@ def build_language(parquet_path: Path, lang: str, output_dir: Path) -> dict[str,
             if documents.setdefault(doc_id, option) != option:
                 raise ValueError(f"document id collision for {option!r}")
         ordered = sorted(doc_ids, key=lambda doc_id: _order_key(query_id, doc_id))
-        passage_id = _sha(row["flores_passage"])[:16]
         audio_sha = hashlib.sha256(stored).hexdigest()
         if passage_audio.setdefault(passage_id, audio_sha) != audio_sha:
             raise ValueError(f"{query_id}: same passage, different recording")
@@ -284,6 +314,7 @@ def build_language(parquet_path: Path, lang: str, output_dir: Path) -> dict[str,
         "retained": len(retained),
         "dropped_by_reason": dict(Counter(e["reason"] for e in log if e["reason"])),
         "passages": len(unique),
+        "queries_with_fallback": sum(e["fallback_sentences"] > 0 for e in retained),
         "documents": len(documents),
         "selected_take_sources": dict(sources),
         "selected_take_sampling_rates": {str(k): v for k, v in sorted(rates.items())},
@@ -316,10 +347,15 @@ def build_language(parquet_path: Path, lang: str, output_dir: Path) -> dict[str,
     return audit
 
 
-def _card(audits: list[dict[str, Any]], configs: list[str]) -> str:
+def _card(audits: list[dict[str, Any]]) -> str:
+    # A rebuild can change the shard count. Exclude shards from older builds.
+    configs = {
+        f"{a['subset']}-{name}": a["shards"][name] for a in audits for name in TABLES
+    }
+    configs["metadata"] = 1
     yaml_configs = "\n".join(
-        f"- config_name: {name}\n  data_files:\n  - split: test\n    path: {name}/test-*.parquet"
-        for name in configs
+        f"- config_name: {name}\n  data_files:\n  - split: test\n    path: {name}/test-*-of-{count:05d}.parquet"
+        for name, count in configs.items()
     )
     rows = "\n".join(
         f"| `{a['subset']}` | {a['source_rows']} | {a['retained']} | {a['passages']} | "
@@ -360,12 +396,16 @@ chance is 25%. {len(audits)} languages, {total:,} queries.
 ## Build rule
 
 The script is `scripts/data/belebele_audio_qa/create_data.py` in the MTEB
-repository. A source row is kept when every passage sentence has a recording
-and the four options are non-empty and distinct after trimming and case
-folding. The passage audio is the first released take of each sentence,
-resampled to 16 kHz where needed, concatenated in sentence order and stored
-as 16-bit mono FLAC. Speakers can change between sentences. Spoken questions
-and answers are not used. Candidate order is a hash of the query and option
+repository. Each question must be non-empty and have four distinct, non-empty
+options and a valid answer index. Within a passage we keep the first valid
+occurrence of each question. We compare questions and options after case
+folding and normalizing whitespace.
+
+For each sentence we use the first take with a peak magnitude above one
+16-bit PCM unit after resampling to 16 kHz. If any sentence has no such
+take, we exclude the passage. The selected takes are concatenated in order
+and stored as 16-bit mono FLAC. Speakers can change between sentences. Spoken
+questions and answers are not used. Candidate order is a hash of the query and option
 ids, so it carries no information about the answer. The `metadata`
 configuration has one row per query with the passage transcript, options,
 answer, duration and recording sources, for analysis only.
@@ -426,10 +466,7 @@ def write_card_and_metadata(output_dir: Path) -> dict[str, Any]:
     Dataset.from_list(rows).to_parquet(
         str(output_dir / "metadata" / "test-00000-of-00001.parquet")
     )
-    configs = [f"{a['subset']}-{name}" for a in audits for name in TABLES]
-    (output_dir / "README.md").write_text(
-        _card(audits, [*configs, "metadata"]), encoding="utf-8"
-    )
+    (output_dir / "README.md").write_text(_card(audits), encoding="utf-8")
     return {
         "languages": len(audits),
         "queries": sum(a["retained"] for a in audits),
