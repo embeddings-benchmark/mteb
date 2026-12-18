@@ -107,7 +107,8 @@ def evaluate(args: argparse.Namespace) -> None:
             DeprecationWarning,
             stacklevel=2,
         )
-        prediction_folder = args.output_folder
+        if prediction_folder is None:
+            prediction_folder = args.output_folder
 
     mteb.evaluate(
         model,
@@ -213,6 +214,7 @@ def _add_evaluate_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         "-m",
         "--model",
         type=str,
+        required=True,
         help="Model to use. Will prioritize model implementation in MTEB's model registry, but default to loading the model using sentence-transformers.",
     )
 

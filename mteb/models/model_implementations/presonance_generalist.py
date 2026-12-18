@@ -6,7 +6,7 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 presonance_generalist_vision_v1 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={"trust_remote_code": True},
-    extra_requirements_groups=["presonance-metric-vision", "sentence-transformers-v6"],
+    extra_requirements_groups=["timm==1.0.22", "sentence-transformers>=6"],
     name="saa938/presonance-generalist-vision-v1",
     revision="ad040946d3379ec80c9204408a9b141673a4fab6",
     release_date="2026-11-23",

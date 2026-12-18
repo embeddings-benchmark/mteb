@@ -42,6 +42,8 @@ from mteb.benchmarks._create_table import (
     _ensure_experiment_id,
     _format_max_tokens,
     _parse_experiment_kwargs,
+    _scored,
+    _training_datasets_cached,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -576,7 +578,7 @@ def build_task_scores(  # noqa: PLR0914
     all_splits: set[str] = set()
     if not task_frame.is_empty():
         # Each score belongs to a single run, task, split, and subset.
-        deduped = _ensure_experiment_id(task_frame).drop_nulls("score")
+        deduped = _scored(_ensure_experiment_id(task_frame))
         all_subsets = set(deduped["subset"].unique().to_list())
         all_splits = set(deduped["split"].unique().to_list())
         for mn, eid, subset, split, cell_score in deduped.select(
@@ -607,11 +609,10 @@ def build_task_scores(  # noqa: PLR0914
         else:
             score = None
 
-        trained_on: bool | None
-        if meta.training_datasets:
-            trained_on = name in meta.training_datasets
-        else:
-            trained_on = None
+        # Same lookup as the benchmark scores and the zero-shot %: also counts the
+        # source model's data and tasks adapted from a listed dataset.
+        training = _training_datasets_cached(model_name)
+        trained_on: bool | None = name in training if training else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(

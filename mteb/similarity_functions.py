@@ -221,18 +221,11 @@ def select_pairwise_similarity(
 
 
 def _normalize_embeddings(embeddings: Array) -> torch.Tensor:
-    """Normalizes the embeddings matrix, so that each sentence embedding has unit length.
-
-    Args:
-        embeddings: The input embeddings matrix.
-
-    Returns:
-        Tensor: The normalized embeddings matrix.
-    """
+    """Normalize a single embedding or each row of a batch to unit length."""
     import torch
 
     embeddings = _convert_to_tensor(embeddings)
-    return torch.nn.functional.normalize(embeddings, p=2, dim=1)
+    return torch.nn.functional.normalize(embeddings, p=2, dim=-1)
 
 
 def cos_sim(a: Array, b: Array) -> torch.Tensor:

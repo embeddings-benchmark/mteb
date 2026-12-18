@@ -32,6 +32,10 @@ make test
 
 This is also run by the CI pipeline, so you can be sure that your changes do not break the package. We recommend running the tests in the lowest version of Python supported by the package (see the pyproject.toml) to ensure compatibility.
 
+### Writing tests
+
+Avoid mocks and monkeypatching when you can test the behavior directly with small inputs. For example, test prompt selection with a few dictionaries instead of patching a model loader. If you need a stand-in for a model or task, reuse the helpers in `mteb/mocks` or `tests/mock_models.py` where possible.
+
 ### Running linting
 To run the linting before a PR, you can use the following command:
 
@@ -65,14 +69,16 @@ Keep each pull request to one change. For example, add tasks, benchmarks and fix
 Don't tag maintainers unless you have an explicit reason to. Maintainers can see when tests are failing, so you don't need to tag us for that: check the logs and fix the failures caused by your change. If you have been waiting for a review for more than a week, we might have overlooked your PR, and it is fine to tag a maintainer. Be aware that we might also simply not have had the time yet.
 
 ## Semantic Versioning and Releases
-MTEB follows [semantic versioning](https://semver.org/). This means that the version number of the package is composed of three numbers: `MAJOR.MINOR.PATCH`. This allows us to use existing tools to manage the versioning of the package automatically. For maintainers (and contributors), this means that commits with the following prefixes will automatically trigger a version bump:
+Minor and major releases go out as soon as the Test workflow passes on the latest commit on `main`. They include any pending patches. If only patches are pending, the release workflow publishes them together at 00:00 UTC each day, provided Test has passed on the current commit. If no commits call for a version bump, the workflow skips the release.
 
-- `fix:` for patches
-- `model:` for new models
-- `dataset:` for new datasets and benchmarks
-- `feat:` for minor versions
-- `breaking:` for major versions
+MTEB follows [semantic versioning](https://semver.org/). Use these prefixes in PR titles so the squash commit carries the intended bump. The largest bump in the batch wins.
 
-Any commit with one of these prefixes will trigger a version bump upon merging to the main branch, as long as the tests pass. A version bump will then trigger a new release on PyPI as well as a new release on GitHub.
+- **Patch** for `fix:`, `patch:`, `perf:`, `model:` and `dataset:`
+- **Minor** for `feat:`, `minor:` and `benchmark:`
+- **Major** for `breaking:`, a `!` before the colon (for example `feat!:`), or a `BREAKING CHANGE:` footer
 
-Other prefixes will not trigger a version bump. For example, `docs:`, `chore:`, `refactor:`, etc., however they will structure the commit history and the changelog. You can find more information about this in the [python-semantic-release documentation](https://python-semantic-release.readthedocs.io/en/latest/). If you do not intend to trigger a version bump, you're not required to follow this convention when contributing to MTEB.
+Scopes such as `fix(cli):` are supported. Other prefixes such as `docs:`, `chore:` and `refactor:` are included in the next release without triggering one themselves.
+
+`prepare-release.yml` pushes the version commit and tag together using the `RELEASE` token. A version tag such as `2.28.6` triggers `release.yml`, which builds and smoke tests the wheel and source distribution for both `mteb` and `mteb-core`. It publishes them with attestations to PyPI and attaches the distributions to a GitHub release.
+
+Both PyPI projects use Trusted Publishing from `release.yml`. The publishing job runs in the `pypi` GitHub environment. If publishing fails, rerun the failed job in GitHub Actions to reuse the built distributions.

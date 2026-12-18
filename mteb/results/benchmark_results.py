@@ -182,8 +182,9 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         """Get models by name and revision.
 
         Args:
-            names: List of model names to filter by. Can also be a list of ModelMeta objects. In which case, the revision is ignored.
-            revisions: List of model revisions to filter by. If None, all revisions are returned.
+            names: Model names or ModelMeta objects. Repeat a name to select multiple revisions.
+            revisions: One revision per name. Omit the list or use None for a name to
+                select all its revisions. ModelMeta objects always use their own revision.
 
         Returns:
             A new BenchmarkResults object with the filtered models.
@@ -192,7 +193,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
-        name_rev: dict[str, str | None] = {}
+        requested: set[tuple[str, str | None]] = set()
 
         if len(names) != len(_revisions):
             raise ValueError(
@@ -203,16 +204,14 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             if isinstance(name, ModelMeta):
                 if name.name is None:
                     raise ValueError("name in ModelMeta is None. It must be a string.")
-                name_rev[name.name] = name.revision
+                requested.add((name.name, name.revision))
             else:
-                name_rev[name] = revision
+                requested.add((name, revision))
 
         for model_res in self.model_results:
             model_name = model_res.model_name
             revision = model_res.model_revision
-            if model_name in name_rev and (
-                name_rev[model_name] is None or revision == name_rev[model_name]
-            ):
+            if (model_name, None) in requested or (model_name, revision) in requested:
                 models_res.append(model_res)
 
         return type(self).model_construct(

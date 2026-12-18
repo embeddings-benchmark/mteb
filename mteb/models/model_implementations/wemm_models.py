@@ -390,7 +390,12 @@ wemm_embedding_2b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )
 
 wemm_embedding_4b = ModelMeta(
@@ -417,7 +422,12 @@ wemm_embedding_4b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )
 
 wemm_embedding_9b = ModelMeta(
@@ -444,8 +454,21 @@ wemm_embedding_9b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )
+
+_WEMM_OMNI_REQUIREMENTS = [
+    "qwen-vl-utils>=0.0.14",
+    "accelerate>=1.1.0",
+    "sentence-transformers>=5.7.0",
+    "transformers==5.11.0",  # the remote code calls require_version("transformers==5.11.0")
+    "soundfile>=0.13.1",  # decoded audio is passed to the processor as a wav file
+]
 
 wemm_embedding_omni_0_9b = ModelMeta(
     loader=WeMMOmniEncoderWrapper,
@@ -471,7 +494,7 @@ wemm_embedding_omni_0_9b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=_WEMM_OMNI_REQUIREMENTS,
 )
 
 wemm_embedding_omni_3b = ModelMeta(
@@ -498,7 +521,7 @@ wemm_embedding_omni_3b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=_WEMM_OMNI_REQUIREMENTS,
 )
 
 wemm_embedding_omni_5b = ModelMeta(
@@ -525,7 +548,7 @@ wemm_embedding_omni_5b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=_WEMM_OMNI_REQUIREMENTS,
 )
 
 wemm_embedding_omni_9b = ModelMeta(
@@ -552,7 +575,7 @@ wemm_embedding_omni_9b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=_WEMM_OMNI_REQUIREMENTS,
 )
 
 wemm_embedding_omni_35b_a3b = ModelMeta(
@@ -581,5 +604,5 @@ wemm_embedding_omni_35b_a3b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=_WEMM_OMNI_REQUIREMENTS,
 )
