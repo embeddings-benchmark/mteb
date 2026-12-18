@@ -265,9 +265,14 @@ vidvec_7b = ModelMeta(
     model_type=["dense"],
     citation=VIDVEC_CITATION,
     # The model card pins transformers==4.46.3: the remote code fails to import on 4.57 (VideoInput moved out of
-    # transformers.image_utils). 4.47.1 gives bitwise identical embeddings, so this reuses the nemotron-rerank extra
-    # (transformers==4.47.1) rather than adding another transformers pin to [tool.uv] conflicts. The vidvec extra
-    # holds the libraries the processor imports; it also needs the ffmpeg binary. Install flash-attn as well:
+    # transformers.image_utils). 4.47.1 gives bitwise identical embeddings and is the version the scores were run on.
+    # The other packages are imported by the processor; it also needs the ffmpeg binary. Install flash-attn as well:
     # without it the vision encoder attends over all frames of a clip with a dense mask (over 24 GB).
-    extra_requirements_groups=["video", "vidvec", "nemotron-rerank"],
+    extra_requirements_groups=[
+        "transformers==4.47.1",
+        "decord>=0.6.0",
+        "ffmpeg-python>=0.2.0",
+        "opencv-python-headless>=4.0.0",
+        "imageio>=2.0.0",
+    ],
 )
