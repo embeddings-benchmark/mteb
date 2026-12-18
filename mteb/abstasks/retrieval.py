@@ -11,6 +11,7 @@ from datasets import Dataset, DatasetDict, concatenate_datasets
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -768,6 +769,8 @@ class AbsTaskRetrieval(AbsTask):
 
         self._previous_results_model_meta = previous_results["mteb_model_meta"]
 
+        # The first result is dropped after reranking, when the order may change.
+        candidate_limit = top_k + int(self.skip_first_result)
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 top_ranked: RetrievalOutputType = previous_results[subset][split]
@@ -776,8 +779,16 @@ class AbsTaskRetrieval(AbsTask):
 
                 top_k_sorted = defaultdict(list)
                 for query_id, values in top_ranked.items():
-                    sorted_keys = sorted(values, key=lambda k: values[k], reverse=True)
-                    top_k_sorted[query_id] = sorted_keys[: self._top_k]
+                    # scoring drops a query's own id, so it must not take a slot here
+                    candidates = values
+                    if self.ignore_identical_ids:
+                        candidates = {k: v for k, v in values.items() if k != query_id}
+                    top_k_sorted[query_id] = [
+                        doc_id
+                        for doc_id, _ in rank_documents(
+                            candidates.items(), candidate_limit
+                        )
+                    ]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self

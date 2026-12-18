@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import heapq
 import logging
-import operator
 import time
 from typing import TYPE_CHECKING, Any
 
+from mteb._ranking import rank_documents
 from mteb.models.search_wrappers import SearchCrossEncoderWrapper, SearchEncoderWrapper
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.types import PromptType
@@ -178,10 +177,7 @@ class RetrievalEvaluator(Evaluator):
             for qid, rels in results.items():
                 if ignore_identical_ids:
                     rels.pop(qid, None)
-                # tie-break like trec_eval: score, then doc id, descending
-                ranked = heapq.nlargest(
-                    n_keep, rels.items(), key=operator.itemgetter(1, 0)
-                )
+                ranked = rank_documents(rels.items(), n_keep)
                 if skip_first_result:
                     ranked = ranked[1:]
                 results[qid] = dict(ranked[:max_k])

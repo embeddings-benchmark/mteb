@@ -592,7 +592,7 @@ vlm2vec_lora = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec_full = ModelMeta(
@@ -618,7 +618,7 @@ vlm2vec_full = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec2 = ModelMeta(
@@ -658,5 +658,5 @@ vlm2vec2 = ModelMeta(
   year = {2026},
 }""",
     contacts=None,
-    extra_requirements_groups=["peft", "transformers-v4"],
+    extra_requirements_groups=["peft>=0.11.0", "transformers<5"],
 )
