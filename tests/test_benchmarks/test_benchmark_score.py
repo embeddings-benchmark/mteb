@@ -156,13 +156,15 @@ def test_benchmark_get_score_results_kept_from_two_revisions(
     results = BenchmarkResults(
         model_results=[
             ModelResult(
-                model_name=model_name,
-                model_revision="first",
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "first"}
+                ),
                 task_results=task_results[:1],
             ),
             ModelResult(
-                model_name=model_name,
-                model_revision="second",
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "second"}
+                ),
                 task_results=task_results[1:],
             ),
         ]
@@ -195,9 +197,6 @@ def _results_with_experiment(
         model_results=[
             by_name[model_name],
             ModelResult(
-                model_name=model_name,
-                model_revision=by_name[model_name].model_revision,
-                experiment_name=experiment_meta.experiment_name,
                 model_meta=experiment_meta,
                 task_results=by_name[random_name].task_results,
             ),
@@ -241,9 +240,9 @@ def test_benchmark_get_score_leaves_experiment_without_complete_scores_unranked(
     default_run = by_name[model_name]
     partial_run = by_name["sentence-transformers/all-MiniLM-L6-v2"]
     experiment = ModelResult(
-        model_name=model_name,
-        model_revision=default_run.model_revision,
-        experiment_name="normalize_False",
+        model_meta=default_run.model_meta.model_copy(
+            update={"experiment_kwargs": {"normalize": False}}
+        ),
         task_results=partial_run.task_results,
     )
 
@@ -252,19 +251,14 @@ def test_benchmark_get_score_leaves_experiment_without_complete_scores_unranked(
     )
 
     assert scores[model_name]["Rank"] == 1
-    assert scores[f"{model_name} (normalize_False)"]["Rank"] is None
+    assert scores[f"{model_name} (normalize=False)"]["Rank"] is None
 
 
 @_skip_if_datasets_too_old
-@pytest.mark.parametrize("with_metadata", [True, False])
-def test_tables_rank_experiments_apart(
-    mock_mteb_cache: ResultCache, with_metadata: bool
-):
+def test_tables_rank_experiments_apart(mock_mteb_cache: ResultCache):
     """The summary and per-task tables rank an experiment apart from the default run."""
     mock_benchmark = _make_benchmark()
     results = _results_with_experiment(mock_mteb_cache, mock_benchmark)
-    if not with_metadata:
-        results.model_results[1].model_meta = None
     pl_df = results.select_tasks(mock_benchmark.tasks)._to_results_df(
         mock_benchmark.tasks
     )

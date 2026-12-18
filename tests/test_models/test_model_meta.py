@@ -99,28 +99,18 @@ def test_model_meta_hashable():
         )
     )
 
-    model2 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model2",
-            revision="test_rev2",
-            embed_dim=512,
-            experiment_kwargs={"param1": "value2"},
-        )
-    )
+    same_run = model1.model_copy(update={"contacts": ["other"]})
+    assert model1 == same_run
+    assert hash(model1) == hash(same_run)
+    assert len({model1, same_run}) == 1
 
-    model3 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model",
-            revision="test_rev",
-            embed_dim=384,
-            experiment_kwargs={"param1": "value1"},
-        )
-    )
-
-    assert hash(model1) == hash(model3)
-
-    assert len({model1, model2}) == 2
-    assert len({model1, model3}) == 1
+    for change in (
+        {"name": "test/other"},
+        {"revision": "other"},
+        {"embed_dim": 512},
+        {"experiment_kwargs": {"param1": "value2"}},
+    ):
+        assert model1 != model1.model_copy(update=change)
 
 
 @pytest.mark.parametrize(
@@ -534,6 +524,14 @@ def test_load_sentence_transformer_via_get_model_meta():
     assert model_meta.model_type == ["dense"]
     assert not model_meta.is_cross_encoder
     assert model_meta.loader.__name__ == "SentenceTransformerEncoderWrapper"
+
+
+def test_with_precision_preserves_experiment_kwargs():
+    meta = ModelMeta.create_empty({"experiment_kwargs": {"embed_dim": 10}})
+    quantized = meta._with_precision("int8")
+    assert quantized.experiment_name == "embed_dim_10__output_dtypes_int8"
+    assert quantized._with_precision("int8") is quantized
+    assert meta.experiment_name == "embed_dim_10"
 
 
 def test_load_model_with_experiments():

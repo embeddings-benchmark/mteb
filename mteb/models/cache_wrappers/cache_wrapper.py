@@ -10,10 +10,7 @@ from mteb.models.cache_wrappers.cache_backends.multi_vector_cache import (
     MultiVectorCache,
 )
 from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
-from mteb.models.model_meta import (
-    _merge_precision_into_experiment_kwargs,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import ModelMeta
 from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
@@ -32,7 +29,6 @@ if TYPE_CHECKING:
         CacheBackendProtocol,
     )
     from mteb.models.model_implementations.pylate_models import PylateSearchEncoder
-    from mteb.models.model_meta import ModelMeta
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
@@ -163,22 +159,6 @@ class _CachedEncoderBase:
             return combined.index_select(0, torch.from_numpy(order)).coalesce()
         return cast("Array", np.concatenate(parts)[order])
 
-    def _experiment_name(self, encode_kwargs: dict[str, Any]) -> str | None:
-        """Serialize the settings that change the produced embeddings into a directory name.
-
-        This mirrors the experiment namespacing used by the result cache so that, e.g.,
-        an evaluation run with ``encode_kwargs={"precision": "int8"}`` does not reuse (or
-        overwrite) the cached float embeddings of the default run. Both ablation
-        parameters carried on the wrapped model's ``experiment_kwargs`` and a
-        ``precision`` encode kwarg are taken into account.
-        """
-        meta = self.mteb_model_meta
-        experiment_kwargs = _merge_precision_into_experiment_kwargs(
-            meta.experiment_kwargs if meta is not None else None, encode_kwargs
-        )
-
-        return _serialize_experiment_kwargs_to_name(experiment_kwargs or None)
-
     def _get_or_create_cache(
         self,
         task_name: str,
@@ -196,12 +176,14 @@ class _CachedEncoderBase:
         Returns:
             Cache backend instance for the task
         """
-        experiment_name = self._experiment_name(encode_kwargs or {})
+        meta = self.mteb_model_meta or ModelMeta.create_empty()
+        experiment_name = meta._with_precision(
+            (encode_kwargs or {}).get("precision")
+        ).experiment_name
         cache_key = (task_name, prompt_type, experiment_name)
         if cache_key not in self.cache_dict:
             cache_path = self.cache_path
-            meta = self.mteb_model_meta
-            if meta is not None and meta.name is not None:
+            if meta.name is not None:
                 cache_path = (
                     cache_path
                     / meta.model_name_as_path()
