@@ -18,6 +18,7 @@ from mteb._content_hashes import hash_item
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
+    MockImageTextPairClassificationTask,
     MockMultiChoiceTask,
     MockRerankingTask,
     MockRetrievalTask,
@@ -240,17 +241,24 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(first_task_embeddings1, first_task_embeddings2)
         np.testing.assert_allclose(second_task_embeddings1, second_task_embeddings2)
 
+        model_cache_dir = cache_dir / "mteb__baseline-random-encoder" / "2"
         if cache_backend is NumpyCache:
             # Verify that cache files were created
-            assert (cache_dir / first_task_metadata.name / "vectors.npy").exists()
-            assert (cache_dir / first_task_metadata.name / "index.json").exists()
-            assert (cache_dir / second_task_metadata.name / "vectors.npy").exists()
-            assert (cache_dir / second_task_metadata.name / "index.json").exists()
+            assert (model_cache_dir / first_task_metadata.name / "vectors.npy").exists()
+            assert (model_cache_dir / first_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / second_task_metadata.name / "vectors.npy"
+            ).exists()
+            assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
         else:
-            assert (cache_dir / first_task_metadata.name / "index.json").exists()
-            assert (cache_dir / first_task_metadata.name / "vectors.faiss").exists()
-            assert (cache_dir / second_task_metadata.name / "index.json").exists()
-            assert (cache_dir / second_task_metadata.name / "vectors.faiss").exists()
+            assert (model_cache_dir / first_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / first_task_metadata.name / "vectors.faiss"
+            ).exists()
+            assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / second_task_metadata.name / "vectors.faiss"
+            ).exists()
 
         # Pass first dataloader with second task metadata - should compute new embeddings
         first_task_embeddings_new_meta = wrapped_model.encode(
@@ -383,6 +391,41 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_embeddings, embeddings)
         assert model.call_count == 1
 
+    @pytest.mark.parametrize(
+        "metadata_update",
+        [{"name": "mteb/other-encoder"}, {"revision": "3"}],
+        ids=["different-name", "different-revision"],
+    )
+    def test_cache_isolated_by_model(
+        self, cache_dir: Path, metadata_update: dict[str, str]
+    ):
+        first_model = DummyModel("test_model", revision=None)
+        second_model = DummyModel("test_model", revision=None, embed_dim=16)
+        second_model.mteb_model_meta = first_model.mteb_model_meta.model_copy(
+            update=metadata_update
+        )
+        task_metadata = MockRetrievalTask().metadata
+        inputs = DataLoader(Dataset.from_dict({"text": ["same input"]}))
+
+        def cached_encode(model: DummyModel):
+            wrapped_model = CachedEmbeddingWrapper(model, cache_dir)
+            try:
+                return wrapped_model.encode(
+                    inputs,
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                )
+            finally:
+                wrapped_model.close()
+
+        first_embeddings = cached_encode(first_model)
+        second_embeddings = cached_encode(second_model)
+
+        assert second_model.call_count == 1
+        assert second_embeddings.shape == (1, 16)
+        assert first_embeddings.shape != second_embeddings.shape
+
     def test_cache_isolated_by_experiment(self, cache_dir: Path):
         """Runs that produce different embeddings (e.g. a ``precision`` encode kwarg)
         must not share the embedding cache with the default run.
@@ -415,9 +458,10 @@ class TestCachedEmbeddingWrapper:
         assert model.call_count == 2
         np.testing.assert_allclose(cached_default, default_embeddings)
         np.testing.assert_allclose(cached_int8, int8_embeddings)
-        assert (cache_dir / task_metadata.name / "vectors.npy").exists()
+        model_cache_dir = cache_dir / "mteb__baseline-random-encoder" / "2"
+        assert (model_cache_dir / task_metadata.name / "vectors.npy").exists()
         assert (
-            cache_dir
+            model_cache_dir
             / task_metadata.name
             / "experiments"
             / "output_dtypes_int8"
@@ -526,6 +570,52 @@ def test_wrapper_mock_tasks(task: AbsTask, model: EncoderProtocol, tmp_path: Pat
         cached_model.close()
 
     assert results[0].task_name == task.metadata.name
+
+
+@pytest.mark.parametrize("precache", [False, True], ids=["full-miss", "partial-hit"])
+def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
+    class RecordingModel(DummyModel):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self.encoded_rows: list[int] = []
+
+        def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
+            self.encoded_rows.append(len(inputs.dataset))
+            return super().encode(inputs, **kwargs)
+
+    task = MockImageTextPairClassificationTask()
+    task.load_data()
+    model = RecordingModel("image_text_test_model", revision=None)
+
+    def evaluate(model: EncoderProtocol, run: str):
+        prediction_folder = tmp_path / run
+        [result] = mteb.evaluate(
+            model, task, cache=None, prediction_folder=prediction_folder
+        )
+        predictions = json.loads(
+            task._predictions_path(prediction_folder).read_text(encoding="utf-8")
+        )
+        return result.scores, predictions["default"]["test"]
+
+    expected = evaluate(model, "uncached")
+    cached_model = CachedEmbeddingWrapper(model, tmp_path / "embeddings")
+    try:
+        if precache:
+            subset_task = MockImageTextPairClassificationTask()
+            subset_task.load_data()
+            subset_task.dataset["test"] = subset_task.dataset["test"].select([1])
+            mteb.evaluate(cached_model, subset_task, cache=None)
+
+        model.encoded_rows.clear()
+        assert evaluate(cached_model, "first") == expected
+        expected_rows = 1 if precache else 2
+        assert model.encoded_rows == [expected_rows, expected_rows]
+
+        model.encoded_rows.clear()
+        assert evaluate(cached_model, "full-hit") == expected
+        assert model.encoded_rows == []
+    finally:
+        cached_model.close()
 
 
 def test_wrapper_caches_multimodal_items(tmp_path: Path):

@@ -65,6 +65,24 @@ def _upcast_low_precision(a: Array) -> Array:
     return a
 
 
+def _to_numpy_compatible(a: Array) -> Array:
+    """Upcast floating-point tensors whose dtype NumPy can't represent to float32."""
+    import numpy as np
+
+    if isinstance(a, np.ndarray):
+        return a
+
+    import torch
+
+    if a.is_floating_point() and a.dtype not in {
+        torch.float16,
+        torch.float32,
+        torch.float64,
+    }:
+        return a.float()
+    return a
+
+
 def _select_device(a: torch.Tensor, b: torch.Tensor) -> torch.device:
     """Pick the device to score `a` against `b` on.
 
@@ -203,18 +221,11 @@ def select_pairwise_similarity(
 
 
 def _normalize_embeddings(embeddings: Array) -> torch.Tensor:
-    """Normalizes the embeddings matrix, so that each sentence embedding has unit length.
-
-    Args:
-        embeddings: The input embeddings matrix.
-
-    Returns:
-        Tensor: The normalized embeddings matrix.
-    """
+    """Normalize a single embedding or each row of a batch to unit length."""
     import torch
 
     embeddings = _convert_to_tensor(embeddings)
-    return torch.nn.functional.normalize(embeddings, p=2, dim=1)
+    return torch.nn.functional.normalize(embeddings, p=2, dim=-1)
 
 
 def cos_sim(a: Array, b: Array) -> torch.Tensor:

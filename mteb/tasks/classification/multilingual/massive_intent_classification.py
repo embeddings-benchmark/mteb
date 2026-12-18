@@ -51,8 +51,8 @@ _LANGUAGES = {
     "tr": ["tur-Latn"],
     "ur": ["urd-Arab"],
     "vi": ["vie-Latn"],
-    "zh-CN": ["cmo-Hans"],
-    "zh-TW": ["cmo-Hant"],
+    "zh-CN": ["cmn-Hans"],
+    "zh-TW": ["cmn-Hant"],
 }
 
 

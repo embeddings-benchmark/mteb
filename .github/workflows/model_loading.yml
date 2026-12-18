@@ -6,6 +6,8 @@ on:
       - "mteb/models/**.py"
       - "pyproject.toml"
       - "uv.lock"
+      - "scripts/tools/check_dependencies.py"
+      - "scripts/tools/legacy_extras.py"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,16 +19,22 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.11"
 
       - name: Install dependencies
         run: make install-for-model-load-test
+
+      - name: Check that the dependencies can be resolved
+        run: make check-dependencies
+
+      - name: Check model revisions
+        run: make model-revision-check BASE_BRANCH=${{ github.event.pull_request.base.ref }}
 
       - name: Run model load test
         run: make model-load-test BASE_BRANCH=${{ github.event.pull_request.base.ref }}

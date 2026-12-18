@@ -9,8 +9,10 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import (
+    _unique_text_rows,
     create_dataloader,
 )
+from mteb._ranking import rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
     PromptType,
@@ -447,6 +449,15 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
+        # Encode each distinct query text once, after instructions have been appended to it
+        query_positions = None
+        if task_metadata.get_modalities(PromptType.query) == ["text"]:
+            query_rows, positions = _unique_text_rows(
+                cast("Dataset", queries_dataloader.dataset)
+            )
+            if len(query_rows) < len(positions):
+                queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
+                query_positions = positions
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
             query_embeddings = self.model.encode(
@@ -456,6 +467,15 @@ class SearchEncoderWrapper:
                 hf_subset=hf_subset,
                 prompt_type=query_prompt_type,
                 **encode_kwargs,
+            )
+        if query_positions is not None:
+            # Sparse tensors don't support indexing with a list
+            query_embeddings = (
+                query_embeddings.index_select(
+                    0, torch.tensor(query_positions, device=query_embeddings.device)
+                )
+                if isinstance(query_embeddings, torch.Tensor)
+                else query_embeddings[query_positions]
             )
         query_idx_to_id = dict(enumerate(queries["id"]))
 
@@ -473,6 +493,7 @@ class SearchEncoderWrapper:
                     encode_kwargs=encode_kwargs,
                     timer=timer,
                     document_prompt_type=self.document_prompt_type,
+                    num_proc=num_proc,
                 )
             else:
                 with timer("Computing similarity", split=hf_split, subset=hf_subset):
@@ -632,6 +653,7 @@ class SearchEncoderWrapper:
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
         document_prompt_type: PromptType | None = PromptType.document,
+        num_proc: int | None = None,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank documents based on pre-ranked documents.
 
@@ -655,6 +677,7 @@ class SearchEncoderWrapper:
             similarity_fn=self.model.similarity,
             timer=timer,
             document_prompt_type=document_prompt_type,
+            num_proc=num_proc,
         )
 
     def _rerank_sort_results(  # noqa: PLR6301
@@ -842,5 +865,9 @@ class SearchCrossEncoderWrapper:
             doc_pairs_ids, predictions, strict=True
         ):
             results[query_id][corpus_id] = float(score)
+
+        for query_id, scores in results.items():
+            if len(scores) > top_k:
+                results[query_id] = dict(rank_documents(scores.items(), top_k))
 
         return results

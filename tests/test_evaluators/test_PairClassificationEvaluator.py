@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset
 
 import mteb
 from mteb._evaluators import PairClassificationEvaluator
@@ -8,6 +9,7 @@ from mteb.mocks.mock_tasks import MockPairClassificationTask
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.timing import TimingStack
+from mteb.types import PromptType
 
 TOL = 0.0001
 
@@ -103,3 +105,50 @@ class TestPairClassificationEvaluator:
         scores = task._compute_metrics(distances, dataset[task.label_column_name])
         assert scores["dot_ap"] == 1.0
         assert scores["similarity_ap"] == 1.0
+
+    @pytest.mark.parametrize(
+        "make_array",
+        [pytest.param(np.asarray, id="numpy"), pytest.param(torch.tensor, id="torch")],
+    )
+    def test_repeated_texts_encoded_once_per_column(self, make_array):
+        task = MockPairClassificationTask()
+        dataset = Dataset.from_dict(
+            {
+                "sentence1": ["a", "b", "a", "c", "b"],
+                "sentence2": ["b", "a", "a", "d", "d"],
+            }
+        )
+        vectors = {"a": [1.0, 0.0], "b": [0.6, 0.8], "c": [0.0, 1.0], "d": [-1.0, 0.5]}
+        calls = []
+
+        class CountingEncoder(AbsEncoder):
+            def encode(self, inputs, **kwargs: object):
+                texts = [text for batch in inputs for text in batch["text"]]
+                calls.append((kwargs["prompt_type"], texts))
+                return make_array([vectors[text] for text in texts])
+
+        def evaluate(input1_column_name, input2_column_name):
+            evaluator = PairClassificationEvaluator(
+                dataset,
+                input1_column_name=input1_column_name,
+                input2_column_name=input2_column_name,
+                task_metadata=task.metadata,
+                hf_split="test",
+                hf_subset="test",
+                input1_prompt_type=PromptType.query,
+                input2_prompt_type=PromptType.document,
+                timer=TimingStack(),
+            )
+            return evaluator(CountingEncoder(), encode_kwargs={"batch_size": 2})
+
+        distances = evaluate("sentence1", "sentence2")
+        assert calls == [
+            (PromptType.query, ["a", "b", "c"]),
+            (PromptType.document, ["b", "a", "d"]),
+        ]
+
+        # Column mappings are encoded row by row.
+        calls.clear()
+        expected = evaluate({"sentence1": "text"}, {"sentence2": "text"})
+        assert [len(texts) for _, texts in calls] == [5, 5]
+        assert distances == expected

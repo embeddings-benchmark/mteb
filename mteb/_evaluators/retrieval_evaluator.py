@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import heapq
 import logging
-import operator
 import time
 from typing import TYPE_CHECKING, Any
 
+from mteb._ranking import rank_documents
 from mteb.models.search_wrappers import SearchCrossEncoderWrapper, SearchEncoderWrapper
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.types import PromptType
@@ -112,7 +111,9 @@ class RetrievalEvaluator(Evaluator):
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
         if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return model.search(**search_kwargs, timer=self.timer)
+            return self._check_missing_queries(
+                model.search(**search_kwargs, timer=self.timer)
+            )
 
         search_phase_name = (
             "Encoding queries and documents"
@@ -126,7 +127,32 @@ class RetrievalEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running retrieval task - Searching queries...",
         ):
-            return model.search(**search_kwargs)
+            results = model.search(**search_kwargs)
+        return self._check_missing_queries(results)
+
+    def _check_missing_queries(
+        self, results: RetrievalOutputType
+    ) -> RetrievalOutputType:
+        """Raise if a query has no entry, as it would be left out of the averaged metrics.
+
+        Entries for query ids that were not searched are dropped, so that they are not scored.
+        """
+        query_ids = set(self.queries["id"])
+        missing_query_ids = [qid for qid in self.queries["id"] if qid not in results]
+        if missing_query_ids:
+            raise ValueError(
+                f"{len(missing_query_ids)} of {len(self.queries)} queries have no entry in "
+                f"the search results (first: {missing_query_ids[:3]}). Return an empty "
+                "dict for a query with no results."
+            )
+        extra_query_ids = [qid for qid in results if qid not in query_ids]
+        if extra_query_ids:
+            logger.warning(
+                f"Dropping {len(extra_query_ids)} search results for query ids that were not "
+                f"searched (first: {extra_query_ids[:3]})."
+            )
+            results = {qid: rels for qid, rels in results.items() if qid in query_ids}
+        return results
 
     def evaluate(  # noqa: PLR6301
         self,
@@ -151,10 +177,7 @@ class RetrievalEvaluator(Evaluator):
             for qid, rels in results.items():
                 if ignore_identical_ids:
                     rels.pop(qid, None)
-                # tie-break like trec_eval: score, then doc id, descending
-                ranked = heapq.nlargest(
-                    n_keep, rels.items(), key=operator.itemgetter(1, 0)
-                )
+                ranked = rank_documents(rels.items(), n_keep)
                 if skip_first_result:
                     ranked = ranked[1:]
                 results[qid] = dict(ranked[:max_k])
