@@ -551,6 +551,16 @@
                 "note": ""
             }
         },
+        "banar_blleqa_2026|10.18653/v1/2026.knowfm-1.4||b{ll}e{qa}: benchmarking {llm}s for grounded legal question-answering in {f}rench and {d}utch|2026": {
+            "stored_at": 1797511833.3943949,
+            "value": {
+                "verdict": "OK",
+                "found_title": "bLLeQA: Benchmarking LLMs for Grounded Legal Question-Answering in French and Dutch",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "banar_mteb-nl_2026|10.18653/v1/2026.findings-acl.1236||{mteb}-{nl} and {e}5-{nl}: embedding benchmark and models for {d}utch|2026": {
             "stored_at": 1796920727.0468574,
             "value": {
@@ -2167,6 +2177,16 @@
                 "verdict": "OK",
                 "found_title": "IndicTrans2: Towards High-Quality and Accessible Machine Translation Models for all 22 Scheduled Indian Languages",
                 "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "gao_leansearch_2026||2605.13137|leansearch v2: global premise retrieval for lean 4 theorem proving|2026": {
+            "stored_at": 1797356139.5541506,
+            "value": {
+                "verdict": "OK",
+                "found_title": "LeanSearch v2: Global Premise Retrieval for Lean 4 Theorem Proving",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -4291,6 +4311,16 @@
                 "note": ""
             }
         },
+        "lu_omni2vec_2026||2612.09747|omni2vec: from omni-modal language models to unified embeddings|2026": {
+            "stored_at": 1797367814.8232007,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Omni2Vec: From Omni-Modal Language Models to Unified Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "lu_statcan_2023||2304.01412|the {s}tat{c}an dialogue dataset: retrieving data tables through conversations with genuine intents|2023": {
             "stored_at": 1796921218.0846674,
             "value": {
@@ -5981,6 +6011,16 @@
                 "note": ""
             }
         },
+        "sastry_taxabind_2025|||taxabind: a unified embedding space for ecological applications|2025": {
+            "stored_at": 1797157304.0228128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "TaxaBind: A Unified Embedding Space for Ecological Applications",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sawczyn_developing_2024|10.18653/v1/2024.findings-acl.652||developing {pugg} for {p}olish: a modern approach to {kbqa}, {mrc}, and {ir} dataset construction|2024": {
             "stored_at": 1796921223.9321513,
             "value": {
@@ -6241,6 +6281,16 @@
                 "note": ""
             }
         },
+        "shtopko_omnideberta_2026||2612.11176|{omnideberta}: replacing modality towers with one efficient encoder that embeds, decides and writes across text, images and speech|2026": {
+            "stored_at": 1797279745.0279405,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniDeBERTa: Replacing Modality Towers with One Efficient Encoder that Embeds, Decides and Writes across Text, Images and Speech",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "sigurbergsson_offensive_2020||1908.04531|offensive language and hate speech detection for {d}anish|2020": {
             "stored_at": 1796920664.6586204,
             "value": {
@@ -6361,7 +6411,7 @@
                 "note": ""
             }
         },
-        "sogancoglu_biosses_2017|10.1093/bioinformatics/btx238||{biosses: a semantic sentence similarity estimation system for the biomedical domain}|2017": {
+        "sogancioglu_biosses_2017|10.1093/bioinformatics/btx238||{biosses: a semantic sentence similarity estimation system for the biomedical domain}|2017": {
             "stored_at": 1796921296.63085,
             "value": {
                 "verdict": "OK",
@@ -6511,6 +6561,16 @@
                 "note": ""
             }
         },
+        "stolov_similar_2026||2612.19826|similar but not asserted: relever, a benchmark for relation evidence retrieval|2026": {
+            "stored_at": 1797525947.6001477,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Similar but Not Asserted: RELEVER, a Benchmark for Relation Evidence Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "stoter_classification_2018|10.1109/icassp.2018.8462159||classification vs. regression in supervised learning for single channel speaker count estimation|2018": {
             "stored_at": 1796920680.5409753,
             "value": {
@@ -6537,6 +6597,16 @@
                 "verdict": "OK",
                 "found_title": "BRIGHT: A Realistic and Challenging Benchmark for Reasoning-Intensive Retrieval",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "su_one_2023|10.18653/v1/2023.findings-acl.71||one embedder, any task: instruction-finetuned text embeddings|2023": {
+            "stored_at": 1797013116.0800543,
+            "value": {
+                "verdict": "OK",
+                "found_title": "One Embedder, Any Task: Instruction-Finetuned Text Embeddings",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -6927,6 +6997,16 @@
                 "verdict": "OK",
                 "found_title": "VideoMAE: Masked Autoencoders Are Data-Efficient Learners for Self-Supervised Video Pre-Training",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "tonja_afri-mcqa_2026|10.18653/v1/2026.acl-long.1869||afri-{mcqa}: multimodal cultural question answering for {a}frican languages|2026": {
+            "stored_at": 1797430767.3853085,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Afri-MCQA: Multimodal Cultural Question Answering for African Languages",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -8177,6 +8257,26 @@
                 "verdict": "OK",
                 "found_title": "Sigmoid Loss for Language Image Pre-Training",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhang2023aligning|||aligning step-by-step instructional diagrams to video demonstrations|2023": {
+            "stored_at": 1797507136.0484731,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Aligning Step-by-Step Instructional Diagrams to Video Demonstrations",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhang_aligning_2023|||aligning step-by-step instructional diagrams to video demonstrations|2023": {
+            "stored_at": 1797518522.2545033,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Aligning Step-by-Step Instructional Diagrams to Video Demonstrations",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }

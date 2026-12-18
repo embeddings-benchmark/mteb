@@ -225,5 +225,11 @@ imagebind_huge = ModelMeta(
     use_instructions=False,
     training_datasets=set(),
     citation=IMAGEBIND_CITATION,
-    extra_requirements_groups=["imagebind"],
+    # imagebind imports pkg_resources, which setuptools 81 removed
+    extra_requirements_groups=[
+        "imagebind-unofficial>=0.1.0",
+        "soundfile>=0.13.1",
+        "einops>=0.8.0",
+        "setuptools<81",
+    ],
 )

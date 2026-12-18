@@ -79,6 +79,9 @@ def test_langscripts(test_case: LangScriptTestCase):
         ("no", "nor-Latn"),
         ("nb", "nob-Latn"),
         ("nn", "nno-Latn"),
+        ("ur-Latn", "urd-Latn"),
+        ("ps-Arab", "pus-Arab"),
+        ("zh-Hant", "zho-Hant"),
     ],
 )
 def test_hf_iso_639_1_codes(hf_lang, expected):
@@ -112,6 +115,10 @@ def test_hf_already_formatted():
 
 def test_hf_unknown_code_returns_none():
     assert _hf_lang_to_iso_lang_script("xx") is None
+    assert _hf_lang_to_iso_lang_script("xx-Latn") is None
+    assert _hf_lang_to_iso_lang_script("ur-Fake") is None
+    assert _hf_lang_to_iso_lang_script("ur-PK") is None
+    assert _hf_lang_to_iso_lang_script("eng-a-bc") is None
     assert _hf_lang_to_iso_lang_script("zzz") is None
     assert _hf_lang_to_iso_lang_script("invalid") is None
 

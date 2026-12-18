@@ -99,7 +99,7 @@ class AggregateTaskMetadata(TaskMetadata):
     def _compute_eval_langs(self) -> list[ISOLanguageScript]:
         langs = set()
         for task in self.tasks:
-            langs.update(set(task.metadata.bcp47_codes))
+            langs.update(task.bcp47_codes)
         return list(langs)
 
     def _compute_date(self) -> tuple[StrDate, StrDate] | None:

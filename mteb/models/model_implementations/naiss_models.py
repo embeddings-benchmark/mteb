@@ -1,5 +1,10 @@
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+from .harrier_models import harrier_task_prompts
+from .harrier_models import instruction_template as harrier_instruction_template
+from .qwen3_models import q3e_instruct_loader
 
 sv_embed_saga_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -20,6 +25,89 @@ sv_embed_saga_v2 = ModelMeta(
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=False,
     adapted_from="answerdotai/ModernBERT-large",
+    superseded_by=None,
+    training_datasets=set(),
+    public_training_code=None,
+    public_training_data=None,
+    modalities=["text"],
+)
+
+nordic_embed_saga_v2 = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="naiss-se/nordic-embed-saga-v2",
+    model_type=["dense"],
+    languages=["swe-Latn", "dan-Latn", "nob-Latn", "nno-Latn", "eng-Latn"],
+    open_weights=True,
+    revision="96049d8386108fea85b04e27df2c917fa7071603",
+    release_date="2026-12-14",
+    n_parameters=394_781_696,
+    n_embedding_parameters=51_576_832,
+    memory_usage_mb=753,
+    embed_dim=1024,
+    license="apache-2.0",
+    max_tokens=8192,
+    reference="https://huggingface.co/naiss-se/nordic-embed-saga-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=False,
+    adapted_from="naiss-se/sv-embed-saga-v2",
+    superseded_by=None,
+    training_datasets=set(),
+    public_training_code=None,
+    public_training_data=None,
+    modalities=["text"],
+)
+
+nordic_saga_large = ModelMeta(
+    loader=q3e_instruct_loader,
+    name="naiss-se/nordic-saga-large",
+    model_type=["dense"],
+    languages=["swe-Latn", "dan-Latn", "nob-Latn", "nno-Latn", "eng-Latn"],
+    open_weights=True,
+    revision="661813a1b651f2c9a65aa0171831f5bc7ed389fe",
+    release_date="2026-12-14",
+    n_parameters=4_021_774_336,
+    n_embedding_parameters=388_262_400,
+    memory_usage_mb=7671,
+    embed_dim=2560,
+    license="apache-2.0",
+    max_tokens=40960,
+    reference="https://huggingface.co/naiss-se/nordic-saga-large",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    adapted_from="Qwen/Qwen3-Embedding-4B",
+    superseded_by=None,
+    training_datasets=set(),
+    public_training_code=None,
+    public_training_data=None,
+    modalities=["text"],
+)
+
+global_saga = ModelMeta(
+    loader=InstructSentenceTransformerModel,
+    loader_kwargs=dict(
+        instruction_template=harrier_instruction_template,
+        apply_instruction_to_passages=False,
+        prompts_dict=harrier_task_prompts,
+    ),
+    name="naiss-se/global-saga",
+    model_type=["dense"],
+    languages=["swe-Latn", "dan-Latn", "nob-Latn", "nno-Latn", "eng-Latn"],
+    open_weights=True,
+    revision="deeafe60432a3d1b73db27d55847a82c3356c99a",
+    release_date="2026-12-14",
+    n_parameters=27_008_663_808,
+    n_embedding_parameters=1_409_630_208,
+    memory_usage_mb=51515,
+    embed_dim=5376,
+    license="mit",
+    max_tokens=131072,
+    reference="https://huggingface.co/naiss-se/global-saga",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    adapted_from="microsoft/harrier-oss-v1-27b",
     superseded_by=None,
     training_datasets=set(),
     public_training_code=None,
