@@ -1581,6 +1581,16 @@
                 "note": "bib=datacanary vs agarwal"
             }
         },
+        "datologyai_luxical-two_2026||2612.17639|luxical 2.0: upgraded lexical-dense embeddings|2026": {
+            "stored_at": 1797631263.614768,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical 2.0: Upgraded Lexical-Dense Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "david_swahili_2020|10.5281/zenodo.5514203||swahili : news classification dataset|2020": {
             "stored_at": 1796920738.5083342,
             "value": {
@@ -4686,6 +4696,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Embedding And Clustering Your Data Can Improve Contrastive Pretraining",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "merrick_luxical_2025||2512.09015|luxical: high-speed lexical-dense text embeddings|2025": {
+            "stored_at": 1797631270.7977817,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical: High-Speed Lexical-Dense Text Embeddings",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
