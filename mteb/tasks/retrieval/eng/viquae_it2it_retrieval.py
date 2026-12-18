@@ -21,8 +21,8 @@ class ViQuAEIT2ITRetrieval(AbsTaskRetrieval):
         ),
         reference="https://doi.org/10.1145/3477495.3531753",
         dataset={
-            "path": "omkar334/ViQuAEIT2ITRetrieval",
-            "revision": "f8da5b5d5037b0f63eb2e7a2402c3f446369ecca",
+            "path": "omkar334/ViQuAEIT2ITRetrieval_133k",
+            "revision": "9f86eb2f8fec8d3f8bf1a8c83a1187e7e9af0813",
         },
         type="Any2AnyRetrieval",
         category="it2it",
