@@ -14,7 +14,6 @@ from mteb.models.modality_collators import VideoCollator
 from mteb.models.model_meta import ModelMeta
 from mteb.similarity_functions import (
     max_sim,
-    pairwise_max_sim,
     select_pairwise_similarity,
     select_similarity,
 )
@@ -763,36 +762,6 @@ class RandomColBERTBaseline:
 
         self.task_corpus = None
         return results
-
-
-class RandomMultiVectorEncoder:
-    """Expose the random ColBERT embeddings through the encoder protocol for wrapper tests."""
-
-    def __init__(self, baseline: RandomColBERTBaseline) -> None:
-        self.baseline = baseline
-        self.mteb_model_meta = baseline.mteb_model_meta
-
-    def encode(
-        self, inputs: DataLoader[BatchedInput], **kwargs: Any
-    ) -> Array | list[torch.Tensor]:
-        """Encode each input as a sequence of token vectors."""
-        return self.baseline._encode(inputs)
-
-    @staticmethod
-    def similarity(
-        embeddings1: Array | list[torch.Tensor],
-        embeddings2: Array | list[torch.Tensor],
-    ) -> torch.Tensor:
-        """Compute MaxSim for every query-document combination."""
-        return max_sim(embeddings1, embeddings2)
-
-    @staticmethod
-    def similarity_pairwise(
-        embeddings1: Array | list[torch.Tensor],
-        embeddings2: Array | list[torch.Tensor],
-    ) -> torch.Tensor:
-        """Compute MaxSim for corresponding query-document pairs."""
-        return pairwise_max_sim(embeddings1, embeddings2)
 
 
 random_colbert_baseline = ModelMeta(

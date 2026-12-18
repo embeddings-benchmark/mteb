@@ -21,8 +21,8 @@ from mteb.mocks.mock_tasks import (
 from mteb.models import SearchEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.hybrid_wrappers import HybridSearch
-from mteb.models.model_implementations.random_baseline import RandomMultiVectorEncoder
 from mteb.models.models_protocols import EncoderProtocol, SearchProtocol
+from mteb.similarity_functions import max_sim, pairwise_max_sim
 from mteb.types import PromptType
 
 
@@ -153,7 +153,22 @@ def test_repeated_queries_with_variable_length_embeddings(task, use_encoder, tmp
     baseline = mteb.get_model("mteb/baseline-random-colbert", num_tokens=(3, 12))
     assert isinstance(baseline, SearchProtocol)
     assert not isinstance(baseline, EncoderProtocol)
-    model = RandomMultiVectorEncoder(baseline) if use_encoder else baseline
+
+    class RandomMultiVectorEncoder:
+        mteb_model_meta = baseline.mteb_model_meta
+
+        def encode(self, inputs: DataLoader, **kwargs: Any):
+            return baseline._encode(inputs)
+
+        @staticmethod
+        def similarity(embeddings1, embeddings2) -> torch.Tensor:
+            return max_sim(embeddings1, embeddings2)
+
+        @staticmethod
+        def similarity_pairwise(embeddings1, embeddings2) -> torch.Tensor:
+            return pairwise_max_sim(embeddings1, embeddings2)
+
+    model = RandomMultiVectorEncoder() if use_encoder else baseline
     task.load_data()
     split = task.dataset["default"]["test"]
     queries = split["queries"]
