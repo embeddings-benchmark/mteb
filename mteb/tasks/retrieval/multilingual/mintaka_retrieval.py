@@ -9,7 +9,7 @@ _LANGS = {
     "fr": ["fra-Latn"],
     "hi": ["hin-Deva"],
     "it": ["ita-Latn"],
-    "ja": ["jpn-Hira"],
+    "ja": ["jpn-Jpan"],
     "pt": ["por-Latn"],
 }
 
