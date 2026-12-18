@@ -15,7 +15,7 @@ import mteb
 from mteb import SentenceTransformerEncoderWrapper
 from mteb.abstasks.abstask import AbsTask
 from mteb.cache import ResultCache
-from mteb.evaluate import _apply_encode_kwargs_to_meta, _sanitize_model
+from mteb.evaluate import _sanitize_model
 from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
@@ -83,7 +83,7 @@ def test_sanitize_model(
             return 10
 
     model = MockEncoder()
-    wrapped, meta, _, _ = _sanitize_model(model)
+    wrapped, meta = _sanitize_model(model)
 
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
@@ -852,10 +852,8 @@ def test_precision_arg(tmp_path: Path):
 
 def test_encode_kwargs_recorded_as_experiment():
     meta = mteb.get_model_meta("mteb/baseline-random-encoder")
-    assert _apply_encode_kwargs_to_meta(meta, {"batch_size": 8}) is meta
-    experiment_meta = _apply_encode_kwargs_to_meta(
-        meta, {"batch_size": 8, "truncate_dim": 4}
-    )
+    assert meta._with_encode_kwargs({"batch_size": 8}) is meta
+    experiment_meta = meta._with_encode_kwargs({"batch_size": 8, "truncate_dim": 4})
     assert experiment_meta.experiment_kwargs == {"truncate_dim": 4}
 
 

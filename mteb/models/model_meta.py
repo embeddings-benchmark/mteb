@@ -429,39 +429,25 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         """Validate JSON and resolve string loader if present."""
         return cls.model_validate(json.loads(json_data))
 
-    def __hash__(self) -> int:
-        """Make ModelMeta hashable based on name, revision, experiment_kwargs and embed_dim.
+    def _identity(
+        self,
+    ) -> tuple[str | None, str | None, str | None, int | tuple[int, ...] | None]:
+        """Identify a model run independently of descriptive metadata."""
+        dim = self.embed_dim
+        return (
+            self.name,
+            self.revision,
+            self.experiment_name,
+            tuple(dim) if isinstance(dim, Sequence) else dim,
+        )
 
-        This allows ModelMeta instances to be used as dictionary keys.
-        Two ModelMeta instances with the same name, revision, experiment_kwargs and embed_dim will have the same hash.
-        """
-        # Serialize experiment_kwargs to a deterministic, hashable representation
-        exp_kwargs_repr = (
-            _serialize_experiment_kwargs_to_name(self.experiment_kwargs)
-            if self.experiment_kwargs
-            else None
-        )
-        return hash(
-            (
-                self.name,
-                self.revision,
-                exp_kwargs_repr,
-                tuple(self.embed_dim)
-                if isinstance(self.embed_dim, Sequence)
-                else self.embed_dim,
-            )
-        )
+    def __hash__(self) -> int:
+        return hash(self._identity())
 
     def __eq__(self, other: object) -> bool:
-        """Check equality based on name, revision, experiment_kwargs and embed_dim.
-
-        Two ModelMeta instances are equal if they have the same name, revision, experiment_kwargs and embed_dim.
-        """
         if not isinstance(other, ModelMeta):
             return NotImplemented
-        self_dict = self.model_dump()
-        other_dict = other.model_dump()
-        return self_dict == other_dict
+        return self._identity() == other._identity()
 
     def load_model(
         self,
@@ -638,6 +624,20 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         if self.name is None:
             raise ValueError("Model name is not set")
         return self.name.replace("/", "__").replace(" ", "_")
+
+    def _with_encode_kwargs(self, encode_kwargs: Mapping[str, Any]) -> Self:
+        """Use the same experiment for result and embedding caches when encoding."""
+        kwargs = dict(self.experiment_kwargs or {})
+        for key, value in encode_kwargs.items():
+            if key in {"batch_size", "show_progress_bar"} or value is None:
+                continue
+            if key == "precision":
+                kwargs["output_dtypes"] = OutputDType.from_str(value).value
+            else:
+                kwargs[key] = value
+        if kwargs == (self.experiment_kwargs or {}):
+            return self
+        return self.model_copy(update={"experiment_kwargs": kwargs})
 
     @property
     def experiment_name(self) -> str | None:
@@ -1951,31 +1951,6 @@ def _collect_similar_tasks(dataset: str, visited: set[str]) -> set[str]:
             similar.update(_collect_similar_tasks(parent, visited))
 
     return similar
-
-
-_ENCODE_KWARGS_WITHOUT_EFFECT = frozenset({"batch_size", "show_progress_bar"})
-"""Encode kwargs that don't change the embeddings, so they don't make a run an experiment."""
-
-
-def _merge_encode_kwargs_into_experiment_kwargs(
-    experiment_kwargs: Mapping[str, Any] | None,
-    encode_kwargs: Mapping[str, Any],
-) -> dict[str, Any]:
-    """Fold the encode kwargs that can change the embeddings into ``experiment_kwargs``.
-
-    Encode kwargs are forwarded to the model (e.g. ``truncate_dim`` or ``normalize_embeddings``
-    to sentence-transformers), so runs that set them must not share cached embeddings or results
-    with the default run. ``precision`` is stored as ``output_dtypes``.
-    """
-    merged = dict(experiment_kwargs) if experiment_kwargs else {}
-    for key, value in encode_kwargs.items():
-        if key in _ENCODE_KWARGS_WITHOUT_EFFECT or value is None:
-            continue
-        if key == "precision":
-            merged["output_dtypes"] = OutputDType.from_str(value).value
-        else:
-            merged[key] = value
-    return merged
 
 
 def _has_meaningful_value(value: Any) -> bool:  # noqa: ANN401
