@@ -57,35 +57,14 @@ DRAMA_TRAINING_DATA = E5_MISTRAL_TRAINING_DATA | {
 }
 
 
-def _check_bidirectional_mask_support() -> None:
-    """Fail loudly on transformers releases where DRAMA would silently run with causal attention.
-
-    The remote `DramaModel` makes Llama bidirectional by overriding `LlamaModel._update_causal_mask`. From 4.53
-    on, transformers builds the mask with `masking_utils.create_causal_mask` and never calls that override, and
-    `create_causal_mask` only honours `config.is_causal` from 5.2.0 on. Releases in between give causal attention
-    on every padded batch.
-    """
-    import transformers
-    from packaging.version import Version
-    from transformers import LlamaModel
-
-    if hasattr(LlamaModel, "_update_causal_mask"):
-        return  # older transformers: the remote `_update_causal_mask` override is used
-    if Version(transformers.__version__).release < (5, 2):
-        raise RuntimeError(
-            f"transformers {transformers.__version__} builds a causal attention mask for DRAMA that cannot be "
-            "switched off, which changes its embeddings. Use transformers 5.2.0 or later, or a release before "
-            "4.53 whose `LlamaModel` still calls `_update_causal_mask`."
-        )
-
-
 class DramaWrapper(SentenceTransformerEncoderWrapper):
     """DRAMA through sentence-transformers, with the bidirectional attention the checkpoints were trained with.
 
     With recent transformers the stock sentence-transformers load gives causal attention on every padded batch
     (the model card similarities are off by up to 0.17 for drama-1b), because the remote `_update_causal_mask`
     override is no longer called. Setting `config.is_causal=False` makes `create_causal_mask` return a
-    padding-only mask, which restores the model card outputs exactly.
+    padding-only mask, which restores the model card outputs exactly. `create_causal_mask` only honours
+    `config.is_causal` from transformers 5.2.0 on, hence the pin in `extra_requirements_groups`.
     """
 
     def __init__(
@@ -96,7 +75,6 @@ class DramaWrapper(SentenceTransformerEncoderWrapper):
         model_prompts: dict[str, str] | None = None,
         **kwargs: Any,
     ) -> None:
-        _check_bidirectional_mask_support()
         kwargs.setdefault("trust_remote_code", True)
         super().__init__(
             model,
@@ -126,6 +104,7 @@ _DRAMA_COMMON = dict(
     public_training_data=None,
     training_datasets=DRAMA_TRAINING_DATA,
     citation=DRAMA_CITATION,
+    extra_requirements_groups=["transformers>=5.2.0"],
 )
 
 drama_base = ModelMeta(
