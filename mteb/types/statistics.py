@@ -530,6 +530,10 @@ class RetrievalDescriptiveStatistics(SplitDescriptiveStatistics):
 
     relevant_docs_statistics: RelevantDocsStatistics
 
+    # An image or text can be shared by several distinct multimodal inputs.
+    unique_queries: NotRequired[int]
+    unique_documents: NotRequired[int]
+
     # this is for datasets that do reranking
     top_ranked_statistics: TopRankedStatistics | None
 

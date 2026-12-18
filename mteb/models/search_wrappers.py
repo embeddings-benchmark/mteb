@@ -65,6 +65,29 @@ def _select_loader_rows(
     )
 
 
+def _corpus_groups(
+    corpus: CorpusDatasetType, task_metadata: TaskMetadata
+) -> list[CorpusDatasetType]:
+    """Keep text-only documents out of image batches, but in the same ranking."""
+    if (
+        set(task_metadata.get_modalities(PromptType.document)) != {"image", "text"}
+        or "image" not in corpus.column_names
+        or not corpus.data.column("image").null_count
+    ):
+        return [corpus]
+
+    # Read validity without decoding images. Use the logical rows so that
+    # selections and shuffles are respected even when backing data differ.
+    images = corpus.select_columns("image").with_format("arrow")[:].column("image")
+    present = images.is_valid().to_numpy(zero_copy_only=False)
+    groups = []
+    if present.any():
+        groups.append(corpus.select(np.flatnonzero(present)))
+    if not present.all():
+        groups.append(corpus.select(np.flatnonzero(~present)).remove_columns("image"))
+    return groups
+
+
 def chunked_full_corpus_search(  # noqa: PLR0913
     *,
     task_corpus: CorpusDatasetType,
@@ -128,14 +151,18 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     result_heaps: dict[str, list[tuple[float, str]]] = {
         qid: [] for qid in query_idx_to_id.values()
     }
-    itr = range(0, len(task_corpus), corpus_chunk_size)
+    itr = [
+        (group, start)
+        for group in _corpus_groups(task_corpus, task_metadata)
+        for start in range(0, len(group), corpus_chunk_size)
+    ]
     # Encoding and similarity alternate per chunk, so the timer gets a single phase for the
     # whole search (one row per chunk would bloat the saved results); the per-chunk split
     # is only logged.
     encoding_time = 0.0
     similarity_time = 0.0
     with timer("Searching corpus", split=hf_split, subset=hf_subset):
-        for batch_num, corpus_start_idx in enumerate(
+        for batch_num, (group, corpus_start_idx) in enumerate(
             tqdm(
                 itr,
                 desc="Searching corpus chunks",
@@ -143,8 +170,8 @@ def chunked_full_corpus_search(  # noqa: PLR0913
             )
         ):
             logger.info(f"Encoding corpus chunk {batch_num + 1}/{len(itr)}...")
-            corpus_end_idx = min(corpus_start_idx + corpus_chunk_size, len(task_corpus))
-            sub_corpus = task_corpus.select(range(corpus_start_idx, corpus_end_idx))
+            corpus_end_idx = min(corpus_start_idx + corpus_chunk_size, len(group))
+            sub_corpus = group.select(range(corpus_start_idx, corpus_end_idx))
             sub_corpus_ids = list(sub_corpus["id"])
 
             chunk_start = time.monotonic()

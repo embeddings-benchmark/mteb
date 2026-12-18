@@ -139,3 +139,43 @@ def test_repeated_query_texts_encoded_once(make_array):
     # One query at a time, so that no text repeats
     for row, query_id in enumerate(queries["id"]):
         assert search(queries.select([row])) == {query_id: results[query_id]}
+
+
+@pytest.mark.parametrize("chunk_size", [1, 3])
+def test_optional_document_images_share_one_ranking(chunk_size: int) -> None:
+    image = pytest.importorskip("PIL.Image").new("RGB", (32, 32), "grey")
+    vectors = {"query": 1.0, "first": 0.2, "second": 0.9, "third": 0.6}
+    seen = {}
+
+    class Encoder(AbsEncoder):
+        def encode(self, inputs: DataLoader, **kwargs: Any) -> np.ndarray:
+            texts = [text for batch in inputs for text in batch["text"]]
+            for text in texts:
+                seen[text] = "image" in inputs.dataset.features
+            return np.array([[vectors[text]] for text in texts])
+
+        def similarity(self, embeddings1, embeddings2):
+            return torch.as_tensor(embeddings1 @ embeddings2.T)
+
+    task_metadata = MockRetrievalTask().metadata.model_copy(
+        update={"category": "t2it", "modalities": ["text", "image"]}
+    )
+    corpus = Dataset.from_dict(
+        {
+            "id": ["a", "b", "c"],
+            "text": ["first", "second", "third"],
+            "image": [image, None, image],
+        }
+    ).select([1, 2, 0])
+    queries = Dataset.from_dict({"id": ["q"], "text": ["query"]})
+    model = SearchEncoderWrapper(Encoder(), corpus_chunk_size=chunk_size)
+    args = {
+        "task_metadata": task_metadata,
+        "hf_split": "test",
+        "hf_subset": "default",
+        "encode_kwargs": {"batch_size": 3},
+    }
+    model.index(corpus, **args)
+    scores = model.search(queries, top_k=2, **args)
+    assert seen == {"query": False, "first": True, "second": False, "third": True}
+    assert scores["q"] == {"b": 0.9, "c": 0.6}

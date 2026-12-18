@@ -73,3 +73,40 @@ def test_multilingual_retrieval_matches_black_or_white_docs_to_prefixed_qrels() 
     assert (
         overall["relevant_docs_statistics"]["queries_with_all_gold_black_or_white"] == 2
     )
+
+
+def test_retrieval_with_optional_images() -> None:
+    from datasets import Dataset
+
+    from mteb.mocks.mock_tasks import MockRetrievalTask
+
+    task = MockRetrievalTask()
+    task.metadata = task.metadata.model_copy(
+        update={"category": "t2it", "modalities": ["text", "image"]}
+    )
+    black = Image.new("RGB", (32, 32))
+    grey = Image.new("RGB", (32, 32), "grey")
+    task.dataset = {
+        "default": {
+            "test": {
+                "queries": Dataset.from_dict({"id": ["q"], "text": ["query"]}),
+                "corpus": Dataset.from_dict(
+                    {
+                        "id": ["a", "b", "c", "d"],
+                        "text": ["same", "same", "same", "same"],
+                        "image": [None, black, grey, grey],
+                    }
+                ),
+                "relevant_docs": {"q": {"b": 1}},
+                "top_ranked": None,
+            }
+        }
+    }
+    stats = task._calculate_descriptive_statistics_from_split(
+        "test", hf_subset="default"
+    )
+    assert stats["unique_documents"] == 3
+    assert stats["documents_image_statistics"]["unique_images"] == 2
+    assert (
+        stats["relevant_docs_statistics"]["queries_with_all_gold_black_or_white"] == 1
+    )

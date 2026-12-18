@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
+from mteb._content_hashes import compute_image_hashes
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
@@ -76,6 +77,27 @@ def _filter_queries_without_positives(
     queries = queries.select(indices)
 
     return _relevant_docs, queries
+
+
+def _image_text_inputs(
+    columns: dict[Modalities, list[Any]], num_proc: int | None
+) -> tuple[dict[str, list[str]], int | None, list[int] | None]:
+    """Count distinct pairs and keep the original positions of non-null images."""
+    if columns.keys() != {"text", "image"}:
+        return {}, None, None
+
+    present = {
+        i: image for i, image in enumerate(columns["image"]) if image is not None
+    }
+    if not present:
+        del columns["image"]
+        return {}, None, None
+
+    columns["image"] = list(present.values())
+    hashes = compute_image_hashes(columns["image"], max_workers=num_proc)
+    by_row = dict(zip(present, hashes, strict=True))
+    pairs = {(text, by_row.get(i)) for i, text in enumerate(columns["text"])}
+    return {"image": hashes}, len(pairs), list(present)
 
 
 class AbsTaskRetrieval(AbsTask):
@@ -581,6 +603,17 @@ class AbsTaskRetrieval(AbsTask):
         if "video" in queries_modalities:
             queries_col_inputs["video"] = queries["video"]
 
+        corpus_hashes, unique_documents, positions = _image_text_inputs(
+            corpus_col_inputs, num_proc
+        )
+        query_hashes, unique_queries, _ = _image_text_inputs(
+            queries_col_inputs, num_proc
+        )
+        image_ids = (
+            corpus_id_list
+            if positions is None
+            else [corpus_id_list[i] for i in positions]
+        )
         black_or_white_image_flags = (
             compute_black_or_white_image_flags(
                 corpus_col_inputs["image"], max_workers=num_proc
@@ -592,7 +625,7 @@ class AbsTaskRetrieval(AbsTask):
             {
                 doc_id
                 for doc_id, is_black_or_white in zip(
-                    corpus_id_list, black_or_white_image_flags, strict=True
+                    image_ids, black_or_white_image_flags, strict=True
                 )
                 if is_black_or_white
             }
@@ -602,11 +635,12 @@ class AbsTaskRetrieval(AbsTask):
 
         corpus_stats = calculate_single_input_modality_statistics(
             corpus_col_inputs,
+            hashes=corpus_hashes,
             image_black_or_white_flags=black_or_white_image_flags,
             max_workers=num_proc,
         )
         queries_stats = calculate_single_input_modality_statistics(
-            queries_col_inputs, max_workers=num_proc
+            queries_col_inputs, hashes=query_hashes, max_workers=num_proc
         )
 
         number_of_characters = sum(
@@ -627,7 +661,7 @@ class AbsTaskRetrieval(AbsTask):
             else None
         )
 
-        return RetrievalDescriptiveStatistics(
+        stats = RetrievalDescriptiveStatistics(
             num_samples=num_documents + num_queries,
             num_queries=num_queries,
             num_documents=num_documents,
@@ -643,6 +677,11 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs_statistics=relevant_docs_statistics,
             top_ranked_statistics=top_ranked_statistics,
         )
+        if unique_documents is not None:
+            stats["unique_documents"] = unique_documents
+        if unique_queries is not None:
+            stats["unique_queries"] = unique_queries
+        return stats
 
     def _push_dataset_to_hub(
         self,

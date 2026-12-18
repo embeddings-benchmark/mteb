@@ -1684,6 +1684,37 @@ def _split_quality(
 
     num_queries = cast("int | None", split_stats.get("num_queries"))
     num_documents = cast("int | None", split_stats.get("num_documents"))
+    # For image-text retrieval the same visual or textual component can
+    # belong to distinct inputs. Older stats only store component counts.
+    joint_sides = set()
+    for side, total in (("queries", num_queries), ("documents", num_documents)):
+        distinct = split_stats.get(f"unique_{side}")
+        if total is None or not isinstance(distinct, int):
+            continue
+        text_stats = split_stats.get(f"{side}_text_statistics")
+        image_stats = split_stats.get(f"{side}_image_statistics")
+        if not isinstance(text_stats, dict) or not isinstance(image_stats, dict):
+            continue
+        joint_sides.add(side)
+        if (
+            not max(text_stats["unique_texts"], image_stats["unique_images"])
+            <= distinct
+            <= total
+        ):
+            errors.append(
+                (
+                    f"impossible_unique_count:{side}",
+                    f"{name} ({split}) has inconsistent distinct {side} ({distinct=}, {total=})",
+                )
+            )
+        elif _is_duplicated(total, distinct):
+            errors.append(
+                (
+                    f"duplicate_pairs:{side}",
+                    f"{name} ({split}) contains duplicate image-text {side} ({distinct=}, {total=})",
+                )
+            )
+
     candidate_columns = candidate_columns or {}
     for field, stats in _iter_stat_fields(split_stats):
         expected_count = _expected_unique_count(
@@ -1694,7 +1725,13 @@ def _split_quality(
             expected_count *= columns
         # Image-text examples can share individual candidates across rows.
         errors += _field_quality(
-            name, split, field, stats, expected_count, check_duplicates=columns is None
+            name,
+            split,
+            field,
+            stats,
+            expected_count,
+            check_duplicates=columns is None
+            and field.partition("_")[0] not in joint_sides,
         )
 
     errors += _relevant_docs_integrity_quality(name, split, split_stats)
@@ -1853,3 +1890,42 @@ def test_black_or_white_checks_are_warnings() -> None:
     kinds = {check_id.split(":", 1)[0] for check_id, _ in image_checks + qrel_checks}
     assert kinds == {"black_or_white_image", "black_or_white_gold_documents"}
     assert kinds <= _WARNING_CHECK_KINDS
+
+
+@pytest.mark.parametrize(
+    ("distinct", "expected"),
+    [
+        (3, []),
+        (2, ["duplicate_pairs:queries"]),
+        (4, ["impossible_unique_count:queries"]),
+        (1, ["impossible_unique_count:queries"]),
+        (
+            None,
+            [
+                "duplicate_text:queries_text_statistics",
+                "duplicate_image:queries_image_statistics",
+            ],
+        ),
+    ],
+)
+def test_joint_retrieval_counts(distinct: int | None, expected: list[str]) -> None:
+    stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "num_queries": 3,
+            "unique_queries": distinct,
+            "queries_text_statistics": {
+                "unique_texts": 2,
+                "min_text_length": 5,
+                "max_text_length": 10,
+                "average_text_length": 8,
+            },
+            "queries_image_statistics": {
+                "unique_images": 2,
+                "min_image_width": 32,
+                "min_image_height": 32,
+                "black_or_white_images": 0,
+            },
+        },
+    )
+    assert [key for key, _ in _split_quality("task", "test", stats)] == expected
