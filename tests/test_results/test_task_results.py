@@ -677,4 +677,3 @@ def test_get_score_fast_accepts_subset_iterator(task_result: TaskResult):
 def test_get_score_fast_empty_subsets_raises(task_result: TaskResult):
     with pytest.raises(ValueError, match="No splits had scores"):
         task_result._get_score_fast(subsets=[])
-
