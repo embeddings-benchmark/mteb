@@ -670,3 +670,46 @@ embedding_gemma_2 = ModelMeta(
 """,
     extra_requirements_groups=["transformers>=4.56.0"],
 )
+
+
+class EmbeddingGemmaBiomedWrapper(EmbeddingGemma2Wrapper):
+    """Apply the documented context size to EmbeddingGemma Biomed text inputs."""
+
+    def __init__(
+        self, model_name: str, revision: str | None = None, **kwargs: Any
+    ) -> None:
+        super().__init__(model_name, revision, **kwargs)
+        self._text_max_seq_length = 8192
+        if not self.use_image and not self.use_audio:
+            self.model.max_seq_length = self._text_max_seq_length
+
+
+embedding_gemma_biomed = ModelMeta(
+    loader=EmbeddingGemmaBiomedWrapper,  # type: ignore[call-arg]
+    loader_kwargs={"use_image": False, "use_audio": False},
+    name="google/embeddinggemma-biomed",
+    revision="a25d1dc4e8aa30d1c18f0dec5562e8fdeb08ef56",
+    release_date="2026-12-17",
+    adapted_from="google/embeddinggemma-2",
+    model_type=["dense"],
+    languages=None,
+    open_weights=True,
+    n_parameters=271_002_624,
+    n_embedding_parameters=134_217_728,
+    memory_usage_mb=1034,
+    embed_dim=768,
+    max_tokens=8192,
+    license="https://developers.google.com/health-ai-developer-foundations/terms",
+    reference="https://huggingface.co/google/embeddinggemma-biomed",
+    framework=["Sentence Transformers", "Transformers", "PyTorch", "safetensors"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    similarity_fn_name="cosine",
+    modalities=["text"],
+    extra_requirements_groups=[
+        "sentence-transformers[image]>=6.2.0",
+        "transformers>=5.22.1",
+    ],
+)
