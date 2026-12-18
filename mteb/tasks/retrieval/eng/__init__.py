@@ -449,6 +449,7 @@ from .real_mm_rag_retrieval import (
     RealMMRAGTechReportRetrieval,
     RealMMRAGTechSlidesRetrieval,
 )
+from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
 from .rt1_retrieval import RT1T2VRetrieval, RT1V2TRetrieval
 from .sci_fact_retrieval import SciFact
@@ -596,6 +597,7 @@ __all__ = [
     "PIQA",
     "QASPER",
     "REALTALK",
+    "RELEVER",
     "SCIDOCS",
     "SIQA",
     "TMD",

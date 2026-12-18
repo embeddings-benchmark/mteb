@@ -281,7 +281,13 @@ fusion_embedding_1_2b_preview = ModelMeta(
   year    = {2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )
 
 fusion_embedding_2_2b_preview = ModelMeta(
@@ -345,5 +351,11 @@ fusion_embedding_2_2b_preview = ModelMeta(
   year    = {2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )
