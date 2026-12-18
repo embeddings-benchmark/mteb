@@ -566,6 +566,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HinDialectClassification",
         "HumanConceptsClustering",  # small, fixed vocabulary of concept words repeats across categories
         "HumanConceptsClustering.v2",
+        "ICIRIT2IRetrieval",  # one modification text is applied to many instances; every (image, text) query is unique
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
@@ -968,6 +969,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FashionIQIT2IRetrieval",
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
+        "ICIRIT2IRetrieval",  # a query image is paired with several texts, and the release shares identical hard negatives between instances
         "ImageCoDeT2IRetrieval",
         "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
