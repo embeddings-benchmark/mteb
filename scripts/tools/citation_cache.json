@@ -7091,6 +7091,16 @@
                 "note": "identifier resolves to a different title"
             }
         },
+        "tzachor_vidvec_2026|||vidvec: unlocking video mllm embeddings for video-text retrieval|2026": {
+            "stored_at": 1797598461.7256079,
+            "value": {
+                "verdict": "OK",
+                "found_title": "VidVec: Unlocking Video MLLM Embeddings for Video-Text Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tzanetakis_musical_2002|10.1109/TSA.2002.800560||musical genre classification of audio signals|2002": {
             "stored_at": 1796920744.345312,
             "value": {
