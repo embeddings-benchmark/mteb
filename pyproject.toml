@@ -45,10 +45,6 @@ dependencies = [
     "pytrec-eval-terrier>=0.5.6",
     "pydantic>=2.11.0",
     "polars>=1.0.0",
-    "pandas; python_version < '3.15'",
-    # 3.0.6 is the first release with cp315 wheels. Without this lower bound uv keeps reusing pandas 2.3.3
-    # (needed by gradio/msclap on <3.15) for 3.15 too, where it has no wheels and is built from source.
-    "pandas>=3.0.6; python_version >= '3.15'",
 ]
 
 
@@ -74,7 +70,7 @@ audio = [
 ]
 codecarbon = ["codecarbon>=2.0.0,<3.0.0"]
 leaderboard = [
-    "gradio==6.0.1 ; python_version < '3.15'", # gradio caps pydantic<=2.12.4, which blocks pydantic-core wheels for 3.15
+    "gradio==6.33.1",
     "plotly>=5.24.0,<6.0.0",
     "cachetools>=5.2.0",
     "matplotlib>=3.9.4",
