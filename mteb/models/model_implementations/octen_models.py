@@ -185,6 +185,8 @@ _PREDEFINED_PROMPTS = {
     # General/Multilingual (Private)
     "French1Retrieval": "Given a query, retrieve relevant passages",
     "German1Retrieval": "Given a query, retrieve relevant passages",
+    # Octen's default query prompt, the setting of the RELEVER paper
+    "RELEVER": "Given a web search query, retrieve relevant passages that answer the query",
 }
 
 Octen_Embedding_0B6 = ModelMeta(
@@ -485,6 +487,7 @@ Octen_VL_Embedding = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=training_data,
+    extra_requirements_groups=["octen>=0.4.0"],
 )
 
 Octen_VL_Embedding_Large = ModelMeta(
@@ -511,4 +514,5 @@ Octen_VL_Embedding_Large = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=training_data,
+    extra_requirements_groups=["octen>=0.4.0"],
 )
