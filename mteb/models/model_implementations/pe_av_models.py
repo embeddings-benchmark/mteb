@@ -475,7 +475,7 @@ _PE_AV_COMMON = dict(
     training_datasets=_PE_AV_TRAINING,
     citation=_PE_AV_CITATION,
     # PeAudioVideoModel ships with transformers 5
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 

@@ -19,9 +19,10 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# colpali_engine needs torch<2.14, which has no Python 3.15 wheels
 _REQUIREMENT_GROUPS = (
     "image",
-    "colpali_engine",
+    "colpali_engine>=0.3.12; python_version < '3.15'",
 )
 
 

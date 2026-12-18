@@ -49,7 +49,6 @@ Examples:
 from __future__ import annotations
 
 import base64
-import heapq
 import io
 import logging
 import time
@@ -60,6 +59,7 @@ import requests
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
+from mteb._ranking import rank_documents
 from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import PromptType
@@ -1473,9 +1473,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             ]
             scores = _max_sim_scores(query_embedding, candidate_embeddings)
 
-            top_items = heapq.nlargest(
-                top_k, zip(candidate_ids, scores, strict=True), key=lambda item: item[1]
-            )
+            top_items = rank_documents(zip(candidate_ids, scores, strict=True), top_k)
             results[query_id] = dict(top_items)
 
         return results

@@ -93,5 +93,5 @@ borealis_embed_212m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=set(),
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
 from collections import defaultdict
 from collections.abc import Sequence
@@ -274,6 +275,19 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
 _EXPERIMENT_ID_COL = "_experiment_id"
 
 
+def _parse_experiment_kwargs(
+    exp: str | dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Parse one row's ``experiments`` value.
+
+    A JSON string in current data, or a struct/dict in parquet pushed before the switch to
+    JSON strings.
+    """
+    if not exp:
+        return None
+    return json.loads(exp) if isinstance(exp, str) else dict(exp)
+
+
 def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     """Add a stable ``_experiment_id`` Utf8 column derived from ``experiments``.
 
@@ -291,14 +305,14 @@ def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     if "experiments" not in pl_df.columns:
         return pl_df.with_columns(pl.lit("").alias(_EXPERIMENT_ID_COL))
 
-    def _ser(exp: Any) -> str:  # noqa: ANN401 -- polars map_elements passes raw struct/dict values
-        if not exp:
+    def _ser(exp: str | dict[str, Any] | None) -> str:
+        parsed = _parse_experiment_kwargs(exp)
+        if not parsed:
             return ""
-        if isinstance(exp, dict):
-            exp = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
-            if not exp:
-                return ""
-        return _serialize_experiment_kwargs_to_name(exp) or ""
+        clean = {k: v for k, v in parsed.items() if _has_meaningful_value(v)}
+        if not clean:
+            return ""
+        return _serialize_experiment_kwargs_to_name(clean) or ""
 
     return pl_df.with_columns(
         pl.col("experiments")
@@ -771,11 +785,11 @@ def _run_embedding_dims(pl_df: pl.DataFrame) -> pl.DataFrame | None:
         .filter(pl.col("experiments").is_not_null())
         .unique(subset=["model_name", _EXPERIMENT_ID_COL])
     )
-    dims = [
-        (mn, eid, _get_embedding_size(exp.get("embed_dim")))
-        for mn, eid, exp in runs.iter_rows()
-        if exp and exp.get("embed_dim") is not None
-    ]
+    dims = []
+    for mn, eid, raw_exp in runs.iter_rows():
+        exp = _parse_experiment_kwargs(raw_exp)
+        if exp and exp.get("embed_dim") is not None:
+            dims.append((mn, eid, _get_embedding_size(exp.get("embed_dim"))))
     return pl.DataFrame(
         dims,
         schema={
@@ -1076,6 +1090,10 @@ def _create_summary_table(  # noqa: PLR0914
         )
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
         return _no_results_summary()
+    # Rank, rate and check coverage over only the models _attach_model_metadata keeps.
+    pl_df = pl_df.join(_meta_df_no_zs(), on="model_name", how="semi")
+    if pl_df.is_empty():
+        return _no_results_summary()
 
     enum_aggregations = [a for a in aggregations if isinstance(a, BenchmarkAggregation)]
     custom_groupings = [a for a in aggregations if isinstance(a, CustomGrouping)]
@@ -1217,11 +1235,7 @@ def _create_summary_table(  # noqa: PLR0914
     joint_table = joint_table.join(
         borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left"
     ).join(
-        # Rate only the models the table keeps (see ``_attach_model_metadata``),
-        # so hidden ones don't move the scores.
-        _bt_score_frame(
-            per_task.join(_meta_df_no_zs(), on="model_name", how="semi"), task_cols
-        ),
+        _bt_score_frame(per_task, task_cols),
         on=["model_name", _EXPERIMENT_ID_COL],
         how="left",
     )
@@ -1328,7 +1342,11 @@ def _create_per_language_table_from_benchmark_results(
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
         )
-    lazy = lazy.explode("language").drop_nulls("language")
+    lazy = (
+        lazy.with_columns(pl.col("language").list.unique())
+        .explode("language")
+        .drop_nulls("language")
+    )
     if language_view != "all":
         lazy = lazy.filter(pl.col("language").is_in(language_view))
     # Streaming engine handles the explode → group_by chain on tens of millions of

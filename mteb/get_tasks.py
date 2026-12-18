@@ -93,10 +93,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
     @staticmethod
     def _extract_property_from_task(task: AbsTask, property_name: str) -> Any:  # noqa: ANN401 -- returns an arbitrary metadata field
-        if hasattr(task.metadata, property_name):
-            return getattr(task.metadata, property_name)
         if hasattr(task, property_name):
             return getattr(task, property_name)
+        if hasattr(task.metadata, property_name):
+            return getattr(task.metadata, property_name)
         raise KeyError("Property neither in Task attribute or in task metadata.")
 
     @property
