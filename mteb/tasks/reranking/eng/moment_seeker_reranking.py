@@ -12,7 +12,7 @@ _DATASET_PATH = "mteb/MomentSeeker"
 _DATASET_REVISION = "0db42133671d39236813d76c4323d3f230f2bc6a"
 _REFERENCE = "https://arxiv.org/abs/2502.12558"
 _BIBTEX = r"""
-@inproceedings{yuan2025momentseeker,
+@inproceedings{yuan_momentseeker_2025,
   author = {Yuan, Huaying and Ni, Jian and Liu, Zheng and Wang, Yueze and Zhou, Junjie and Liang, Zhengyang and Zhao, Bo and Cao, Zhao and Wen, Ji-Rong and Dou, Zhicheng},
   booktitle = {Advances in Neural Information Processing Systems 38},
   collection = {NeurIPS 2025},
