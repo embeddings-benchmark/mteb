@@ -637,3 +637,43 @@ def test_merge_evaluation_phases() -> None:
             "subset": "fr",
         },
     ]
+
+
+def test_get_score_fast_ignores_none_in_unselected_subsets():
+    task_result = TaskResult.from_validated(
+        task_name="dummy_task",
+        dataset_revision="1.0",
+        mteb_version="2.0.0",
+        evaluation_time=1.0,
+        scores={
+            "test": [
+                {
+                    "hf_subset": "en-de",
+                    "languages": ["eng-Latn", "deu-Latn"],
+                    "main_score": 0.5,
+                },
+                {
+                    "hf_subset": "en-fr",
+                    "languages": ["eng-Latn", "fra-Latn"],
+                    "main_score": None,
+                },
+            ]
+        },
+    )
+
+    assert task_result._get_score_fast(subsets=["en-de"]) == pytest.approx(0.5)
+    assert task_result._get_score_fast(languages=["deu"]) == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="Missing main score for subset: en-fr"):
+        task_result._get_score_fast(subsets=["en-fr"])
+    with pytest.raises(ValueError, match="Missing main score for subset: en-fr"):
+        task_result._get_score_fast(languages=["fra"])
+
+
+def test_get_score_fast_accepts_subset_iterator(task_result: TaskResult):
+    subset_iter = (s for s in ["en-fr", "en-de"])
+    assert task_result._get_score_fast(subsets=subset_iter) == pytest.approx(0.55)
+
+
+def test_get_score_fast_empty_subsets_raises(task_result: TaskResult):
+    with pytest.raises(ValueError, match="No splits had scores"):
+        task_result._get_score_fast(subsets=[])

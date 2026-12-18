@@ -682,6 +682,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         """
         if splits is None:
             splits = self.scores.keys()
+        subset_set = set(subsets) if subsets is not None else None
         lang_scripts = (
             LanguageScripts.from_languages_and_scripts(languages)
             if languages is not None
@@ -694,28 +695,21 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                 raise ValueError(f"Split missing from scores: {split}")
 
             for scores in self.scores[split]:
-                langs = scores["languages"]
                 hf_subset = scores["hf_subset"]
+                if subset_set is not None:
+                    if hf_subset not in subset_set:
+                        continue
+                elif lang_scripts is not None and not any(
+                    lang_scripts.contains_langscript(lang)
+                    for lang in scores["languages"]
+                ):
+                    continue
+
                 main_score = scores.get("main_score", None)
                 if main_score is None:
                     raise ValueError(f"Missing main score for subset: {hf_subset}")
-                if subsets and hf_subset not in subsets:
-                    continue
-                if subsets:
-                    val_sum += main_score
-                    n_val += 1
-                    continue
-
-                if lang_scripts is None:
-                    val_sum += main_score
-                    n_val += 1
-                    continue
-                for lang in langs:
-                    if lang_scripts.contains_langscript(lang):
-                        val_sum += main_score
-                        n_val += 1
-                        logger.info(f"{val_sum=}, {n_val=}")
-                        break
+                val_sum += main_score
+                n_val += 1
         if n_val == 0:
             raise ValueError("No splits had scores for the specified languages.")
         return val_sum / n_val
