@@ -850,6 +850,13 @@ def test_precision_arg(tmp_path: Path):
     assert default_path.exists()
 
 
+def test_encode_kwargs_recorded_as_experiment():
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    assert meta._with_encode_kwargs({"batch_size": 8}) is meta
+    experiment_meta = meta._with_encode_kwargs({"batch_size": 8, "truncate_dim": 4})
+    assert experiment_meta.experiment_kwargs == {"truncate_dim": 4}
+
+
 @pytest.mark.parametrize(
     "task",
     MOCK_TASK_TEST_GRID_MONOLINGUAL,

@@ -615,11 +615,10 @@ def evaluate(  # noqa: PLR0913
     _requires_full_installation("torch", "Evaluating a model")
 
     model, meta = _sanitize_model(model)
-    precision = encode_kwargs.get("precision")
-    run_meta = meta._with_precision(precision)
+    run_meta = meta._with_encode_kwargs(encode_kwargs)
     if run_meta is not meta:
         logger.warning(
-            f"The 'precision' argument passed in encode_kwargs is setting output_dtypes to {precision}."
+            f"encode_kwargs change the embeddings, so results are saved as the experiment {run_meta.experiment_kwargs}."
         )
     _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)

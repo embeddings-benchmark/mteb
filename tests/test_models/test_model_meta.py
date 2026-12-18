@@ -528,9 +528,9 @@ def test_load_sentence_transformer_via_get_model_meta():
 
 def test_with_precision_preserves_experiment_kwargs():
     meta = ModelMeta.create_empty({"experiment_kwargs": {"embed_dim": 10}})
-    quantized = meta._with_precision("int8")
+    quantized = meta._with_encode_kwargs({"precision": "int8"})
     assert quantized.experiment_name == "embed_dim_10__output_dtypes_int8"
-    assert quantized._with_precision("int8") is quantized
+    assert quantized._with_encode_kwargs({"precision": "int8"}) is quantized
     assert meta.experiment_name == "embed_dim_10"
 
 

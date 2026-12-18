@@ -625,17 +625,19 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             raise ValueError("Model name is not set")
         return self.name.replace("/", "__").replace(" ", "_")
 
-    def _with_precision(self, precision: str | None) -> Self:
-        """Use the same experiment for result and embedding caches when encoding with precision."""
-        if precision is None:
+    def _with_encode_kwargs(self, encode_kwargs: Mapping[str, Any]) -> Self:
+        """Use the same experiment for result and embedding caches when encoding."""
+        kwargs = dict(self.experiment_kwargs or {})
+        for key, value in encode_kwargs.items():
+            if key in {"batch_size", "show_progress_bar"} or value is None:
+                continue
+            if key == "precision":
+                kwargs["output_dtypes"] = OutputDType.from_str(value).value
+            else:
+                kwargs[key] = value
+        if kwargs == (self.experiment_kwargs or {}):
             return self
-        dtype = OutputDType.from_str(precision).value
-        kwargs = self.experiment_kwargs or {}
-        if kwargs.get("output_dtypes") == dtype:
-            return self
-        return self.model_copy(
-            update={"experiment_kwargs": {**kwargs, "output_dtypes": dtype}}
-        )
+        return self.model_copy(update={"experiment_kwargs": kwargs})
 
     @property
     def experiment_name(self) -> str | None:
