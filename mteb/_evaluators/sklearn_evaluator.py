@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, Protocol
 
+from mteb._fast_column import fast_column_to_list
+
 from .evaluator import Evaluator
 
 if TYPE_CHECKING:
@@ -50,7 +52,7 @@ class SklearnEvaluator(Evaluator):
         train_embeddings: Array,
         test_embeddings: Array,
     ) -> NDArray[np.integer | np.floating]:
-        y_train = self.train_dataset[self.label_column_name]
+        y_train = fast_column_to_list(self.train_dataset, self.label_column_name)
         logger.info("Running - Fitting classifier...")
         self.evaluator_model.fit(train_embeddings, y_train)
         return self.evaluator_model.predict(test_embeddings)

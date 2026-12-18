@@ -12,6 +12,7 @@ from .classification import (
     MockClassificationTask,
     MockImageClassificationTask,
     MockImageMultilabelClassificationTask,
+    MockLargeClassificationTask,
     MockMultilabelClassification,
     MockMultilingualClassificationTask,
     MockMultilingualImageClassificationTask,
@@ -43,7 +44,12 @@ from .pair_classification import (
     MockVideoAudioPairClassificationTask,
     MockVideoPairClassificationTask,
 )
-from .regression import MockImageRegressionTask, MockRegressionTask
+from .regression import (
+    MockImageRegressionTask,
+    MockLargeContinuousRegressionTask,
+    MockLargeRegressionTask,
+    MockRegressionTask,
+)
 from .reranking import (
     MockAggregatedTask,
     MockAudioReranking,
@@ -114,6 +120,9 @@ __all__ = [
     "MockImageTextPairClassificationTask",
     "MockInstructionReranking",
     "MockInstructionRetrieval",
+    "MockLargeClassificationTask",
+    "MockLargeContinuousRegressionTask",
+    "MockLargeRegressionTask",
     "MockMultiChoiceTask",
     "MockMultilabelClassification",
     "MockMultilingualBitextMiningTask",

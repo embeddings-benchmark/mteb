@@ -71,7 +71,7 @@ class PresonanceMetricVisionEncoder(AbsEncoder):
 
 presonance_generalist_vision_metric_v1 = ModelMeta(
     loader=PresonanceMetricVisionEncoder,
-    extra_requirements_groups=["presonance-metric-vision"],
+    extra_requirements_groups=["timm==1.0.22"],
     name="saa938/presonance-generalist-vision-metric-v1",
     revision="a90033012c4fb290b45baa891b167a08f697583c",
     release_date="2026-11-24",
@@ -106,7 +106,7 @@ presonance_generalist_vision_metric_v1 = ModelMeta(
 
 presonance_generalist_vision_geometry_v1 = ModelMeta(
     loader=PresonanceMetricVisionEncoder,
-    extra_requirements_groups=["presonance-metric-vision"],
+    extra_requirements_groups=["timm==1.0.22"],
     name="saa938/presonance-generalist-vision-geometry-v1",
     revision="4a1d52b2642ae25285986f29f97504a5a389799a",
     release_date="2026-11-24",
