@@ -1,0 +1,59 @@
+{
+    "test": {
+        "num_samples": 14769,
+        "num_queries": 512,
+        "num_documents": 14257,
+        "number_of_characters": 13074430,
+        "documents_text_statistics": {
+            "total_text_length": 12950096,
+            "min_text_length": 74,
+            "average_text_length": 908.332468261205,
+            "max_text_length": 16250,
+            "unique_texts": 14257
+        },
+        "documents_image_statistics": {
+            "min_image_width": 495,
+            "average_image_width": 865.8529411764706,
+            "max_image_width": 2058,
+            "min_image_height": 132,
+            "average_image_height": 523.1470588235294,
+            "max_image_height": 1014,
+            "unique_images": 33,
+            "black_or_white_images": 0
+        },
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 124334,
+            "min_text_length": 27,
+            "average_text_length": 242.83984375,
+            "max_text_length": 1475,
+            "unique_texts": 508
+        },
+        "queries_image_statistics": {
+            "min_image_width": 120,
+            "average_image_width": 593.529296875,
+            "max_image_width": 2534,
+            "min_image_height": 46,
+            "average_image_height": 313.216796875,
+            "max_image_height": 2406,
+            "unique_images": 487,
+            "black_or_white_images": 1
+        },
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 1236,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 2.4140625,
+            "max_relevant_docs_per_query": 12,
+            "unique_relevant_docs": 659,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": null,
+        "unique_documents": 14257,
+        "unique_queries": 511
+    }
+}

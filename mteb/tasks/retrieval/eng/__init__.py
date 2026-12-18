@@ -361,6 +361,12 @@ from .moisesdb_stem_retrieval import (
     MoisesDBStemInstrumentAT2ARetrieval,
 )
 from .moment_seeker import MomentSeekerTI2VRetrieval, MomentSeekerTV2VRetrieval
+from .mrmr_retrieval import (
+    MRMRDesignRetrieval,
+    MRMRNegationRetrieval,
+    MRMRTheoremRetrieval,
+    MRMRTrafficRetrieval,
+)
 from .mscoco_i2t_retrieval import MSCOCOI2TRetrieval
 from .mscoco_t2i_retrieval import MSCOCOT2IRetrieval
 from .msmarc_ov2_retrieval import MSMARCOv2
@@ -894,6 +900,10 @@ __all__ = [
     "MMDocIRT2ITRetrieval",
     "MMEditAT2ARetrieval",
     "MMLongBenchDocRetrieval",
+    "MRMRDesignRetrieval",
+    "MRMRNegationRetrieval",
+    "MRMRTheoremRetrieval",
+    "MRMRTrafficRetrieval",
     "MSCOCOI2TRetrieval",
     "MSCOCOT2IRetrieval",
     "MSMARCOHardNegatives",
