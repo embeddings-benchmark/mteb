@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import numpy as np
@@ -11,14 +12,17 @@ from torch.utils.data import DataLoader
 import mteb
 from mteb.abstasks import AbsTask
 from mteb.mocks.mock_tasks import (
+    MockAny2AnyRetrievalT2ITask,
     MockBitextMiningTask,
     MockPairClassificationTask,
+    MockRerankingTask,
     MockRetrievalTask,
 )
 from mteb.models import SearchEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.hybrid_wrappers import HybridSearch
-from mteb.models.models_protocols import EncoderProtocol
+from mteb.models.model_implementations.random_baseline import RandomMultiVectorEncoder
+from mteb.models.models_protocols import EncoderProtocol, SearchProtocol
 from mteb.types import PromptType
 
 
@@ -89,10 +93,6 @@ def test_retrieval_task_prompt_types_passed_to_hybrid_search():
         pytest.param(np.asarray, id="numpy"),
         pytest.param(torch.tensor, id="torch"),
         pytest.param(lambda rows: torch.tensor(rows).to_sparse_coo(), id="sparse"),
-        pytest.param(
-            lambda rows: [torch.tensor([row], dtype=torch.float32) for row in rows],
-            id="ragged",
-        ),
     ],
 )
 def test_repeated_query_texts_encoded_once(make_array):
@@ -113,10 +113,6 @@ def test_repeated_query_texts_encoded_once(make_array):
             return make_array([vectors[text] for text in texts])
 
         def similarity(self, embeddings1, embeddings2):
-            if isinstance(embeddings1, list):
-                embeddings1 = torch.cat(embeddings1, dim=0)
-            if isinstance(embeddings2, list):
-                embeddings2 = torch.cat(embeddings2, dim=0)
             return (
                 torch.as_tensor(embeddings1).to_dense()
                 @ torch.as_tensor(embeddings2).to_dense().T
@@ -147,3 +143,34 @@ def test_repeated_query_texts_encoded_once(make_array):
     # One query at a time, so that no text repeats
     for row, query_id in enumerate(queries["id"]):
         assert search(queries.select([row])) == {query_id: results[query_id]}
+
+
+@pytest.mark.parametrize(
+    "task", [MockRetrievalTask(), MockRerankingTask(), MockAny2AnyRetrievalT2ITask()]
+)
+@pytest.mark.parametrize("use_encoder", [False, True], ids=["custom-search", "encoder"])
+def test_repeated_queries_with_variable_length_embeddings(task, use_encoder, tmp_path):
+    baseline = mteb.get_model("mteb/baseline-random-colbert", num_tokens=(3, 12))
+    assert isinstance(baseline, SearchProtocol)
+    assert not isinstance(baseline, EncoderProtocol)
+    model = RandomMultiVectorEncoder(baseline) if use_encoder else baseline
+    task.load_data()
+    split = task.dataset["default"]["test"]
+    queries = split["queries"]
+    first = queries[0]
+    split["queries"] = queries.add_item({**first, "id": "duplicate"})
+    split["relevant_docs"]["duplicate"] = split["relevant_docs"][first["id"]]
+    if split["top_ranked"] is not None:
+        split["top_ranked"]["duplicate"] = split["top_ranked"][first["id"]]
+
+    mteb.evaluate(
+        model,
+        task,
+        cache=None,
+        co2_tracker=False,
+        prediction_folder=tmp_path,
+    )
+    predictions = json.loads((tmp_path / task.prediction_file_name).read_text())[
+        "default"
+    ]["test"]
+    assert predictions["duplicate"] == predictions[first["id"]]
