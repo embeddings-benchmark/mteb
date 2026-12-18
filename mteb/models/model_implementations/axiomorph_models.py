@@ -144,6 +144,6 @@ axiomorph_embeddinggemma2_99m_v1 = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     output_dtypes=OutputDType.FLOAT32,
     citation=None,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
     contacts=["dmelcher5151"],
 )
