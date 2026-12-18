@@ -1488,6 +1488,13 @@ def _label_or_score_field_quality(
                 else f"{name} ({split}) has queries with zero top-ranked candidates in {field}"
             )
             errors.append((f"zero_top_ranked:{field}", message))
+        if top_ranked_stats.get("min_relevant_docs_in_top_ranked_per_query") == 0:
+            errors.append(
+                (
+                    f"zero_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has queries with no positively judged documents in their top-ranked candidates.",
+                )
+            )
         missing_docs = top_ranked_stats.get("num_relevant_docs_not_in_top_ranked")
         if missing_docs:
             errors.append(
@@ -1848,6 +1855,26 @@ def test_reranking_candidate_quality(
         [(check_id, message)] = findings
         assert check_id == "zero_top_ranked:top_ranked_statistics"
         assert expected in message
+
+
+@pytest.mark.parametrize("minimum", [0, 1])
+def test_relevant_candidates_per_query(minimum: int) -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": minimum,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    expected = (
+        ["zero_relevant_docs_in_top_ranked:top_ranked_statistics"]
+        if minimum == 0
+        else []
+    )
+    assert [check_id for check_id, _ in findings] == expected
 
 
 def test_missing_relevant_docs_in_top_ranked() -> None:

@@ -90,6 +90,9 @@ class MockRerankingTask(AbsTaskRetrieval):
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
         }
     }
@@ -152,6 +155,9 @@ class MockMultilingualRerankingTask(AbsTaskRetrieval):
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
             "hf_subset_descriptive_stats": {
                 "eng": {
@@ -196,6 +202,9 @@ class MockMultilingualRerankingTask(AbsTaskRetrieval):
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
                 "fra": {
@@ -240,6 +249,9 @@ class MockMultilingualRerankingTask(AbsTaskRetrieval):
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
             },
@@ -307,6 +319,9 @@ class MockInstructionReranking(AbsTaskRetrieval):
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
         }
     }
@@ -368,6 +383,9 @@ class MockMultilingualInstructionReranking(AbsTaskRetrieval):
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
             "hf_subset_descriptive_stats": {
                 "eng": {
@@ -412,6 +430,9 @@ class MockMultilingualInstructionReranking(AbsTaskRetrieval):
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
                 "fra": {
@@ -456,6 +477,9 @@ class MockMultilingualInstructionReranking(AbsTaskRetrieval):
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
             },
@@ -536,6 +560,9 @@ class MockAudioReranking(AbsTaskRetrieval):
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
         }
     }

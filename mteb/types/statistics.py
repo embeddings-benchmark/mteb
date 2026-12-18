@@ -209,6 +209,9 @@ class TopRankedStatistics(TypedDict):
         min_top_ranked_per_query: Minimum number of top ranked documents for any query.
         average_top_ranked_per_query: Average number of top ranked documents per query.
         max_top_ranked_per_query: Maximum number of top ranked documents for any query.
+        min_relevant_docs_in_top_ranked_per_query: Minimum number of relevant candidates per query.
+        average_relevant_docs_in_top_ranked_per_query: Average number of relevant candidates per query.
+        max_relevant_docs_in_top_ranked_per_query: Maximum number of relevant candidates per query.
     """
 
     num_top_ranked: int
@@ -217,6 +220,9 @@ class TopRankedStatistics(TypedDict):
     min_top_ranked_per_query: int
     average_top_ranked_per_query: float
     max_top_ranked_per_query: int
+    min_relevant_docs_in_top_ranked_per_query: int
+    average_relevant_docs_in_top_ranked_per_query: float
+    max_relevant_docs_in_top_ranked_per_query: int
 
 
 class RelevantDocsStatistics(TypedDict):
