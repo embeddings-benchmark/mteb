@@ -25,7 +25,7 @@ class NoRecSentenceClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{kutuzov-etal-2021-large,
+@inproceedings{kutuzov_large_2021,
   address = {Reykjavik, Iceland (Online)},
   archiveprefix = {arXiv},
   author = {Kutuzov, Andrey  and
@@ -40,7 +40,7 @@ Oepen, Stephan},
   year = {2021},
 }
 
-@inproceedings{ovrelid-etal-2020-fine,
+@inproceedings{ovrelid_fine_2020,
   address = {Marseille, France},
   archiveprefix = {arXiv},
   author = {{\O}vrelid, Lilja  and
