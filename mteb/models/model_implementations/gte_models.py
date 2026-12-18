@@ -463,6 +463,8 @@ gte_base_en_v15 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    # the pinned config loads as GteModel, which transformers added in 5.18.0
+    extra_requirements_groups=["transformers>=5.18.0"],
     citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
@@ -517,6 +519,8 @@ gte_large_en_v15 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    # the pinned config loads as GteModel, which transformers added in 5.18.0
+    extra_requirements_groups=["transformers>=5.18.0"],
     citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
