@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from hashlib import sha256
 from typing import Any
 
 from datasets import Dataset, load_dataset
 
+from mteb._content_hashes import hash_image
+from mteb.abstasks._statistics_calculation import is_black_or_white_image
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
@@ -76,6 +80,7 @@ def _load_wit_i2t_data(
 class WITT2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WITT2IRetrieval",
+        superseded_by="WITT2IRetrieval.v2",
         description="Retrieve images based on multilingual descriptions.",
         reference="https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf",
         dataset={
@@ -117,6 +122,7 @@ class WITT2IRetrieval(AbsTaskRetrieval):
 class WITI2TRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WITI2TRetrieval",
+        superseded_by="WITI2TRetrieval.v2",
         description="Retrieve multilingual captions based on images.",
         reference="https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf",
         dataset={
@@ -167,3 +173,140 @@ class WITI2TRetrieval(AbsTaskRetrieval):
             revision=self.metadata.dataset["revision"],
         )
         self.data_loaded = True
+
+
+def _select_wit_images(
+    sources: dict[str, Dataset],
+) -> dict[str, dict[str, tuple[int, list[str]]]]:
+    owners: dict[str, set[str]] = defaultdict(set)
+    candidates: dict[str, dict[str, tuple[int, list[str]]]] = defaultdict(dict)
+    for lang in _LANGUAGES:
+        source = sources[lang]
+        for index, (image_id, captions) in enumerate(
+            zip(source["image_id"], source["captions"], strict=True)
+        ):
+            if lang in candidates[image_id]:
+                raise ValueError(f"Repeated WIT image ID {image_id} in {lang}")
+            texts = sorted({c.strip() for c in captions if len(c.strip()) >= 4})
+            for text in texts:
+                owners[text].add(image_id)
+            candidates[image_id][lang] = index, texts
+
+    # A generic caption associated with different images cannot distinguish
+    # them. Remove it before deciding which language keeps a shared image.
+    eligible = {}
+    for image_id, options in candidates.items():
+        choices = {}
+        for lang, (index, texts) in options.items():
+            unique = [text for text in texts if len(owners[text]) == 1]
+            if unique:
+                choices[lang] = (index, unique)
+        if choices:
+            eligible[image_id] = choices
+
+    selected: dict[str, dict[str, tuple[int, list[str]]]] = {
+        lang: {} for lang in _LANGUAGES
+    }
+    seen: set[str] = set()
+    # Place the least flexible images first. Keep the most captions possible,
+    # then favour the smaller pool. Resolve ties independently of source order.
+    for image_id, choices in sorted(eligible.items(), key=lambda x: (len(x[1]), x[0])):
+        lang = min(
+            choices,
+            key=lambda key: (
+                -len(choices[key][1]),
+                len(selected[key]),
+                sha256(f"{image_id}:{key}".encode()).digest(),
+            ),
+        )
+        index, texts = choices[lang]
+        image = sources[lang][index]["image"]
+        digest = hash_image(image)
+        if digest in seen or is_black_or_white_image(image):
+            continue
+        seen.add(digest)
+        selected[lang][image_id] = index, texts
+    return selected
+
+
+def _load_wit_v2(
+    path: str, revision: str, langs: list[str], *, image_queries: bool
+) -> dict[str, dict[str, RetrievalSplitData]]:
+    # Use the same source images and relevance edges in both directions. Compute
+    # the assignment over all languages even when only one subset is requested.
+    sources = load_dataset(path, revision=revision)
+    selected = _select_wit_images(sources)
+    dataset = {}
+    for lang in langs:
+        indices = []
+        text_ids = []
+        captions = []
+        qrels: dict[str, dict[str, int]] = {}
+        for image_id, (index, texts) in selected[lang].items():
+            indices.append(index)
+            for position, text in enumerate(texts):
+                text_id = f"{image_id}-{position}"
+                text_ids.append(text_id)
+                captions.append(text)
+                qid, did = (image_id, text_id) if image_queries else (text_id, image_id)
+                qrels.setdefault(qid, {})[did] = 1
+        images = (
+            sources[lang]
+            .select(indices)
+            .select_columns(["image_id", "image"])
+            .rename_column("image_id", "id")
+        )
+        descriptions = Dataset.from_dict({"id": text_ids, "text": captions})
+        dataset[lang] = {
+            "test": RetrievalSplitData(
+                queries=images if image_queries else descriptions,
+                corpus=descriptions if image_queries else images,
+                relevant_docs=qrels,
+                top_ranked=None,
+            )
+        }
+    return dataset
+
+
+_V2_CHANGE = (
+    " Version 2 uses image-disjoint language subsets. It drops blank images, "
+    "captions shorter than four characters and captions shared by distinct image IDs. "
+    "A shared image goes to the language with the most distinct remaining captions, "
+    "preferring smaller subsets in ties."
+)
+
+
+class _WITRetrievalV2(AbsTaskRetrieval):
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_wit_v2(
+            self.metadata.dataset["path"],
+            self.metadata.dataset["revision"],
+            self.hf_subsets,
+            image_queries=self.metadata.category == "i2t",
+        )
+        self.data_loaded = True
+
+
+class WITT2IRetrievalV2(_WITRetrievalV2):
+    metadata = WITT2IRetrieval.metadata.model_copy(
+        update={
+            "name": "WITT2IRetrieval.v2",
+            "description": WITT2IRetrieval.metadata.description + _V2_CHANGE,
+            "dataset": WITI2TRetrieval.metadata.dataset.copy(),
+            "adapted_from": ["WITT2IRetrieval", "WITI2TRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+
+class WITI2TRetrievalV2(_WITRetrievalV2):
+    metadata = WITI2TRetrieval.metadata.model_copy(
+        update={
+            "name": "WITI2TRetrieval.v2",
+            "description": WITI2TRetrieval.metadata.description + _V2_CHANGE,
+            "adapted_from": ["WITI2TRetrieval"],
+            "superseded_by": None,
+        }
+    )
