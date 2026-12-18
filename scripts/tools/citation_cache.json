@@ -1491,6 +1491,16 @@
                 "note": ""
             }
         },
+        "costa-jussa_2m-belebele_2025|10.18653/v1/2025.findings-acl.569||2{m}-{belebele}: highly multilingual speech and {a}merican {s}ign {l}anguage comprehension dataset|2025": {
+            "stored_at": 1797303250.488748,
+            "value": {
+                "verdict": "OK",
+                "found_title": "2M-BELEBELE: Highly Multilingual Speech and American Sign Language Comprehension Dataset Download PDF",
+                "source": "crossref:doi",
+                "similarity": 0.95,
+                "note": ""
+            }
+        },
         "craswell_overview_2020a||2102.07662|overview of the trec 2020 deep learning track|2020": {
             "stored_at": 1796920864.742281,
             "value": {

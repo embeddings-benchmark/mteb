@@ -29,6 +29,7 @@ from mteb.types.statistics import (
 
 KNOWN_ISSUES: dict[str, list[str]] = {
     "short_text": [
+        "BelebeleAT2TReranking",  # original options include valid one-character numbers
         "AfriMCQAIA2TEngRetrieval",  # a correct answer can be one character, such as a count
         "AfriMCQAIA2TRetrieval",  # a correct answer can be one character, such as a count
         "AfriMCQAIT2TRetrieval",  # a correct answer can be one character, such as a count
@@ -469,6 +470,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "BelebeleAT2TReranking",  # exact answer strings shared across parallel language subsets
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
@@ -1061,6 +1063,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "VoxPopuliAccentPairClassification",  # pairs constructed combinatorially from a small pool of audio clips
     ],
     "duplicate_audio": [
+        "BelebeleAT2TReranking",  # distinct written questions can use the same passage recording
         "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
         "AmbientAcousticContext",
