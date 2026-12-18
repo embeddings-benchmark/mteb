@@ -508,7 +508,7 @@ class AbsTaskRetrieval(AbsTask):
             queries = None
             corpus = None
             relevant_docs = {}
-            top_ranked = {}
+            top_ranked = None
             query_ids = set()
             corpus_id_list = []
             corpus_ids = set()
@@ -540,10 +540,14 @@ class AbsTaskRetrieval(AbsTask):
                 )
 
                 if "top_ranked" in split_data and split_data["top_ranked"] is not None:
+                    if top_ranked is None:
+                        top_ranked = {}
                     top_ranked.update(
                         {
-                            f"{split}_{hf_subset}_{k}": v
-                            for k, v in split_data["top_ranked"].items()
+                            f"{split}_{hf_subset}_{qid}": [
+                                f"{split}_{hf_subset}_{doc_id}" for doc_id in candidates
+                            ]
+                            for qid, candidates in split_data["top_ranked"].items()
                         }
                     )
             if queries is None or corpus is None:
@@ -641,8 +645,8 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs, query_ids, corpus_ids, black_or_white_doc_ids
         )
         top_ranked_statistics = (
-            calculate_top_ranked_statistics(top_ranked, num_queries)
-            if top_ranked is not None and num_queries and len(top_ranked) > 0
+            calculate_top_ranked_statistics(top_ranked, query_ids, relevant_docs)
+            if top_ranked is not None and query_ids
             else None
         )
 

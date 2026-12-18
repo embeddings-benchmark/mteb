@@ -1479,13 +1479,24 @@ def _label_or_score_field_quality(
 
     elif "min_top_ranked_per_query" in stats:
         top_ranked_stats = cast("TopRankedStatistics", stats)
-        if top_ranked_stats["min_top_ranked_per_query"] == 0:
-            return [
+        errors = []
+        missing = top_ranked_stats.get("num_queries_without_candidates")
+        if missing or top_ranked_stats["min_top_ranked_per_query"] == 0:
+            message = (
+                f"{name} ({split}) excludes {missing} judged queries from reranking because their candidate lists are missing or empty."
+                if missing
+                else f"{name} ({split}) has queries with zero top-ranked candidates in {field}"
+            )
+            errors.append((f"zero_top_ranked:{field}", message))
+        missing_docs = top_ranked_stats.get("num_relevant_docs_not_in_top_ranked")
+        if missing_docs:
+            errors.append(
                 (
-                    f"zero_top_ranked:{field}",
-                    f"{name} ({split}) has queries with zero top-ranked candidates in {field}",
+                    f"missing_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has {missing_docs} relevant query-document pairs missing from nonempty candidate lists.",
                 )
-            ]
+            )
+        return errors
 
     return []
 
@@ -1813,6 +1824,49 @@ def test_image_text_candidate_counts(
         "task", "test", split_stats, candidate_columns={"text_statistics": 2}
     )
     assert [check_id for check_id, _ in findings] == expected_check_ids
+
+
+@pytest.mark.parametrize(
+    ("stats", "expected"),
+    [
+        (
+            {"min_top_ranked_per_query": 0, "num_queries_without_candidates": 2},
+            "2 judged queries",
+        ),
+        ({"min_top_ranked_per_query": 0}, "zero top-ranked candidates"),
+        ({"min_top_ranked_per_query": 1, "num_queries_without_candidates": 0}, None),
+    ],
+)
+def test_reranking_candidate_quality(
+    stats: dict[str, int], expected: str | None
+) -> None:
+    split_stats = cast("SplitDescriptiveStatistics", {"top_ranked_statistics": stats})
+    findings = _split_quality("task", "test", split_stats)
+    if expected is None:
+        assert findings == []
+    else:
+        [(check_id, message)] = findings
+        assert check_id == "zero_top_ranked:top_ranked_statistics"
+        assert expected in message
+
+
+def test_missing_relevant_docs_in_top_ranked() -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 0,
+                "num_queries_without_candidates": 1,
+                "num_relevant_docs_not_in_top_ranked": 2,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    assert [check_id for check_id, _ in findings] == [
+        "zero_top_ranked:top_ranked_statistics",
+        "missing_relevant_docs_in_top_ranked:top_ranked_statistics",
+    ]
+    assert "2 relevant query-document pairs" in findings[1][1]
 
 
 def test_black_or_white_checks_are_warnings() -> None:

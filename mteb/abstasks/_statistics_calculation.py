@@ -355,31 +355,38 @@ def calculate_score_statistics(scores: list[int | float]) -> ScoreStatistics:
 
 
 def calculate_top_ranked_statistics(
-    top_ranked: TopRankedDocumentsType, num_queries: int
+    top_ranked: TopRankedDocumentsType,
+    query_ids: set[str],
+    relevant_docs: Mapping[str, Mapping[str, int]],
 ) -> TopRankedStatistics:
-    """Calculate statistics for top-ranked items.
+    """Summarize candidate counts and judged queries excluded from reranking."""
+    counts = []
+    without_candidates = 0
+    missing_relevant = 0
+    for qid in query_ids:
+        candidates = top_ranked.get(qid) or []
+        counts.append(len(candidates))
+        judgments = relevant_docs.get(qid)
+        if not judgments:
+            continue
+        if not candidates:
+            without_candidates += 1
+            continue
+        candidate_ids = set(candidates)
+        missing_relevant += sum(
+            1
+            for doc_id, score in judgments.items()
+            if score > 0 and doc_id not in candidate_ids
+        )
 
-    Args:
-        top_ranked: List of lists, where each inner list contains IDs of top-ranked items.
-        num_queries: Total number of queries.
-
-    Returns:
-        dict: A dictionary with the count of top-ranked items per ID.
-    """
+    total = sum(counts)
     return TopRankedStatistics(
-        num_top_ranked=sum(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
-        min_top_ranked_per_query=min(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
-        average_top_ranked_per_query=(
-            sum(len(docs) for docs in top_ranked.values() if docs is not None)
-            / num_queries
-        ),
-        max_top_ranked_per_query=max(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
+        num_top_ranked=total,
+        num_queries_without_candidates=without_candidates,
+        num_relevant_docs_not_in_top_ranked=missing_relevant,
+        min_top_ranked_per_query=min(counts),
+        average_top_ranked_per_query=total / len(counts),
+        max_top_ranked_per_query=max(counts),
     )
 
 

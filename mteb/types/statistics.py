@@ -204,12 +204,16 @@ class TopRankedStatistics(TypedDict):
 
     Attributes:
         num_top_ranked: Total number of top ranked documents across all queries.
+        num_queries_without_candidates: Queries with nonempty judgments but missing or empty candidate lists.
+        num_relevant_docs_not_in_top_ranked: Positive query-document pairs missing from nonempty candidate lists.
         min_top_ranked_per_query: Minimum number of top ranked documents for any query.
         average_top_ranked_per_query: Average number of top ranked documents per query.
         max_top_ranked_per_query: Maximum number of top ranked documents for any query.
     """
 
     num_top_ranked: int
+    num_queries_without_candidates: int
+    num_relevant_docs_not_in_top_ranked: int
     min_top_ranked_per_query: int
     average_top_ranked_per_query: float
     max_top_ranked_per_query: int
