@@ -214,7 +214,12 @@ ps3_1_5k_siglip = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    # timm 1.0.16 changed the ViT Block signature that ps3 subclasses
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip = ModelMeta(
@@ -242,7 +247,11 @@ ps3_4k_siglip = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_1_5k_siglip2 = ModelMeta(
@@ -270,7 +279,11 @@ ps3_1_5k_siglip2 = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip2 = ModelMeta(
@@ -298,5 +311,9 @@ ps3_4k_siglip2 = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )

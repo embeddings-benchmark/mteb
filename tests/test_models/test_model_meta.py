@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 import mteb
+from mteb._requires_package import _unmet_requirement
 from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
@@ -448,6 +449,13 @@ def test_raise_on_invalid_model_name():
     assert len(mdls) == 1
 
 
+@pytest.mark.parametrize("model_names", [["bm25s"], ["bm25s", "mteb/baseline-bm25s"]])
+def test_get_model_metas_renamed_model(model_names: list[str]):
+    with pytest.warns(DeprecationWarning, match="has been renamed"):
+        mdls = mteb.get_model_metas(model_names)
+    assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
+
+
 @pytest.mark.parametrize(
     "model_meta",
     [m for m in mteb.get_model_metas(open_weights=True) if "text" in m.modalities],
@@ -591,10 +599,58 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
+@pytest.mark.parametrize(
+    ("entries", "command"),
+    [
+        (["transformers>=999.0.0"], 'pip install mteb "transformers>=999.0.0"'),
+        (
+            ["image", "transformers>=999.0.0"],
+            'pip install mteb[image] "transformers>=999.0.0"',
+        ),
+    ],
+)
+def test_model_meta_version_not_met(entries: list[str], command: str):
+    """An entry with a version is checked as a requirement and is part of the install command."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": entries}
+    )
+    with pytest.raises(
+        ImportError,
+        match=r"(?s)transformers>=999\.0\.0 \(installed: .*"
+        + re.escape(f"You can install it with `{command}`."),
+    ):
+        model_meta._check_requirements()
+
+
+def test_model_meta_auto_install_version(monkeypatch: pytest.MonkeyPatch):
+    """mteb is installed together with the version, so that its dependencies are resolved again."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": ["transformers>=999.0.0"]}
+    )
+    monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
+    monkeypatch.setattr("mteb._requires_package.shutil.which", lambda _: None)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(
+        "mteb._requires_package.subprocess.run",
+        lambda command, check: commands.append(command),
+    )
+
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
+
+    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+
+
+def test_unmet_requirement_accepts_prerelease(monkeypatch: pytest.MonkeyPatch):
+    """A version installed from git, like 5.21.0.dev0, meets a lower bound below it."""
+    monkeypatch.setattr("importlib.metadata.version", lambda _: "5.21.0.dev0")
+    assert _unmet_requirement("transformers>=5.15.0") is None
+
+
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     with pytest.raises(
@@ -602,7 +658,7 @@ def test_model_meta_dependencies_not_installed_group():
         match=(
             'Model google/vggish is missing required dependencies:( torchaudio; extra == "audio",)? '
             + re.escape(
-                'torch-vggish-yamnet==0.2.1; extra == "torch-vggish-yamnet".\nYou can install it with `pip install mteb[torch-vggish-yamnet,audio]`.'
+                'codecarbon<3.0.0,>=2.0.0; extra == "codecarbon".\nYou can install it with `pip install mteb[codecarbon,audio]`.'
             )
         ),
     ):
@@ -613,14 +669,14 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     """When MTEB_AUTO_INSTALL_EXTRAS is set, missing deps trigger an install attempt."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
 
     install_calls: list[tuple[str | None, list[str]]] = []
 
-    def fake_install(name, groups):
+    def fake_install(name, groups, requirements=()):
         install_calls.append((name, list(groups)))
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
@@ -633,19 +689,19 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     assert len(install_calls) == 1
     name, groups = install_calls[0]
     assert name == "google/vggish"
-    assert "torch-vggish-yamnet" in groups
+    assert "codecarbon" in groups
 
 
 def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     """Without the env var, no install is attempted and the error is raised directly."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)
 
-    def fail_install(name, groups):
+    def fail_install(name, groups, requirements=()):
         raise AssertionError("install should not be attempted")
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fail_install)

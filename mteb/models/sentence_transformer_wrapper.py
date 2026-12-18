@@ -98,20 +98,24 @@ def _setup_modality_collator(
     target_sampling_rate: int | None,
     max_samples: int | None,
     min_frames: int = 1,
+    supported_modalities: list[Modalities] | None = None,
 ) -> bool:
-    """Attach a VideoCollator/AudioCollator to ``inputs`` if needed.
+    """Attach a collator for the supported video and audio inputs.
 
-    Returns True when any modality feature (image/audio/video) is present on
+    Returns True when any supported modality feature (image/audio/video) is present on
     the dataset so the caller can take the multimodal path.
     """
     features = inputs.dataset.features  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
+    if supported_modalities is not None:
+        features = set(features).intersection(supported_modalities)
     has_video = "video" in features
     has_audio = "audio" in features
     if has_video:
         from mteb.models.modality_collators import VideoCollator
 
         inputs.collate_fn = VideoCollator(
-            target_sampling_rate=target_sampling_rate or 16000,
+            # Rows still contain unsupported audio until batch filtering, so skip resampling it here.
+            target_sampling_rate=(target_sampling_rate or 16000) if has_audio else None,
             fps=fps,
             max_frames=max_frames,
             num_frames=num_frames,
@@ -133,6 +137,16 @@ def _batch_to_modality_dicts(
     supported_modalities: list[Modalities],
 ) -> list[dict[str, Any]]:
     modality_batch = {k: v for k, v in batch.items() if k in supported_modalities}
+    if "video" in modality_batch and "video_metadata" in batch:
+        # Some collators (OmniEVIE) already supply model-specific timing.
+        modality_batch["video"] = [
+            video
+            if video is None or isinstance(video, dict)
+            else {"array": video, "video_metadata": metadata}
+            for video, metadata in zip(
+                batch["video"], batch["video_metadata"], strict=True
+            )
+        ]
     LogOnce(logger).info(f"Model will encode modalities {list(modality_batch.keys())}")
     return [
         dict(zip(modality_batch, sample, strict=True))
@@ -560,6 +574,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,

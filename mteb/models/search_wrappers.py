@@ -9,8 +9,10 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import (
+    _unique_text_rows,
     create_dataloader,
 )
+from mteb._ranking import rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
     PromptType,
@@ -61,6 +63,19 @@ def _select_loader_rows(
         num_workers=loader.num_workers,
         shuffle=False,
     )
+
+
+def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
+    """Select rows while preserving sparse tensors and variable-length token lists."""
+    import torch
+
+    if isinstance(embeddings, list):
+        return cast("Array", [embeddings[i] for i in indices])
+    if isinstance(embeddings, torch.Tensor):
+        # Sparse tensors do not support indexing with a list.
+        rows = torch.tensor(indices, device=embeddings.device)
+        return embeddings.index_select(0, rows)
+    return embeddings[indices]
 
 
 def chunked_full_corpus_search(  # noqa: PLR0913
@@ -269,6 +284,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             **encode_kwargs,
         )
 
+    if isinstance(all_doc_embeddings, np.ndarray):
+        all_doc_embeddings = torch.as_tensor(all_doc_embeddings)
+
     with timer("Computing similarity", split=hf_split, subset=hf_subset):
         for q_idx, qid in tqdm(
             query_idx_to_id.items(),
@@ -283,16 +301,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 continue
 
             doc_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
-            candidate_embeddings: Array | list[Any]
-            if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
-                docs = torch.as_tensor(all_doc_embeddings)
-                candidate_embeddings = docs.index_select(
-                    0, torch.tensor(doc_indices, device=docs.device)
-                )
-            else:
-                # Ragged (variable-length) multi-vector embeddings: a plain list of per-document
-                # tensors, which doesn't support fancy indexing with a list of indices.
-                candidate_embeddings = [all_doc_embeddings[idx] for idx in doc_indices]
+            candidate_embeddings = _select_embedding_rows(
+                all_doc_embeddings, doc_indices
+            )
 
             # Ensure the query embedding is scored as a batch of one.
             query_embedding = torch.as_tensor(query_embeddings[q_idx]).unsqueeze(0)
@@ -447,6 +458,15 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
+        # Encode each distinct query text once, after instructions have been appended to it
+        query_positions = None
+        if task_metadata.get_modalities(PromptType.query) == ["text"]:
+            query_rows, positions = _unique_text_rows(
+                cast("Dataset", queries_dataloader.dataset)
+            )
+            if len(query_rows) < len(positions):
+                queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
+                query_positions = positions
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
             query_embeddings = self.model.encode(
@@ -457,6 +477,8 @@ class SearchEncoderWrapper:
                 prompt_type=query_prompt_type,
                 **encode_kwargs,
             )
+        if query_positions is not None:
+            query_embeddings = _select_embedding_rows(query_embeddings, query_positions)
         query_idx_to_id = dict(enumerate(queries["id"]))
 
         if top_ranked is not None:
@@ -845,5 +867,9 @@ class SearchCrossEncoderWrapper:
             doc_pairs_ids, predictions, strict=True
         ):
             results[query_id][corpus_id] = float(score)
+
+        for query_id, scores in results.items():
+            if len(scores) > top_k:
+                results[query_id] = dict(rank_documents(scores.items(), top_k))
 
         return results

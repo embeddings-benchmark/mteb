@@ -83,6 +83,7 @@ class BenchmarkSchema(_CamelModel):
 
     name: str
     display_name: str
+    version: str | None = None
     icon: str | None = None
     description: str
     reference: str | None = None
@@ -146,6 +147,7 @@ class BenchmarkSchema(_CamelModel):
                 agg_values.append(value)
         return cls(
             name=benchmark.name,
+            version=benchmark.version,
             display_name=benchmark.display_name or benchmark.name,
             icon=icon_value,
             description=benchmark.description or "",

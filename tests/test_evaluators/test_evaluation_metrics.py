@@ -1,6 +1,14 @@
 import pytrec_eval
 
 from mteb._evaluators.retrieval_metrics import calculate_pmrr, mrr, recall_cap
+from mteb._ranking import rank_documents
+
+
+def test_rank_documents_top_k_matches_full_ranking():
+    scores = [("d1", 0.5), ("d2", 0.5), ("d0", 1.0)]
+    expected = [("d0", 1.0), ("d2", 0.5), ("d1", 0.5)]
+    assert rank_documents(scores) == expected
+    assert rank_documents(iter(scores), top_k=2) == expected[:2]
 
 
 def test_recall_cap_no_relevant_docs_yields_none():
