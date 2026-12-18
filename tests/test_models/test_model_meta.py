@@ -845,6 +845,16 @@ def test_get_benchmarks_rejects_single_string():
         mteb.get_benchmarks(names="MTEB(eng, v2)")
 
 
+def test_get_model_meta_fetch_from_hf_keeps_experiment_kwargs() -> None:
+    meta = mteb.get_model_meta(
+        "/path/to/local/model",
+        fetch_from_hf=True,
+        experiment_kwargs={"embed_dim": 256},
+    )
+
+    assert meta.experiment_kwargs == {"embed_dim": 256}
+
+
 def test_model_meta_merge_combines_framework_and_model_type() -> None:
     base = ModelMeta.create_empty(
         {
