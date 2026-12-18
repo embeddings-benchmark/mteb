@@ -354,6 +354,9 @@ _WEMM_OMNI_LOADER_KWARGS = dict(
     # https://github.com/Tencent/WeMM-Embedding/issues/21
     fps=2.0,
     max_frames=64,
+    # the authors capped audio at 300 seconds; the checkpoint's processor keeps 360
+    # https://github.com/Tencent/WeMM-Embedding/issues/19
+    max_samples=300 * 16000,
 )
 
 _WEMM_LOADER_KWARGS = dict(
