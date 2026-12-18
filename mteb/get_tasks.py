@@ -93,10 +93,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
     @staticmethod
     def _extract_property_from_task(task: AbsTask, property_name: str) -> Any:  # noqa: ANN401 -- returns an arbitrary metadata field
-        if hasattr(task.metadata, property_name):
-            return getattr(task.metadata, property_name)
         if hasattr(task, property_name):
             return getattr(task, property_name)
+        if hasattr(task.metadata, property_name):
+            return getattr(task.metadata, property_name)
         raise KeyError("Property neither in Task attribute or in task metadata.")
 
     @property
@@ -215,15 +215,16 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
         if limit_n_entries and df.shape[0]:  # ensure that there are entries
             for col in df.columns:
-                # check if content is a list or set
-                if isinstance(df[col].iloc[0], list | set):
+                if any(isinstance(val, list | set) for val in df[col]):
                     _col = []
                     for val in df[col]:
-                        str_col = self._limit_entries_in_cell(val, limit_n_entries)
-
-                        # escape } and { characters
-                        str_col = str_col.replace("{", "\\{").replace("}", "\\}")
-                        _col.append(str_col)
+                        if isinstance(val, list | set):
+                            str_col = self._limit_entries_in_cell(val, limit_n_entries)
+                            # escape } and { characters
+                            str_col = str_col.replace("{", "\\{").replace("}", "\\}")
+                            _col.append(str_col)
+                        else:
+                            _col.append(val)
                     df[col] = _col
 
         if group_indices:
@@ -291,6 +292,10 @@ def get_tasks(  # noqa: PLR0913, PLR0917
     _reject_str(
         tasks=tasks, languages=languages, script=script, eval_splits=eval_splits
     )
+    # these are read once per task, so a generator would only reach the first one
+    languages = None if languages is None else list(languages)
+    script = None if script is None else list(script)
+    eval_splits = None if eval_splits is None else list(eval_splits)
 
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)

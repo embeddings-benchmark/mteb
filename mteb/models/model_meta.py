@@ -1,19 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
 import json
 import logging
-import os
-import shutil
-import subprocess
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import field
 from enum import Enum
 from functools import partial
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -32,13 +26,7 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import Requirement
-from packaging.version import InvalidVersion, Version
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    field_validator,
-    model_validator,
-)
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
 from mteb._hf_integration.hf_hub_utils import (
@@ -47,11 +35,13 @@ from mteb._hf_integration.hf_hub_utils import (
     _repo_exists,
 )
 from mteb._requires_package import (
-    _extras_requirement,
+    _auto_install_extras_enabled,
     _full_installation_message,
     _install_command,
+    _install_extras,
     _mteb_distribution,
     _requires_full_installation,
+    _unmet_requirement,
 )
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
@@ -88,41 +78,6 @@ logger = logging.getLogger(__name__)
 
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
-
-
-def _auto_install_extras_enabled() -> bool:
-    """Whether mteb should try to install missing optional dependencies automatically.
-
-    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
-    """
-    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
-    """Install the given mteb extras groups using ``uv`` if available, else ``pip``.
-
-    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
-    to ``python -m pip install``.
-    """
-    target = _extras_requirement(groups)
-    if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", target]
-    else:
-        command = [sys.executable, "-m", "pip", "install", target]
-
-    logger.info(
-        "Auto-installing missing dependencies for model %s: %s",
-        model_name,
-        " ".join(command),
-    )
-    subprocess.run(command, check=True)
-    # Ensure freshly installed distributions are visible to importlib.
-    importlib.invalidate_caches()
 
 
 FRAMEWORKS = Literal[
@@ -249,7 +204,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
             precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
             that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
-        extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
+        extra_requirements_groups: Packages needed to run the model, with their version, e.g.
+            `["flash-attn>=2.6.3", "transformers==4.51.0"]`. An entry without a version is an extra of mteb, e.g. `"bm25s"`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
     """
@@ -453,23 +409,25 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
         return v
 
+    @field_validator("loader", mode="before")
+    @classmethod
+    def _resolve_loader_name(cls, value: object) -> object:
+        """Look up the loader when it is given by name, as in saved files."""
+        if not isinstance(value, str):
+            return value
+        from mteb.models.model_implementations import MODEL_REGISTRY
+
+        for model_meta in MODEL_REGISTRY.values():
+            if model_meta.loader is not None:
+                name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                if name == value:
+                    return model_meta.loader
+        return None
+
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
         """Validate JSON and resolve string loader if present."""
-        data = json.loads(json_data)
-        loader_name = data.get("loader")
-        resolved_loader = None
-        if isinstance(loader_name, str):
-            from mteb.models.model_implementations import MODEL_REGISTRY
-
-            for model_meta in MODEL_REGISTRY.values():
-                if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-                    if name == loader_name:
-                        resolved_loader = model_meta.loader
-                        break
-        data["loader"] = resolved_loader
-        return cls.model_validate(data)
+        return cls.model_validate(json.loads(json_data))
 
     def _identity(
         self,
@@ -569,29 +527,32 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         return model
 
     def _check_requirements(self) -> None:
-        groups = self._resolve_extras_groups()
-        if not groups:
+        groups, requirements = self._resolve_extras_groups()
+        if not groups and not requirements:
             return
 
         self._validate_extras_groups(groups)
 
-        missing_dependencies = self._missing_dependencies(groups)
+        missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
-            _install_extras(self.name, groups)
-            missing_dependencies = self._missing_dependencies(groups)
+            _install_extras(self.name, groups, requirements)
+            missing_dependencies = self._missing_dependencies(groups, requirements)
 
         if missing_dependencies:
             raise ImportError(
                 f"Model {self.name} is missing required dependencies: "
                 + ", ".join(missing_dependencies)
-                + f".\nYou can install it with `{_install_command(groups)}`."
+                + f".\nYou can install it with `{_install_command(groups, requirements)}`."
                 + "\nAlternatively, set the environment variable "
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
 
-    def _resolve_extras_groups(self) -> list[str]:
-        """Collect the extras groups this model requires, including modality defaults."""
-        groups: list[str] = list(self.extra_requirements_groups or [])
+    def _resolve_extras_groups(self) -> tuple[list[str], list[str]]:
+        """Collect the extras groups, including modality defaults, and the requirements with a version of this model."""
+        groups: list[str] = []
+        requirements: list[str] = []
+        for entry in self.extra_requirements_groups or []:
+            (requirements if Requirement(entry).specifier else groups).append(entry)
 
         # handle modality specific dependencies inside baseline functions
         if self.name and not self.name.startswith("mteb/baseline"):
@@ -602,7 +563,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             if "video" in self.modalities and "video" not in groups:
                 groups.append("video")
 
-        return groups
+        return groups, requirements
 
     @staticmethod
     def _validate_extras_groups(groups: Sequence[str]) -> None:
@@ -623,8 +584,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
 
     @staticmethod
-    def _missing_dependencies(groups: Sequence[str]) -> list[str]:
-        """Return the requirement strings of the given groups that are not satisfied."""
+    def _missing_dependencies(
+        groups: Sequence[str], requirements: Sequence[str] = ()
+    ) -> list[str]:
+        """Return the requirement strings of the given groups and requirements that are not satisfied."""
         missing_dependencies = []
 
         mteb_requires = _mteb_distribution().requires
@@ -641,17 +604,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            try:
-                installed = importlib.metadata.version(req.name)
-            except PackageNotFoundError:
-                missing_dependencies.append(req_str)
-                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
-            try:
-                if req.specifier and Version(installed) not in req.specifier:
-                    missing_dependencies.append(f"{req_str} (installed: {installed})")
-            except InvalidVersion:
-                missing_dependencies.append(f"{req_str} (installed: {installed})")
+        for req_str in requirements:
+            req = Requirement(req_str)
+            if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
         return missing_dependencies
 
@@ -1061,7 +1022,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SparseEncoderWrapper,
                 max_tokens=model.get_max_seq_length(),
-                embed_dim=model.get_embedding_dimension(),
+                embed_dim=model.get_embedding_dimension()
+                if hasattr(model, "get_embedding_dimension")
+                else model.get_sentence_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
                 if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
@@ -1222,7 +1185,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         cls,
         model: SentenceTransformer,
         revision: str | None = None,
-        fill_missing: bool = False,
+        fill_missing: bool | None = None,
         compute_metadata: bool | None = None,
         fetch_from_hf: bool = False,
     ) -> Self:
@@ -1765,7 +1728,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:

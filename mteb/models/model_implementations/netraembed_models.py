@@ -155,7 +155,11 @@ colnetraembed = ModelMeta(
     training_datasets=NETRAEMBED_TRAINING_DATA,
     adapted_from="google/gemma-3-4b-it",
     citation=NETRAEMBED_CITATION,
-    extra_requirements_groups=["netraembed"],
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.20.2,<6.0.0",
+    ],
 )
 
 netraembed = ModelMeta(
@@ -186,5 +190,8 @@ netraembed = ModelMeta(
     training_datasets=NETRAEMBED_TRAINING_DATA,
     adapted_from="google/gemma-3-4b-it",
     citation=NETRAEMBED_CITATION,
-    extra_requirements_groups=["netraembed"],
+    extra_requirements_groups=[
+        "colpali_engine>=0.3.18; python_version < '3.15'",
+        "transformers>=5.20.2,<6.0.0",
+    ],
 )

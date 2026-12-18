@@ -29,6 +29,9 @@ from mteb.types.statistics import (
 
 KNOWN_ISSUES: dict[str, list[str]] = {
     "short_text": [
+        "AfriMCQAIA2TEngRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIA2TRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIT2TRetrieval",  # a correct answer can be one character, such as a count
         "ARCChallenge",
         "AVMemeExamVideoAudioCentricQA",
         "AVMemeExamVideoCentricQA",
@@ -466,6 +469,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
@@ -944,6 +950,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
+        "AfriMCQAIA2TEngRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIA2TRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIT2TRetrieval",  # several questions are asked about one photograph by design
         "BioVITAA2IReranking",  # the species and genus subsets share one image index, so the cross-subset aggregate counts each image twice
         "BioVITAI2AReranking",
         "BioVITAI2TReranking",
@@ -1052,6 +1061,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "VoxPopuliAccentPairClassification",  # pairs constructed combinatorially from a small pool of audio clips
     ],
     "duplicate_audio": [
+        "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
         "AmbientAcousticContext",
         "AmbientAcousticContextClustering",

@@ -1575,10 +1575,7 @@ class ResultCache:
             ):
                 continue
 
-            task_result = TaskResult.from_disk(path)
-
-            if only_main_score:
-                task_result = task_result.only_main_score()
+            task_result = TaskResult.from_disk(path, only_main_score=only_main_score)
 
             if validate_and_filter:
                 task_instance = task_names.get(task_result.task_name)

@@ -13,7 +13,7 @@ from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
 from mteb.models.model_meta import ModelMeta
 from mteb.models.search_wrappers import _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
-from mteb.similarity_functions import max_sim, pairwise_max_sim
+from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
 
 _EXPERIMENTS_FOLDER_NAME = "experiments"
 
@@ -44,13 +44,7 @@ def _to_cpu(vectors: Array) -> Array:
     import torch
 
     if isinstance(vectors, torch.Tensor):
-        vectors = vectors.detach().cpu()
-        if vectors.is_floating_point() and vectors.dtype not in {
-            torch.float16,
-            torch.float32,
-            torch.float64,
-        }:
-            vectors = vectors.float()
+        vectors = cast("torch.Tensor", _to_numpy_compatible(vectors.detach().cpu()))
         return vectors if vectors.is_sparse else vectors.numpy()
     return vectors
 
@@ -171,7 +165,7 @@ class _CachedEncoderBase:
         prompt_type: PromptType | None,
         encode_kwargs: dict[str, Any] | None = None,
     ) -> CacheBackendProtocol:
-        """Get or create cache for a specific task, prompt type and experiment.
+        """Get or create cache for the wrapped model and a specific task, prompt type and experiment.
 
         Args:
             task_name: Name of the task
@@ -188,7 +182,15 @@ class _CachedEncoderBase:
         ).experiment_name
         cache_key = (task_name, prompt_type, experiment_name)
         if cache_key not in self.cache_dict:
-            cache_path = self.cache_path / task_name
+            cache_path = self.cache_path
+            meta = self.mteb_model_meta
+            if meta is not None and meta.name is not None:
+                cache_path = (
+                    cache_path
+                    / meta.model_name_as_path()
+                    / (meta.revision or "no_revision_available")
+                )
+            cache_path /= task_name
             if experiment_name is not None:
                 cache_path = cache_path / _EXPERIMENTS_FOLDER_NAME / experiment_name
             if prompt_type is not None:
