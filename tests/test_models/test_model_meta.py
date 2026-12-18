@@ -843,3 +843,23 @@ def test_get_model_metas_rejects_single_string(name: str):
 def test_get_benchmarks_rejects_single_string():
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         mteb.get_benchmarks(names="MTEB(eng, v2)")
+
+
+def test_get_model_meta_fetch_from_hf_keeps_experiment_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hub_meta = ModelMeta.create_empty(
+        {"name": "unregistered/test-model", "revision": "abc123"}
+    )
+    monkeypatch.setattr(
+        ModelMeta, "from_hub", classmethod(lambda cls, *a, **kw: hub_meta)
+    )
+
+    meta = mteb.get_model_meta(
+        "unregistered/test-model",
+        fetch_from_hf=True,
+        experiment_kwargs={"embed_dim": 256},
+    )
+
+    assert meta.experiment_kwargs == {"embed_dim": 256}
+    assert hub_meta.experiment_kwargs is None
