@@ -9,7 +9,7 @@ class VQA2IT2TRetrieval(AbsTaskRetrieval):
         reference="https://openaccess.thecvf.com/content_cvpr_2017/html/Goyal_Making_the_v_CVPR_2017_paper.html",
         dataset={
             "path": "mteb/vqa-2",
-            "revision": "cee84d52b243da575fa9ba71501a8433464a79a1",
+            "revision": "e9892bcab445327e79ca402a12b71058f48087e1",
         },
         type="Any2AnyRetrieval",
         category="it2t",
@@ -25,7 +25,7 @@ class VQA2IT2TRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{Goyal_2017_CVPR,
+@inproceedings{goyal_making_2017,
   author = {Goyal, Yash and Khot, Tejas and Summers-Stay, Douglas and Batra, Dhruv and Parikh, Devi},
   booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   month = {July},

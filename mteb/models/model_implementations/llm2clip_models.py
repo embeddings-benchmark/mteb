@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-LLM2CLIP_CITATION = """@article{huang2024llm2clippowerfullanguagemodel,
+LLM2CLIP_CITATION = """@article{huang_llm2clip_2026,
   author = {Huang, Weiquan and Wu, Aoqi and Yang, Yifan and Luo, Xufang and Yang, Yuqing and Naseem, Usman and Wang, Chunyu and Dai, Qi and Dai, Xiyang and Chen, Dongdong and Luo, Chong and Qiu, Lili and Hu, Liang},
   doi = {10.1609/aaai.v40i7.37427},
   issn = {2159-5399},
@@ -217,7 +217,8 @@ llm2clip_openai_l_14_336 = ModelMeta(
     use_instructions=True,
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
-    extra_requirements_groups=["llm2vec"],
+    # llm2vec pins tokenizers 0.19, which cannot build for Python 3.15
+    extra_requirements_groups=["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"],
 )
 
 # NOTE: https://huggingface.co/microsoft/LLM2CLIP-Openai-L-14-224/discussions/1
@@ -244,7 +245,7 @@ llm2clip_openai_l_14_224 = ModelMeta(
     use_instructions=True,
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
-    extra_requirements_groups=["llm2vec"],
+    extra_requirements_groups=["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"],
 )
 
 llm2clip_openai_b_16 = ModelMeta(
@@ -270,5 +271,5 @@ llm2clip_openai_b_16 = ModelMeta(
     use_instructions=True,
     training_datasets=llm2clip_training_sets,
     citation=LLM2CLIP_CITATION,
-    extra_requirements_groups=["llm2vec"],
+    extra_requirements_groups=["llm2vec>=0.2.3,<0.3.0; python_version < '3.15'"],
 )

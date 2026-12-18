@@ -386,7 +386,7 @@ class PEAudioVisualWrapper(AbsEncoder):
 # --- Model Metadata ---
 
 _PE_AV_CITATION = r"""
-@misc{vyas2025pushingfrontieraudiovisualperception,
+@misc{vyas_pushing_2025,
       title={Pushing the Frontier of Audiovisual Perception with Large-Scale Multimodal Correspondence Learning},
       author={Apoorv Vyas and Heng-Jui Chang and Cheng-Fu Yang and Po-Yao Huang and Luya Gao and Julius Richter and Sanyuan Chen and Matt Le and Piotr Dollár and Christoph Feichtenhofer and Ann Lee and Wei-Ning Hsu},
       year={2025},
@@ -475,7 +475,7 @@ _PE_AV_COMMON = dict(
     training_datasets=_PE_AV_TRAINING,
     citation=_PE_AV_CITATION,
     # PeAudioVideoModel ships with transformers 5
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 

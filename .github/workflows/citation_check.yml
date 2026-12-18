@@ -40,10 +40,10 @@ jobs:
       contents: read
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v8.2.0
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         python-version: '3.11'
@@ -71,10 +71,10 @@ jobs:
       cache-changed: ${{ steps.cache.outputs.changed }}
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v8.2.0
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         python-version: '3.11'
@@ -113,7 +113,7 @@ jobs:
       contents: read
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         token: ${{ secrets.RELEASE }}
 
@@ -148,10 +148,10 @@ jobs:
       found: ${{ steps.check.outputs.found }}
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v8.2.0
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         python-version: '3.11'
@@ -205,7 +205,7 @@ jobs:
       contents: read
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         token: ${{ secrets.RELEASE }}
 

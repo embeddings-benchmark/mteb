@@ -108,7 +108,7 @@ class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
 
 # --- Private module-level constants ---
 
-_WEMM_CITATION = """@article{wemm-embedding,
+_WEMM_CITATION = """@article{zhou_wemm-embedding_2026,
       title={WeMM-Embedding: WeChat Multi-Modal Embedding Technical Report},
       author={Junjie Zhou and Ke Mei and Lei Li and Tianyi Wang and Fengyun Rao and Jing Lyu},
       year={2026},
@@ -152,7 +152,12 @@ wemm_embedding_2b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )
 
 wemm_embedding_4b = ModelMeta(
@@ -179,7 +184,12 @@ wemm_embedding_4b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )
 
 wemm_embedding_9b = ModelMeta(
@@ -206,5 +216,10 @@ wemm_embedding_9b = ModelMeta(
     public_training_code="https://github.com/Tencent/WeMM-Embedding",
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["wemm"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "accelerate>=1.1.0",
+        "sentence-transformers>=5.7.0",
+        "transformers>=5.2.0",
+    ],
 )

@@ -16,7 +16,9 @@ from typing_extensions import override
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.classification_metrics import hamming_score
+from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
+from mteb.similarity_functions import _to_numpy_compatible
 
 from .abstask import _multilabel_subsampling
 from .classification import AbsTaskClassification
@@ -85,7 +87,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
     """
 
     evaluator_model: SklearnModelProtocol = KNeighborsClassifier(n_neighbors=5)
-    input_column_name: str = "text"
+    input_column_name = "text"
     label_column_name: str = "label"
     max_eval_samples: int | None = 3000
 
@@ -102,7 +104,8 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         num_proc: int | None = None,
         timer: TimingStack,
         **kwargs: Any,
-    ) -> FullMultilabelClassificationMetrics:
+    ) -> FullMultilabelClassificationMetrics:  # ty: ignore[incompatible-method-override]
+        self._reset_rng()
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
@@ -121,10 +124,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         )
         scores = []
         # Bootstrap sample indices from training set for each experiment
+        train_labels = fast_column_to_list(train_split, self.label_column_name)
         train_samples = []
         for _ in range(self.n_experiments):
             sample_indices, _ = self._undersample_data_indices(
-                train_split[self.label_column_name], self.samples_per_label, None
+                train_labels, self.samples_per_label, None
             )
             train_samples.append(sample_indices)
         # Encode all unique sentences at the indices
@@ -154,7 +158,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                 **encode_kwargs,
             )
         unique_train_embeddings = dict(
-            zip(unique_train_indices, _unique_train_embeddings, strict=True)
+            zip(
+                unique_train_indices,
+                _to_numpy_compatible(_unique_train_embeddings),
+                strict=True,
+            )
         )
         test_dataset = eval_split
         if (
@@ -183,15 +191,19 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             subset=hf_subset,
             log_message="Running multilabel classification - Encoding test set...",
         ):
-            X_test = model.encode(
-                dataloader_test,
-                task_metadata=self.metadata,
-                hf_split=hf_split,
-                hf_subset=hf_subset,
-                **encode_kwargs,
+            X_test = _to_numpy_compatible(
+                model.encode(
+                    dataloader_test,
+                    task_metadata=self.metadata,
+                    hf_split=hf_split,
+                    hf_subset=hf_subset,
+                    **encode_kwargs,
+                )
             )
         binarizer = MultiLabelBinarizer()
-        y_test = binarizer.fit_transform(test_dataset[self.label_column_name])
+        y_test = binarizer.fit_transform(
+            fast_column_to_list(test_dataset, self.label_column_name)
+        )
 
         all_predictions = []
         with timer(
@@ -211,7 +223,10 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                     X_train = np.stack(
                         [unique_train_embeddings[idx] for idx in sample_indices]
                     )
-                    y_train = train_split.select(sample_indices)[self.label_column_name]
+                    sampled_train_split = train_split.select(sample_indices)
+                    y_train = fast_column_to_list(
+                        sampled_train_split, self.label_column_name
+                    )
                     y_train = binarizer.transform(y_train)
                     y_pred, current_classifier = _evaluate_classifier(
                         X_train, y_train, X_test, self.evaluator_model
@@ -234,11 +249,11 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             )
 
         avg_scores: dict[str, np.floating[Any]] = {
-            k: np.mean([s[k] for s in scores])  # type: ignore[literal-required]
+            k: np.mean([s[k] for s in scores])  # type: ignore[literal-required]  # ty: ignore[non-literal-typed-dict-key]
             for k in scores[0]
         }
         logger.info("Running multilabel classification - Finished.")
-        return FullMultilabelClassificationMetrics(  # type: ignore[no-any-return]
+        return FullMultilabelClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
             scores_per_experiment=scores,
             **avg_scores,  # type: ignore[typeddict-item]
         )
@@ -249,7 +264,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         y_pred: NDArray[np.integer | np.floating],
         x_test_embedding: Array,
         current_classifier: SklearnModelProtocol,
-    ) -> MultilabelClassificationMetrics:
+    ) -> MultilabelClassificationMetrics:  # ty: ignore[incompatible-method-override]
         accuracy = current_classifier.score(x_test_embedding, y_test)
         if isinstance(current_classifier, MultiOutputClassifier):
             predictions = current_classifier.predict_proba(x_test_embedding)
@@ -285,9 +300,20 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
             idxs = list(np.arange(len(y)))
         self.np_rng.shuffle(idxs)
         label_counter: dict[int, int] = defaultdict(int)
+        # stop once every label's quota is filled
+        satisfied_labels: set[int] = set()
+        remaining = len(set(itertools.chain.from_iterable(y)))
         for i in idxs:
             if any((label_counter[label] < samples_per_label) for label in y[i]):
                 sample_indices.append(i)
                 for label in y[i]:
                     label_counter[label] += 1
+                    if (
+                        label_counter[label] >= samples_per_label
+                        and label not in satisfied_labels
+                    ):
+                        satisfied_labels.add(label)
+                        remaining -= 1
+                if remaining == 0:
+                    break
         return sample_indices, idxs

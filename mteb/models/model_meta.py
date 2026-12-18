@@ -1,19 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
 import json
 import logging
-import os
-import shutil
-import subprocess
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import field
 from enum import Enum
 from functools import partial
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -32,7 +26,6 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import Requirement
-from packaging.version import InvalidVersion, Version
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
@@ -42,11 +35,13 @@ from mteb._hf_integration.hf_hub_utils import (
     _repo_exists,
 )
 from mteb._requires_package import (
-    _extras_requirement,
+    _auto_install_extras_enabled,
     _full_installation_message,
     _install_command,
+    _install_extras,
     _mteb_distribution,
     _requires_full_installation,
+    _unmet_requirement,
 )
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
@@ -83,41 +78,6 @@ logger = logging.getLogger(__name__)
 
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
-
-
-def _auto_install_extras_enabled() -> bool:
-    """Whether mteb should try to install missing optional dependencies automatically.
-
-    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
-    """
-    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
-    """Install the given mteb extras groups using ``uv`` if available, else ``pip``.
-
-    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
-    to ``python -m pip install``.
-    """
-    target = _extras_requirement(groups)
-    if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", target]
-    else:
-        command = [sys.executable, "-m", "pip", "install", target]
-
-    logger.info(
-        "Auto-installing missing dependencies for model %s: %s",
-        model_name,
-        " ".join(command),
-    )
-    subprocess.run(command, check=True)
-    # Ensure freshly installed distributions are visible to importlib.
-    importlib.invalidate_caches()
 
 
 FRAMEWORKS = Literal[
@@ -193,8 +153,8 @@ def _get_loader_name(
     if loader is None:
         return None
     if hasattr(loader, "func"):  # partial class wrapper
-        return str(loader.func.__name__)
-    return str(loader.__name__)
+        return str(loader.func.__name__)  # ty: ignore[missing-attribute]
+    return str(loader.__name__)  # ty: ignore[missing-attribute]
 
 
 class ModelMeta(BaseModel):  # noqa: PLR0904
@@ -218,6 +178,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         open_weights: Whether the model is open source or proprietary.
         public_training_code: A link to the publicly available training code. If None, it is assumed that the training code is not publicly available.
         public_training_data: A link to the publicly available training data. If None, it is assumed that the training data is not publicly available.
+            `True` is accepted for backward compatibility with existing model metadata and results, but new models should provide a link
+            instead.
         similarity_fn_name: The distance metric used by the model.
         framework: The framework the model is implemented in, can be a list of frameworks e.g. `["Sentence Transformers", "PyTorch"]`.
         reference: A URL to the model's page on huggingface or another source.
@@ -230,7 +192,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             rather than citing e.g. its model card. It is allowed to cite multiple articles.
         training_datasets: A dictionary of datasets that the model was trained on. Names should be names as their appear in `mteb` for example
             {"ArguAna"} if the model is trained on the ArguAna test set. This field is used to determine if a model generalizes zero-shot to
-            a benchmark as well as mark dataset contaminations.
+            a benchmark as well as mark dataset contaminations. Use `None` if the training data is unknown, and `set()` only if the model
+            was not trained on any `mteb` datasets beyond those of `adapted_from`.
         adapted_from: Name of the model from which this model is adapted. For quantizations, fine-tunes, long doc extensions, etc.
         superseded_by: Name of the model that supersedes this model, e.g., nvidia/NV-Embed-v2 supersedes v1.
         model_type: A list of strings representing the type of model.
@@ -241,7 +204,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
             precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
             that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
-        extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
+        extra_requirements_groups: Packages needed to run the model, with their version, e.g.
+            `["flash-attn>=2.6.3", "transformers==4.51.0"]`. An entry without a version is an extra of mteb, e.g. `"bm25s"`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
     """
@@ -401,14 +365,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         """
         if type(value) is ScoringFunction or value is None:
             return value
-        mapping = {
-            "cosine": ScoringFunction.COSINE,
-            "dot": ScoringFunction.DOT_PRODUCT,
-            "MaxSim": ScoringFunction.MAX_SIM,
-        }
-        if value in mapping:
-            return mapping[value]
-        raise ValueError(f"Invalid similarity function name: {value}")
+        try:
+            return ScoringFunction(value)
+        except ValueError:
+            raise ValueError(f"Invalid similarity function name: {value}") from None
 
     def to_dict(self) -> dict[str, Any]:
         """Returns a dictionary representation of the model metadata."""
@@ -449,23 +409,25 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
         return v
 
+    @field_validator("loader", mode="before")
+    @classmethod
+    def _resolve_loader_name(cls, value: object) -> object:
+        """Look up the loader when it is given by name, as in saved files."""
+        if not isinstance(value, str):
+            return value
+        from mteb.models.model_implementations import MODEL_REGISTRY
+
+        for model_meta in MODEL_REGISTRY.values():
+            if model_meta.loader is not None:
+                name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                if name == value:
+                    return model_meta.loader
+        return None
+
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
         """Validate JSON and resolve string loader if present."""
-        data = json.loads(json_data)
-        loader_name = data.get("loader")
-        resolved_loader = None
-        if isinstance(loader_name, str):
-            from mteb.models.model_implementations import MODEL_REGISTRY
-
-            for model_meta in MODEL_REGISTRY.values():
-                if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]
-                    if name == loader_name:
-                        resolved_loader = model_meta.loader
-                        break
-        data["loader"] = resolved_loader
-        return cls.model_validate(data)
+        return cls.model_validate(json.loads(json_data))
 
     def __hash__(self) -> int:
         """Make ModelMeta hashable based on name, revision, experiment_kwargs and embed_dim.
@@ -575,33 +537,36 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             raise ModuleNotFoundError(
                 _full_installation_message(f"Loading {name}"), name=e.name
             ) from e
-        model.mteb_model_meta = _self  # type: ignore[misc]
+        model.mteb_model_meta = _self  # type: ignore[misc]  # ty: ignore[invalid-assignment]
         return model
 
     def _check_requirements(self) -> None:
-        groups = self._resolve_extras_groups()
-        if not groups:
+        groups, requirements = self._resolve_extras_groups()
+        if not groups and not requirements:
             return
 
         self._validate_extras_groups(groups)
 
-        missing_dependencies = self._missing_dependencies(groups)
+        missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
-            _install_extras(self.name, groups)
-            missing_dependencies = self._missing_dependencies(groups)
+            _install_extras(self.name, groups, requirements)
+            missing_dependencies = self._missing_dependencies(groups, requirements)
 
         if missing_dependencies:
             raise ImportError(
                 f"Model {self.name} is missing required dependencies: "
                 + ", ".join(missing_dependencies)
-                + f".\nYou can install it with `{_install_command(groups)}`."
+                + f".\nYou can install it with `{_install_command(groups, requirements)}`."
                 + "\nAlternatively, set the environment variable "
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
 
-    def _resolve_extras_groups(self) -> list[str]:
-        """Collect the extras groups this model requires, including modality defaults."""
-        groups: list[str] = list(self.extra_requirements_groups or [])
+    def _resolve_extras_groups(self) -> tuple[list[str], list[str]]:
+        """Collect the extras groups, including modality defaults, and the requirements with a version of this model."""
+        groups: list[str] = []
+        requirements: list[str] = []
+        for entry in self.extra_requirements_groups or []:
+            (requirements if Requirement(entry).specifier else groups).append(entry)
 
         # handle modality specific dependencies inside baseline functions
         if self.name and not self.name.startswith("mteb/baseline"):
@@ -612,7 +577,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             if "video" in self.modalities and "video" not in groups:
                 groups.append("video")
 
-        return groups
+        return groups, requirements
 
     @staticmethod
     def _validate_extras_groups(groups: Sequence[str]) -> None:
@@ -633,8 +598,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
 
     @staticmethod
-    def _missing_dependencies(groups: Sequence[str]) -> list[str]:
-        """Return the requirement strings of the given groups that are not satisfied."""
+    def _missing_dependencies(
+        groups: Sequence[str], requirements: Sequence[str] = ()
+    ) -> list[str]:
+        """Return the requirement strings of the given groups and requirements that are not satisfied."""
         missing_dependencies = []
 
         mteb_requires = _mteb_distribution().requires
@@ -651,17 +618,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            try:
-                installed = importlib.metadata.version(req.name)
-            except PackageNotFoundError:
-                missing_dependencies.append(req_str)
-                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
-            try:
-                if req.specifier and Version(installed) not in req.specifier:
-                    missing_dependencies.append(f"{req_str} (installed: {installed})")
-            except InvalidVersion:
-                missing_dependencies.append(f"{req_str} (installed: {installed})")
+        for req_str in requirements:
+            req = Requirement(req_str)
+            if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
         return missing_dependencies
 
@@ -965,9 +930,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SentenceTransformerEncoderWrapper,
                 max_tokens=model.max_seq_length,
-                embed_dim=model.get_sentence_embedding_dimension(),
+                embed_dim=model.get_sentence_embedding_dimension(),  # ty: ignore[deprecated]
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 n_embedding_parameters=n_embedding_parameters,
@@ -997,7 +962,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             model.model, "get_input_embeddings"
         ):
             emb = model.model.get_input_embeddings()
-            return int(np.prod(emb.weight.shape))
+            return int(np.prod(emb.weight.shape))  # ty: ignore[no-matching-overload]
         if isinstance(model, SentenceTransformer):
             vocab = None
             try:
@@ -1005,7 +970,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             except Exception as e:
                 msg = f"Could not determine vocab size for model {model.model_card_data.model_name} and therefore cannot calculate number of embedding parameters. \nError: \n{e}"
                 logger.warning(msg)
-            embedding_dimensions = model.get_sentence_embedding_dimension()
+            embedding_dimensions = model.get_sentence_embedding_dimension()  # ty: ignore[deprecated]
             if embedding_dimensions is not None and vocab is not None:
                 return int(vocab * embedding_dimensions)
 
@@ -1059,13 +1024,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SparseEncoderWrapper,
                 max_tokens=model.get_max_seq_length(),
-                embed_dim=model.get_embedding_dimension(),
+                embed_dim=model.get_embedding_dimension()
+                if hasattr(model, "get_embedding_dimension")
+                else model.get_sentence_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
-                if model.similarity_fn_name
+                if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["sparse"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1091,7 +1058,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 similarity_fn_name=ScoringFunction.MAX_SIM,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["late-interaction"],
-                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]
+                adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
             )
@@ -1220,7 +1187,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         cls,
         model: SentenceTransformer,
         revision: str | None = None,
-        fill_missing: bool = False,
+        fill_missing: bool | None = None,
         compute_metadata: bool | None = None,
         fetch_from_hf: bool = False,
     ) -> Self:
@@ -1278,6 +1245,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         compute_metadata: bool | None = None,
     ) -> Self:
         """Generates a ModelMeta for model from HuggingFace hub.
+
+        The result is a draft which should be checked before it is added to `mteb`:
+
+        - `embed_dim` is the `hidden_size` of the backbone, which is wrong if the model has a projection layer or supports
+          several dimensions.
+        - `max_tokens` is taken from `max_position_embeddings` if present, while the tokenizer or Sentence Transformers
+          config can set a lower limit.
+        - `n_embedding_parameters` is estimated as `vocab_size * hidden_size`.
+        - `similarity_fn_name` is cosine if the repository doesn't state it.
+        - `revision` is the latest commit, if not given.
+        - `open_weights`, `use_instructions`, `training_datasets`, `public_training_code`, `public_training_data` and
+          `citation` are not filled in.
 
         Args:
             model: Name of the model from HuggingFace hub. For example, `intfloat/multilingual-e5-large`
@@ -1751,7 +1730,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:
@@ -1828,7 +1807,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 if isinstance(tasks, Benchmark)
                 or (isinstance(tasks, Sequence) and isinstance(tasks[0], Benchmark))
                 else None
-            ),
+            ),  # ty: ignore[invalid-argument-type]
         )
 
 
@@ -1838,6 +1817,8 @@ def _add_table_to_model_card(
     models: Sequence[str],
     benchmarks: Sequence[Benchmark],
 ) -> ModelCard:
+    from mteb.benchmarks._create_table import _BT_SCORE_COLS
+
     original_content = model_card.content
     mteb_content = "# MTEB Results\n\n"
 
@@ -1849,8 +1830,10 @@ def _add_table_to_model_card(
             only_main_score=True,
         )
         df_results = benchmark_results.get_benchmark_result()
-        if "Release Date" in df_results.columns:
-            df_results = df_results.drop(columns=["Release Date"])
+        # The BT score only compares the models on the card, so leave it out.
+        df_results = df_results.drop(
+            columns=["Release Date", *_BT_SCORE_COLS], errors="ignore"
+        )
         mteb_content += df_results.to_markdown(index=True) + "\n\n"
 
     model_card.content = original_content + "\n\n" + mteb_content
@@ -2011,35 +1994,31 @@ def _serialize_experiment_kwargs_to_name(
     def _serialize_value(value: Any) -> str:  # noqa: ANN401 -- serialises arbitrary values
         """Convert value to deterministic string representation."""
         if isinstance(value, (str, int, float, bool)) or value is None:
-            str_value = str(value)
-            for invalid_char in invalid_chars:
-                str_value = str_value.replace(invalid_char, "_")
-            return str_value
-        if isinstance(value, (list, tuple)):
+            text = str(value)
+        elif isinstance(value, (list, tuple)):
             return f"[{','.join(_serialize_value(v) for v in value)}]"
-        if isinstance(value, dict):
+        elif isinstance(value, dict):
             items = sorted(value.items())
             return f"{{{','.join(f'{k}:{_serialize_value(v)}' for k, v in items)}}}"
-        if isinstance(value, Enum):
+        elif isinstance(value, Enum):
             return f"{value.__class__.__name__}.{value.name}"
-
-        # Handle common scientific types
-        if hasattr(value, "__module__") and value.__module__ == "numpy":
-            # numpy arrays and scalars
+        elif getattr(value, "__module__", None) == "numpy":
             return f"np_{hashlib.sha256(np.asarray(value).tobytes()).hexdigest()[:8]}"
-
-        # Handle pydantic models and dataclasses
-        if isinstance(value, BaseModel):
-            # Use model_dump for deterministic JSON representation
+        elif isinstance(value, BaseModel):
             json_str = json.dumps(value.model_dump(), sort_keys=True)
             digest = hashlib.sha256(json_str.encode("utf-8")).hexdigest()[:8]
             return f"{value.__class__.__name__}_{digest}"
+        else:
+            # Match model_meta.json's default=str without using process-specific addresses.
+            text = str(value)
+            if " at 0x" in text or isinstance(value, (set, frozenset)):
+                raise ValueError(
+                    f"Cannot generate a stable experiment name for {type(value).__name__}."
+                )
 
-        raise ValueError(
-            f"experiment_kwargs contains non-serializable type {type(value).__name__}. "
-            f"Only JSON-serializable types (str, int, float, bool, list, dict, None), "
-            f"Enums, numpy arrays, and Pydantic models are supported."
-        )
+        for invalid_char in invalid_chars:
+            text = text.replace(invalid_char, "_")
+        return text
 
     params_str = kwargs_separator.join(
         f"{key}{value_field_separator}{_serialize_value(value)}"

@@ -1,8 +1,13 @@
+import numpy as np
 import pytest
 from datasets import Dataset, Features, Value
 
 import mteb
-from mteb.mocks.mock_tasks import MockRetrievalTask, MockVideoRetrievalV2T
+from mteb.mocks.mock_tasks import (
+    MockRerankingTask,
+    MockRetrievalTask,
+    MockVideoRetrievalV2T,
+)
 from mteb.models import SearchCrossEncoderWrapper
 
 
@@ -36,6 +41,35 @@ def test_cross_encoder_search_ignores_top_ranked_without_query():
     )
     assert list(res.keys()) == ["q1"]
     assert set(res["q1"]) == {"doc1", "doc2"}
+
+
+def test_cross_encoder_search_keeps_top_k_per_query():
+    """Score all candidates before cutting each ranking, breaking ties by descending document id."""
+    task = MockRerankingTask()
+    task.load_data()
+    split = task.dataset["default"]["test"]
+    cross_encoder = mteb.get_model("mteb/baseline-random-cross-encoder")
+    cross_encoder.predict = lambda **kwargs: np.array([0.5, 0.5, -2.0, -1.0])
+    model = SearchCrossEncoderWrapper(cross_encoder)
+    model.index(
+        corpus=split["corpus"],
+        task_metadata=task.metadata,
+        hf_split="test",
+        hf_subset="default",
+        encode_kwargs={},
+    )
+
+    results = model.search(
+        queries=split["queries"],
+        task_metadata=task.metadata,
+        hf_split="test",
+        hf_subset="default",
+        top_k=1,
+        encode_kwargs={},
+        top_ranked={"q1": ["d1", "d2"], "q2": ["d2", "d1"]},
+    )
+
+    assert results == {"q1": {"d2": 0.5}, "q2": {"d1": -1.0}}
 
 
 def test_cross_encoder_search_passes_encode_kwargs_to_predict():

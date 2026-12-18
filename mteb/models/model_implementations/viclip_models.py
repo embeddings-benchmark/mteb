@@ -21,7 +21,7 @@ _VICLIP_MEAN = (0.485, 0.456, 0.406)
 _VICLIP_STD = (0.229, 0.224, 0.225)
 _VICLIP_SIZE = 224
 
-VICLIP_CITATION = """@inproceedings{wang2023internvid,
+VICLIP_CITATION = """@inproceedings{wang_internvid_2024,
   archiveprefix = {arXiv},
   author = {Yi Wang and Yinan He and Yizhuo Li and Kunchang Li and Jiashuo Yu and Xin Ma and Xinhao Li and Guo Chen and Xinyuan Chen and Yaohui Wang and Ping Luo and Ziwei Liu and Yali Wang and Limin Wang and Yu Qiao},
   booktitle = {The Twelfth International Conference on Learning Representations},
@@ -217,7 +217,17 @@ viclip_large_patch14 = ModelMeta(
     max_tokens=32,  # ViCLIP.max_txt_l (text positional embedding has 32 rows)
     embed_dim=768,
     reference="https://huggingface.co/OpenGVLab/ViCLIP-L-14-hf",
-    extra_requirements_groups=["image", "video", "viclip"],
+    # the remote code needs transformers<5 and pkg_resources, which setuptools 81 removed
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "einops>=0.8.0",
+        "ftfy>=6.0",
+        "fvcore>=0.1.5",
+        "setuptools<81",
+        "timm>=1.0.15,<1.1.0",
+        "transformers<5",
+    ],
     **_VICLIP_COMMON,
 )
 
@@ -230,6 +240,15 @@ viclip_base_patch16 = ModelMeta(
     max_tokens=32,  # ViCLIP.max_txt_l (text positional embedding has 32 rows)
     embed_dim=512,
     reference="https://huggingface.co/OpenGVLab/ViCLIP-B-16-hf",
-    extra_requirements_groups=["image", "video", "viclip"],
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "einops>=0.8.0",
+        "ftfy>=6.0",
+        "fvcore>=0.1.5",
+        "setuptools<81",
+        "timm>=1.0.15,<1.1.0",
+        "transformers<5",
+    ],
     **_VICLIP_COMMON,
 )

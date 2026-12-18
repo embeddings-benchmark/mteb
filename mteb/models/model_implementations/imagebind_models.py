@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from mteb import TaskMetadata
     from mteb.types import Array, BatchedInput, PromptType
 
-IMAGEBIND_CITATION = """@inproceedings{girdhar2023imagebind,
+IMAGEBIND_CITATION = """@inproceedings{girdhar_imagebind_2023,
   title={ImageBind: One Embedding Space To Bind Them All},
   author={Girdhar, Rohit and El-Nouby, Alaaeldin and Liu, Zhuang and Singh, Mannat and
           Alwala, Kalyan Vasudev and Joulin, Armand and Misra, Ishan},
@@ -225,5 +225,11 @@ imagebind_huge = ModelMeta(
     use_instructions=False,
     training_datasets=set(),
     citation=IMAGEBIND_CITATION,
-    extra_requirements_groups=["imagebind"],
+    # imagebind imports pkg_resources, which setuptools 81 removed
+    extra_requirements_groups=[
+        "imagebind-unofficial>=0.1.0",
+        "soundfile>=0.13.1",
+        "einops>=0.8.0",
+        "setuptools<81",
+    ],
 )

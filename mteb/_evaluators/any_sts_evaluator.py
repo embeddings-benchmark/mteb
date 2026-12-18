@@ -10,7 +10,7 @@ from sklearn.metrics.pairwise import (
 )
 
 from mteb._create_dataloaders import create_dataloader
-from mteb.similarity_functions import compute_pairwise_similarity
+from mteb.similarity_functions import _to_numpy_compatible, compute_pairwise_similarity
 
 from .evaluator import Evaluator
 
@@ -148,9 +148,17 @@ class AnySTSEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running semantic similarity - Evaluating similarity...",
         ):
-            cosine_scores = 1 - (paired_cosine_distances(embeddings1, embeddings2))
-            manhattan_distances = -paired_manhattan_distances(embeddings1, embeddings2)
-            euclidean_distances = -paired_euclidean_distances(embeddings1, embeddings2)
+            embeddings1_np = _to_numpy_compatible(embeddings1)
+            embeddings2_np = _to_numpy_compatible(embeddings2)
+            cosine_scores = 1 - (
+                paired_cosine_distances(embeddings1_np, embeddings2_np)
+            )
+            manhattan_distances = -paired_manhattan_distances(
+                embeddings1_np, embeddings2_np
+            )
+            euclidean_distances = -paired_euclidean_distances(
+                embeddings1_np, embeddings2_np
+            )
             similarity_scores = compute_pairwise_similarity(
                 model, embeddings1, embeddings2
             )

@@ -21,10 +21,7 @@ from mteb.api.aggregators import (
 )
 from mteb.api.frames import get_cache
 from mteb.api.metrics import CACHE_OUTCOMES
-from mteb.api.serialization import (  # noqa: TC001 — Serialized used as runtime dict value type
-    Serialized,
-    serialize_schema,
-)
+from mteb.api.serialization import serialize_schema
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -32,6 +29,7 @@ if TYPE_CHECKING:
     from pydantic import BaseModel
 
     from mteb.api.schemas import BenchmarkSummarySchema
+    from mteb.api.serialization import Serialized
 
 logger = logging.getLogger(__name__)
 

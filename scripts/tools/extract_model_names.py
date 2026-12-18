@@ -109,4 +109,4 @@ if __name__ == "__main__":
     )
     output_file = Path(__file__).parent / "model_names.txt"
     with output_file.open("w", encoding="utf-8") as f:
-        f.write(" ".join(model_names))
+        f.write("\n".join(model_names))

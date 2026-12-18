@@ -38,6 +38,7 @@ class PylateSearchEncoder:
     _index_name: str | None = None
     _index_autodelete: bool = True
     task_corpus: CorpusDatasetType | None = None
+    document_prompt_type: PromptType | None = PromptType.document
     index_kwargs: dict[str, Any] = {}  # noqa: RUF012
 
     def index(
@@ -49,6 +50,7 @@ class PylateSearchEncoder:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus for retrieval.
@@ -60,9 +62,11 @@ class PylateSearchEncoder:
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for indexing.
+            document_prompt_type: Prompt type passed to the model when encoding the documents during `search`.
             **kwargs: Additional arguments. Currently unused.
         """
         self.task_corpus = corpus
+        self.document_prompt_type = document_prompt_type
 
         safe_task = task_metadata.name.replace("/", "__")
 
@@ -87,6 +91,7 @@ class PylateSearchEncoder:
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         from mteb._create_dataloaders import create_dataloader
@@ -104,7 +109,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.query,
+            prompt_type=query_prompt_type,
             **encode_kwargs,
         )
         query_idx_to_id = {i: row["id"] for i, row in enumerate(queries)}
@@ -121,6 +126,7 @@ class PylateSearchEncoder:
                 hf_split=hf_split,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=self.document_prompt_type,
             )
         else:
             result_heaps = self._pylate_full_corpus_search(
@@ -132,6 +138,7 @@ class PylateSearchEncoder:
                 hf_split=hf_split,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=self.document_prompt_type,
             )
 
         results = {qid: {} for qid in query_idx_to_id.values()}
@@ -151,6 +158,7 @@ class PylateSearchEncoder:
         top_k: int,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         from pylate import indexes, retrieve
 
@@ -186,7 +194,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -208,7 +216,7 @@ class PylateSearchEncoder:
                 )
         return result_heaps
 
-    def _pylate_rerank_documents(
+    def _pylate_rerank_documents(  # noqa: PLR0913, PLR0917
         self,
         query_idx_to_id: dict[int, str],
         query_embeddings: Array,
@@ -219,6 +227,7 @@ class PylateSearchEncoder:
         hf_split: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank with PyLate's rank.rerank using per-query candidates.
 
@@ -248,7 +257,7 @@ class PylateSearchEncoder:
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -290,6 +299,17 @@ class PylateSearchEncoder:
         return result_heaps
 
 
+def _resolve_model_prompts(
+    built_in_prompts: dict[str, str] | None,
+    model_prompts: dict[str, str] | None,
+) -> dict[str, str] | None:
+    if not model_prompts:
+        return built_in_prompts or None
+    if built_in_prompts:
+        logger.info(f"Model.prompts will be overwritten with {model_prompts}")
+    return AbsEncoder.validate_task_to_prompt_name(model_prompts)
+
+
 class MultiVectorModel(PylateSearchEncoder):
     task_corpus: CorpusDatasetType | None = None
 
@@ -309,14 +329,9 @@ class MultiVectorModel(PylateSearchEncoder):
 
         self.model_name = model_name
         self.model = ColBERT(self.model_name, revision=revision, **kwargs)
-        built_in_prompts = getattr(self.model, "prompts", None)
-        if built_in_prompts and not model_prompts:
-            self.model_prompts = built_in_prompts
-        elif model_prompts and built_in_prompts:
-            logger.info(f"Model.prompts will be overwritten with {model_prompts}")
-            self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
-        elif model_prompts:
-            self.model_prompts = AbsEncoder.validate_task_to_prompt_name(model_prompts)
+        self.model_prompts = _resolve_model_prompts(
+            getattr(self.model, "prompts", None), model_prompts
+        )
         self.base_index_dir = Path(index_dir) if index_dir else None
         self._index_name = index_name
         self._index_autodelete = index_autodelete
@@ -381,7 +396,8 @@ colbert_v2 = ModelMeta(
         "MSMARCO",
         "mMARCO-NL",
     },
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 jina_colbert_v2 = ModelMeta(
@@ -441,7 +457,7 @@ jina_colbert_v2 = ModelMeta(
         "DuRetrieval",
         "MIRACL",
     },
-    citation="""@inproceedings{xiao-etal-2024-jina,
+    citation="""@inproceedings{jha_jina-colbert-v2_2024,
     title = "{J}ina-{C}ol{BERT}-v2: A General-Purpose Multilingual Late Interaction Retriever",
     author = {Jha, Rohan  and
       Wang, Bo  and
@@ -463,9 +479,14 @@ jina_colbert_v2 = ModelMeta(
     url = "https://aclanthology.org/2024.mrl-1.11/",
     doi = "10.18653/v1/2024.mrl-1.11",
     pages = "159--166",
-    abstract = "Multi-vector dense models, such as ColBERT, have proven highly effective in information retrieval. ColBERT`s late interaction scoring approximates the joint query-document attention seen in cross-encoders while maintaining inference efficiency closer to traditional dense retrieval models, thanks to its bi-encoder architecture and recent optimizations in indexing and search. In this paper, we introduce a novel architecture and a training framework to support long context window and multilingual retrieval. Leveraging Matryoshka Representation Loss, we further demonstrate that the reducing the embedding dimensionality from 128 to 64 has insignificant impact on the model`s retrieval performance and cut storage requirements by up to 50{\\%}. Our new model, Jina-ColBERT-v2, demonstrates strong performance across a range of English and multilingual retrieval tasks,"
 }""",
-    extra_requirements_groups=["pylate", "jina"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "pylate>=1.3.1; python_version < '3.15'",
+        "transformers<5",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 
@@ -511,7 +532,7 @@ lightonai__gte_moderncolbert_v1 = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 perplexity__pplx_embed_v1_late_0_6b = ModelMeta(
@@ -540,7 +561,7 @@ perplexity__pplx_embed_v1_late_0_6b = ModelMeta(
     adapted_from="perplexity-ai/pplx-embed-v1-0.6b",
     superseded_by=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -571,7 +592,7 @@ topk_io__iso_moderncolbert = ModelMeta(
     training_datasets={
         "MSMARCO",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 # Code fine-tuning data from LateOn-Code (training splits)
@@ -637,7 +658,7 @@ lightonai__late_on_code_pretrain = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -677,7 +698,7 @@ lightonai__late_on_code = ModelMeta(
         "CornStack",
     }
     | late_on_code_fine_tuning_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__late_on_code_edge_pretrain = ModelMeta(
@@ -719,7 +740,7 @@ lightonai__late_on_code_edge_pretrain = ModelMeta(
         "MultiLongDocRetrieval",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -763,7 +784,7 @@ lightonai__late_on_code_edge = ModelMeta(
         "CornStack",
     }
     | late_on_code_fine_tuning_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -788,7 +809,7 @@ nomic_embed_supervised_data = {
     "HotpotQAHardNegatives.v2",
     "NanoHotpotQARetrieval",
 }
-colbert_zero_citation = """@misc{chaffin2026colbertzeropretrainpretraincolbert,
+colbert_zero_citation = """@misc{chaffin_colbert-zero_2026,
   title         = {ColBERT-Zero: To Pre-train Or Not To Pre-train ColBERT models},
   author        = {Antoine Chaffin and Luca Arnaboldi and Amélie Chatelain and Florent Krzakala},
   year          = {2026},
@@ -823,7 +844,7 @@ lightonai__colbert_zero_unsupervised = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -853,7 +874,7 @@ lightonai__colbert_zero_supervised = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data | nomic_embed_supervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__colbert_zero = ModelMeta(
@@ -882,7 +903,7 @@ lightonai__colbert_zero = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data | nomic_embed_supervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__reason_moderncolbert = ModelMeta(
@@ -927,7 +948,7 @@ lightonai__reason_moderncolbert = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 denseon_lateon_unsupervised_data = {
@@ -949,7 +970,7 @@ denseon_lateon_supervised_data = {
     "ClimateFEVER",
 }
 
-denseon_lateon_citation = r"""@misc{sourty2026denseonlateonfullyopen,
+denseon_lateon_citation = r"""@misc{sourty_denseon_2026,
   title         = {DenseOn with the LateOn: Fully Open Dense and Late-Interaction Models for Multilingual, Long-Context, and Code Search},
   author        = {Raphaël Sourty and Antoine Chaffin and Paulo Roberto Moura Junior and Amélie Chatelain},
   year          = {2026},
@@ -985,7 +1006,7 @@ lightonai__lateon_unsupervised = ModelMeta(
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data,
     citation=denseon_lateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1015,7 +1036,7 @@ lightonai__lateon = ModelMeta(
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
     citation=denseon_lateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 # The multilingual pre-training and fine-tuning corpora are translate-train
@@ -1085,7 +1106,7 @@ lightonai__mlateon_unsupervised = ModelMeta(
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data,
     citation=mdenseon_mlateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1116,7 +1137,7 @@ lightonai__mlateon = ModelMeta(
     | mdenseon_mlateon_organic_data
     | mdenseon_mlateon_code_data,
     citation=mdenseon_mlateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1148,5 +1169,5 @@ nlpai_lab__kure_v2 = ModelMeta(
     adapted_from="skt/A.X-Encoder-base",
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )

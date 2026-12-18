@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-MOCOV3_CITATION = """@inproceedings{chen2021mocov3,
+MOCOV3_CITATION = """@inproceedings{chen_empirical_2021,
   author = {Chen, Xinlei and Xie, Saining and He, Kaiming},
   booktitle = {2021 IEEE/CVF International Conference on Computer Vision (ICCV)},
   doi = {10.1109/iccv48922.2021.00950},
@@ -146,7 +146,7 @@ mocov3_vit_base = ModelMeta(
     use_instructions=False,
     training_datasets=mocov3_training_datasets,
     citation=MOCOV3_CITATION,
-    extra_requirements_groups=["timm"],
+    extra_requirements_groups=["timm>=1.0.18,<1.1.0"],
 )
 
 mocov3_vit_large = ModelMeta(
@@ -172,5 +172,5 @@ mocov3_vit_large = ModelMeta(
     use_instructions=False,
     training_datasets=mocov3_training_datasets,
     citation=MOCOV3_CITATION,
-    extra_requirements_groups=["timm"],
+    extra_requirements_groups=["timm>=1.0.18,<1.1.0"],
 )

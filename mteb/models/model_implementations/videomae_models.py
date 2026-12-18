@@ -200,7 +200,7 @@ class VideoMAEWrapper(AbsEncoder):
 
 
 _VIDEOMAE_CITATION = """
-@inproceedings{tong2022videomae,
+@inproceedings{tong_videomae_2022,
   title={VideoMAE: Masked Autoencoders are Data-Efficient Learners for Self-Supervised Video Pre-Training},
   author={Tong, Zhan and Song, Yibing and Wang, Jue and Wang, Limin},
   booktitle={Advances in Neural Information Processing Systems},
@@ -242,7 +242,7 @@ videomae_base = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 videomae_large = ModelMeta(
@@ -271,7 +271,7 @@ videomae_large = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 videomae_base_finetuned_kinetics = ModelMeta(
@@ -300,5 +300,5 @@ videomae_base_finetuned_kinetics = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

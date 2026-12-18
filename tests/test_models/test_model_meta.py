@@ -5,6 +5,8 @@ from typing import Any
 import pytest
 
 import mteb
+from mteb._requires_package import _unmet_requirement
+from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -278,6 +280,40 @@ def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.revision is not None
 
 
+# Models added before this check that set `public_training_data=True`. `True` is still
+# accepted by ModelMeta for backward compatibility, but new models must provide a link.
+_PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST = {
+    "Alibaba-NLP/UEmbed-2B",
+    "Alibaba-NLP/UEmbed-4B",
+    "Alibaba-NLP/UEmbed-9B",
+    "Shuu12121/NightOwl-CodeEmbedding",
+    "kakaobrain/align-base",
+    "naver/splade-v3",
+    "naver/splade_v2_distil",
+    "naver/v-splade-efficient",
+    "naver/v-splade-quality",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
+    "opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
+    "opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
+}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_public_training_code_and_data_are_not_true(model_meta: ModelMeta):
+    """Public training code/data should be a link (or None/False), not just `True`."""
+    if model_meta.name in _PUBLIC_TRAINING_DATA_TRUE_ALLOWLIST:
+        pytest.skip(reason="public_training_data=True kept for backward compatibility")
+    assert model_meta.public_training_code is not True, (
+        f"{model_meta.name}: public_training_code should be a link to the code, not True"
+    )
+    assert model_meta.public_training_data is not True, (
+        f"{model_meta.name}: public_training_data should be a link to the data, not True"
+    )
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # E.g. if a model if adapted_from is set to the model itself, this would cause infinite recursion. This ensures that this attribute can be called
@@ -287,6 +323,19 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
+
+
+_TASK_NAMES_LOWER = {name.lower(): name for name in _TASKS_REGISTRY}
+
+
+@pytest.mark.parametrize("model_meta", mteb.get_model_metas())
+def test_training_datasets_match_task_name_casing(model_meta: ModelMeta):
+    # Zero-shot checks compare names exactly, so "HotPotQA" would not match the "HotpotQA" task.
+    for dataset in model_meta.training_datasets or []:
+        task_name = _TASK_NAMES_LOWER.get(dataset.lower())
+        assert task_name is None or task_name == dataset, (
+            f"{model_meta.name}: training dataset {dataset!r} should be spelled {task_name!r}"
+        )
 
 
 def test_cross_encoders_declare_no_output_dtypes():
@@ -400,6 +449,13 @@ def test_raise_on_invalid_model_name():
     assert len(mdls) == 1
 
 
+@pytest.mark.parametrize("model_names", [["bm25s"], ["bm25s", "mteb/baseline-bm25s"]])
+def test_get_model_metas_renamed_model(model_names: list[str]):
+    with pytest.warns(DeprecationWarning, match="has been renamed"):
+        mdls = mteb.get_model_metas(model_names)
+    assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
+
+
 @pytest.mark.parametrize(
     "model_meta",
     [m for m in mteb.get_model_metas(open_weights=True) if "text" in m.modalities],
@@ -448,7 +504,7 @@ def test_model_to_python():
     superseded_by=None,
     modalities=['text'],
     model_type=['dense'],
-    citation='@inproceedings{reimers-2019-sentence-bert,\\n    title = "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",\\n    author = "Reimers, Nils and Gurevych, Iryna",\\n    booktitle = "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing",\\n    month = "11",\\n    year = "2019",\\n    publisher = "Association for Computational Linguistics",\\n    url = "http://arxiv.org/abs/1908.10084",\\n}\\n',
+    citation='@misc{reimers_sentence-bert_2019,\\n  archiveprefix = {arXiv},\\n  author = {Nils Reimers and Iryna Gurevych},\\n  eprint = {1908.10084},\\n  primaryclass = {cs.CL},\\n  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},\\n  url = {https://arxiv.org/abs/1908.10084},\\n  year = {2019},\\n}\\n',
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
@@ -543,10 +599,58 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
+@pytest.mark.parametrize(
+    ("entries", "command"),
+    [
+        (["transformers>=999.0.0"], 'pip install mteb "transformers>=999.0.0"'),
+        (
+            ["image", "transformers>=999.0.0"],
+            'pip install mteb[image] "transformers>=999.0.0"',
+        ),
+    ],
+)
+def test_model_meta_version_not_met(entries: list[str], command: str):
+    """An entry with a version is checked as a requirement and is part of the install command."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": entries}
+    )
+    with pytest.raises(
+        ImportError,
+        match=r"(?s)transformers>=999\.0\.0 \(installed: .*"
+        + re.escape(f"You can install it with `{command}`."),
+    ):
+        model_meta._check_requirements()
+
+
+def test_model_meta_auto_install_version(monkeypatch: pytest.MonkeyPatch):
+    """mteb is installed together with the version, so that its dependencies are resolved again."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": ["transformers>=999.0.0"]}
+    )
+    monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
+    monkeypatch.setattr("mteb._requires_package.shutil.which", lambda _: None)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(
+        "mteb._requires_package.subprocess.run",
+        lambda command, check: commands.append(command),
+    )
+
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
+
+    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+
+
+def test_unmet_requirement_accepts_prerelease(monkeypatch: pytest.MonkeyPatch):
+    """A version installed from git, like 5.21.0.dev0, meets a lower bound below it."""
+    monkeypatch.setattr("importlib.metadata.version", lambda _: "5.21.0.dev0")
+    assert _unmet_requirement("transformers>=5.15.0") is None
+
+
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     with pytest.raises(
@@ -554,7 +658,7 @@ def test_model_meta_dependencies_not_installed_group():
         match=(
             'Model google/vggish is missing required dependencies:( torchaudio; extra == "audio",)? '
             + re.escape(
-                'torch-vggish-yamnet==0.2.1; extra == "torch-vggish-yamnet".\nYou can install it with `pip install mteb[torch-vggish-yamnet,audio]`.'
+                'codecarbon<3.0.0,>=2.0.0; extra == "codecarbon".\nYou can install it with `pip install mteb[codecarbon,audio]`.'
             )
         ),
     ):
@@ -565,14 +669,14 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     """When MTEB_AUTO_INSTALL_EXTRAS is set, missing deps trigger an install attempt."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
 
     install_calls: list[tuple[str | None, list[str]]] = []
 
-    def fake_install(name, groups):
+    def fake_install(name, groups, requirements=()):
         install_calls.append((name, list(groups)))
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
@@ -585,19 +689,19 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     assert len(install_calls) == 1
     name, groups = install_calls[0]
     assert name == "google/vggish"
-    assert "torch-vggish-yamnet" in groups
+    assert "codecarbon" in groups
 
 
 def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     """Without the env var, no install is attempted and the error is raised directly."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)
 
-    def fail_install(name, groups):
+    def fail_install(name, groups, requirements=()):
         raise AssertionError("install should not be attempted")
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fail_install)
@@ -624,6 +728,24 @@ def test_model_validate_json_resolved():
     json_data_unknown = json.dumps(meta_dict)
     parsed_unknown = ModelMeta.model_validate_json_resolved(json_data_unknown)
     assert parsed_unknown.loader is None
+
+
+@pytest.mark.parametrize("similarity_fn_name", list(ScoringFunction))
+def test_model_meta_json_roundtrip_keeps_similarity_fn_name(
+    similarity_fn_name: ScoringFunction,
+):
+    """The saved `model_meta.json` of a model must load back for every similarity function."""
+    meta = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "revision": "rev",
+            "similarity_fn_name": similarity_fn_name,
+        }
+    )
+
+    parsed = ModelMeta.model_validate_json_resolved(json.dumps(meta.to_dict()))
+
+    assert parsed.similarity_fn_name is similarity_fn_name
 
 
 def test_get_model_metas_n_parameters_lower_bound():
@@ -709,3 +831,17 @@ def test_model_meta_dtypes_are_named_not_torch_objects() -> None:
     assert isinstance(declared, OutputDType)
     assert declared.get_dtype() is torch.float16
     assert getattr(torch, declared) is torch.float16
+
+
+@pytest.mark.parametrize(
+    "name", ["model_names", "languages", "frameworks", "model_types", "modalities"]
+)
+def test_get_model_metas_rejects_single_string(name: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        mteb.get_model_metas(**{name: "text"})
+
+
+def test_get_benchmarks_rejects_single_string():
+    with pytest.raises(TypeError, match="`names` must be a list of strings"):
+        mteb.get_benchmarks(names="MTEB(eng, v2)")

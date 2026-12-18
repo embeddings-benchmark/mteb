@@ -4,8 +4,10 @@ import shutil
 from copy import copy
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
+import sentence_transformers
 from datasets.exceptions import DatasetNotFoundError
 from torch.utils.data import DataLoader
 
@@ -13,25 +15,21 @@ import mteb
 from mteb import SentenceTransformerEncoderWrapper
 from mteb.abstasks.abstask import AbsTask
 from mteb.cache import ResultCache
+from mteb.evaluate import _sanitize_model
 from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
     MOCK_MVEB_TASK_GRID,
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
 )
 from mteb.mocks.mock_tasks import (
     MockAggregatedTask,
     MockClassificationTask,
-    MockMultilabelClassification,
     MockMultilingualClassificationTask,
     MockMultilingualRetrievalTask,
-    MockPairClassificationTask,
     MockRetrievalTask,
-    MockSTSTask,
-    MockSummarizationTask,
-    MockTextZeroShotClassificationTask,
-    MockZeroShotClassificationTask,
 )
-from mteb.models import ModelMeta
+from mteb.models import ModelMeta, MultiVectorWrapper, SparseEncoderWrapper
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.models_protocols import EncoderProtocol
@@ -46,6 +44,50 @@ mock_retrieval = (
     MockRetrievalTask(),
     pytest.approx(0.63093),
 )
+
+
+encoder_cases = [
+    (
+        sentence_transformers.SentenceTransformer,
+        SentenceTransformerEncoderWrapper,
+        "dense",
+    ),
+]
+if hasattr(sentence_transformers, "SparseEncoder"):
+    encoder_cases.append(
+        (sentence_transformers.SparseEncoder, SparseEncoderWrapper, "sparse")
+    )
+if hasattr(sentence_transformers, "MultiVectorEncoder"):
+    encoder_cases.append(
+        (
+            sentence_transformers.MultiVectorEncoder,
+            MultiVectorWrapper,
+            "late-interaction",
+        )
+    )
+
+
+@pytest.mark.parametrize(("encoder", "wrapper", "model_type"), encoder_cases)
+def test_sanitize_model(
+    encoder: type,
+    wrapper: type[
+        SentenceTransformerEncoderWrapper | SparseEncoderWrapper | MultiVectorWrapper
+    ],
+    model_type: str,
+):
+    # Keep both isinstance checks true even on versions with separate encoder classes.
+    class MockEncoder(MockSentenceTransformer, encoder):
+        truncate_dim = None
+
+        def get_max_seq_length(self):
+            return 10
+
+    model = MockEncoder()
+    wrapped, meta, _, _ = _sanitize_model(model)
+
+    assert isinstance(wrapped, wrapper)
+    assert wrapped.model is model
+    assert meta.model_type == [model_type]
 
 
 @pytest.mark.parametrize(
@@ -74,6 +116,23 @@ def test_evaluate(model: EncoderProtocol, task: AbsTask, expected_score: float):
 def test_evaluate_w_multiple_tasks(model: EncoderProtocol, tasks: list[AbsTask]):
     results = mteb.evaluate(model, tasks, cache=None, co2_tracker=False)
     assert len(results) == len(tasks), "should return exactly one result per task"
+
+
+@pytest.mark.parametrize("num_proc", [None, 1])
+def test_evaluate_task_iterator(num_proc: int | None):
+    tasks = [MockClassificationTask(), MockRetrievalTask()]
+    results = mteb.evaluate(
+        MockSentenceTransformer(),
+        iter(tasks),
+        cache=None,
+        co2_tracker=False,
+        num_proc=num_proc,
+    )
+
+    assert [result.task_name for result in results] == [
+        task.metadata.name for task in tasks
+    ]
+    assert [result.get_score() for result in results] == pytest.approx([1, 0.63093])
 
 
 def test_evaluate_w_no_tasks():
@@ -299,6 +358,23 @@ def test_evaluate_merged_results_filtered_to_task(tmp_path: Path):
     assert set(cached[0].eval_splits) == {"val", "test"}
 
 
+def test_evaluate_reranking_does_not_reuse_cached_retrieval(tmp_path: Path):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(tmp_path / "cache")
+    retrieval = mteb.evaluate(
+        model, MockRetrievalTask(), cache=cache, prediction_folder=tmp_path
+    )[0]
+
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    expected = mteb.evaluate(model, rerank_task, cache=None)[0]
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    reranked = mteb.evaluate(model, rerank_task, cache=cache)[0]
+    assert reranked.get_score() == expected.get_score() != retrieval.get_score()
+
+    retrieval_again = mteb.evaluate(model, MockRetrievalTask(), cache=cache)[0]
+    assert retrieval_again.get_score() == retrieval.get_score()
+
+
 def test_evaluate_aggregate_ignores_extra_cached_subtask_subsets(tmp_path: Path):
     model = mteb.get_model("mteb/baseline-random-encoder")
     task = MockAggregatedTask()
@@ -378,6 +454,90 @@ def test_evaluate_aggregated_task():
     model = mteb.get_model("mteb/baseline-random-encoder")
     task = MockAggregatedTask()
     mteb.evaluate(model, task, cache=None)
+
+
+def _aggregate_result_path(model, task: MockAggregatedTask, cache: ResultCache) -> Path:
+    return cache.get_task_result_path(
+        task.metadata.name,
+        model.mteb_model_meta.model_name_as_path(),
+        model.mteb_model_meta.revision,
+    )
+
+
+def _evaluate_with_failed_subtask(
+    model,
+    task: MockAggregatedTask,
+    cache: ResultCache,
+    monkeypatch: pytest.MonkeyPatch,
+    overwrite_strategy: str = "only-missing",
+):
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            type(task.metadata.tasks[0]),
+            "evaluate",
+            Mock(side_effect=RuntimeError("subtask failed")),
+        )
+        return mteb.evaluate(
+            model,
+            task,
+            cache=cache,
+            raise_error=False,
+            overwrite_strategy=overwrite_strategy,
+            co2_tracker=False,
+        )
+
+
+def test_evaluate_aggregate_does_not_cache_failed_subtask(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Without all subtasks the aggregate has no score, so a rerun has to compute it instead of loading None."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    task = MockAggregatedTask()
+    cache = ResultCache(tmp_path)
+
+    failed = _evaluate_with_failed_subtask(model, task, cache, monkeypatch)
+    assert failed.exceptions
+    assert not _aggregate_result_path(model, task, cache).exists()
+
+    result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    assert not result.exceptions
+    assert result[0].scores[task.eval_splits[0]][0]["main_score"] is not None
+
+
+def test_evaluate_aggregate_failed_subtask_keeps_cached_score(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """A failed rerun must not replace a finished aggregate result with None."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    task = MockAggregatedTask()
+    cache = ResultCache(tmp_path)
+    mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    path = _aggregate_result_path(model, task, cache)
+    expected = path.read_text()
+
+    _evaluate_with_failed_subtask(
+        model, task, cache, monkeypatch, overwrite_strategy="always"
+    )
+
+    assert path.read_text() == expected
+
+
+def test_evaluate_aggregate_recomputes_cached_none_score(tmp_path: Path):
+    """Result files already saved with a None score are treated as missing."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    task = MockAggregatedTask()
+    cache = ResultCache(tmp_path)
+    expected = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0].get_score()
+
+    path = _aggregate_result_path(model, task, cache)
+    cached = json.loads(path.read_text())
+    scores = cached["scores"][task.eval_splits[0]][0]
+    scores["main_score"] = None
+    scores[task.metadata.main_score] = None
+    path.write_text(json.dumps(cached))
+
+    result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    assert result[0].get_score() == expected
 
 
 def test_evaluate_aggregated_task_with_cache(tmp_path: Path):
@@ -490,6 +650,26 @@ def test_run_list_with_error():
     assert len(results.exceptions) == 1
 
 
+def test_evaluate_model_meta_load_error():
+    """Test that model loading errors are suppressed when raise_error=False"""
+    task = MockClassificationTask()
+
+    def failing_loader(*args: Any, **kwargs: Any):
+        raise RuntimeError("Failed to download model weights")
+
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"loader": failing_loader}
+    )
+
+    with pytest.raises(RuntimeError, match="Failed to download model weights"):
+        mteb.evaluate(meta, task, cache=None)
+
+    results = mteb.evaluate(meta, task, cache=None, raise_error=False)
+    assert len(results.task_results) == 0
+    assert len(results.exceptions) == 1
+    assert "Failed to download model weights" in str(results.exceptions[0].exception)
+
+
 def test_evaluate_unloads_data_when_not_preloaded():
     """Test that evaluate() unloads data when it was not preloaded."""
     model = MockSentenceTransformer()
@@ -534,6 +714,51 @@ def test_evaluate_experiment(tmp_path: Path):
         / "MockClassificationTask.json"
     )
     assert (tmp_path / expected_path).exists()
+
+
+def test_evaluate_keeps_torch_dtypes_separate() -> None:
+    import torch
+
+    runs = []
+    for dtype in (torch.float32, torch.float64):
+        model = mteb.get_model(
+            "mteb/baseline-random-encoder", array_framework="torch", dtype=dtype
+        )
+        result = mteb.evaluate(
+            model, MockRetrievalTask(), cache=None, co2_tracker=False
+        )
+        assert result.model_meta is not None
+        assert result.model_meta.experiment_kwargs == {
+            "array_framework": "torch",
+            "dtype": dtype,
+        }
+        runs.append(result)
+
+    scores = mteb.BenchmarkResults(model_results=runs).to_dataframe(format="long")
+    assert set(scores["experiment_id"]) == {
+        "array_framework_torch__dtype_torch.float32",
+        "array_framework_torch__dtype_torch.float64",
+    }
+
+
+def test_evaluate_keeps_embedding_dimensions_separate() -> None:
+    runs = [
+        mteb.evaluate(
+            mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim),
+            MockRetrievalTask(),
+            cache=None,
+            co2_tracker=False,
+        )
+        for dim in (None, 10)
+    ]
+    results = mteb.BenchmarkResults(model_results=runs)
+    scores = results.to_dataframe(format="long")
+
+    assert len(scores) == 2
+    assert scores.set_index("experiment_id")["score"].to_dict() == {
+        "": runs[0][0].get_score(),
+        "embed_dim_10": runs[1][0].get_score(),
+    }
 
 
 @pytest.mark.parametrize("embed_dim", [None, 10])
@@ -595,7 +820,12 @@ def test_precision_arg(tmp_path: Path):
     task = MockClassificationTask()
     cache = ResultCache(tmp_path)
 
-    mteb.evaluate(model, task, cache=cache, encode_kwargs={"precision": "int8"})
+    result = mteb.evaluate(
+        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+    )
+    assert result.experiment_name == "output_dtypes_int8"
+    assert result.model_meta is not None
+    assert result.model_meta.experiment_kwargs == {"output_dtypes": "int8"}
 
     default_path = (
         tmp_path
@@ -622,15 +852,7 @@ def test_precision_arg(tmp_path: Path):
 
 @pytest.mark.parametrize(
     "task",
-    [
-        MockClassificationTask(),
-        MockMultilabelClassification(),
-        MockPairClassificationTask(),
-        MockSTSTask(),
-        MockSummarizationTask(),
-        MockTextZeroShotClassificationTask(),
-        MockZeroShotClassificationTask(),
-    ],
+    MOCK_TASK_TEST_GRID_MONOLINGUAL,
     ids=lambda x: x.metadata.name,
 )
 def test_num_proc_reaches_every_dataloader(task: AbsTask) -> None:

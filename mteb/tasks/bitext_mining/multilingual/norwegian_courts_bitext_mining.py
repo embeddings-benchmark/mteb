@@ -10,7 +10,7 @@ class NorwegianCourtsBitextMining(AbsTaskBitextMining):
             "revision": "ddf68e49e8d393964288ad5b498f1d61cca7b23f",
         },
         description="Nynorsk and Bokmål parallel corpus from Norwegian courts. Norwegian courts have two standardised written languages. Bokmål is a variant closer to Danish, while Nynorsk was created to resemble regional dialects of Norwegian.",
-        reference="https://opus.nlpl.eu/index.php",
+        reference="https://opus.nlpl.eu/",
         type="BitextMining",
         category="t2t",
         modalities=["text"],
@@ -25,7 +25,7 @@ class NorwegianCourtsBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{opus4,
+@inproceedings{tiedemann_opus-mt_2020,
   author = {Tiedemann, J{\"o}rg and Thottingal, Santhosh},
   booktitle = {Proceedings of the 22nd Annual Conference of the European Association for Machine Translation (EAMT)},
   title = {OPUS-MT — Building open translation services for the World},

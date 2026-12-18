@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-MODEL2VEC_CITATION = """@software{minishlab2024model2vec,
+MODEL2VEC_CITATION = """@software{tulkens_model2vec_2024,
   author       = {Stephan Tulkens and {van Dongen}, Thomas},
   title        = {Model2Vec: Fast State-of-the-Art Static Embeddings},
   year         = {2024},
@@ -455,6 +455,45 @@ potion_code_16m_v2 = ModelMeta(
     ),
 )
 
+blink_code_16m = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="minishlab/blink-code-16M",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="0a07cdda43248eb21100b34aefa15958a1e5ac17",
+    release_date="2026-11-24",
+    n_parameters=16_000_000,
+    n_embedding_parameters=16_000_000,
+    memory_usage_mb=61,
+    max_tokens=np.inf,
+    embed_dim=256,
+    license="mit",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["NumPy", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/minishlab/blink-code-16M",
+    use_instructions=False,
+    adapted_from="nomic-ai/CodeRankEmbed",
+    superseded_by=None,
+    # Contrastive training uses the train splits of these CoIR tasks (StackOverflowQA has none), with every test
+    # query and relevant test document removed, plus CoRNStack.
+    training_datasets={
+        "CoRNStack",
+        "AppsRetrieval",
+        "CodeFeedbackMT",
+        "CodeFeedbackST",
+        "CodeSearchNetCCRetrieval",
+        "CodeTransOceanContest",
+        "CodeTransOceanDL",
+        "CosQA",
+        "COIRCodeSearchNetRetrieval",
+        "SyntheticText2SQL",
+    },
+    public_training_code=None,
+    public_training_data="https://huggingface.co/minishlab/blink-code-16M#training",
+    citation=MODEL2VEC_CITATION,
+)
+
 # Distilled from bge-base-en-v1.5, then trained on LightOn's data. The hard-negative data
 # (lightonai/embeddings-fine-tuning-filtered-en) contains FiQA, NQ, HotpotQA, MS MARCO, FEVER, SQuAD v2,
 # TriviaQA, MIRACL and MLDR. From the contrastive pairs (lightonai/embeddings-pre-training-curated),
@@ -706,7 +745,7 @@ pubmed_bert_100k = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-100K#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_500k = ModelMeta(
@@ -732,7 +771,7 @@ pubmed_bert_500k = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-500K#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_1m = ModelMeta(
@@ -758,7 +797,7 @@ pubmed_bert_1m = ModelMeta(
     training_datasets=set(),
     public_training_code="https://huggingface.co/NeuML/pubmedbert-base-embeddings-1M#training",
     public_training_data="https://pubmed.ncbi.nlm.nih.gov/download/",
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=["model2vec>=0.3.0"],
 )
 
 pubmed_bert_2m = ModelMeta(

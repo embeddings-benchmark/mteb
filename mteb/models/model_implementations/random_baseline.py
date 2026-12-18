@@ -21,7 +21,7 @@ from mteb.types import PromptType
 
 if TYPE_CHECKING:
     import torch
-    from numpy.typing import NDArray
+    from numpy.typing import DTypeLike, NDArray
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
@@ -341,7 +341,7 @@ class RandomEncoderBaseline:
         model_name: str,
         revision: str | None,
         array_framework: Literal["numpy", "torch"] = "numpy",
-        dtype: torch.dtype | np.floating = np.float32,
+        dtype: torch.dtype | DTypeLike = np.float32,
         embed_dim: int | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
@@ -373,6 +373,21 @@ class RandomEncoderBaseline:
             inputs, fps=self.fps, max_frames=self.max_frames, num_frames=self.num_frames
         )
         embedding = _batch_to_embeddings(inputs, self.embedding_dim)
+        info = None
+        if isinstance(self.dtype, torch.dtype):
+            # torch.iinfo only accepts integer dtypes, which excludes bool.
+            if not (
+                self.dtype.is_floating_point
+                or self.dtype.is_complex
+                or self.dtype == torch.bool
+            ):
+                info = torch.iinfo(self.dtype)
+        elif np.issubdtype(self.dtype, np.integer):
+            info = np.iinfo(self.dtype)
+        if info is not None:
+            # A direct integer cast would truncate every sample in [0, 1) to zero.
+            embedding = np.floor(embedding * (info.max - info.min + 1)) + info.min
+
         if self.array_framework == "torch":
             return torch.tensor(embedding, dtype=self.dtype)
         return embedding.astype(self.dtype)
@@ -565,10 +580,19 @@ class RandomSparseEncoderBaseline:
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
+        import torch
+
         _attach_modality_collator(
             inputs, fps=self.fps, max_frames=self.max_frames, num_frames=self.num_frames
         )
-        return _batch_to_sparse_embeddings(inputs, self.embedding_dim, self.n_nonzero)
+        embeddings = _batch_to_sparse_embeddings(
+            inputs, self.embedding_dim, self.n_nonzero
+        )
+        # like SparseEncoderWrapper: sparse tensors for retrieval, dense arrays otherwise
+        if task_metadata.simplified_task_type != "retrieval":
+            return embeddings
+
+        return torch.from_numpy(embeddings).to_sparse_coo()
 
     def similarity(
         self,
@@ -586,7 +610,7 @@ class RandomSparseEncoderBaseline:
         """
         return select_similarity(
             embeddings1, embeddings2, self.mteb_model_meta.similarity_fn_name
-        )
+        ).to_dense()
 
     def similarity_pairwise(
         self,

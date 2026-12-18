@@ -44,7 +44,10 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
         self.apply_instruction_to_passages = apply_instruction_to_passages
         self.prompts_dict = prompts_dict
 
-        tokenizer_params = {}
+        # The model card encodes plain text (https://huggingface.co/BMRetriever/BMRetriever-7B);
+        # without chat_template=None, sentence-transformers>=5.4 renders it through the
+        # 7B tokenizer's chat template, with the instruction as a system message.
+        tokenizer_params: dict[str, Any] = {"revision": revision, "chat_template": None}
         if add_eos_token:
             tokenizer_params["add_eos_token"] = add_eos_token
         if max_seq_length is not None:
@@ -53,20 +56,20 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
             tokenizer_params["padding_side"] = padding_side
         kwargs.setdefault("tokenizer_args", {}).update(tokenizer_params)
         kwargs.setdefault("config_args", {}).update(revision=revision)
+        kwargs["model_args"] = {**kwargs.get("model_args", {}), "revision": revision}
 
         transformer = Transformer(
             model_name,
-            device=device,
             **kwargs,
         )
         pooling = Pooling(
             transformer.get_word_embedding_dimension(), pooling_mode="lasttoken"
         )
-        self.model = SentenceTransformer(modules=[transformer, pooling])
+        self.model = SentenceTransformer(modules=[transformer, pooling], device=device)
 
 
 BMRETRIEVER_CITATION = """
-@inproceedings{xu-etal-2024-bmretriever,
+@inproceedings{xu_bmretriever_2024,
     title = "{BMR}etriever: Tuning Large Language Models as Better Biomedical Text Retrievers",
     author = "Xu, Ran and Shi, Wenqi and Yu, Yue and Zhuang, Yuchen and Zhu, Yanqiao and Wang, May Dongmei and Ho, Joyce C. and Zhang, Chao and Yang, Carl",
     booktitle = "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing",
