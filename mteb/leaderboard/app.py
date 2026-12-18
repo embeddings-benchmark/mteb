@@ -18,6 +18,7 @@ import polars as pl
 import mteb
 from mteb.benchmarks._create_table import _is_zero_shot_cached, _pad_missing_scores
 from mteb.benchmarks._leaderboard_menu import (
+    DEFAULT_BENCHMARK_NAME,
     GP_BENCHMARK_ENTRIES,
     R_BENCHMARK_ENTRIES,
     MenuEntry,
@@ -25,10 +26,7 @@ from mteb.benchmarks._leaderboard_menu import (
 from mteb.benchmarks.benchmark import Benchmark, RtebBenchmark
 from mteb.cache import ResultCache
 from mteb.get_tasks import _TASKS_REGISTRY
-from mteb.leaderboard.benchmark_selector import (
-    DEFAULT_BENCHMARK_NAME,
-    _make_selector,
-)
+from mteb.leaderboard.benchmark_selector import _make_selector
 from mteb.leaderboard.event_logger import EventLogger
 from mteb.leaderboard.figures import (
     _performance_over_time_plot,
@@ -441,8 +439,8 @@ def get_leaderboard_app(  # noqa: PLR0914
                 load + per-benchmark processing); otherwise it builds them and saves the
                 parquet for next time. Use rebuild=True to pick up newly added results.
         cache_repo_id: Optional HF dataset repo id (e.g. "mteb/results"). When set and
-                rebuild/push_cache are False, startup loads the parquet cache from the hub
-                (``hf://datasets/{cache_repo_id}/leaderboard/benchmark_results.parquet``)
+                rebuild is False, startup loads the parquet cache from the hub
+                (``hf://datasets/{cache_repo_id}/data/train-*.parquet``)
                 before falling back to the local parquet cache or a full rebuild.
 
     Returns:

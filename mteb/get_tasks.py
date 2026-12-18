@@ -215,15 +215,16 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
         if limit_n_entries and df.shape[0]:  # ensure that there are entries
             for col in df.columns:
-                # check if content is a list or set
-                if isinstance(df[col].iloc[0], list | set):
+                if any(isinstance(val, list | set) for val in df[col]):
                     _col = []
                     for val in df[col]:
-                        str_col = self._limit_entries_in_cell(val, limit_n_entries)
-
-                        # escape } and { characters
-                        str_col = str_col.replace("{", "\\{").replace("}", "\\}")
-                        _col.append(str_col)
+                        if isinstance(val, list | set):
+                            str_col = self._limit_entries_in_cell(val, limit_n_entries)
+                            # escape } and { characters
+                            str_col = str_col.replace("{", "\\{").replace("}", "\\}")
+                            _col.append(str_col)
+                        else:
+                            _col.append(val)
                     df[col] = _col
 
         if group_indices:

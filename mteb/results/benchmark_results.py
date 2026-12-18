@@ -6,11 +6,11 @@ import logging
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
 import pandas as pd
 import polars as pl
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
@@ -848,12 +848,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         Args:
             source: Local parquet path, or a HF dataset repo id when ``from_hub=True``.
-            from_hub: Load from the HF Hub via ``datasets`` instead of a local path.
+            from_hub: Read the training shards directly from the HF Hub.
         """
         if from_hub:
-            return cast(
-                "pl.DataFrame", load_dataset(str(source), split="train").to_polars()
-            )
+            return pl.read_parquet(f"hf://datasets/{source}/data/train-*.parquet")
         return pl.read_parquet(source)
 
     @staticmethod
@@ -873,6 +871,13 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     @staticmethod
     def split_leaderboard_frame(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Split a combined leaderboard frame into per-benchmark frames."""
+        if _BENCHMARK_COLUMN in combined.columns:
+            return {
+                name: frame
+                for (name,), frame in combined.partition_by(
+                    _BENCHMARK_COLUMN, include_key=False, as_dict=True
+                ).items()
+            }
         return BenchmarkResults._split_by_benchmark_tasks(combined)
 
     @staticmethod

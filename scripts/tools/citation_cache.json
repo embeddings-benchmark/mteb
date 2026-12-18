@@ -4361,6 +4361,16 @@
                 "note": ""
             }
         },
+        "ma_drama_2025||2502.18460|drama: diverse augmentation from large language models to smaller dense retrievers|2025": {
+            "stored_at": 1797601442.6189983,
+            "value": {
+                "verdict": "OK",
+                "found_title": "DRAMA: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ma_fine-tuning_2024|10.1145/3626772.3657951||fine-tuning llama for multi-stage text retrieval|2024": {
             "stored_at": 1796921522.684784,
             "value": {
@@ -7089,6 +7099,16 @@
                 "source": "datacite:doi",
                 "similarity": 0.25,
                 "note": "identifier resolves to a different title"
+            }
+        },
+        "tzachor_vidvec_2026|||vidvec: unlocking video mllm embeddings for video-text retrieval|2026": {
+            "stored_at": 1797598461.7256079,
+            "value": {
+                "verdict": "OK",
+                "found_title": "VidVec: Unlocking Video MLLM Embeddings for Video-Text Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "tzanetakis_musical_2002|10.1109/TSA.2002.800560||musical genre classification of audio signals|2002": {
