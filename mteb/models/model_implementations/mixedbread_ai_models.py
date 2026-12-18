@@ -333,7 +333,7 @@ MXBAI_RERANK_V2_LANGUAGES = [
     "nld-Latn",
     "nor-Latn",
     "ori-Orya",
-    "orm-Ethi",
+    "orm-Latn",
     "pan-Guru",
     "pol-Latn",
     "por-Latn",
