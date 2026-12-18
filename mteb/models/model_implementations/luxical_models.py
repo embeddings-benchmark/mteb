@@ -92,7 +92,7 @@ luxical_one = ModelMeta(
     training_datasets=arctic_embed_m_v2_0.training_datasets,
     adapted_from=None,  # trained from scratch by distillation, not a fine-tune
     citation=LUXICAL_ONE_CITATION,
-    extra_requirements_groups=["luxical"],
+    extra_requirements_groups=["luxical>=2.0.0; python_version < '3.15'"],
 )
 LUXICAL_TWO_CITATION = """@misc{datologyai_luxical-two_2026,
   archiveprefix = {arXiv},
@@ -157,5 +157,5 @@ luxical_two = ModelMeta(
     training_datasets=luxical_two_training_data,
     adapted_from=None,  # trained from scratch by distillation, not a fine-tune
     citation=LUXICAL_TWO_CITATION,
-    extra_requirements_groups=["luxical"],
+    extra_requirements_groups=["luxical>=2.0.0; python_version < '3.15'"],
 )
