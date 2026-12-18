@@ -3670,6 +3670,69 @@ MTEB_THA = Benchmark(
     contacts=["anusoft"],
 )
 
+MTEB_TUR = Benchmark(
+    name="MTEB(tur, v1.1)",
+    aliases=["MTEB(tur)"],
+    display_name="Turkish",
+    icon="https://github.com/lipis/flag-icons/raw/260c91531be024944c6514130c5defb2ebb02b7d/flags/4x3/tr.svg",
+    tasks=get_tasks(
+        languages=["tur"],
+        tasks=[
+            # BitextMining
+            "WMT16BitextMining",
+            # Classification
+            "TurkishMovieSentimentClassification.v2",
+            "TurkishProductSentimentClassification.v2",
+            "TurkishNewsCategoryClassification",
+            "Turkish75NewsClassification",
+            "TSTimelineNewsCategoryClassification",
+            "THYSentimentClassification",
+            "TurkishIronyClassification",
+            "TurkishOffensiveLanguageClassification",
+            # Clustering
+            "TurkishAbstractCorpusClustering",
+            "TurkishColumnWritingClustering",
+            # PairClassification
+            "TRMultiNLI",
+            "TRSNLI",
+            "XNLI",
+            # STS
+            "TRSTSBenchmark",
+            # Retrieval
+            "TRSQuADRetrieval",
+            "TQuadRetrieval",
+            "XQuADRetrieval",
+            "TRMSMARCO",
+            "TRNFCorpus",
+            "TRArguAna",
+            "TRCQADupstackGamingRetrieval",
+            "TRFiQA2018",
+            "TRQuoraRetrieval",
+            "TRSCIDOCS",
+            "TRSciFact",
+        ],
+    ),
+    description="TR-MTEB v1.1: the tasks of TR-MTEB (Baysan and Gungor, 2025) with pinned dataset revisions and "
+    "corrected evaluation. Seven translated retrieval tasks now use the full corpus and every relevant document of "
+    "each query, so their TR-MTEB v1 scores are not comparable; TRSNLI and TRMultiNLI drop the pairs without a "
+    "gold label; TurkishOffensiveLanguageClassification parses the OffensEval data correctly and reports macro F1.",
+    reference="https://aclanthology.org/2025.findings-emnlp.471/",
+    citation=r"""
+@inproceedings{baysan_tr-mteb_2025,
+  address = {Suzhou, China},
+  author = {Baysan, Mehmet Selman  and
+Gungor, Tunga},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2025},
+  doi = {10.18653/v1/2025.findings-emnlp.471},
+  pages = {8867--8887},
+  publisher = {Association for Computational Linguistics},
+  title = {{TR}-{MTEB}: A Comprehensive Benchmark and Embedding Model Suite for {T}urkish Sentence Representations},
+  year = {2025},
+}
+""",
+    contacts=["selmanbaysan"],
+)
+
 JINA_VDR = Benchmark(
     name="JinaVDR",
     display_name="Jina Visual Document Retrieval",
