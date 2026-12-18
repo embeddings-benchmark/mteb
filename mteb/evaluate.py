@@ -249,8 +249,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
                     task_name=task.metadata.name,
                     exception=str(e),
                 )
-            if public_only is False:
-                raise e
+            raise
 
     for split, hf_subsets in splits.items():
         tick = monotonic()

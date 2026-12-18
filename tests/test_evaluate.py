@@ -606,6 +606,28 @@ def test_run_private_task_warning(caplog: pytest.LogCaptureFixture):
         assert "Dataset for private task 'Code1Retrieval' not found" in caplog.text
 
 
+def test_public_task_dataset_not_found_reraises_immediately():
+    """Public tasks should re-raise DatasetNotFoundError on load instead of retrying inside task.evaluate."""
+    task = MockRetrievalTask()
+    calls = 0
+
+    def load_data_dataset_not_found(
+        num_proc: int | None = None,
+        timer: TimingStack | None = None,
+        **kwargs: Any,
+    ):
+        nonlocal calls
+        calls += 1
+        raise DatasetNotFoundError("dataset missing")
+
+    task.load_data = load_data_dataset_not_found
+    model = mteb.get_model("mteb/baseline-random-encoder")
+
+    with pytest.raises(DatasetNotFoundError, match="dataset missing"):
+        mteb.evaluate(model, task, cache=None)
+    assert calls == 1
+
+
 def test_run_private_task():
     """Tests that private task is run if it is possible to load the data"""
     task = MockRetrievalTask()
