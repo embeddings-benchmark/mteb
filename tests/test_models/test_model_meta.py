@@ -843,3 +843,30 @@ def test_get_model_metas_rejects_single_string(name: str):
 def test_get_benchmarks_rejects_single_string():
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         mteb.get_benchmarks(names="MTEB(eng, v2)")
+
+
+def test_model_meta_merge_combines_framework_and_model_type() -> None:
+    base = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "revision": "rev1",
+            "framework": ["Transformers", "PyTorch"],
+            "model_type": ["dense"],
+            "embed_dim": 768,
+        }
+    )
+    overwrite = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "framework": ["Sentence Transformers", "PyTorch"],
+            "model_type": ["sparse"],
+            "max_tokens": 512,
+        }
+    )
+
+    merged = base.merge(overwrite)
+
+    assert merged.framework == ["Transformers", "PyTorch", "Sentence Transformers"]
+    assert merged.model_type == ["dense", "sparse"]
+    assert merged.embed_dim == 768
+    assert merged.max_tokens == 512

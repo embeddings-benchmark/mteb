@@ -903,10 +903,11 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue  # skip overwriting revision if overwrite has no revision available
             if key in ["framework", "model_type"]:  # noqa: PLR6201
-                # Combine lists and remove duplicates
-                merged_list = set(merged_data.get(key, [])) | set(value or [])
-                merged_data[key] = list(merged_list)
-            if value is not None:
+                # Combine lists and remove duplicates while preserving order
+                merged_data[key] = list(
+                    dict.fromkeys([*(merged_data.get(key) or []), *(value or [])])
+                )
+            elif value is not None:
                 merged_data[key] = value
 
         return self.model_copy(update=merged_data)
