@@ -1,6 +1,11 @@
 import pytrec_eval
 
-from mteb._evaluators.retrieval_metrics import calculate_pmrr, mrr, recall_cap
+from mteb._evaluators.retrieval_metrics import (
+    calculate_pmrr,
+    mrr,
+    recall_cap,
+    top_k_accuracy,
+)
 from mteb._ranking import rank_documents
 
 
@@ -9,6 +14,18 @@ def test_rank_documents_top_k_matches_full_ranking():
     expected = [("d0", 1.0), ("d2", 0.5), ("d1", 0.5)]
     assert rank_documents(scores) == expected
     assert rank_documents(iter(scores), top_k=2) == expected[:2]
+
+
+def test_top_k_accuracy_records_misses():
+    # A query with no relevant doc in the top k must contribute 0.0; without it
+    # the per-query list is short and its mean is 1.0 whenever any query hits.
+    qrels = {"q1": {"d1": 1}, "q2": {"d2": 1}}
+    results = {"q1": {"d1": 0.9, "d2": 0.1}, "q2": {"d1": 0.9, "d3": 0.8}}
+
+    assert top_k_accuracy(qrels, results, [1, 2]) == {
+        "Accuracy@1": [1.0, 0.0],
+        "Accuracy@2": [1.0, 0.0],
+    }
 
 
 def test_recall_cap_no_relevant_docs_yields_none():

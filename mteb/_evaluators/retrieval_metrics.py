@@ -128,10 +128,11 @@ def top_k_accuracy(
             doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0
         }
         for k in k_values:
-            for relevant_doc_id in query_relevant_docs:
-                if relevant_doc_id in top_hits[query_id][0:k]:
-                    top_k_acc[f"Accuracy@{k}"].append(1.0)
-                    break
+            hit = any(
+                relevant_doc_id in top_hits[query_id][0:k]
+                for relevant_doc_id in query_relevant_docs
+            )
+            top_k_acc[f"Accuracy@{k}"].append(1.0 if hit else 0.0)
     return top_k_acc
 
 
