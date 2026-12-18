@@ -83,7 +83,7 @@ def test_sanitize_model(
             return 10
 
     model = MockEncoder()
-    wrapped, meta, _, _ = _sanitize_model(model)
+    wrapped, meta = _sanitize_model(model)
 
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model

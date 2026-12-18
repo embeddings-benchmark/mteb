@@ -183,8 +183,7 @@ class _CachedEncoderBase:
         cache_key = (task_name, prompt_type, experiment_name)
         if cache_key not in self.cache_dict:
             cache_path = self.cache_path
-            meta = self.mteb_model_meta
-            if meta is not None and meta.name is not None:
+            if meta.name is not None:
                 cache_path = (
                     cache_path
                     / meta.model_name_as_path()
