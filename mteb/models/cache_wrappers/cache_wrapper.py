@@ -185,7 +185,7 @@ class _CachedEncoderBase:
         prompt_type: PromptType | None,
         encode_kwargs: dict[str, Any] | None = None,
     ) -> CacheBackendProtocol:
-        """Get or create cache for a specific task, prompt type and experiment.
+        """Get or create cache for the wrapped model and a specific task, prompt type and experiment.
 
         Args:
             task_name: Name of the task
@@ -199,7 +199,15 @@ class _CachedEncoderBase:
         experiment_name = self._experiment_name(encode_kwargs or {})
         cache_key = (task_name, prompt_type, experiment_name)
         if cache_key not in self.cache_dict:
-            cache_path = self.cache_path / task_name
+            cache_path = self.cache_path
+            meta = self.mteb_model_meta
+            if meta is not None and meta.name is not None:
+                cache_path = (
+                    cache_path
+                    / meta.model_name_as_path()
+                    / (meta.revision or "no_revision_available")
+                )
+            cache_path /= task_name
             if experiment_name is not None:
                 cache_path = cache_path / _EXPERIMENTS_FOLDER_NAME / experiment_name
             if prompt_type is not None:

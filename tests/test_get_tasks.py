@@ -173,6 +173,21 @@ def test_mteb_tasks_to_latex(include_citation_in_name: bool):
         assert (task.metadata.intext_citation() in latex) is include_citation_in_name
 
 
+def test_mteb_tasks_to_dataframe_uses_filtered_task():
+    tasks = mteb.get_tasks(
+        tasks=["MassiveIntentClassification"], languages=["dan"], eval_splits=["test"]
+    )
+
+    df = tasks.to_dataframe(["languages", "bcp47_codes", "eval_splits", "hf_subsets"])
+
+    assert df.iloc[0].to_dict() == {
+        "languages": ["dan"],
+        "bcp47_codes": ["dan-Latn"],
+        "eval_splits": ["test"],
+        "hf_subsets": ["da"],
+    }
+
+
 @pytest.mark.parametrize("group_indices", ["name", ["type", "name"], None])
 def test_mteb_tasks_to_latex_group_indices(group_indices: str | list[str] | None):
     tasks = mteb.get_tasks(tasks=["STS12", "Banking77Classification"])

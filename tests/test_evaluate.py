@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
+import sentence_transformers
 from datasets.exceptions import DatasetNotFoundError
 from torch.utils.data import DataLoader
 
@@ -14,6 +15,7 @@ import mteb
 from mteb import SentenceTransformerEncoderWrapper
 from mteb.abstasks.abstask import AbsTask
 from mteb.cache import ResultCache
+from mteb.evaluate import _sanitize_model
 from mteb.mocks import (
     MOCK_MAEB_TASK_GRID,
     MOCK_MULTIMODAL_TASKS,
@@ -27,7 +29,7 @@ from mteb.mocks.mock_tasks import (
     MockMultilingualRetrievalTask,
     MockRetrievalTask,
 )
-from mteb.models import ModelMeta
+from mteb.models import ModelMeta, MultiVectorWrapper, SparseEncoderWrapper
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.models_protocols import EncoderProtocol
@@ -42,6 +44,50 @@ mock_retrieval = (
     MockRetrievalTask(),
     pytest.approx(0.63093),
 )
+
+
+encoder_cases = [
+    (
+        sentence_transformers.SentenceTransformer,
+        SentenceTransformerEncoderWrapper,
+        "dense",
+    ),
+]
+if hasattr(sentence_transformers, "SparseEncoder"):
+    encoder_cases.append(
+        (sentence_transformers.SparseEncoder, SparseEncoderWrapper, "sparse")
+    )
+if hasattr(sentence_transformers, "MultiVectorEncoder"):
+    encoder_cases.append(
+        (
+            sentence_transformers.MultiVectorEncoder,
+            MultiVectorWrapper,
+            "late-interaction",
+        )
+    )
+
+
+@pytest.mark.parametrize(("encoder", "wrapper", "model_type"), encoder_cases)
+def test_sanitize_model(
+    encoder: type,
+    wrapper: type[
+        SentenceTransformerEncoderWrapper | SparseEncoderWrapper | MultiVectorWrapper
+    ],
+    model_type: str,
+):
+    # Keep both isinstance checks true even on versions with separate encoder classes.
+    class MockEncoder(MockSentenceTransformer, encoder):
+        truncate_dim = None
+
+        def get_max_seq_length(self):
+            return 10
+
+    model = MockEncoder()
+    wrapped, meta, _, _ = _sanitize_model(model)
+
+    assert isinstance(wrapped, wrapper)
+    assert wrapped.model is model
+    assert meta.model_type == [model_type]
 
 
 @pytest.mark.parametrize(
@@ -310,6 +356,23 @@ def test_evaluate_merged_results_filtered_to_task(tmp_path: Path):
         co2_tracker=False,
     )
     assert set(cached[0].eval_splits) == {"val", "test"}
+
+
+def test_evaluate_reranking_does_not_reuse_cached_retrieval(tmp_path: Path):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(tmp_path / "cache")
+    retrieval = mteb.evaluate(
+        model, MockRetrievalTask(), cache=cache, prediction_folder=tmp_path
+    )[0]
+
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    expected = mteb.evaluate(model, rerank_task, cache=None)[0]
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    reranked = mteb.evaluate(model, rerank_task, cache=cache)[0]
+    assert reranked.get_score() == expected.get_score() != retrieval.get_score()
+
+    retrieval_again = mteb.evaluate(model, MockRetrievalTask(), cache=cache)[0]
+    assert retrieval_again.get_score() == retrieval.get_score()
 
 
 def test_evaluate_aggregate_ignores_extra_cached_subtask_subsets(tmp_path: Path):

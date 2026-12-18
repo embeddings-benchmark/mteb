@@ -6,12 +6,12 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _REFERENCE = "https://arxiv.org/abs/2411.00683"
 _BIBTEX = r"""
 @inproceedings{sastry_taxabind_2025,
-  title={Taxabind: A unified embedding space for ecological applications},
-  author={Sastry, Srikumar and Khanal, Subash and Dhakal, Aayush and Ahmad, Adeel and Jacobs, Nathan},
-  booktitle={2025 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
-  pages={1765--1774},
-  year={2025},
-  organization={IEEE}
+  title = {Taxabind: A unified embedding space for ecological applications},
+  author = {Sastry, Srikumar and Khanal, Subash and Dhakal, Aayush and Ahmad, Adeel and Jacobs, Nathan},
+  booktitle = {2025 IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages = {1765--1774},
+  year = {2025},
+  organization = {IEEE},
 }
 """
 
@@ -27,7 +27,7 @@ class TaxaBenchImageAudioClassification(AbsTaskClassification):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/TaxaBench-2k-classification",
-            "revision": "352372de13fba811a8f9e67358152be8c3a3f140",
+            "revision": "84fa8347ad20a8fa9adf8a2782279afa1fff58e8",
         },
         type="ImageClassification",
         category="ia2c",

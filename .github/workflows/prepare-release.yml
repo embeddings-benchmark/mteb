@@ -1,0 +1,82 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+      timezone: "UTC"
+  workflow_run:
+    workflows: ["Test"]
+    branches: [main]
+    types: [completed]
+
+concurrency: prepare-release
+
+jobs:
+  tag:
+    if: >-
+      github.repository == 'embeddings-benchmark/mteb' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_sha == github.sha))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The PAT can push to protected main and trigger release.yml on tag push.
+          token: ${{ secrets.RELEASE }}
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: false
+
+      - name: Select the largest bump since the current version tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(uv version --short)
+          git merge-base --is-ancestor "refs/tags/$previous" HEAD
+          range="refs/tags/$previous..HEAD"
+          subjects=$(git log --format=%s "$range")
+          breaking=$(git log -1 --format=%H --extended-regexp --grep='^BREAKING[ -]CHANGE:' "$range")
+          scope='(\([^)]+\))?'
+          if [[ -n "$breaking" ]] || grep -Eq "^([[:alnum:]_-]+${scope}!|breaking${scope}):" <<< "$subjects"; then
+            bump=major
+          elif grep -Eq "^(minor|feat|benchmark)${scope}:" <<< "$subjects"; then
+            bump=minor
+          elif [[ "$GITHUB_EVENT_NAME" != workflow_run ]] && grep -Eq "^(patch|fix|perf|model|dataset)${scope}:" <<< "$subjects"; then
+            bump=patch
+          else
+            echo "No release due since $previous"
+            exit 0
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" != workflow_run ]]; then
+            result=$(gh run list --workflow test.yml --event push --branch main --commit "$GITHUB_SHA" \
+              --limit 1 --json conclusion --jq '.[0].conclusion')
+            if [[ "$result" != success ]]; then
+              echo "Skipping release because Test has not passed on $GITHUB_SHA"
+              exit 0
+            fi
+          fi
+
+          version=$(uv version --frozen --bump "$bump" --short)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Push the version and tag only if main has not advanced
+        if: steps.version.outputs.version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "$VERSION" -- pyproject.toml
+          git tag "$VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"

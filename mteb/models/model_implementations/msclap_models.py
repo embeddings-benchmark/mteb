@@ -234,7 +234,11 @@ ms_clap_2022 = ModelMeta(
   organization={IEEE}
 }
 """,
-    extra_requirements_groups=["msclap"],
+    # msclap needs pandas<3, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "msclap>=1.3.4; python_version < '3.15'",
+        "soundfile>=0.13.1",
+    ],
 )
 
 ms_clap_2023 = ModelMeta(
@@ -274,5 +278,8 @@ ms_clap_2023 = ModelMeta(
   year = {2024},
 }
 """,
-    extra_requirements_groups=["msclap"],
+    extra_requirements_groups=[
+        "msclap>=1.3.4; python_version < '3.15'",
+        "soundfile>=0.13.1",
+    ],
 )
