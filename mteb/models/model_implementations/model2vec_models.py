@@ -600,7 +600,10 @@ shimmer = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=MODEL2VEC_CITATION,
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=[
+        "model2vec[sparse]>=0.12.1,<0.13",
+        "sentence-transformers>=5.4.0",
+    ],
 )
 
 _BLINK_MULTILINGUAL_64M_LANGUAGES = [
@@ -782,7 +785,10 @@ shimmer_multilingual = ModelMeta(
     public_training_code=None,
     public_training_data="https://huggingface.co/datasets/hotchpotch/bekko-embedding-v1-unsupervised",
     citation=MODEL2VEC_CITATION,
-    extra_requirements_groups=["model2vec"],
+    extra_requirements_groups=[
+        "model2vec[sparse]>=0.12.1,<0.13",
+        "sentence-transformers>=5.4.0",
+    ],
 )
 
 pubmed_bert_100k = ModelMeta(
