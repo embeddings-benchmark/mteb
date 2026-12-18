@@ -49,5 +49,6 @@ uibk_embedding_v1 = ModelMeta(
     # same training collections as lightonai/LateOn (pre-training mixture + supervised fine-tuning set)
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
     citation=None,
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )

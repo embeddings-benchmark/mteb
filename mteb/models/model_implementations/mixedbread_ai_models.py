@@ -423,7 +423,7 @@ mxbai_rerank_base_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -453,7 +453,7 @@ mxbai_rerank_large_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -502,6 +502,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 mxbai_edge_colbert_v0_32m = ModelMeta(
@@ -548,4 +549,5 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )

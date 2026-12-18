@@ -1,3 +1,4 @@
+from .advance import ADVANCEImageAudioClassification
 from .ambient_acoustic_context import AmbientAcousticContextClassification
 from .beehive import BeehiveStatesClassification
 from .beijing_opera import BeijingOpera
@@ -16,6 +17,7 @@ from .tut_acoustic_scenes import TUTAcousticScenesClassification
 from .urban_sound8k import UrbanSound8kClassification
 
 __all__ = [
+    "ADVANCEImageAudioClassification",
     "AmbientAcousticContextClassification",
     "BeehiveStatesClassification",
     "BeijingOpera",

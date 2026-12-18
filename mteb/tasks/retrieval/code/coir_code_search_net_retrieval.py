@@ -16,7 +16,7 @@ class COIRCodeSearchNetRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="COIRCodeSearchNetRetrieval",
         description="The dataset is a collection of code snippets and their corresponding natural language queries. The task is to retrieve the most relevant code summary given a code snippet.",
-        reference="https://huggingface.co/datasets/code_search_net/",
+        reference="https://huggingface.co/datasets/code-search-net/code_search_net",
         dataset={
             "path": "mteb/COIRCodeSearchNetRetrieval",
             "revision": "667a2e235be1bae585b8e221d038f0b455ecd825",

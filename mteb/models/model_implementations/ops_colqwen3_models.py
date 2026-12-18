@@ -2,21 +2,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from tqdm.auto import tqdm
-
-from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
+
+from .colqwen_models import ColQwen3_5Wrapper
 
 if TYPE_CHECKING:
     import torch
     from torch.utils.data import DataLoader
 
-    from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput, PromptType
 
-
-class OpsColQwen3Wrapper(AbsEncoder):
+class OpsColQwen3Wrapper(ColQwen3_5Wrapper):
     """Wrapper for OpsColQwen3 model."""
 
     def __init__(
@@ -51,39 +47,9 @@ class OpsColQwen3Wrapper(AbsEncoder):
 
         self.processor = AutoProcessor.from_pretrained(
             model_name,
+            revision=revision,
             trust_remote_code=trust_remote_code,
         )
-
-    def encode(
-        self,
-        inputs: DataLoader[BatchedInput],
-        *,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        prompt_type: PromptType | None = None,
-        **kwargs: Any,
-    ) -> Array:
-        text_embeddings = None
-        image_embeddings = None
-
-        if "text" in inputs.dataset.features:
-            text_embeddings = self.get_text_embeddings(inputs, **kwargs)
-        if "image" in inputs.dataset.features:
-            image_embeddings = self.get_image_embeddings(inputs, **kwargs)
-
-        if text_embeddings is not None and image_embeddings is not None:
-            if len(text_embeddings) != len(image_embeddings):
-                raise ValueError(
-                    "The number of texts and images must have the same length"
-                )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
-        if text_embeddings is not None:
-            return text_embeddings
-        if image_embeddings is not None:
-            return image_embeddings
-        raise ValueError("No text or image inputs found")
 
     def encode_input(self, inputs: dict[str, Any]) -> torch.Tensor:
         return self.mdl(**inputs)
@@ -94,30 +60,7 @@ class OpsColQwen3Wrapper(AbsEncoder):
         batch_size: int = 32,
         **kwargs: Any,
     ) -> torch.Tensor:
-        import torch
-        import torchvision.transforms.functional as F
-        from PIL import Image
-
-        all_embeds = []
-
-        with torch.no_grad():
-            for batch in tqdm(images, desc="Encoding images"):
-                # batch may be list of tensors or PIL
-                imgs = [
-                    F.to_pil_image(b.to(self.device))
-                    if not isinstance(b, Image.Image)
-                    else b
-                    for b in batch["image"]
-                ]
-                inputs = self.processor.process_images(imgs)
-                inputs = {k: v.to(self.device) for k, v in inputs.items()}
-                outs = self.encode_input(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
-
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return self.get_fused_embeddings(images, modalities=["image"], **kwargs)
 
     def get_text_embeddings(
         self,
@@ -125,22 +68,7 @@ class OpsColQwen3Wrapper(AbsEncoder):
         batch_size: int = 32,
         **kwargs: Any,
     ) -> torch.Tensor:
-        import torch
-
-        all_embeds = []
-
-        with torch.no_grad():
-            for batch in tqdm(texts, desc="Encoding texts"):
-                batch_texts = batch["text"]
-                inputs = self.processor.process_queries(batch_texts)
-                inputs = {k: v.to(self.device) for k, v in inputs.items()}
-                outs = self.encode_input(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
-
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return self.get_fused_embeddings(texts, modalities=["text"], **kwargs)
 
     def similarity(self, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
         return self.processor.score_multi_vector(a, b, device=self.device)

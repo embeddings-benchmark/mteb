@@ -17,7 +17,10 @@ from .nvidia_models import nvidia_training_datasets
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mteb.types import Array
+    from torch.utils.data import DataLoader
+
+    from mteb.abstasks.task_metadata import TaskMetadata
+    from mteb.types import Array, BatchedInput
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
     def __init__(
         self,
         model_name: str,
+        api_model_name: str,
         max_tokens: int,
         tokenizer_name: str = "cl100k_base",
         embed_dim: int | None = None,
@@ -51,7 +55,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
         from volcenginesdkarkruntime import Ark
 
         self._client = Ark()
-        self._model_name = model_name
+        self._model_name = api_model_name
         self._max_tokens = max_tokens
         self._embed_dim = embed_dim
         self._available_embed_dims = available_embed_dims
@@ -98,12 +102,17 @@ class SeedTextEmbeddingModel(AbsEncoder):
 
     def encode(
         self,
-        sentences: list[str],
-        task_name: str,
+        inputs: DataLoader[BatchedInput],
+        *,
+        task_metadata: TaskMetadata,
+        hf_split: str,
+        hf_subset: str,
         prompt_type: PromptType | None = None,
         retries: int = 5,
         **kwargs: Any,
     ) -> Array:
+        task_name = task_metadata.name
+        sentences = [text for batch in inputs for text in batch["text"]]
         trimmed_sentences = []
         for sentence in sentences:
             encoded_sentence = self._encoding.encode(sentence)
@@ -128,7 +137,8 @@ class SeedTextEmbeddingModel(AbsEncoder):
         all_embeddings = []
 
         for sublist in tqdm(sublists, leave=False, disable=not show_progress_bar):
-            while retries > 0:
+            retries_left = retries
+            while retries_left > 0:
                 try:
                     embedding = self._encode(sublist, task_name, prompt_type)
                     all_embeddings.extend(embedding)
@@ -137,10 +147,10 @@ class SeedTextEmbeddingModel(AbsEncoder):
                     # Sleep due to too many requests
                     time.sleep(1)
                     logger.warning(
-                        f"Retrying... {retries} retries left. Error: {str(e)}"
+                        f"Retrying... {retries_left} retries left. Error: {str(e)}"
                     )
-                    retries -= 1
-                    if retries == 0:
+                    retries_left -= 1
+                    if retries_left == 0:
                         raise e
 
         return np.array(all_embeddings)
@@ -236,7 +246,7 @@ seed_embedding = ModelMeta(
     ],
     loader=SeedTextEmbeddingModel,  # type: ignore[call-arg]
     loader_kwargs=dict(
-        model_name="doubao-embedding-large-text-250515",
+        api_model_name="doubao-embedding-large-text-250515",
         max_tokens=32000,  # tiktoken
         available_embed_dims=[2048, 1024, 512, 256],
     ),
@@ -254,5 +264,5 @@ seed_embedding = ModelMeta(
     training_datasets=seed_1_5_training_data,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["ark"],
+    extra_requirements_groups=["volcengine-python-sdk[ark]==3.0.2", "tiktoken>=0.8.0"],
 )

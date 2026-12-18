@@ -14,10 +14,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.11"
@@ -31,6 +33,17 @@ jobs:
 
       - name: Build docs
         run: make build-docs
+
+      - name: Check local documentation links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --offline --no-progress
+            --root-dir '${{ github.workspace }}/site'
+            --index-files index.html
+            'docs/**/*.md'
+            'site/**/*.html'
 
       - name: Upload docs artifact
         if: github.event_name == 'push'

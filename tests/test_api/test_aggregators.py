@@ -18,6 +18,25 @@ from mteb.benchmarks.benchmark import Benchmark, CustomGroup, CustomGrouping
 FULL_MODEL = "mteb/baseline-random-encoder"
 
 
+@pytest.mark.parametrize(
+    ("name", "version"),
+    [
+        ("MTEB(eng, v2)", "v2"),
+        ("ViDoRe(v3.1, reranking)", "v3.1 Reranking"),
+        ("RTEB(v1)", "v1"),
+        ("BEIR", None),
+    ],
+)
+def test_benchmark_version(name, version):
+    pytest.importorskip("fastapi")
+    from mteb.api.schemas import BenchmarkSchema
+
+    benchmark = mteb.get_benchmark(name)
+    assert benchmark.version == version
+    schema = BenchmarkSchema.from_benchmark(benchmark)
+    assert schema.model_dump(by_alias=True)["version"] == version
+
+
 def _custom_grouping_schema(grouping: CustomGrouping):
     pytest.importorskip("fastapi")
     from mteb.api.schemas import BenchmarkSchema
@@ -147,6 +166,29 @@ def test_build_summary_rows_strict_when_not_language_filtered():
     assert rows[0].scores_by_custom_group["WholeDim"]["G1"] == 0.5
 
 
+def test_build_task_scores_excludes_nan_before_ranking():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    task = "Banking77Classification"
+    frame = pl.DataFrame(
+        {
+            "model_name": [
+                "intfloat/e5-small-v2",
+                FULL_MODEL,
+                "sentence-transformers/all-MiniLM-L6-v2",
+            ],
+            "task_name": [task] * 3,
+            "split": ["test"] * 3,
+            "subset": ["default"] * 3,
+            "score": [0.5, float("nan"), 0.9],
+        }
+    )
+
+    rows = build_task_scores(task, all_df=frame).rows
+    assert [(row.rank, row.score) for row in rows] == [(1, 0.9), (2, 0.5)]
+
+
 def test_build_task_scores_ignores_splits_outside_eval_splits():
     pytest.importorskip("fastapi")
     from mteb.api.aggregators import build_task_scores
@@ -197,6 +239,30 @@ def test_build_task_scores_ignores_subsets_outside_hf_subsets():
     assert result.subsets == sorted(subsets)
     scores = {row.model.name: row.score for row in result.rows}
     assert scores == pytest.approx({FULL_MODEL: 0.6, other_model: 0.7})
+
+
+def test_build_summary_rows_reads_bt_score():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_summary_rows
+
+    task = "Banking77Classification"
+    bench = Benchmark(name="bt-test", tasks=mteb.get_tasks([task]))
+    summary = bench._create_summary_table(
+        pl.DataFrame(
+            {
+                "model_name": [FULL_MODEL, "mteb/baseline-bm25s"],
+                "task_name": [task] * 2,
+                "split": ["test"] * 2,
+                "subset": ["default"] * 2,
+                "score": [0.8, 0.2],
+            }
+        )
+    )
+
+    rows = _build_summary_rows(summary.df, summary, [], {}, {}, {}, False)
+
+    assert [r.bt_score for r in rows] == summary.df["BT Score"].to_list()
+    assert rows[0].bt_score > rows[1].bt_score
 
 
 def test_build_task_scores_averages_splits():
@@ -292,6 +358,36 @@ def test_task_detail_model_meta_follows_each_run():
     assert rows[False].model_type == default.model_type
     assert rows[True].embedding_dim == 128
     assert rows[True].model_type == "sparse"
+
+
+def test_coverage_counts_only_registered_models_with_valid_scores():
+    pytest.importorskip("fastapi")
+    from mteb.api import routes
+    from mteb.get_tasks import _TASKS_REGISTRY
+
+    task = "Banking77Classification"
+    benchmark = Benchmark(name="coverage", tasks=mteb.get_tasks([task]))
+    frame = pl.DataFrame(
+        {
+            "model_name": [
+                FULL_MODEL,
+                "sentence-transformers/all-MiniLM-L6-v2",
+                "org/unregistered",
+            ],
+            "_experiment_id": [""] * 3,
+            "task_name": [task] * 3,
+            "split": ["test"] * 3,
+            "subset": ["default"] * 3,
+            "score": [0.5, float("nan"), 0.9],
+        }
+    )
+
+    assert routes._count_full_models_by_benchmark({"coverage": frame}, [benchmark]) == {
+        "coverage": 1
+    }
+    assert routes._count_full_models_by_task(frame, {task: _TASKS_REGISTRY[task]}) == {
+        task: 1
+    }
 
 
 def test_coverage_requires_one_complete_run():
@@ -392,6 +488,27 @@ def test_per_language_rows_weigh_tasks_equally():
     assert row.scores_by_language == pytest.approx({"English": 0.6})
 
 
+def test_per_language_rows_count_repeated_language_once():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_per_language_rows
+
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 2,
+            "task_name": ["MLQARetrieval"] * 2,
+            "split": ["test"] * 2,
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng-Latn", "eng-Latn"], ["eng-Latn", "deu-Latn"]],
+            "score": [0.9, 0.3],
+        }
+    )
+
+    [row] = _build_per_language_rows(frame)
+
+    assert row.scores_by_language == pytest.approx({"English": 0.6, "German": 0.3})
+
+
 @pytest.mark.parametrize(
     ("splits", "expected_count", "expected_score"),
     [
@@ -426,3 +543,29 @@ def test_coverage_requires_every_split_and_subset(
     }
     (row,) = build_task_scores(task, all_df=frame).rows
     assert row.score == expected_score
+
+
+def test_build_task_scores_trained_on_counts_adapted_tasks():
+    """A model trained on a dataset is also trained on tasks adapted from it."""
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    model = "Qwen/Qwen3-Embedding-8B"
+    task = "MIRACLRetrievalHardNegatives"
+    training = mteb.get_model_meta(model).training_datasets
+    assert "MIRACLRetrieval" in training
+    assert task not in training
+    unified = pl.DataFrame(
+        {
+            "model_name": [model, FULL_MODEL],
+            "task_name": [task] * 2,
+            "split": ["dev"] * 2,
+            "subset": ["en"] * 2,
+            "score": [0.6, 0.1],
+        }
+    )
+
+    rows = build_task_scores(task, all_df=unified).rows
+
+    trained = {row.model.name: row.trained_on for row in rows}
+    assert trained[model] is True

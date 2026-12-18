@@ -43,35 +43,43 @@ def _use_torch_compile() -> bool:
 def _convert_to_tensor(a: Array, dtype: torch.dtype | None = None) -> torch.Tensor:
     import torch
 
-    dtype = torch.float32 if dtype is None else dtype
-
     if not isinstance(a, torch.Tensor):
-        a = torch.tensor(a, dtype=dtype)
-    elif torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-        a = a.to(
-            torch.float32
-        )  # upcast sub-float32 floats (fp8/float16/bfloat16) to break ties
+        return torch.tensor(a, dtype=torch.float32 if dtype is None else dtype)
+    if dtype is not None:
+        return a.to(dtype)
+    if not a.is_complex() and (
+        not a.is_floating_point() or torch.finfo(a.dtype).bits < 32
+    ):
+        # Promote before arithmetic to avoid integer overflow and low-precision ties.
+        return a.to(torch.float32)
     return a
 
 
 def _upcast_low_precision(a: Array) -> Array:
-    """Upcast sub-float32 float embeddings to float32 and return any other input unchanged.
-
-    Used before handing embeddings to a model's own `similarity` (e.g. sentence-transformers < 6),
-    which scores in the input dtype and so collapses nearby scores into ties.
-    """
+    """Upcast integer and low-precision arrays to float32, keeping float64 and passing lists through."""
     import numpy as np
     import torch
 
-    if isinstance(a, torch.Tensor):
-        if torch.is_floating_point(a) and torch.finfo(a.dtype).bits < 32:
-            return a.to(torch.float32)
-    elif (
-        isinstance(a, np.ndarray)
-        and np.issubdtype(a.dtype, np.floating)
-        and a.dtype.itemsize < 4
-    ):
-        return a.astype(np.float32)
+    if isinstance(a, (np.ndarray, torch.Tensor)):
+        return _convert_to_tensor(torch.as_tensor(a))
+    return a
+
+
+def _to_numpy_compatible(a: Array) -> Array:
+    """Upcast floating-point tensors whose dtype NumPy can't represent to float32."""
+    import numpy as np
+
+    if isinstance(a, np.ndarray):
+        return a
+
+    import torch
+
+    if a.is_floating_point() and a.dtype not in {
+        torch.float16,
+        torch.float32,
+        torch.float64,
+    }:
+        return a.float()
     return a
 
 
@@ -213,18 +221,11 @@ def select_pairwise_similarity(
 
 
 def _normalize_embeddings(embeddings: Array) -> torch.Tensor:
-    """Normalizes the embeddings matrix, so that each sentence embedding has unit length.
-
-    Args:
-        embeddings: The input embeddings matrix.
-
-    Returns:
-        Tensor: The normalized embeddings matrix.
-    """
+    """Normalize a single embedding or each row of a batch to unit length."""
     import torch
 
     embeddings = _convert_to_tensor(embeddings)
-    return torch.nn.functional.normalize(embeddings, p=2, dim=1)
+    return torch.nn.functional.normalize(embeddings, p=2, dim=-1)
 
 
 def cos_sim(a: Array, b: Array) -> torch.Tensor:
@@ -588,6 +589,11 @@ def euclidean_sim(a: Array, b: Array) -> Array:
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
 
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
+
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=2.0), a, b
     )
@@ -625,6 +631,11 @@ def manhattan_sim(a: Array, b: Array) -> Array:
 
     a = _convert_to_tensor(a)
     b = _convert_to_tensor(b)
+
+    if len(a.shape) == 1:
+        a = a.unsqueeze(0)
+    if len(b.shape) == 1:
+        b = b.unsqueeze(0)
 
     return _compute_on_best_device(
         lambda a_, b_, device: -torch.cdist(a_.to(device), b_.to(device), p=1.0), a, b

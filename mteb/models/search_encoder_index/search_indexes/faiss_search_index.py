@@ -60,20 +60,27 @@ class FaissSearchIndex:
         self.idxs: list[str] = []
         self.index: faiss.Index | None = None
 
-    def add_documents(self, embeddings: Array, idxs: list[str]) -> None:
-        """Add all document embeddings and their IDs to FAISS index."""
+    def _prepare_embeddings(self, embeddings: Array) -> NDArray[np.float32]:
         import faiss
         import torch
 
+        # FAISS normalizes in place, so keep the caller's embeddings untouched.
         if isinstance(embeddings, torch.Tensor):
-            embeddings = embeddings.detach().cpu().numpy()
-
-        embeddings_f32 = cast("NDArray[np.float32]", embeddings.astype(np.float32))
-        self.idxs.extend(idxs)
-
+            vectors = (
+                embeddings.detach()
+                .to(device="cpu", dtype=torch.float32, copy=True)
+                .numpy()
+            )
+        else:
+            vectors = embeddings.astype(np.float32)
         if self._normalize:
-            faiss.normalize_L2(embeddings_f32)
+            faiss.normalize_L2(vectors)
+        return cast("NDArray[np.float32]", vectors)
 
+    def add_documents(self, embeddings: Array, idxs: list[str]) -> None:
+        """Add all document embeddings and their IDs to FAISS index."""
+        embeddings_f32 = self._prepare_embeddings(embeddings)
+        self.idxs.extend(idxs)
         dim = embeddings_f32.shape[1]
         if self.index is None:
             self.index = self.index_type(dim)
@@ -91,19 +98,11 @@ class FaissSearchIndex:
     ) -> tuple[list[list[float]], list[list[int]]]:
         """Search using FAISS."""
         import faiss
-        import torch
 
         if self.index is None:
             raise ValueError("No index built. Call add_document() first.")
 
-        if isinstance(embeddings, torch.Tensor):
-            embeddings = embeddings.detach().cpu().numpy()
-
-        embeddings_f32 = cast("NDArray[np.float32]", embeddings.astype(np.float32))
-
-        if self._normalize:
-            faiss.normalize_L2(embeddings_f32)
-
+        embeddings_f32 = self._prepare_embeddings(embeddings)
         if top_ranked is not None:
             if query_idx_to_id is None:
                 raise ValueError("query_idx_to_id must be provided when reranking.")

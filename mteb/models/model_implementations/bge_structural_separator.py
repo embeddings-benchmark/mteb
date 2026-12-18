@@ -200,8 +200,8 @@ class StructuralSeparatorEncoder:
         ):
             tensor1 = torch.as_tensor(embeddings1)
             tensor2 = torch.as_tensor(embeddings2)
-            return (tensor1 * tensor2).sum(dim=1)
-        return (np.asarray(embeddings1) * np.asarray(embeddings2)).sum(axis=1)
+            return (tensor1 * tensor2).sum(dim=-1)
+        return (np.asarray(embeddings1) * np.asarray(embeddings2)).sum(axis=-1)
 
 
 bge_small_structural_separator = ModelMeta(

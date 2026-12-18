@@ -85,6 +85,8 @@ def apply_summary_styling_from_benchmark(
     Returns:
         Tuple of (styled gr.DataFrame for display, raw pd.DataFrame with metadata for plots)
     """
+    from mteb.benchmarks._create_table import _BT_SCORE_COLS
+
     t0 = time.time()
     summary = benchmark_instance._create_summary_table(pl_df)
     t1 = time.time()
@@ -97,7 +99,8 @@ def apply_summary_styling_from_benchmark(
         )
         return gr.DataFrame(summary.df), summary.df.to_pandas()
 
-    summary_df = summary.df.to_pandas()
+    # The BT score is only shown by the API-backed leaderboard.
+    summary_df = summary.df.drop(_BT_SCORE_COLS, strict=False).to_pandas()
     display_df = summary_df.drop(columns=["Release Date"], errors="ignore")
     result = _apply_summary_table_styling(display_df), summary_df
     t2 = time.time()

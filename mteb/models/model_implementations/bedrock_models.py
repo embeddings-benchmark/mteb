@@ -216,7 +216,7 @@ amazon_titan_embed_text_v1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["API"],
     use_instructions=False,
-    extra_requirements_groups=["boto3"],
+    extra_requirements_groups=["boto3>=1.34.0"],
 )
 
 amazon_titan_embed_text_v2 = ModelMeta(
@@ -245,10 +245,10 @@ amazon_titan_embed_text_v2 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["API"],
     use_instructions=False,
-    extra_requirements_groups=["boto3"],
+    extra_requirements_groups=["boto3>=1.34.0"],
 )
 # Note: For the original Cohere API implementation, refer to:
-# https://github.com/embeddings-benchmark/mteb/blob/main/mteb/models/cohere_models.py
+# https://github.com/embeddings-benchmark/mteb/blob/main/mteb/models/model_implementations/cohere_models.py
 # This implementation uses the Amazon Bedrock endpoint for Cohere models.
 cohere_embed_english_v3 = ModelMeta(
     loader=BedrockModel,
@@ -277,7 +277,7 @@ cohere_embed_english_v3 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["API"],
     use_instructions=True,
-    extra_requirements_groups=["boto3"],
+    extra_requirements_groups=["boto3>=1.34.0"],
 )
 
 cohere_embed_multilingual_v3 = ModelMeta(
@@ -307,7 +307,7 @@ cohere_embed_multilingual_v3 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["API"],
     use_instructions=True,
-    extra_requirements_groups=["boto3"],
+    extra_requirements_groups=["boto3>=1.34.0"],
 )
 
 
@@ -646,5 +646,5 @@ amazon_nova_2_multimodal_embeddings = ModelMeta(
     framework=["API"],
     use_instructions=False,
     modalities=["text", "image", "audio", "video"],
-    extra_requirements_groups=["boto3", "video", "av"],
+    extra_requirements_groups=["video", "boto3>=1.34.0", "av>=17.0.0"],
 )

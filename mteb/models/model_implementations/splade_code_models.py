@@ -65,4 +65,5 @@ splade_code_8b = ModelMeta(
         trust_remote_code=True,
     ),
     output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )

@@ -93,10 +93,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
     @staticmethod
     def _extract_property_from_task(task: AbsTask, property_name: str) -> Any:  # noqa: ANN401 -- returns an arbitrary metadata field
-        if hasattr(task.metadata, property_name):
-            return getattr(task.metadata, property_name)
         if hasattr(task, property_name):
             return getattr(task, property_name)
+        if hasattr(task.metadata, property_name):
+            return getattr(task.metadata, property_name)
         raise KeyError("Property neither in Task attribute or in task metadata.")
 
     @property
@@ -134,6 +134,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             string with a markdown table.
         """
+        _reject_str(properties=properties)
 
         def _limit_entries_in_cell_inner(cell: Any) -> Any:  # noqa: ANN401 -- arbitrary dataframe cell
             if isinstance(cell, list | set):
@@ -166,6 +167,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             pandas DataFrame.
         """
+        _reject_str(properties=properties)
         data = []
         for task in self:
             data.append(
@@ -202,6 +204,7 @@ class MTEBTasks(tuple[AbsTask, ...]):
         Returns:
             string with a LaTeX table.
         """
+        _reject_str(properties=properties)
         df = self.to_dataframe(properties)
         if include_citation_in_name and "name" in properties:
             # `intext_citation` is a method, so it is called for each task instead of read as a property
@@ -288,6 +291,10 @@ def get_tasks(  # noqa: PLR0913, PLR0917
     _reject_str(
         tasks=tasks, languages=languages, script=script, eval_splits=eval_splits
     )
+    # these are read once per task, so a generator would only reach the first one
+    languages = None if languages is None else list(languages)
+    script = None if script is None else list(script)
+    eval_splits = None if eval_splits is None else list(eval_splits)
 
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)
