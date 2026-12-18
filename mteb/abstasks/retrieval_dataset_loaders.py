@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
 from datasets import (
@@ -12,6 +14,11 @@ from datasets import (
     get_dataset_split_names,
     load_dataset,
 )
+from datasets import config as datasets_config
+from datasets.naming import camelcase_to_snakecase
+from huggingface_hub import DatasetCard, hf_hub_download
+from huggingface_hub import constants as hf_hub_constants
+from huggingface_hub.errors import LocalEntryNotFoundError
 
 if TYPE_CHECKING:
     from mteb.types import (
@@ -23,6 +30,42 @@ if TYPE_CHECKING:
     )
 
 logger = logging.getLogger(__name__)
+
+
+def _get_dataset_config_names(hf_repo: str, revision: str) -> list[str]:
+    # Offline, `datasets` lists only "default" for a Hub dataset even when all its configs are cached
+    # (https://github.com/huggingface/datasets/issues/7947), so the top_ranked and instruction subsets would be
+    # skipped without an error. Read the config names from the cached dataset card instead, or, if there is none
+    # (datasets<3 keeps no card), from the configs `datasets` has already prepared for this revision.
+    offline = hf_hub_constants.HF_HUB_OFFLINE or datasets_config.HF_DATASETS_OFFLINE
+    if offline and not Path(hf_repo).is_dir():
+        with contextlib.suppress(LocalEntryNotFoundError):
+            readme = hf_hub_download(
+                hf_repo,
+                "README.md",
+                repo_type="dataset",
+                revision=revision,
+                local_files_only=True,
+            )
+            configs = DatasetCard.load(readme).data.get("configs")
+            if configs:
+                return [config["config_name"] for config in configs]
+        *namespace, name = hf_repo.split("/")
+        dataset_dir = Path(
+            datasets_config.HF_DATASETS_CACHE,
+            "___".join([*namespace, camelcase_to_snakecase(name)]),
+        )
+        prepared = sorted(
+            {
+                path.parts[-3]
+                for path in dataset_dir.glob(f"*/*/{revision}*")
+                if path.is_dir() and not path.name.endswith(".incomplete")
+            }
+        )
+        if prepared:
+            return prepared
+    config_names: list[str] = get_dataset_config_names(hf_repo, revision)
+    return config_names
 
 
 class RetrievalSplitData(TypedDict):
@@ -74,7 +117,7 @@ class RetrievalDatasetLoader:
         self.trust_remote_code = trust_remote_code
         self.split = split
         self.config = config if config != "default" else None
-        self.dataset_configs = get_dataset_config_names(self.hf_repo, self.revision)
+        self.dataset_configs = _get_dataset_config_names(self.hf_repo, self.revision)
 
     def load(
         self,

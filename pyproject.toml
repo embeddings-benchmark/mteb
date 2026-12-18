@@ -548,6 +548,7 @@ strict = true
 module = [
     "datasets",
     "datasets.exceptions",
+    "datasets.naming",
     "sklearn",
     "sklearn.*",
     "github",
