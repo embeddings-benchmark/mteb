@@ -66,10 +66,7 @@ class FineCVRVT2VRetrieval(AbsTaskRetrieval):
         is_beta=True,
     )
 
-    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        if self.data_loaded:
-            return
-        super().load_data(num_proc=num_proc, **kwargs)
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         # One row per official test triplet: which merged query it belongs to,
         # its reference clip (excluded from that query's ranking) and its target.
         self._triplets = {
@@ -78,6 +75,7 @@ class FineCVRVT2VRetrieval(AbsTaskRetrieval):
                 "triplets",
                 split=split,
                 revision=self.metadata.dataset["revision"],
+                num_proc=num_proc,
             )
             for split in self.eval_splits
         }

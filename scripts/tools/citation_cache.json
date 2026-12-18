@@ -7731,6 +7731,16 @@
                 "note": ""
             }
         },
+        "wu_learning_2025|||learning fine-grained representations through textual token disentanglement in composed video retrieval|2025": {
+            "stored_at": 1797572196.731452,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Learning Fine-Grained Representations through Textual Token Disentanglement in Composed Video Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "wu_mind_2020|10.18653/v1/2020.acl-main.331||{mind}: a large-scale dataset for news recommendation|2020": {
             "stored_at": 1796920811.176916,
             "value": {
