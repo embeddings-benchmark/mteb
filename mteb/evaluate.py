@@ -155,7 +155,8 @@ def _sanitize_model(
 
 
 def _apply_encode_kwargs_to_meta(
-    meta: ModelMeta, encode_kwargs: EncodeKwargs,
+    meta: ModelMeta,
+    encode_kwargs: EncodeKwargs,
 ) -> ModelMeta:
     """Fold the encode kwargs that can change the embeddings into the model metadata's ``experiment_kwargs``.
 
