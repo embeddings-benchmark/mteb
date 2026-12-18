@@ -21,6 +21,8 @@ from .harrier_models import (
 )
 from .opensearch_neural_embed_models import (
     instruction_template as opensearch_instruction_template,
+)
+from .opensearch_neural_embed_models import (
     opensearch_neural_embed_v1_training_data,
     opensearch_task_prompts,
 )
