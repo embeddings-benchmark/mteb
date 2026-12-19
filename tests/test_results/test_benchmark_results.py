@@ -912,6 +912,21 @@ def test_to_dataframe_wide_keeps_partly_evaluated_models(
     assert df[partial].isna().all()
 
 
+def test_to_disk_with_benchmark(cache_path: Path, tmp_path: Path) -> None:
+    """Results loaded for a benchmark hold its tasks, which can't be written to JSON."""
+    bench = Benchmark(
+        name="MockBenchmark", tasks=mteb.get_tasks(["Banking77Classification"])
+    )
+    results = ResultCache(cache_path).load_results(tasks=bench)
+    assert results.benchmark is bench
+    path = tmp_path / "results.json"
+
+    results.to_disk(path)
+
+    loaded = BenchmarkResults.from_disk(path)
+    assert loaded.model_names == results.model_names
+
+
 @pytest.mark.parametrize("cls", [ModelResult, BenchmarkResults])
 def test_load_saved_results_with_loader_name(cls, tmp_path):
     """Results read from the cache hold the name of the model loader, not the function."""
