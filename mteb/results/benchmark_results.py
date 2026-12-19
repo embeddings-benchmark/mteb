@@ -288,7 +288,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         mteb_version=task_result.mteb_version,
                         task_result=task_result,
                         model_meta=model_result.model_meta,
-                        has_scores=bool(task_result.scores),
+                        has_scores=any(task_result.scores.values()),
                     )
                 )
         if not records:
