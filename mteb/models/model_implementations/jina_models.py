@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from typing_extensions import Unpack
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.models import MTEBModels
     from mteb.types import Array, BatchedInput, EncodeKwargs
 
 logger = logging.getLogger(__name__)
@@ -383,29 +382,10 @@ class JinaWrapper(SentenceTransformerEncoderWrapper):
 SUPPORTED_VECTOR_TYPES = ("single_vector", "multi_vector")
 
 
-class Jinav4ModelMeta(ModelMeta):
-    def load_model(
-        self,
-        device: str | None = None,
-        *,
-        embed_dim: int | None = None,
-        **kwargs: Any,
-    ) -> MTEBModels:
-        model = super().load_model(device=device, embed_dim=embed_dim, **kwargs)
-        vector_type = kwargs.pop(
-            "vector_type", "single_vector"
-        )  # didn't add to args to not trigger experiments
-        if vector_type == "multi_vector":
-            model.mteb_model_meta = model.mteb_model_meta.model_copy(
-                update={
-                    "model_type": ["late-interaction"],
-                }
-            )
-        return model
-
-
 class JinaV4Wrapper(AbsEncoder):
     """following the hf model card documentation."""
+
+    _mteb_model_meta: ModelMeta | None = None
 
     def __init__(
         self,
@@ -452,6 +432,16 @@ class JinaV4Wrapper(AbsEncoder):
         ).eval()
         self.model_prompts = model_prompts or {}
         self.vector_type = vector_type
+
+    @property
+    def mteb_model_meta(self) -> ModelMeta | None:
+        return self._mteb_model_meta
+
+    @mteb_model_meta.setter
+    def mteb_model_meta(self, meta: ModelMeta | None) -> None:
+        if meta is not None and self.vector_type == "multi_vector":
+            meta = meta.model_copy(update={"model_type": ["late-interaction"]})
+        self._mteb_model_meta = meta
 
     def _resolve_task_parameters(
         self, task_metadata: TaskMetadata, prompt_type: PromptType | None = None
@@ -1056,7 +1046,7 @@ jina_embeddings_v5_text_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1112,7 +1102,7 @@ jina_embeddings_v5_text_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1166,7 +1156,7 @@ jina_embeddings_v5_omni_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1220,7 +1210,7 @@ jina_embeddings_v5_omni_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 jina_reranker_v3 = ModelMeta(
@@ -1299,7 +1289,7 @@ jina_reranker_v3_5 = ModelMeta(
 }""",
 )
 
-jina_embeddings_v4 = Jinav4ModelMeta(
+jina_embeddings_v4 = ModelMeta(
     loader=JinaV4Wrapper,
     loader_kwargs=dict(
         trust_remote_code=True,
@@ -1346,7 +1336,12 @@ jina_embeddings_v4 = Jinav4ModelMeta(
   url = {https://aclanthology.org/2025.mrl-main.36/},
   year = {2025},
 }""",
-    extra_requirements_groups=["jina-v4"],
+    # peft>=0.21 leaves the task adapters inactive
+    extra_requirements_groups=[
+        "peft>=0.15.2,<0.21.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )
 
 jina_embeddings_v3 = ModelMeta(
@@ -1420,7 +1415,13 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["jina", "flash_attention"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "flash-attn>=2.6.3",
+        "transformers<5",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(
@@ -1460,7 +1461,7 @@ jina_embeddings_v2_base_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1525,7 +1526,7 @@ jina_embeddings_v2_small_en = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1587,7 +1588,7 @@ jina_embedding_b_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.
@@ -1650,7 +1651,7 @@ jina_embedding_s_en_v1 = ModelMeta(
         "TrivialQA",
         "TweetQA",
         "WikiHow",
-        "Xmarket",  # adopted from Cross-Market Recommendation (XMRec).
+        "XMarket",  # adopted from Cross-Market Recommendation (XMRec).
         "S2ORC",  # title abstract pair.
         "YahooAnswers",  # question answer pair.
         "MSMARCO",  # pairs and mined hard negative.

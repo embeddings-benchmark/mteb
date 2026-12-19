@@ -1,5 +1,5 @@
 from .argu_ana_nl_retrieval import ArguAnaNL, ArguAnaNLv2
-from .bbsard_nl_retrieval import BBSARDNLRetrieval
+from .bbsard_nl_retrieval import BBSARDNLRetrieval, BBSARDNLRetrievalv2
 from .climate_fevernl_retrieval import ClimateFEVERNL
 from .cqa_dupstack_android_nl_retrieval import CQADupstackAndroidNLRetrieval
 from .cqa_dupstack_english_nl_retrieval import CQADupstackEnglishNLRetrieval
@@ -39,6 +39,7 @@ __all__ = [
     "ArguAnaNL",
     "ArguAnaNLv2",
     "BBSARDNLRetrieval",
+    "BBSARDNLRetrievalv2",
     "CQADupstackAndroidNLRetrieval",
     "CQADupstackEnglishNLRetrieval",
     "CQADupstackGamingNLRetrieval",

@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 import mteb
 from mteb import ResultCache
@@ -304,6 +305,57 @@ def test_mteb_results_from_historic(path: Path):
     assert isinstance(mteb_result, TaskResult)
 
 
+@pytest.mark.parametrize(
+    "path", list((tests_folder / "historic_results").glob("*.json"))
+)
+def test_from_disk_only_main_score_matches_slow_path_for_historic(path: Path):
+    """`from_disk(..., only_main_score=True)` falls back to the old format for pre-1.11.0 files.
+
+    These historic files have none of the current format's top-level fields, so the fast path
+    must raise and fall back to `from_disk(path).only_main_score()`, giving the same result.
+    """
+    fast = TaskResult.from_disk(path, only_main_score=True)
+    slow = TaskResult.from_disk(path).only_main_score()
+    assert fast.to_dict() == slow.to_dict()
+
+
+def test_from_disk_only_main_score_matches_slow_path_for_current_format(
+    tmp_path: Path,
+):
+    """The fast path in `from_disk(..., only_main_score=True)` must agree with the slow path."""
+    result = TaskResult(
+        dataset_revision="1.0",
+        task_name="dummy_task",
+        mteb_version="2.27.0",
+        scores={
+            "train": [
+                {
+                    "main_score": 0.5,
+                    "hf_subset": "en-de",
+                    "languages": ["eng-Latn", "deu-Latn"],
+                    "accuracy": 0.5,
+                    "f1": 0.4,
+                },
+                {
+                    "main_score": None,
+                    "hf_subset": "en-fr",
+                    "languages": ["eng-Latn", "fra-Latn"],
+                },
+            ]
+        },
+        evaluation_time=50,
+        kg_co2_emissions=0.1,
+    )
+    path = tmp_path / "result.json"
+    result.to_disk(path)
+
+    fast = TaskResult.from_disk(path, only_main_score=True)
+    slow = TaskResult.from_disk(path).only_main_score()
+    assert fast.to_dict() == slow.to_dict()
+    assert fast.scores["train"][0]["hf_subset"] == "en-de"
+    assert "accuracy" not in fast.scores["train"][0]
+
+
 def test_from_disk_with_multiversion_range(tmp_path: Path):
     """Loading a TaskResult whose top-level mteb_version is a range (e.g. "2.12.16-2.15.4") should succeed.
 
@@ -338,14 +390,15 @@ def test_from_disk_with_multiversion_range(tmp_path: Path):
     assert loaded.mteb_version == "2.12.16-2.15.4"
 
 
-def test_to_hf_result(mock_mteb_cache: ResultCache):
+def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     task_name = "Banking77Classification"
-    task_metadata = mteb.get_task(task_name).metadata
-    benchmark_result = mock_mteb_cache.load_results(
+    task = mteb.get_task(task_name)
+    task_metadata = task.metadata
+    (model_result,) = mock_mteb_cache.load_results(
         models=["mteb/baseline-random-encoder"], tasks=[task_name]
     )
     user_name = "test_user"
-    task_result = benchmark_result.model_results[0].task_results[0]
+    task_result = model_result.task_results[0]
     hf_results = task_result._to_hf_benchmark_result(user_name)
     assert len(hf_results) == 2
 
@@ -389,6 +442,52 @@ def test_to_hf_result(mock_mteb_cache: ResultCache):
     user: test_user
 """
     )
+
+    benchmark = mteb.Benchmark(
+        name="MockBenchmark", tasks=[task], benchmark_hf_repo="org/benchmark"
+    )
+
+    model_result._write_hf_results(tmp_path, user=user_name, benchmark=benchmark)
+    benchmark_results = yaml.safe_load((tmp_path / "MockBenchmark.yaml").read_text())
+    assert benchmark_results[0]["value"] == hf_result.value
+
+
+@pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
+def test_to_hf_result_requires_full_split_subset_coverage(
+    mock_mteb_cache: ResultCache, complete: bool
+):
+    task_name = "CataloniaTweetClassification"
+    (model_result,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
+    )
+    (task_result,) = model_result.task_results
+    expected = {
+        f"{task_name}_spanish_validation": 33.3102,
+        f"{task_name}_catalan_test": 33.9453,
+    }
+    if complete:
+        expected.update(
+            {
+                f"{task_name}_catalan_validation": 33.8905,
+                f"{task_name}_spanish_test": 33.7946,
+                task_name: 33.73515,
+            }
+        )
+    else:
+        subsets = {"validation": "spanish", "test": "catalan"}
+        task_result = task_result.model_copy(
+            update={
+                "scores": {
+                    split: [s for s in scores if s["hf_subset"] == subsets[split]]
+                    for split, scores in task_result.scores.items()
+                }
+            }
+        )
+
+    assert {
+        result.dataset.task_id: result.value
+        for result in task_result._to_hf_benchmark_result().root
+    } == pytest.approx(expected)
 
 
 def test_task_result_timings():
@@ -538,3 +637,43 @@ def test_merge_evaluation_phases() -> None:
             "subset": "fr",
         },
     ]
+
+
+def test_get_score_fast_ignores_none_in_unselected_subsets():
+    task_result = TaskResult.from_validated(
+        task_name="dummy_task",
+        dataset_revision="1.0",
+        mteb_version="2.0.0",
+        evaluation_time=1.0,
+        scores={
+            "test": [
+                {
+                    "hf_subset": "en-de",
+                    "languages": ["eng-Latn", "deu-Latn"],
+                    "main_score": 0.5,
+                },
+                {
+                    "hf_subset": "en-fr",
+                    "languages": ["eng-Latn", "fra-Latn"],
+                    "main_score": None,
+                },
+            ]
+        },
+    )
+
+    assert task_result._get_score_fast(subsets=["en-de"]) == pytest.approx(0.5)
+    assert task_result._get_score_fast(languages=["deu"]) == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="Missing main score for subset: en-fr"):
+        task_result._get_score_fast(subsets=["en-fr"])
+    with pytest.raises(ValueError, match="Missing main score for subset: en-fr"):
+        task_result._get_score_fast(languages=["fra"])
+
+
+def test_get_score_fast_accepts_subset_iterator(task_result: TaskResult):
+    subset_iter = (s for s in ["en-fr", "en-de"])
+    assert task_result._get_score_fast(subsets=subset_iter) == pytest.approx(0.55)
+
+
+def test_get_score_fast_empty_subsets_raises(task_result: TaskResult):
+    with pytest.raises(ValueError, match="No splits had scores"):
+        task_result._get_score_fast(subsets=[])

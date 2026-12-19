@@ -9,8 +9,10 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import (
+    _unique_text_rows,
     create_dataloader,
 )
+from mteb._ranking import rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
     PromptType,
@@ -63,6 +65,19 @@ def _select_loader_rows(
     )
 
 
+def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
+    """Select rows while preserving sparse tensors and variable-length token lists."""
+    import torch
+
+    if isinstance(embeddings, list):
+        return cast("Array", [embeddings[i] for i in indices])
+    if isinstance(embeddings, torch.Tensor):
+        # Sparse tensors do not support indexing with a list.
+        rows = torch.tensor(indices, device=embeddings.device)
+        return embeddings.index_select(0, rows)
+    return embeddings[indices]
+
+
 def chunked_full_corpus_search(  # noqa: PLR0913
     *,
     task_corpus: CorpusDatasetType,
@@ -79,6 +94,7 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     search_k_offset: int = 0,
     num_proc: int | None = None,
     timer: TimingStack | None = None,
+    document_prompt_type: PromptType | None = PromptType.document,
 ) -> dict[str, list[tuple[float, str]]]:
     """Chunk over `task_corpus`, encode + score each chunk against `query_embeddings`, and merge per-query top-k results with a heap.
 
@@ -113,6 +129,8 @@ def chunked_full_corpus_search(  # noqa: PLR0913
         num_proc: Number of processes to use for dataloading.
         timer: Records a single "Searching corpus" phase; the per-chunk split between encoding
             and computing similarity is logged.
+        document_prompt_type: Prompt type passed to `encode_fn` for the documents (the dataloader always uses
+            `PromptType.document`).
 
     Returns:
         A dictionary mapping query IDs to a list of `(score, corpus_id)` tuples.
@@ -154,7 +172,7 @@ def chunked_full_corpus_search(  # noqa: PLR0913
                 task_metadata=task_metadata,
                 hf_split=hf_split,
                 hf_subset=hf_subset,
-                prompt_type=PromptType.document,
+                prompt_type=document_prompt_type,
                 **encode_kwargs,
             )
             chunk_encoded = time.monotonic()
@@ -214,6 +232,7 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
     similarity_fn: Callable[[Array, Array], Array],
     num_proc: int | None = None,
     timer: TimingStack | None = None,
+    document_prompt_type: PromptType | None = PromptType.document,
 ) -> dict[str, list[tuple[float, str]]]:
     """Encode the full corpus once, then rerank each query's pre-ranked `top_ranked` candidates against it.
 
@@ -235,6 +254,8 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             `EncoderProtocol.similarity`.
         num_proc: Number of processes to use for dataloading.
         timer: Records "Encoding corpus" and "Computing similarity" phases.
+        document_prompt_type: Prompt type passed to `encode_fn` for the documents (the dataloader always uses
+            `PromptType.document`).
 
     Returns:
         A dictionary mapping query IDs to a list of `(score, corpus_id)` tuples.
@@ -259,9 +280,12 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
+
+    if isinstance(all_doc_embeddings, np.ndarray):
+        all_doc_embeddings = torch.as_tensor(all_doc_embeddings)
 
     with timer("Computing similarity", split=hf_split, subset=hf_subset):
         for q_idx, qid in tqdm(
@@ -277,13 +301,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 continue
 
             doc_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
-            candidate_embeddings: Array | list[Any]
-            if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
-                candidate_embeddings = torch.as_tensor(all_doc_embeddings[doc_indices])
-            else:
-                # Ragged (variable-length) multi-vector embeddings: a plain list of per-document
-                # tensors, which doesn't support fancy indexing with a list of indices.
-                candidate_embeddings = [all_doc_embeddings[idx] for idx in doc_indices]
+            candidate_embeddings = _select_embedding_rows(
+                all_doc_embeddings, doc_indices
+            )
 
             # Ensure the query embedding is scored as a batch of one.
             query_embedding = torch.as_tensor(query_embeddings[q_idx]).unsqueeze(0)
@@ -292,10 +312,10 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 similarity_fn(query_embedding, candidate_embeddings)
             )
 
-            is_nan = torch.isnan(scores)
-            if is_nan.sum() > 0:
+            is_nan = torch.isnan(scores).sum()
+            if is_nan > 0:
                 raise ValueError(
-                    f"NaN values detected in the similarity scores: {is_nan.sum()}"
+                    f"NaN values detected in the similarity scores: {is_nan}"
                 )
 
             scores_top_k_values, scores_top_k_idx = torch.topk(
@@ -340,6 +360,7 @@ class SearchEncoderWrapper:
         self.mteb_model_meta = model.mteb_model_meta
         self.corpus_chunk_size = corpus_chunk_size
         self.index_backend = index_backend
+        self.document_prompt_type: PromptType | None = PromptType.document
 
     def index(
         self,
@@ -350,6 +371,7 @@ class SearchEncoderWrapper:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus for retrieval.
@@ -361,10 +383,13 @@ class SearchEncoderWrapper:
             hf_subset: Subset of current task. Similar to `hf_split` to get more information
             encode_kwargs: Additional arguments to pass to the encoder during indexing.
             num_proc: Number of processes to use for dataloading.
+            document_prompt_type: Prompt type passed to the model when encoding the documents, here or during
+                `search`.
             **kwargs: Additional arguments. Currently unused.
         """
         # Always retain corpus for potential reranking or fallback flows
         self.task_corpus = corpus
+        self.document_prompt_type = document_prompt_type
         if self.index_backend is not None:
             all_doc_embeddings = self.model.encode(
                 create_dataloader(
@@ -377,13 +402,13 @@ class SearchEncoderWrapper:
                 task_metadata=task_metadata,
                 hf_split=hf_split,
                 hf_subset=hf_subset,
-                prompt_type=PromptType.document,
+                prompt_type=document_prompt_type,
                 **encode_kwargs,
             )
 
             self.index_backend.add_documents(all_doc_embeddings, corpus["id"])
 
-    def search(
+    def search(  # noqa: PLR0913
         self,
         queries: QueryDatasetType,
         *,
@@ -395,6 +420,7 @@ class SearchEncoderWrapper:
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None = None,
         timer: TimingStack | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the corpus for the given queries.
@@ -413,6 +439,7 @@ class SearchEncoderWrapper:
                 full corpus search, or "Encoding corpus" and "Computing similarity" when reranking.
                 With an `index_backend`, the corpus is already encoded in `index`, so only
                 "Computing similarity" follows. A new stack is used when not given.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -431,6 +458,15 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
+        # Encode each distinct query text once, after instructions have been appended to it
+        query_positions = None
+        if task_metadata.get_modalities(PromptType.query) == ["text"]:
+            query_rows, positions = _unique_text_rows(
+                cast("Dataset", queries_dataloader.dataset)
+            )
+            if len(query_rows) < len(positions):
+                queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
+                query_positions = positions
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
             query_embeddings = self.model.encode(
@@ -438,9 +474,11 @@ class SearchEncoderWrapper:
                 task_metadata=task_metadata,
                 hf_split=hf_split,
                 hf_subset=hf_subset,
-                prompt_type=PromptType.query,
+                prompt_type=query_prompt_type,
                 **encode_kwargs,
             )
+        if query_positions is not None:
+            query_embeddings = _select_embedding_rows(query_embeddings, query_positions)
         query_idx_to_id = dict(enumerate(queries["id"]))
 
         if top_ranked is not None:
@@ -456,6 +494,8 @@ class SearchEncoderWrapper:
                     hf_split=hf_split,
                     encode_kwargs=encode_kwargs,
                     timer=timer,
+                    document_prompt_type=self.document_prompt_type,
+                    num_proc=num_proc,
                 )
             else:
                 with timer("Computing similarity", split=hf_split, subset=hf_subset):
@@ -496,7 +536,9 @@ class SearchEncoderWrapper:
                     hf_split=hf_split,
                     top_k=top_k,
                     encode_kwargs=encode_kwargs,
+                    num_proc=num_proc,
                     timer=timer,
+                    document_prompt_type=self.document_prompt_type,
                 )
             else:
                 with timer("Computing similarity", split=hf_split, subset=hf_subset):
@@ -531,7 +573,7 @@ class SearchEncoderWrapper:
 
         return results
 
-    def _full_corpus_search(
+    def _full_corpus_search(  # noqa: PLR0913
         self,
         *,
         query_idx_to_id: dict[int, str],
@@ -542,6 +584,8 @@ class SearchEncoderWrapper:
         top_k: int,
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
+        num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
     ) -> dict[str, list[tuple[float, str]]]:
 
         logger.info("Encoding Corpus in batches (this might take a while)...")
@@ -561,7 +605,9 @@ class SearchEncoderWrapper:
             encode_fn=self.model.encode,
             similarity_fn=self.model.similarity,
             search_k_offset=1,
+            num_proc=num_proc,
             timer=timer,
+            document_prompt_type=document_prompt_type,
         )
 
     def _sort_full_corpus_results(  # noqa: PLR6301
@@ -596,7 +642,7 @@ class SearchEncoderWrapper:
                     heapq.heappushpop(result_heaps[query_id], (score, corpus_id))
         return result_heaps
 
-    def _rerank_documents(
+    def _rerank_documents(  # noqa: PLR0913
         self,
         *,
         query_idx_to_id: dict[int, str],
@@ -608,6 +654,8 @@ class SearchEncoderWrapper:
         hf_split: str,
         encode_kwargs: EncodeKwargs,
         timer: TimingStack,
+        document_prompt_type: PromptType | None = PromptType.document,
+        num_proc: int | None = None,
     ) -> dict[str, list[tuple[float, str]]]:
         """Rerank documents based on pre-ranked documents.
 
@@ -630,6 +678,8 @@ class SearchEncoderWrapper:
             encode_fn=self.model.encode,
             similarity_fn=self.model.similarity,
             timer=timer,
+            document_prompt_type=document_prompt_type,
+            num_proc=num_proc,
         )
 
     def _rerank_sort_results(  # noqa: PLR6301
@@ -664,7 +714,7 @@ class SearchEncoderWrapper:
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        """Encode inputs using the model' s encode."""
+        """Encode inputs using the model's encode."""
         return self.model.encode(
             inputs,
             task_metadata=task_metadata,
@@ -817,5 +867,9 @@ class SearchCrossEncoderWrapper:
             doc_pairs_ids, predictions, strict=True
         ):
             results[query_id][corpus_id] = float(score)
+
+        for query_id, scores in results.items():
+            if len(scores) > top_k:
+                results[query_id] = dict(rank_documents(scores.items(), top_k))
 
         return results

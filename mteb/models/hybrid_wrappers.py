@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import numpy as np
 from tqdm.auto import tqdm
 
+from mteb._ranking import rank_documents
 from mteb.models.model_meta import ModelMeta
 from mteb.models.models_protocols import (
     CrossEncoderProtocol,
@@ -16,6 +17,7 @@ from mteb.models.search_wrappers import (
     SearchCrossEncoderWrapper,
     SearchEncoderWrapper,
 )
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -129,10 +131,21 @@ class HybridSearch:
             )
 
         combined_name = f"mteb/baseline-hybrid-{self.fusion_name}-{'-'.join(names)}"
+        # Settings that differ from the defaults get their own results folder, so a
+        # cached score from another configuration is not reused.
+        experiment_kwargs: dict[str, Any] = {}
+        if list(self.weights) != [1.0 / len(models)] * len(models):
+            experiment_kwargs["weights"] = list(self.weights)
+        if sub_model_top_k is not None:
+            experiment_kwargs["sub_model_top_k"] = sub_model_top_k
+        if fusion_strategy == "rrf" and rrf_k != 60:
+            experiment_kwargs["rrf_k"] = rrf_k
+
         self.mteb_model_meta = ModelMeta.create_empty(
             overwrites={
                 "name": combined_name,
                 "model_type": ["hybrid"],
+                "experiment_kwargs": experiment_kwargs or None,
             }
         )
 
@@ -145,6 +158,7 @@ class HybridSearch:
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None = None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Index the corpus dataset using all sub-models."""
@@ -157,6 +171,8 @@ class HybridSearch:
                 hf_subset=hf_subset,
                 encode_kwargs=encode_kwargs,
                 num_proc=num_proc,
+                document_prompt_type=document_prompt_type,
+                **kwargs,
             )
 
     def search(
@@ -170,6 +186,7 @@ class HybridSearch:
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None = None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Search the queries using all sub-models and fuse the results.
@@ -194,6 +211,8 @@ class HybridSearch:
                 encode_kwargs=encode_kwargs,
                 top_ranked=top_ranked,
                 num_proc=num_proc,
+                query_prompt_type=query_prompt_type,
+                **kwargs,
             )
             all_results.append(res)
 
@@ -207,10 +226,7 @@ class HybridSearch:
 
             fused_query_scores = self.fuse(query_scores_list)
 
-            sorted_fused = sorted(
-                fused_query_scores.items(), key=lambda x: (x[1], x[0]), reverse=True
-            )
-            fused_results[qid] = dict(sorted_fused[:top_k])
+            fused_results[qid] = dict(rank_documents(fused_query_scores.items(), top_k))
 
         return fused_results
 
@@ -262,9 +278,7 @@ def fuse_rrf(
     """
     fused: dict[str, float] = {}
     for scores, weight in zip(query_scores_list, weights, strict=True):
-        sorted_docs = sorted(scores.keys(), key=lambda d: (scores[d], d), reverse=True)
-        for rank_idx, doc_id in enumerate(sorted_docs):
-            rank = rank_idx + 1
+        for rank, (doc_id, _) in enumerate(rank_documents(scores.items()), start=1):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * (1.0 / (rrf_k + rank))
     return fused
 

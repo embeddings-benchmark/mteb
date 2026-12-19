@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 import gradio as gr
 from pandas.api.types import is_numeric_dtype
 
+from mteb.benchmarks._create_table import _EXPERIMENT_ID_COL
+
 if TYPE_CHECKING:
     import pandas as pd
     import polars as pl
@@ -85,6 +87,8 @@ def apply_summary_styling_from_benchmark(
     Returns:
         Tuple of (styled gr.DataFrame for display, raw pd.DataFrame with metadata for plots)
     """
+    from mteb.benchmarks._create_table import _BT_SCORE_COLS
+
     t0 = time.time()
     summary = benchmark_instance._create_summary_table(pl_df)
     t1 = time.time()
@@ -97,8 +101,11 @@ def apply_summary_styling_from_benchmark(
         )
         return gr.DataFrame(summary.df), summary.df.to_pandas()
 
-    summary_df = summary.df.to_pandas()
-    display_df = summary_df.drop(columns=["Release Date"], errors="ignore")
+    # The BT score is only shown by the API-backed leaderboard.
+    summary_df = summary.df.drop(_BT_SCORE_COLS, strict=False).to_pandas()
+    display_df = summary_df.drop(
+        columns=["Release Date", _EXPERIMENT_ID_COL], errors="ignore"
+    )
     result = _apply_summary_table_styling(display_df), summary_df
     t2 = time.time()
     logger.debug(
@@ -126,7 +133,9 @@ def apply_per_task_styling_from_benchmark(
         Styled gr.DataFrame ready for display in the leaderboard
     """
     t0 = time.time()
-    per_task_pl = benchmark_instance._create_per_task_table(pl_df)
+    per_task_pl = benchmark_instance._create_per_task_table(pl_df).drop(
+        _EXPERIMENT_ID_COL, strict=False
+    )
     t1 = time.time()
 
     if "No results" in per_task_pl.columns:
@@ -164,7 +173,9 @@ def apply_per_language_styling_from_benchmark(
         Styled gr.DataFrame ready for display in the leaderboard
     """
     t0 = time.time()
-    per_language_pl = benchmark_instance._create_per_language_table(pl_df)
+    per_language_pl = benchmark_instance._create_per_language_table(pl_df).drop(
+        _EXPERIMENT_ID_COL, strict=False
+    )
     t1 = time.time()
 
     if "No results" in per_language_pl.columns:
@@ -206,7 +217,11 @@ def _apply_summary_table_styling(joint_table: pd.DataFrame) -> gr.DataFrame:
     Returns:
         Styled gr.DataFrame ready for display in the leaderboard
     """
-    from mteb.benchmarks._create_table import _split_on_capital, _static_model_meta
+    from mteb.benchmarks._create_table import (
+        _CUSTOM_GROUP_COL_PREFIX,
+        _split_on_capital,
+        _static_model_meta,
+    )
 
     joint_table = _wrap_model_column(joint_table, _static_model_meta())
 
@@ -223,7 +238,9 @@ def _apply_summary_table_styling(joint_table: pd.DataFrame) -> gr.DataFrame:
     # Humanise per-task-type column headers for display while leaving meta /
     # Mean (...) columns untouched.
     type_col_renames = {
-        c: _split_on_capital(c)
+        c: c.removeprefix(_CUSTOM_GROUP_COL_PREFIX).replace("::", " ")
+        if c.startswith(_CUSTOM_GROUP_COL_PREFIX)
+        else _split_on_capital(c)
         for c in joint_table.columns
         if c not in excluded_columns
         and c not in {"Zero-shot", "Release Date"}

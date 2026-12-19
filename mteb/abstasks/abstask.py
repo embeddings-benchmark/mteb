@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
-import tempfile
+import random
 import time
 import warnings
 from abc import ABC, abstractmethod
@@ -109,6 +109,23 @@ def _pair_content_columns(
     return resolved
 
 
+def _input_column_modalities(
+    column: str | Mapping[str, Modalities], modalities: list[Modalities]
+) -> Mapping[str, Modalities]:
+    """The columns of one input of a task comparing two, mapped to the modality of each.
+
+    Raises:
+        ValueError: If `column` is a plain column name on a task with several modalities, which is ambiguous.
+    """
+    if not isinstance(column, str):
+        return column
+    if len(modalities) != 1:
+        raise ValueError(
+            f"The input column '{column}' needs a mapping to its modality, as the task has several: {modalities}."
+        )
+    return {column: modalities[0]}
+
+
 class AbsTask(ABC):  # noqa: PLR0904
     """The abstract class for the tasks. All tasks in `mteb` inherit from this class.
 
@@ -170,6 +187,15 @@ class AbsTask(ABC):  # noqa: PLR0904
             num_proc: Number of processes to use for the transformation.
             kwargs: Additional keyword arguments passed to the load_dataset function. Keep for forward compatibility.
         """
+
+    def _reset_rng(self) -> None:
+        """Reset task sampling before each subset and split.
+
+        Evaluation samples must not depend on earlier evaluations, subset order,
+        or subsets skipped when resuming. Leave global and model RNGs untouched.
+        """
+        self.rng_state = random.Random(self.seed)
+        self.np_rng = np.random.default_rng(self.seed)
 
     def evaluate(
         self,
@@ -247,7 +273,8 @@ class AbsTask(ABC):  # noqa: PLR0904
                 f"Running task {self.metadata.name} ({split=}, {hf_subset=})..."
             )
             if hf_subset not in self.dataset and hf_subset == "default":
-                data_split = self.dataset[split]
+                # monolingual tasks store a DatasetDict keyed by split directly
+                data_split = cast("Dataset", self.dataset[split])
             else:
                 data_split = self.dataset[hf_subset][split]
             scores[hf_subset] = self._evaluate_subset(
@@ -289,6 +316,8 @@ class AbsTask(ABC):  # noqa: PLR0904
         prediction_folder: Path,
         hf_split: str,
         hf_subset: str,
+        *,
+        encode_kwargs: EncodeKwargs,
     ) -> None:
         """Saves the predictions of the model on the task to a json file.
 
@@ -297,18 +326,36 @@ class AbsTask(ABC):  # noqa: PLR0904
             model: The model used to generate the predictions.
             prediction_folder: The folder to save the predictions to.
             hf_split: The split of the dataset (e.g. "test").
+            encode_kwargs: Encoding options used to identify the experiment.
             hf_subset: The subset of the dataset (e.g. "en").
         """
-        predictions_path = self._predictions_path(prediction_folder)
-        existing_results: dict[str, Any] = {
-            "mteb_model_meta": {
-                "model_name": model.mteb_model_meta.name,
-                "revision": model.mteb_model_meta.revision,
-            }
-        }
+        meta = model.mteb_model_meta
+        experiment_name = meta._with_encode_kwargs(encode_kwargs).experiment_name
+        model_name = meta.model_name_as_path() if meta.name else "unknown_model"
+        revision = (meta.revision or "no_revision_available").replace("/", "__")
+        if model_name in {".", ".."} or revision in {".", ".."}:
+            raise ValueError("Invalid model name or revision for prediction folder")
+        folder = prediction_folder / model_name / revision
+        current_model_meta = {"model_name": meta.name, "revision": meta.revision}
+        if experiment_name:
+            folder = folder / "experiments" / experiment_name
+            current_model_meta["experiment_name"] = experiment_name
+
+        folder.mkdir(parents=True, exist_ok=True)
+        predictions_path = folder / self.prediction_file_name
+        existing_results: dict[str, Any] = {"mteb_model_meta": current_model_meta}
         if predictions_path.exists():
             with predictions_path.open("r", encoding="utf-8") as predictions_file:
-                existing_results = json.load(predictions_file)
+                loaded_results = json.load(predictions_file)
+            if loaded_results.get("mteb_model_meta") == current_model_meta:
+                existing_results = loaded_results
+            else:
+                logger.warning(
+                    "Overwriting existing predictions at %s: stored model %s does not match current model %s.",
+                    predictions_path,
+                    loaded_results.get("mteb_model_meta"),
+                    current_model_meta,
+                )
 
         if hf_subset not in existing_results:
             existing_results[hf_subset] = {}
@@ -321,12 +368,15 @@ class AbsTask(ABC):  # noqa: PLR0904
         self,
         output_folder: Path | str,
     ) -> Path:
-        if isinstance(output_folder, str):
-            output_folder = Path(output_folder)
-
-        if not output_folder.exists():
-            output_folder.mkdir(parents=True, exist_ok=True)
-        return output_folder / self.prediction_file_name
+        """Find a unique prediction file in a run directory or prediction root."""
+        folder = Path(output_folder)
+        matches = list(folder.rglob(self.prediction_file_name))
+        if len(matches) > 1:
+            raise ValueError(
+                f"Multiple predictions for {self.metadata.name} in {folder}. "
+                "Pass the specific prediction file to convert_to_reranking()."
+            )
+        return matches[0] if matches else folder / self.prediction_file_name
 
     @property
     def prediction_file_name(self) -> str:
@@ -425,10 +475,10 @@ class AbsTask(ABC):  # noqa: PLR0904
                             name=hf_subset,
                             **self.metadata.dataset,
                             num_proc=num_proc,
-                        )
+                        )  # ty: ignore[no-matching-overload]
             else:
                 # some of monolingual datasets explicitly adding the split name to the dataset name
-                self.dataset = load_dataset(**self.metadata.dataset, num_proc=num_proc)
+                self.dataset = load_dataset(**self.metadata.dataset, num_proc=num_proc)  # ty: ignore[invalid-assignment]
 
         with timer("Dataset transform"):
             self.dataset_transform(num_proc=num_proc)
@@ -446,7 +496,7 @@ class AbsTask(ABC):  # noqa: PLR0904
             df_split = merged_dataset[split].to_polars()
             df_grouped = dict(df_split.group_by(["lang"]))
             for lang in set(df_split["lang"].unique()) & set(self.hf_subsets):
-                self.dataset.setdefault(lang, {})
+                self.dataset.setdefault(lang, {})  # ty: ignore[no-matching-overload]
                 self.dataset[lang][split] = Dataset.from_polars(
                     df_grouped[(lang,)].drop("lang")
                 )  # Remove lang column and convert back to HF datasets, not strictly necessary but better for compatibility
@@ -507,12 +557,10 @@ class AbsTask(ABC):  # noqa: PLR0904
             pbar_split.set_postfix_str(f"Split: {split}")
             logger.info(f"Processing metadata for split {split}")
             if self.metadata.is_multilingual:
-                descriptive_stats[split] = (
-                    self._calculate_descriptive_statistics_from_split(  # type: ignore[assignment]
-                        split, compute_overall=True, num_proc=num_proc
-                    )
+                overall_details = self._calculate_descriptive_statistics_from_split(
+                    split, compute_overall=True, num_proc=num_proc
                 )
-                descriptive_stats[split][hf_subset_stat] = {}
+                descriptive_stats[split] = {**overall_details, hf_subset_stat: {}}
 
                 pbar_subsets = tqdm(
                     self.metadata.hf_subsets,
@@ -529,7 +577,8 @@ class AbsTask(ABC):  # noqa: PLR0904
                 split_details = self._calculate_descriptive_statistics_from_split(
                     split, num_proc=num_proc
                 )
-                descriptive_stats[split] = split_details  # type: ignore[assignment]
+                # mypy wants the multilingual-only key spelled out even though it is NotRequired
+                descriptive_stats[split] = {**split_details}  # type: ignore[typeddict-item]
 
         stat_path = self.metadata.descriptive_stat_path
         if not stat_path.parent.exists():
@@ -685,7 +734,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         return {}
 
     def _add_main_score(self, scores: ScoresDict) -> None:
-        scores["main_score"] = scores[self.metadata.main_score]
+        scores["main_score"] = scores[self.metadata.main_score]  # ty: ignore[invalid-assignment]
 
     def _upload_dataset_to_hub(
         self,
@@ -724,7 +773,7 @@ class AbsTask(ABC):  # noqa: PLR0904
                     **kwargs,
                 )
         else:
-            sentences = {}
+            sentences = DatasetDict()
             for split in self.dataset:
                 if isinstance(fields, dict):
                     sentences[split] = Dataset.from_dict(
@@ -737,7 +786,6 @@ class AbsTask(ABC):  # noqa: PLR0904
                     sentences[split] = Dataset.from_dict(
                         {field: self.dataset[split][field] for field in fields}
                     )
-            sentences = DatasetDict(sentences)
             sentences.push_to_hub(
                 repo_name, commit_message="Add dataset", num_proc=num_proc
             )
@@ -795,7 +843,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         eval_file_name = "eval.yaml"
 
         existing_eval_path = _get_file_on_hub(
-            repo_id=self.metadata.dataset["name"],
+            repo_id=self.metadata.dataset["path"],
             file_name=eval_file_name,
             repo_type="dataset",
         )
@@ -810,18 +858,14 @@ class AbsTask(ABC):  # noqa: PLR0904
 
         task_config = self._create_task_hf_config(existing_eval)
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(task_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.metadata.dataset["name"],
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=task_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.metadata.dataset["path"],
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _create_task_hf_config(
         self, existing_eval: HFEvalMeta | None = None
@@ -940,16 +984,16 @@ def get_abstask_prompt(task_name: str) -> str:
 
 def _iter_task_subclasses() -> Iterator[type[AbsTask]]:
     """Iterate over the imported subclasses of `AbsTask` that define a metadata."""
-    stack: list[Any] = [AbsTask]
-    seen: set[Any] = set()
+    stack = AbsTask.__subclasses__()
+    seen: set[type[AbsTask]] = set()
     while stack:
-        for subclass in stack.pop().__subclasses__():
-            if subclass in seen:
-                continue
-            seen.add(subclass)
-            stack.append(subclass)
-            if getattr(subclass, "metadata", None) is not None:
-                yield subclass
+        subclass = stack.pop()
+        if subclass in seen:
+            continue
+        seen.add(subclass)
+        stack.extend(subclass.__subclasses__())
+        if getattr(subclass, "metadata", None) is not None:
+            yield subclass
 
 
 _task_name_to_prompt: dict[str, str] = {}

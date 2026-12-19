@@ -110,9 +110,9 @@ arctic_v1_training_datasets = {
     "NQ-NL",  # translated from NQ (not trained on)
     "NQHardNegatives",
     "NQ-PL",
-    "HotPotQA",  # translated, not trained on
-    "HotPotQAHardNegatives",
-    "HotPotQA-PL",  # translated from hotpotQA (not trained on)
+    "HotpotQA",  # translated, not trained on
+    "HotpotQAHardNegatives",
+    "HotpotQA-PL",  # translated from hotpotQA (not trained on)
     "HotpotQA-NL",  # translated from hotpotQA (not trained on)
     "FEVER",
     "FEVER-NL",  # translated from FEVER (not trained on)
@@ -242,6 +242,7 @@ arctic_embed_m_long = ModelMeta(
     public_training_data=None,  # couldn't find
     training_datasets=arctic_v1_training_datasets,
     citation=ARCTIC_V1_CITATION,
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 arctic_embed_l = ModelMeta(
@@ -304,7 +305,8 @@ arctic_embed_m_v1_5 = ModelMeta(
 arctic_embed_m_v2_0 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs={"trust_remote_code": True},
-    extra_requirements_groups=["arctic-embed-m-v2"],
+    # the remote code (GTE) needs transformers<5
+    extra_requirements_groups=["xformers>=0.0.29", "transformers<5"],
     name="Snowflake/snowflake-arctic-embed-m-v2.0",
     model_type=["dense"],
     revision="f2a7d59d80dfda5b1d14f096f3ce88bb6bf9ebdc",

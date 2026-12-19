@@ -1,27 +1,23 @@
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
 import pandas as pd
 import polars as pl
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
+from mteb._reject_str import _reject_str
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
-from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    _has_meaningful_value,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
 
 from .model_result import ModelResult, _aggregate_and_pivot, _join_model_parts
 from .task_result import _parse_mteb_version_min
@@ -162,38 +158,46 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             model_results=[res for res in model_results if res.task_results]
         )
 
-    def select_tasks(self, tasks: Iterable[AbsTask]) -> BenchmarkResults:
+    def select_tasks(self, tasks: Iterable[AbsTask | str]) -> BenchmarkResults:
         """Select tasks from the benchmark results.
 
         Args:
-            tasks: List of tasks to select. Can be a list of AbsTask objects or task names.
+            tasks: An iterable of task names or AbsTask objects.
 
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
+        from mteb.get_tasks import get_task
+
+        _reject_str(tasks=tasks)
+        resolved_tasks = [
+            get_task(task) if isinstance(task, str) else task for task in tasks
+        ]
         new_model_results = [
-            model_res.select_tasks(tasks) for model_res in self.model_results
+            model_res.select_tasks(resolved_tasks) for model_res in self.model_results
         ]
         return type(self).model_construct(model_results=new_model_results)
 
     def select_models(
         self,
-        names: list[str] | list[ModelMeta],
+        names: Sequence[str | ModelMeta],
         revisions: list[str | None] | None = None,
     ) -> BenchmarkResults:
         """Get models by name and revision.
 
         Args:
-            names: List of model names to filter by. Can also be a list of ModelMeta objects. In which case, the revision is ignored.
-            revisions: List of model revisions to filter by. If None, all revisions are returned.
+            names: Model names or ModelMeta objects. Repeat a name to select multiple revisions.
+            revisions: One revision per name. Omit the list or use None for a name to
+                select all its revisions. ModelMeta objects always use their own revision.
 
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
+        _reject_str(names=names)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
-        name_rev: dict[str, str | None] = {}
+        requested: set[tuple[str, str | None]] = set()
 
         if len(names) != len(_revisions):
             raise ValueError(
@@ -204,17 +208,14 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             if isinstance(name, ModelMeta):
                 if name.name is None:
                     raise ValueError("name in ModelMeta is None. It must be a string.")
-                name_rev[name.name] = name.revision
+                requested.add((name.name, name.revision))
             else:
-                name_ = cast("str", name)
-                name_rev[name_] = revision
+                requested.add((name, revision))
 
         for model_res in self.model_results:
             model_name = model_res.model_name
             revision = model_res.model_revision
-            if model_name in name_rev and (
-                name_rev[model_name] is None or revision == name_rev[model_name]
-            ):
+            if (model_name, None) in requested or (model_name, revision) in requested:
                 models_res.append(model_res)
 
         return type(self).model_construct(
@@ -271,9 +272,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the revisions joined.
         """
-        # pandas' groupby drops rows whose key is NaN/None unless dropna=False
-        # is threaded through every call — "" sidesteps that and is converted
-        # back to None once grouping is done (see below).
+        # Use an empty string for default runs and restore None after grouping.
         _experiment_sentinel = ""
 
         records = []
@@ -338,24 +337,23 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             na_position="last",
         )
 
-        task_df = task_df.groupby(
-            ["model", "experiment_name", "task_name"], as_index=False
-        ).first()
+        # Keep the entire winning row, including any missing fields.
+        task_df = task_df.drop_duplicates(
+            subset=["model", "experiment_name", "task_name"]
+        )
 
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, model_revision, group_experiment_name), group in task_df.groupby(
-            ["model", "revision", "experiment_name"]
+        for _, group in task_df.groupby(
+            ["model", "revision", "experiment_name"], dropna=False
         ):
-            model_result = ModelResult.model_construct(
-                model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,  # type: ignore[arg-type]
-                task_results=list(group["task_result"]),
-                experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
-                model_meta=group["model_meta"].iloc[0],
+            model_results.append(
+                ModelResult.model_construct(
+                    task_results=list(group["task_result"]),
+                    model_meta=group["model_meta"].iloc[0],
+                )
             )
-            model_results.append(model_result)
         return BenchmarkResults.model_construct(
             model_results=model_results, benchmark=self.benchmark
         )
@@ -506,33 +504,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         for model_result in bench_results:
             mn = model_result.model_name
             mr = model_result.model_revision
-            mm = model_result.model_meta
-            exp_kwargs = None
-            if mm is not None and mm.experiment_kwargs:
-                # Historical model_meta.json may predate the meaningful-value
-                # filter in ModelMeta.load_model() (e.g. model_kwargs={}
-                exp_kwargs = {
-                    k: v
-                    for k, v in mm.experiment_kwargs.items()
-                    if _has_meaningful_value(v)
-                } or None
-            if mm is not None and exp_kwargs:
-                # Fold model_type/embed_dim/output_dtypes into the same
-                default_meta = MODEL_REGISTRY.get(mn)
-                for field, value in (
-                    ("model_type", mm.model_type),
-                    ("embed_dim", mm.embed_dim),
-                    ("output_dtypes", mm.output_dtypes),
-                ):
-                    default_value = (
-                        getattr(default_meta, field)
-                        if default_meta is not None
-                        else None
-                    )
-                    if value == default_value:
-                        continue
-                    if _has_meaningful_value(value):
-                        exp_kwargs[field] = value
+            exp_kwargs = model_result._experiment_kwargs()
             experiment_id = (
                 model_result.experiment_name
                 or _serialize_experiment_kwargs_to_name(exp_kwargs)
@@ -610,6 +582,52 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         return df
 
+    def _build_pl_df(self, include_model_revision: bool) -> pl.DataFrame | None:
+        """Build the same long frame as `_build_pre_agg_df` directly in polars, one compact frame per model."""
+        bench_results = self
+        if include_model_revision is False:
+            bench_results = bench_results.join_revisions()
+
+        pl_long_schema_overrides: dict[str, type[pl.DataType]] = {
+            "model_name": pl.Categorical,
+            "model_revision": pl.Categorical,
+            "task_name": pl.Categorical,
+            "split": pl.Categorical,
+            "language": pl.UInt32,
+            "subset": pl.Categorical,
+            "score": pl.Float64,
+            "experiments": pl.String,
+            "_experiment_id": pl.Categorical,
+            "is_public": pl.Boolean,
+            "trained_on": pl.Boolean,
+        }
+        language_ids: dict[tuple[str, ...], int] = {}
+        frames = []
+        for model_result in bench_results:
+            cols = model_result._long_columns()
+            if cols is None:
+                continue
+            cols["language"] = [
+                language_ids.setdefault(tuple(sorted(langs)), len(language_ids))
+                for langs in cols["language"]
+            ]
+            frames.append(pl.DataFrame(cols, schema_overrides=pl_long_schema_overrides))
+        if not frames:
+            return None
+        df = pl.concat(frames)
+        languages_lookup = pl.Series(
+            "language",
+            [list(langs) for langs in language_ids],
+            dtype=pl.List(pl.String),
+        )
+        df = df.with_columns(
+            languages_lookup.gather(df["language"]).alias("language"),
+            pl.col("score").fill_nan(None),
+        )
+        if include_model_revision is False:
+            df = df.drop("model_revision")
+        return df
+
     def _to_dataset(
         self,
         *,
@@ -637,14 +655,13 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         if push_to_hub and repo_id is None:
             raise ValueError("`repo_id` must be provided when `push_to_hub=True`.")
 
-        df = self._build_pre_agg_df(include_model_revision=include_model_revision)
-        if df is None or df.empty:
+        pl_df = self._build_pl_df(include_model_revision=include_model_revision)
+        if pl_df is None:
             return Dataset.from_dict({})
 
-        pl_df = pl.from_pandas(df)
         dataset = Dataset.from_polars(pl_df)
 
-        if push_to_hub:
+        if push_to_hub and repo_id is not None:
             dataset.push_to_hub(repo_id, **push_kwargs)
 
         return dataset
@@ -716,7 +733,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             self._to_results_df(self.benchmark.tasks)
         ).df.to_pandas()
 
-    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]
+    def __iter__(self) -> Iterator[ModelResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.model_results)
 
     def __getitem__(self, index: int) -> ModelResult:
@@ -734,9 +751,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def to_disk(self, path: Path | str) -> None:
         """Save the BenchmarkResults to a JSON file."""
         path = Path(path)
+        # The benchmark holds task objects that can't be written to JSON. Serialize before
+        # opening the file, so that an error doesn't leave it empty.
+        json_str = self.model_dump_json(indent=2, exclude={"benchmark"})
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as out_file:
-            out_file.write(self.model_dump_json(indent=2))
+            out_file.write(json_str)
 
     @classmethod
     def from_validated(cls, **data: Any) -> BenchmarkResults:
@@ -763,10 +783,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             An instance of BenchmarkResults.
         """
-        path = Path(path)
-        with path.open(encoding="utf-8") as in_file:
-            data = json.loads(in_file.read())
-        return cls.from_dict(data)
+        return cls.model_validate_json(Path(path).read_bytes())
 
     def _to_results_df(self, tasks: Iterable[AbsTask] | None = None) -> pl.DataFrame:
         """Return results as a long polars frame (one row per score).
@@ -780,11 +797,15 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                 If None, all results are exported as-is (no per-task validation).
         """
         results = self if tasks is None else self.select_tasks(tasks)
-        return (  # type: ignore[no-any-return]
+        df = (
             results.join_revisions()
             ._to_dataset(include_model_revision=True)
             .to_polars()
         )
+        # `to_polars` only returns an iterator of frames when `batched=True`
+        if not isinstance(df, pl.DataFrame):
+            raise TypeError(f"Expected a polars DataFrame, got {type(df)}")
+        return df
 
     @staticmethod
     def _combine_leaderboard_frames(
@@ -827,12 +848,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         Args:
             source: Local parquet path, or a HF dataset repo id when ``from_hub=True``.
-            from_hub: Load from the HF Hub via ``datasets`` instead of a local path.
+            from_hub: Read the training shards directly from the HF Hub.
         """
         if from_hub:
-            return cast(
-                "pl.DataFrame", load_dataset(str(source), split="train").to_polars()
-            )
+            return pl.read_parquet(f"hf://datasets/{source}/data/train-*.parquet")
         return pl.read_parquet(source)
 
     @staticmethod
@@ -852,65 +871,61 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     @staticmethod
     def split_leaderboard_frame(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Split a combined leaderboard frame into per-benchmark frames."""
+        if _BENCHMARK_COLUMN in combined.columns:
+            return {
+                name: frame
+                for (name,), frame in combined.partition_by(
+                    _BENCHMARK_COLUMN, include_key=False, as_dict=True
+                ).items()
+            }
         return BenchmarkResults._split_by_benchmark_tasks(combined)
 
     @staticmethod
     def _split_by_benchmark_tasks(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Bucket an untagged all-results frame into per-benchmark frames.
 
-        Used when the cache parquet was produced without the
-        ``__benchmark__`` tag column. Per benchmark, we build the set of
-        valid ``(task_name, split, subset)`` triples — one entry per
-        cross of each task's ``eval_splits`` × ``hf_subsets`` — and
-        inner-join the combined frame against it. Joining on tuples
-        (rather than two independent ``is_in`` filters) keeps the
-        membership check honest at the row level: a row only survives
-        when its full ``(task, split, subset)`` triple is one a task in
-        this benchmark actually expects, not just when the components
-        happen to appear in some task's lists.
-
-        Without this gate, off-spec rows (a multilingual task's
-        non-English subset, a non-eval split, …) would pass through
-        ``_create_summary_table``'s ``group_by(model_name, task_name)
-        .mean(score)`` and quietly pull the score around.
-
-        Implementation: 72 sequential joins on the ~8M-row combined
-        frame would take ~12s, but polars joins release the GIL during
-        compute. Spawning them on a thread pool lets ~6 cores do the
-        work in parallel, reducing wall time to ~2s. The per-benchmark
-        ``_build_valid_triples`` is pure-Python and cheap; the join is
-        the expensive op and it parallelises well.
+        Used when the cache parquet predates the ``__benchmark__`` tag column. See
+        ``_iter_benchmark_splits``, which this collects into a dict; a caller that
+        only writes each frame out (e.g. populating a disk cache) should iterate
+        that directly instead, since benchmarks overlap enough that holding them
+        all at once can need several times ``combined``'s memory.
         """
-        from concurrent.futures import ThreadPoolExecutor
+        return dict(BenchmarkResults._iter_benchmark_splits(combined))
 
+    @staticmethod
+    def _iter_benchmark_splits(
+        combined: pl.DataFrame,
+    ) -> Iterator[tuple[str, pl.DataFrame]]:
+        """Yield ``(bench_name, frame)`` for each benchmark with rows in ``combined``.
+
+        Inner-joins ``combined`` against each benchmark's valid ``(task_name,
+        split, subset)`` triples. Joining on the full triple, not separate
+        ``is_in`` filters, stops off-spec rows (a multilingual task's non-English
+        subset, a non-eval split, …) from leaking into ``_create_summary_table``'s
+        per-task mean.
+
+        One benchmark at a time, not in parallel: a few benchmarks (the
+        ``MTEB(Multilingual, vX)`` family) each cover ~97% of all rows, so two
+        of their joins alive at once roughly doubles the peak memory this needs.
+        """
         import mteb
 
-        parts: dict[str, pl.DataFrame] = {}
         if "task_name" not in combined.columns or combined.height == 0:
-            return parts
+            return
         has_split = "split" in combined.columns
         has_subset = "subset" in combined.columns
 
-        def _split_one(bench: Benchmark) -> tuple[str, pl.DataFrame | None]:
+        benches = list(mteb.get_benchmarks())
+        for bench in tqdm(benches, desc="Splitting frame into benchmark subframes"):
             triples = _build_valid_triples(bench.tasks, has_split, has_subset)
             if triples.is_empty():
-                return bench.name, None
+                continue
             join_keys = [
                 c for c in ("task_name", "split", "subset") if c in triples.columns
             ]
             sub = combined.join(triples, on=join_keys, how="inner")
-            return bench.name, sub if not sub.is_empty() else None
-
-        benches = list(mteb.get_benchmarks())
-        with ThreadPoolExecutor(max_workers=8, thread_name_prefix="split") as ex:
-            for bench_name, sub in tqdm(
-                ex.map(_split_one, benches),
-                total=len(benches),
-                desc="Splitting frame into benchmark subframes",
-            ):
-                if sub is not None:
-                    parts[bench_name] = sub
-        return parts
+            if not sub.is_empty():
+                yield bench.name, sub
 
     @property
     def languages(self) -> list[str]:

@@ -10,7 +10,7 @@ from mteb._log_once import LogOnce
 from mteb.types._encoder_io import AudioInputItem
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     import torch
     from torch.utils.data import DataLoader
@@ -189,7 +189,7 @@ def seconds_to_samples(seconds: float | None, sampling_rate: int) -> int | None:
 
 
 @contextmanager
-def fixed_numpy_seed(seed: int = 0) -> Iterator[None]:
+def fixed_numpy_seed(seed: int = 0) -> Generator[None]:
     """Seed numpy's global RNG for a block, then restore it.
 
     Some feature extractors pick random crops of long clips from the global
@@ -380,7 +380,7 @@ class VideoCollator:
     def __init__(
         self,
         *,
-        target_sampling_rate: int,
+        target_sampling_rate: int | None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
@@ -390,7 +390,7 @@ class VideoCollator:
         """Initialize the collator.
 
         Args:
-            target_sampling_rate: The sampling rate to resample audio to.
+            target_sampling_rate: The sampling rate to resample audio to, or None to skip audio processing.
             fps: Target frames per second for video downsampling.
             max_frames: Safety cap on frames per video for FPS mode.
             num_frames: If set, use fixed-sample mode instead of FPS-based.
@@ -411,7 +411,7 @@ class VideoCollator:
             # rows can lack one modality (None) in mixed-modality datasets
             if "video" in row:
                 row["video"], row["video_metadata"] = _sample_video(row["video"], self)
-            if row.get("audio") is not None:
+            if self.target_sampling_rate is not None and row.get("audio") is not None:
                 audio_array = AudioCollator.resample_audio(
                     row,
                     target_sampling_rate=self.target_sampling_rate,

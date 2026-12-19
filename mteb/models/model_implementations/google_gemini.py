@@ -504,6 +504,7 @@ google_gemini_embedding_001 = ModelMeta(
     loader=GoogleTextEmbeddingModel,  # type: ignore[call-arg]
     loader_kwargs=dict(
         model_prompts=MODEL_PROMPTS,
+        embed_dim=3072,
     ),
     name="google/gemini-embedding-001",
     model_type=["dense"],
@@ -524,7 +525,7 @@ google_gemini_embedding_001 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
-    extra_requirements_groups=["vertexai"],
+    extra_requirements_groups=["google-cloud-aiplatform==1.71.1"],
     citation=GEMINI_EMBEDDING_CITATION,
 )
 
@@ -555,7 +556,7 @@ google_gemini_embedding_2_preview = ModelMeta(
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
     superseded_by="google/gemini-embedding-2",
-    extra_requirements_groups=["google_genai"],
+    extra_requirements_groups=["google-genai>=1.72.0"],
     citation=GEMINI_EMBEDDING_2_CITATION,
 )
 
@@ -585,6 +586,6 @@ google_gemini_embedding_2 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
-    extra_requirements_groups=["google_genai"],
+    extra_requirements_groups=["google-genai>=1.72.0"],
     citation=GEMINI_EMBEDDING_2_CITATION,
 )

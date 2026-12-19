@@ -1,5 +1,6 @@
 """Test cases for the ResultCache class in the mteb.cache module."""
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,12 +14,14 @@ import mteb
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
-    _remote_model_dir,
+    _model_results_dir,
+    _prepare_pr_body,
 )
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
+from tests.conftest import _skip_if_datasets_too_old
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -121,6 +124,15 @@ def test_no_duplicates_in_tasks() -> None:
         f"get_task_names() returned {len(tasks)} tasks but {len(set(tasks))} unique tasks. "
         "There should be no duplicates."
     )
+
+
+def test_cached_results_round_trip(tmp_path: Path) -> None:
+    results = ResultCache(test_cache_path).load_results()
+    path = tmp_path / "results.json"
+    results.to_disk(path)
+    restored = mteb.BenchmarkResults.from_disk(path)
+    assert restored.model_revisions == results.model_revisions
+    assert restored.task_names == results.task_names
 
 
 def test_load_results():
@@ -325,6 +337,32 @@ def test_cache_validate_and_filter_without_tasks():
     assert all_tasks.to_dataframe().equals(by_name.to_dataframe())
 
 
+@_skip_if_datasets_too_old
+def test_experiment_with_empty_kwargs_is_the_default_run(tmp_path: Path):
+    """Historical folders like `experiments/model_kwargs_{}` aren't separate runs."""
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = mteb.ResultCache(tmp_path)
+    tasks = [MockRetrievalTask(), MockMultilingualClusteringTask()]
+    mteb.evaluate(model, tasks, cache=cache)
+
+    # move one result into an experiment folder with only empty kwargs
+    result_file = next(tmp_path.rglob(f"{tasks[1].metadata.name}.json"))
+    revision_dir = result_file.parent
+    experiment_dir = revision_dir / "experiments" / "model_kwargs_{}"
+    experiment_dir.mkdir(parents=True)
+    result_file.rename(experiment_dir / result_file.name)
+    meta = json.loads((revision_dir / "model_meta.json").read_text())
+    meta["experiment_kwargs"] = {"model_kwargs": {}}
+    (experiment_dir / "model_meta.json").write_text(json.dumps(meta))
+
+    results = cache.load_results(load_experiments=LoadExperimentEnum.MATCH_NAME)
+    assert {r.experiment_name for r in results.model_results} == {None}
+
+    df = results._to_results_df()
+    assert set(df["_experiment_id"]) == {""}
+    assert set(df["task_name"]) == {t.metadata.name for t in tasks}
+
+
 def test_load_experiment_results(tmp_path: Path):
     """Test that results from an experiment can be loaded correctly."""
     model = mteb.get_model("mteb/baseline-random-encoder")
@@ -463,29 +501,20 @@ def test_plain_revision_folder_without_model_meta_derives_from_path(
     # No model_meta.json here — only a task result file.
     (revision_dir / "SomeTask.json").write_text("{}", encoding="utf-8")
 
-    identity = ResultCache._get_model_name_and_revision_from_path(revision_dir)
-    assert identity is not None
-    model_name, revision, experiment_name, meta = identity
-    assert model_name == "sentence-transformers/all-MiniLM-L6-v2"
-    assert revision == "some_rev"
-    assert experiment_name is None
+    meta = ResultCache._get_model_meta_from_path(revision_dir)
     assert meta is not None
     assert meta.name == "sentence-transformers/all-MiniLM-L6-v2"
+    assert meta.revision == "some_rev"
+    assert meta.experiment_name is None
 
 
-def test_plain_revision_folder_unregistered_model_has_no_meta(
-    tmp_path: Path,
-) -> None:
-    """A plain revision folder for a model not in MODEL_REGISTRY gets model_meta=None."""
+def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     revision_dir = tmp_path / "results" / "totally__unregistered-model" / "some_rev"
     revision_dir.mkdir(parents=True)
-    (revision_dir / "SomeTask.json").write_text("{}", encoding="utf-8")
-
-    identity = ResultCache._get_model_name_and_revision_from_path(revision_dir)
-    assert identity is not None
-    model_name, revision, experiment_name, meta = identity
-    assert model_name == "totally/unregistered-model"
-    assert meta is None
+    meta = ResultCache._get_model_meta_from_path(revision_dir)
+    assert meta is not None
+    assert meta.name == "totally/unregistered-model"
+    assert meta.revision == "some_rev"
 
 
 def _setup_fake_remote(tmp_path: Path) -> tuple[Path, Path]:
@@ -702,7 +731,7 @@ def test_submit_results_skips_submitted_results(tmp_path: Path):
     cache_path, remote_path = _setup_fake_remote(tmp_path)
     test_model, _ = _setup_test_model_results(cache_path)
     cache = ResultCache(cache_path=cache_path)
-    remote_dir = _remote_model_dir(cache.remote_results_path, test_model)
+    remote_dir = _model_results_dir(cache.remote_results_path, test_model)
     shutil.copytree(
         cache.cache_path
         / "results"
@@ -735,7 +764,7 @@ def test_submit_results_skips_results_of_other_dataset_revision(
     remote_result = TaskResult.from_disk(local_file)
     remote_result.dataset_revision = "other-revision"
     remote_result.scores = {}
-    remote_dir = _remote_model_dir(cache.remote_results_path, test_model)
+    remote_dir = _model_results_dir(cache.remote_results_path, test_model)
     remote_dir.mkdir(parents=True)
     remote_result.to_disk(remote_dir / f"{task_name}.json")
     _commit_all(remote_path, "Add results of another dataset revision")
@@ -989,19 +1018,102 @@ def test_submit_results_experiments_only(tmp_path: Path):
         assert expected in committed, f"{expected} not found in commit"
 
 
-def _save_sts_result(cache: ResultCache, model_meta: ModelMeta) -> None:
+def _save_sts_result(
+    cache: ResultCache,
+    model_meta: ModelMeta,
+    *,
+    score: float = 0.5,
+    task_name: str = "STS12",
+) -> None:
     task_result = TaskResult(
         dataset_revision="rev",
-        task_name="STS12",
+        task_name=task_name,
         mteb_version="2.0.0",
         evaluation_time=1.0,
         scores={
             "test": [
-                {"main_score": 0.5, "hf_subset": "default", "languages": ["eng-Latn"]}
+                {"main_score": score, "hf_subset": "default", "languages": ["eng-Latn"]}
             ]
         },
     )
     cache.save_to_cache(task_result, model_meta)
+
+
+@pytest.fixture
+def overlapping_result_cache(tmp_path: Path) -> ResultCache:
+    cache = ResultCache(cache_path=tmp_path)
+    remote = ResultCache(cache_path=cache.remote_repo_path)
+    model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, model, score=0.9)
+    remote_meta = model.model_copy(update={"contacts": ["remote"]})
+    _save_sts_result(remote, remote_meta, score=0.5)
+    return cache
+
+
+def test_overlapping_cache_results_prefer_local(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    (model_result,) = overlapping_result_cache.load_results().model_results
+    assert model_result.model_meta.contacts is None
+
+    assert [(task.task_name, task.get_score()) for task in model_result] == [
+        ("STS12", 0.9)
+    ]
+
+
+@pytest.mark.parametrize("as_model_result", [False, True], ids=["benchmark", "model"])
+def test_overlapping_cache_dataframe_keeps_local_score(
+    overlapping_result_cache: ResultCache, as_model_result: bool
+) -> None:
+    results = overlapping_result_cache.load_results()
+    result = results.model_results[0] if as_model_result else results
+    df = result.to_dataframe(format="long", include_model_revision=True)
+
+    assert df[["task_name", "score"]].to_dict("records") == [
+        {"task_name": "STS12", "score": 0.9}
+    ]
+
+
+def test_overlapping_cache_results_deduplicate_renamed_tasks(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path)
+    remote = ResultCache(cache_path=cache.remote_repo_path)
+    model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    remote_result = TaskResult(
+        dataset_revision="rev",
+        task_name="EightTagsClustering",
+        mteb_version="2.0.0",
+        evaluation_time=1.0,
+        scores={
+            "test": [
+                {"main_score": 0.5, "hf_subset": "default", "languages": ["pol-Latn"]}
+            ]
+        },
+    )
+    remote.save_to_cache(remote_result, model)
+
+    local_path = cache.get_task_result_path("8TagsClustering", model)
+    local_path.parent.mkdir(parents=True)
+    remote_path = remote.get_task_result_path("EightTagsClustering", model)
+    shutil.copyfile(
+        remote_path.parent / "model_meta.json", local_path.parent / "model_meta.json"
+    )
+    local_path.write_text(
+        json.dumps(
+            {
+                "mteb_dataset_name": "8TagsClustering",
+                "mteb_version": "1.10.0",
+                "dataset_revision": "rev",
+                "test": {"main_score": 0.9},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    (model_result,) = cache.load_results(validate_and_filter=True).model_results
+
+    assert [(task.task_name, task.get_score()) for task in model_result] == [
+        ("EightTagsClustering", 0.9)
+    ]
 
 
 def test_normalize_models_finds_model_whose_name_has_spaces(tmp_path: Path):
@@ -1031,3 +1143,113 @@ def test_submit_results_by_name_of_model_with_spaces(tmp_path: Path):
     assert result["status"] == "ready_for_submission"
     assert result["result_count"] == 1
     assert "org__model_(embed_dim=512)/rev/STS12.json" in _committed_files(remote_path)
+
+
+def _save_base_and_experiment_results(cache: ResultCache) -> None:
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, base)
+    _save_sts_result(cache, experiment)
+
+
+@pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
+@pytest.mark.parametrize("as_model_meta", [False, True])
+def test_submit_results_with_experiments(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    load_experiments: LoadExperimentEnum,
+    as_model_meta: bool,
+):
+    if as_model_meta:
+        # a ModelMeta with default kwargs only matches the experiments by name
+        models = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+        includes_experiment = load_experiments is LoadExperimentEnum.MATCH_NAME
+    else:
+        models = None
+        includes_experiment = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models, create_pr=False, load_experiments=load_experiments
+        )
+
+    committed = _committed_files(remote_path)
+    commit_message = subprocess.run(
+        ["git", "log", "-1", "--format=%B"],
+        cwd=remote_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "org__model/rev/STS12.json" in committed
+    if includes_experiment:
+        assert result["result_count"] == 2
+        assert "org__model/rev/experiments/a_test/STS12.json" in committed
+        assert "(experiment: a_test)" in commit_message
+        assert "not included in this submission" not in caplog.text
+    else:
+        assert result["result_count"] == 1
+        assert "experiments/a_test" not in committed
+        assert "1 experiment(s) with results that are not included" in caplog.text
+
+
+@pytest.mark.parametrize("models", ["org/model", None])
+def test_submit_results_of_model_run_only_as_experiment(
+    tmp_path: Path, models: str | None
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, experiment)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models, create_pr=False, load_experiments="match_name"
+        )
+
+    assert result["result_count"] == 1
+    assert "org__model/rev/experiments/a_test/STS12.json" in _committed_files(
+        remote_path
+    )
+
+
+def test_submit_results_no_warning_when_experiments_are_in_remote(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    experiment_dir = Path("org__model", "rev", "experiments", "a_test")
+    shutil.copytree(
+        cache.cache_path / "results" / experiment_dir,
+        cache.remote_results_path / experiment_dir,
+    )
+    _commit_all(remote_path, "Add experiment results")
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        cache.submit_results(models=["org/model"], create_pr=False)
+
+    assert "not included in this submission" not in caplog.text
+
+
+def test_pr_title_and_body_include_experiment_name():
+    base = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    models = [base, experiment]
+
+    body = _prepare_pr_body(models, {m: [Path("STS12.json")] for m in models})
+
+    assert "- **org/model** (revision: `rev`): 1 results" in body
+    assert (
+        '- **org/model** (revision: `rev`, experiment: `a_test`, kwargs: `{"a": "test"}`): 1 results'
+        in body
+    )

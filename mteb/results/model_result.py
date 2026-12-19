@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import tempfile
 import warnings
@@ -9,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 import huggingface_hub
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ValidationError, field_serializer, field_validator
 
 from mteb._hf_integration.eval_result_model import (
     HFEvalResult,
@@ -18,12 +19,17 @@ from mteb._hf_integration.eval_result_model import (
     HFEvalResultSource,
 )
 from mteb.benchmarks import Benchmark
-from mteb.models.model_meta import ModelMeta, _serialize_experiment_kwargs_to_name
+from mteb.models.model_implementations import MODEL_REGISTRY
+from mteb.models.model_meta import (
+    ModelMeta,
+    _has_meaningful_value,
+    _serialize_experiment_kwargs_to_name,
+)
 
 from .task_result import TaskError, TaskResult
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from mteb.abstasks.abstask import AbsTask
     from mteb.abstasks.task_metadata import (
@@ -80,6 +86,12 @@ def _aggregate_and_pivot(
 
     elif aggregation_level == "language":
         index_columns = ["language"]
+        # a subset can list a language twice (e.g. MLQA "eng-eng"); count it once
+        df = df.assign(
+            language=df["language"].map(
+                lambda c: list(dict.fromkeys(c)) if isinstance(c, list) else c
+            )
+        )
         df = df.explode("language").reset_index(
             drop=True
         )  # each language in its own row before aggregation
@@ -92,7 +104,9 @@ def _aggregate_and_pivot(
         # Aggregate within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.
         df = (
-            df.groupby(columns + index_columns + ["task_name"], observed=True)
+            df.groupby(
+                columns + index_columns + ["task_name"], dropna=False, observed=True
+            )
             .agg(score=("score", aggregation_fn_pandas))
             .reset_index()
         )
@@ -100,15 +114,24 @@ def _aggregate_and_pivot(
     if output_format == "wide":
         # Not pivot_table: it drops rows and columns where every score is NaN,
         # which would remove partly evaluated models and tasks from the table.
-        return (
-            df.groupby(index_columns + columns, observed=True)["score"]  # noqa: PD010
+        result = (
+            df.groupby(index_columns + columns, dropna=False, observed=True)["score"]  # noqa: PD010
             .agg(aggregation_fn_pandas)
             .unstack(columns)
             .reset_index()
         )
+        if (
+            "model_revision" in columns
+            and result.columns.get_level_values("model_revision").hasnans
+        ):
+            # Rebuild the column index so tuple lookups can use None for a revision.
+            result.columns = pd.MultiIndex.from_frame(
+                result.columns.to_frame(index=False)
+            )
+        return result
     if output_format == "long":
         return (
-            df.groupby(columns + index_columns, observed=True)
+            df.groupby(columns + index_columns, dropna=False, observed=True)
             .agg(score=("score", aggregation_fn_pandas))
             .reset_index()
         )
@@ -118,25 +141,73 @@ def _aggregate_and_pivot(
 
 
 class ModelResult(BaseModel):
-    """Data class to hold the results of a model on a set of tasks.
+    """Task results and errors for one model and experiment."""
 
-    Attributes:
-        model_name: Name of the model.
-        model_revision: Revision of the model.
-        task_results: List of TaskResult objects.
-    """
-
-    model_name: str
-    model_revision: str | None
+    model_meta: ModelMeta
     task_results: list[TaskResult]
-    model_config = (
-        ConfigDict(  # to free up the name model_* which is otherwise protected
-            protected_namespaces=(),
-        )
-    )
     exceptions: list[TaskError] | None = None
-    experiment_name: str | None = None
-    model_meta: ModelMeta | None = None
+
+    @staticmethod
+    def _from_result_dict(data: dict[str, Any]) -> ModelMeta:
+        """Read a metadata snapshot without resolving an executable loader."""
+        # Empty settings in older caches (e.g. model_kwargs={}) are default runs.
+        kwargs = {
+            k: v
+            for k, v in (data.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        }
+        loader = data.get("loader")
+        data = {
+            **data,
+            "loader": loader if callable(loader) else None,
+            "experiment_kwargs": kwargs or None,
+        }
+        try:
+            return ModelMeta.model_validate(data)
+        except ValidationError as exc:
+            # Historical results predate required fields and current language codes.
+            # Only tolerate errors outside the fields used for grouping runs.
+            if any(
+                error["loc"][0] in {"revision", "embed_dim", "experiment_kwargs"}
+                for error in exc.errors()
+            ) or not isinstance(data.get("name"), str):
+                raise
+            return ModelMeta.model_construct(**data)
+
+    @field_validator("model_meta", mode="before")
+    @classmethod
+    def _load_model_meta(cls, meta: ModelMeta | dict[str, Any]) -> ModelMeta:
+        if isinstance(meta, dict):
+            meta = cls._from_result_dict(
+                {**meta, "loader": ModelMeta._resolve_loader_name(meta.get("loader"))}
+            )
+        if isinstance(meta, ModelMeta) and meta.name is None:
+            return meta.model_copy(update={"name": "no_model_name/available"})
+        return meta
+
+    @field_serializer("model_meta", when_used="json")
+    @staticmethod
+    def _serialize_meta(meta: ModelMeta) -> dict[str, Any]:
+        """Preserve cached loader names and omit executable loaders."""
+        loader = meta.loader if isinstance(meta.loader, str) else None
+        return meta.model_copy(update={"loader": loader}).model_dump(
+            mode="json", fallback=str
+        )
+
+    @property
+    def model_name(self) -> str:
+        """Name of the evaluated model."""
+        return cast("str", self.model_meta.name)
+
+    @property
+    def model_revision(self) -> str | None:
+        """Revision used for this run."""
+        return self.model_meta.revision
+
+    @property
+    def experiment_name(self) -> str | None:
+        """Experiment identifier derived from the run metadata."""
+        return self.model_meta.experiment_name
 
     def __repr__(self) -> str:
         n_entries = len(self.task_results)
@@ -146,18 +217,84 @@ class ModelResult(BaseModel):
             f"task_results=[...](#{n_entries}), ...)"
         )
 
+    def _experiment_kwargs(self) -> dict[str, Any] | None:
+        """This result's experiment kwargs, with the changed model_type/embed_dim/output_dtypes folded in."""
+        mm = self.model_meta
+        if mm is None or not mm.experiment_kwargs:
+            return None
+        # Historical model_meta.json may predate the meaningful-value
+        # filter in ModelMeta.load_model() (e.g. model_kwargs={}
+        exp_kwargs = {
+            k: v for k, v in mm.experiment_kwargs.items() if _has_meaningful_value(v)
+        }
+        if not exp_kwargs:
+            return None
+        default_meta = MODEL_REGISTRY.get(self.model_name)
+        for field, value in (
+            ("model_type", mm.model_type),
+            ("embed_dim", mm.embed_dim),
+            ("output_dtypes", mm.output_dtypes),
+        ):
+            default_value = (
+                getattr(default_meta, field) if default_meta is not None else None
+            )
+            if value != default_value and _has_meaningful_value(value):
+                exp_kwargs[field] = value
+        return exp_kwargs
+
+    def _long_columns(self) -> dict[str, list[Any]] | None:
+        """Flatten this model's task results into long-format columns. None when there are no scores.
+
+        Used by `BenchmarkResults._build_pl_df`.
+        """
+        from mteb.benchmarks._create_table import _training_datasets_cached
+
+        trained_on_tasks = _training_datasets_cached(self.model_name) or frozenset()
+        cols: dict[str, list[Any]] = {
+            key: []
+            for key in (
+                "task_name",
+                "split",
+                "language",
+                "subset",
+                "score",
+                "is_public",
+                "trained_on",
+            )
+        }
+        for task_result in self.task_results:
+            task_cols = task_result._long_columns(
+                trained_on=task_result.task_name in trained_on_tasks
+            )
+            for key, values in task_cols.items():
+                cols[key] += values
+        n = len(cols["task_name"])
+        if not n:
+            return None
+        exp_kwargs = self._experiment_kwargs()
+        experiment_id = (
+            self.experiment_name
+            or _serialize_experiment_kwargs_to_name(exp_kwargs)
+            or ""
+        )
+        experiments_json = json.dumps(exp_kwargs) if exp_kwargs else None
+        cols["model_name"] = [self.model_name] * n
+        cols["model_revision"] = [self.model_revision] * n
+        cols["experiments"] = [experiments_json] * n
+        cols["_experiment_id"] = [experiment_id] * n
+        return cols
+
     @classmethod
-    def from_validated(cls, **data: dict[str, Any]) -> ModelResult:
+    def from_validated(cls, **data: Any) -> ModelResult:
         """Create a ModelResult from validated data.
 
         Args:
             data: The validated data.
         """
-        data["task_results"] = [  # type: ignore[assignment]
-            TaskResult.from_validated(**res)  # type: ignore[arg-type]
-            for res in data["task_results"]
+        data["task_results"] = [
+            TaskResult.from_validated(**res) for res in data["task_results"]
         ]
-        return cls.model_construct(**data)  # type: ignore[arg-type]
+        return cls.model_validate(data)
 
     def _filter_tasks(
         self,
@@ -190,13 +327,7 @@ class ModelResult(BaseModel):
             if (is_public is not None) and (task_result.is_public is not is_public):
                 continue
             new_task_results.append(task_result)
-        return type(self).model_construct(
-            model_name=self.model_name,
-            model_revision=self.model_revision,
-            task_results=new_task_results,
-            experiment_name=self.experiment_name,
-            model_meta=self.model_meta,
-        )
+        return self.model_copy(update={"task_results": new_task_results})
 
     def select_tasks(self, tasks: Iterable[AbsTask]) -> ModelResult:
         """Select tasks from the ModelResult based on a list of AbsTask objects.
@@ -210,13 +341,7 @@ class ModelResult(BaseModel):
             for task_res in self.task_results
             if task_res.task_name in task_name_to_task
         ]
-        return type(self).model_construct(
-            model_name=self.model_name,
-            model_revision=self.model_revision,
-            task_results=new_task_results,
-            experiment_name=self.experiment_name,
-            model_meta=self.model_meta,
-        )
+        return self.model_copy(update={"task_results": new_task_results})
 
     @overload
     def _get_scores(
@@ -324,8 +449,8 @@ class ModelResult(BaseModel):
             f"Unknown output_format {output_format!r}, expected 'wide' or 'long'."
         )
 
-    def _get_score_for_table(self) -> list[dict[str, str | float | list[str]]]:
-        scores_data = []
+    def _get_score_for_table(self) -> list[dict[str, str | float | list[str] | None]]:
+        scores_data: list[dict[str, str | float | list[str] | None]] = []
         model_name = self.model_name
         for task_result in self.task_results:
             task_name = task_result.task_name
@@ -411,7 +536,7 @@ class ModelResult(BaseModel):
     def __hash__(self) -> int:
         return id(self)
 
-    def __iter__(self) -> Iterable[TaskResult]:  # type: ignore[override]
+    def __iter__(self) -> Iterator[TaskResult]:  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         return iter(self.task_results)
 
     def __getitem__(self, index: int) -> TaskResult:
@@ -496,8 +621,70 @@ class ModelResult(BaseModel):
         Returns:
             The loaded ModelResult object.
         """
-        with path.open("r", encoding="utf-8") as f:
-            return cls.model_validate_json(f.read())
+        return cls.model_validate_json(path.read_bytes())
+
+    def _write_hf_results(
+        self,
+        path: Path,
+        *,
+        user: str | None = None,
+        benchmark: Benchmark | Sequence[Benchmark] | None = None,
+        raise_error: bool = False,
+    ) -> None:
+        benchmark_results: list[tuple[Benchmark, HFEvalResult]] = []
+        if benchmark is not None:
+            benchmarks = [benchmark] if isinstance(benchmark, Benchmark) else benchmark
+            for cur_benchmark in benchmarks:
+                if cur_benchmark.benchmark_hf_repo is None:
+                    raise ValueError(
+                        f"`benchmark_hf_repo` must be set on {cur_benchmark.name} to push its results to the hub."
+                    )
+                try:
+                    benchmark_score = cur_benchmark._get_model_score(self).get(
+                        "Mean(Task)"
+                    )
+                except ValueError:
+                    if raise_error:
+                        raise
+                    benchmark_score = None
+                if benchmark_score is None:
+                    logger.warning(
+                        f"Model {self.model_name} have missing scores on {cur_benchmark.name}. Skipping it"
+                    )
+                    continue
+                benchmark_results.append(
+                    (
+                        cur_benchmark,
+                        HFEvalResult(
+                            dataset=HFEvalResultDataset(
+                                id=cur_benchmark.benchmark_hf_repo,
+                                task_id=cur_benchmark.name,
+                                revision="1",
+                            ),
+                            value=round(benchmark_score * 100, 5),
+                            date=None,
+                            notes="Obtained using MTEB",
+                            source=HFEvalResultSource(
+                                url="https://github.com/embeddings-benchmark/mteb/",
+                                user=user,
+                                name="Obtained using MTEB",
+                            ),
+                        ),
+                    )
+                )
+
+        for task_result in self.task_results:
+            task_results = task_result._to_hf_benchmark_result(user)
+            with (path / f"{task_result.task_name}.yaml").open(
+                "w", encoding="utf-8"
+            ) as f:
+                f.write(task_results.to_yaml())
+
+        for cur_benchmark, benchmark_result in benchmark_results:
+            if cur_benchmark.name is None:
+                raise ValueError(f"Benchmark {cur_benchmark} doesn't have name.")
+            with (path / f"{cur_benchmark.name}.yaml").open("w", encoding="utf-8") as f:
+                f.write(HFEvalResults.model_validate([benchmark_result]).to_yaml())
 
     def push_model_results(
         self,
@@ -515,64 +702,11 @@ class ModelResult(BaseModel):
             create_pr: Whether to create a pull request
             raise_error: Whether to push results if model have missing scores.
         """
-        benchmark_results: None | list[HFEvalResult] = None
-        benchmarks: None | Sequence[Benchmark] = None
-        if benchmark is not None:
-            benchmark_results = []
-            benchmarks = [benchmark] if isinstance(benchmark, Benchmark) else benchmark
-            for cur_benchmark in benchmarks:
-                try:
-                    benchmark_score = cur_benchmark._get_model_score(self).get(
-                        "Mean(Task)"
-                    )
-                except ValueError:
-                    if raise_error:
-                        raise
-                    logger.warning(
-                        f"Model {self.model_name} have missing scores on {cur_benchmark.name}. Skipping it"
-                    )
-                    benchmark_score = None
-                benchmark_results.append(
-                    HFEvalResult(
-                        dataset=HFEvalResultDataset(
-                            id=cur_benchmark.benchmark_hf_repo,
-                            task_id=cur_benchmark.name,
-                            revision="1",
-                        ),
-                        value=benchmark_score,
-                        date=None,
-                        notes="Obtained using MTEB",
-                        source=HFEvalResultSource(
-                            url="https://github.com/embeddings-benchmark/mteb/",
-                            user=user,
-                            name="Obtained using MTEB",
-                        ),
-                    )
-                )
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir)
-            for task_result in self.task_results:
-                task_results = task_result._to_hf_benchmark_result(user)
-                with (path / f"{task_result.task_name}.yaml").open(
-                    "w", encoding="utf-8"
-                ) as f:
-                    f.write(task_results.to_yaml())
-
-            if benchmark_results is not None and benchmarks is not None:
-                for cur_benchmark, benchmark_result in zip(
-                    benchmarks, benchmark_results, strict=True
-                ):
-                    if cur_benchmark.name is None:
-                        raise ValueError(
-                            f"Benchmark {cur_benchmark} doesn't have name."
-                        )
-                    with (path / f"{cur_benchmark.name}.yaml").open(
-                        "w", encoding="utf-8"
-                    ) as f:
-                        f.write(
-                            HFEvalResults.model_validate([benchmark_result]).to_yaml()
-                        )
-
+            self._write_hf_results(
+                path, user=user, benchmark=benchmark, raise_error=raise_error
+            )
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,
                 repo_type="model",
@@ -614,17 +748,7 @@ def _join_model_parts(model_results: Iterable[ModelResult]) -> dict[str, ModelRe
     for (model_name, experiment_name), result in joined.items():
         if experiment_name is None:
             continue
-        parameters = experiment_name
-        if result.model_meta is not None:
-            parameters = (
-                _serialize_experiment_kwargs_to_name(
-                    result.model_meta.experiment_kwargs,
-                    value_field_separator="=",
-                    kwargs_separator=", ",
-                )
-                or experiment_name
-            )
-        name = f"{model_name} ({parameters})"
+        name = result.model_meta.model_name_with_experiment or model_name
         if name in labeled:
             base = f"{model_name} ({experiment_name})"
             name = base

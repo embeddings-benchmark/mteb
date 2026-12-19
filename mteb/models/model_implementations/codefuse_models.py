@@ -121,7 +121,7 @@ f2llmv2_training_datasets = training_datasets.union(
         "MURI",
         "UNPC",
         "XNLI",
-        "PawsX",
+        "PAWSX",
         "CodeSearchNet",
         "CodeSearchNetCCR",
         "CosQA",
@@ -159,11 +159,11 @@ f2llmv2_training_datasets = training_datasets.union(
         "MultiCPRMedical",
         "MultiCPRECom",
         "HealthCareMagic",
-        "OCNLI",
+        "Ocnli",
         "ESCI",
         "CORD19",
         "CMCQA",
-        "CMNLI",
+        "Cmnli",
         "DBPedia",
         "FEVERNL",
         "HotpotQANL",
@@ -917,6 +917,7 @@ C2LLM_0B5 = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0"],
 )
 
 C2LLM_7B = ModelMeta(
@@ -945,6 +946,7 @@ C2LLM_7B = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0"],
 )
 
 F2LLM_v2_80M = ModelMeta(

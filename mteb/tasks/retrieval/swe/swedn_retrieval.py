@@ -1,5 +1,10 @@
+from __future__ import annotations
+
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.tasks.clustering.swe.swedn_clustering import _raise_swedn_removed
 
 
 class SwednRetrieval(AbsTaskRetrieval):
@@ -9,7 +14,7 @@ class SwednRetrieval(AbsTaskRetrieval):
             "path": "mteb/SwednRetrieval",
             "revision": "3920fa0e9ae78f6af3d8a20b33b39e1f9acdfdf9",
         },
-        description="The SWE-DN corpus is based on 1,963,576 news articles from the Swedish newspaper Dagens Nyheter (DN) during the years 2000--2020. The articles are filtered to resemble the CNN/DailyMail dataset both regarding textual structure",
+        description="The SWE-DN corpus is based on 1,963,576 news articles from the Swedish newspaper Dagens Nyheter (DN) during the years 2000--2020. The articles are filtered to resemble the CNN/DailyMail dataset both regarding textual structure. Deprecated following a takedown request from the rights holder.",
         reference="https://spraakbanken.gu.se/en/resources/swedn",
         type="Retrieval",
         category="t2t",
@@ -40,3 +45,6 @@ class SwednRetrieval(AbsTaskRetrieval):
             "query": "Given a Swedish news headline retrieve summaries or news articles"
         },
     )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:  # noqa: PLR6301
+        _raise_swedn_removed()

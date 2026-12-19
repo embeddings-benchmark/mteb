@@ -47,7 +47,7 @@ class EncodecWrapper(AbsEncoder):
         )
         self.model.eval()
 
-        self.processor = AutoProcessor.from_pretrained(model_name)
+        self.processor = AutoProcessor.from_pretrained(model_name, revision=revision)
         self.sampling_rate = self.processor.sampling_rate  # from checkpoint (24 kHz)
         self.hop_length = int(np.prod(self.model.config.upsampling_ratios))  # 320
 

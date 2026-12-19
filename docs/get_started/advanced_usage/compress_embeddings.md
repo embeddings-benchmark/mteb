@@ -22,13 +22,13 @@ model_with_compression = CompressionWrapper(model, output_dtype=OutputDType.INT8
 results = mteb.evaluate(model_with_compression, tasks=[task])
 ```
 
-The `output_dtype` parameter determines the value range to which embeddings are compressed. Consult the [`OutputDType`][mteb.types.OutputDType] class for the available dtypes; note that it also names dtypes used elsewhere for model loading, and passing one that is not a compression level (such as `FLOAT32`) raises a `ValueError` once you call `encode()` (the wrapper does not validate `output_dtype` at construction time).
+The `output_dtype` parameter determines the precision to which embeddings are compressed. Consult the [`OutputDType`][mteb.types.OutputDType] class for the available dtypes; note that it also names dtypes used elsewhere for model loading, and passing one that is not a compression level (such as `FLOAT32`) raises a `ValueError` once you call `encode()` (the wrapper does not validate `output_dtype` at construction time).
 
 ### Threshold Estimation
 
 #### How it works
 
-When compressing to integer output types, i.e. int8, floating point numbers are mapped to discrete integer values. This requires estimating thresholds to determine which range of floats is mapped to a specific integer. For this, the wrapper calculates the minimum and maximum values per embedding dimension, then divides the value range in between into 2^x equal parts, with x being the number of bits to compress to, i.e. 8.
+When compressing to integer output types, i.e. int8, floating point numbers are mapped to discrete integer values. This requires estimating thresholds to determine which range of floats is mapped to a specific integer. For this, the wrapper calculates the minimum and maximum values per embedding dimension, then rounds each value to the nearest of 2^x evenly spaced levels in between, with x being the number of bits to compress to, i.e. 8. The thresholds are estimated separately for each `encode()` call, so the integers are mapped back to the original scale before computing similarities.
 
 #### Clipping embeddings
 

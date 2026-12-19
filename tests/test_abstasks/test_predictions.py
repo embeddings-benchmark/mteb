@@ -47,10 +47,16 @@ from mteb.mocks.mock_tasks.clustering import MockClusteringTask
         ),
         (
             MockTextZeroShotClassificationTask(),
-            [
-                pytest.approx([0.9999998807907104, 0.6840636730194092]),
-                pytest.approx([0.6840636730194092, 1.0]),
-            ],
+            {
+                "0": {
+                    "0": pytest.approx(1.0),
+                    "1": pytest.approx(0.684063732624054),
+                },
+                "1": {
+                    "0": pytest.approx(0.684063732624054),
+                    "1": pytest.approx(1.0),
+                },
+            },
         ),
         (
             MockRetrievalTask(),
@@ -141,3 +147,30 @@ def test_predictions(tmp_path: Path, task, expected):
         assert v_measure_score(expected[0], predictions[0]) == 1.0
     else:
         assert predictions == expected
+
+
+def test_predictions_separate_runs(tmp_path: Path) -> None:
+    task = MockRetrievalTask()
+    models = [
+        mteb.get_model("mteb/baseline-random-encoder"),
+        mteb.get_model("mteb/baseline-random-sparse-encoder"),
+    ]
+    for model in models:
+        mteb.evaluate(model, task, prediction_folder=tmp_path, cache=None)
+
+    with pytest.raises(ValueError, match="Multiple predictions"):
+        task.convert_to_reranking(tmp_path)
+
+    for model in models:
+        meta = model.mteb_model_meta
+        path = (
+            tmp_path
+            / meta.model_name_as_path()
+            / str(meta.revision)
+            / task.prediction_file_name
+        )
+        predictions = json.loads(path.read_text())
+        assert predictions["mteb_model_meta"]["model_name"] == meta.name
+        assert {"test", "val"} <= predictions["default"].keys()
+        task = MockRetrievalTask().convert_to_reranking(path)
+        assert task._previous_results_model_meta == predictions["mteb_model_meta"]
