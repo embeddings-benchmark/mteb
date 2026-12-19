@@ -519,6 +519,17 @@ def test_classification_scores_break_ties_like_accuracy():
     assert scores.classification["recall_weighted"] == pytest.approx(1 / 3)
 
 
+@pytest.mark.parametrize("score", [-0.2, 0.0, 0.2])
+def test_binary_ap_ranks_a_retrieved_class_above_a_missing_one(score: float):
+    qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+    results = {"q1": {"a": score}, "q2": {"b": score}}
+
+    scores = calculate_retrieval_scores(results, qrels, [1])
+
+    assert scores.classification["ap"] == 1.0
+    assert scores.classification["ap_weighted"] == 1.0
+
+
 def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
