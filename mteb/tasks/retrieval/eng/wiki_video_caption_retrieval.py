@@ -6,14 +6,15 @@ class WikiVideoCaptionIT2VRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WikiVideoCaptionIT2VRetrieval",
         description=(
-            "Image + text to video retrieval from English Wikipedia. The query is an "
-            "article's lead photo together with the caption editors wrote for a Wikimedia "
-            "Commons video embedded in the article; the target is that video, without audio."
+            "Measures whether a model can combine a photo of a subject with a short caption "
+            "to find the matching silent video. The query is the lead photo of an English "
+            "Wikipedia article plus the caption editors wrote for a Wikimedia Commons video "
+            "in that article; the target is that video, with audio removed."
         ),
-        reference="https://commons.wikimedia.org/",
+        reference="https://huggingface.co/datasets/mteb/WikiVideoCaptionIT2VRetrieval",
         dataset={
             "path": "mteb/WikiVideoCaptionIT2VRetrieval",
-            "revision": "cf979e794662214e127c6646542c4a52a006d2e2",
+            "revision": "806c86ee94b2968cd6948361dede68f4f6205367",
         },
         type="Any2AnyRetrieval",
         category="it2v",
@@ -21,9 +22,12 @@ class WikiVideoCaptionIT2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2004-01-01", "2026-12-01"),
+        date=("1880-01-01", "2026-12-13"),
         domains=["Encyclopaedic", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
+        # Per file (attribution.csv on the Hub), videos / photos: CC BY-SA 1,192 / 1,074,
+        # CC BY 511 / 321, public domain 369 / 334, CC0 129 / 73, FAL 2 / 3,
+        # "Attribution" 0 / 15, "Copyrighted free use" 0 / 1. Captions: CC BY-SA 4.0.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],

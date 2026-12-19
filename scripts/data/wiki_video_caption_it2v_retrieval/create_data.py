@@ -7,12 +7,16 @@ a Commons video embedded in that article. Corpus: the embedded videos, without a
 
 Steps (all by default, in this order): articles wikitext parse fileinfo select
 download encode framematch freeze finalize strip write. API responses are cached in
-WORK_DIR/cache so the network steps can be resumed.
+WORK_DIR/cache so the network steps can be resumed. The network steps read the
+current Wikipedia and Commons pages, so a fresh run will not give exactly the
+published data; the data on the Hugging Face Hub is the frozen version (API
+responses of December 2026).
 
-Photos and videos that the filters missed were found by a vision-language model
-looking at contact sheets (sorted by SigLIP "not a photo" / "not camera footage"
-scores and DINOv2 photo-to-frame similarity). Those drops, and authors read from
-Commons file pages, are listed in decisions.json.
+Photos and videos that the filters missed were found by Claude Opus 5.5 (Anthropic),
+a vision-language model, looking at contact sheets sorted by SigLIP "not a photo" /
+"not camera footage" scores and DINOv2 photo-to-frame similarity. Its decisions
+(44 videos, 42 photos, 57 queries dropped) and authors read from Commons file pages
+are listed in decisions.json. No person reviewed them.
 
 Needs mwparserfromhell, opencv-python-headless, numpy, pyarrow and ffmpeg/ffprobe.
 """
@@ -402,6 +406,15 @@ def fetch_fileinfo(files):
     return info
 
 
+def priority(e):
+    """Caption repeats no article-title word, not .ogg, at most 40 words."""
+    return (
+        not e["title_token_in_caption"]
+        and not e["file"].lower().endswith(".ogg")
+        and len(e["caption"].split()) <= 40
+    )
+
+
 def step_fileinfo():
     audio_ctx = re.compile(r"spoken|listen|audio|pronunciation|sound", re.I)
     cand = []
@@ -415,20 +428,14 @@ def step_fileinfo():
             title = title_tokens(e["title"].split("(")[0])
             e["title_token_in_caption"] = bool(title & title_tokens(e["caption"]))
             cand.append(e)
-    cand = [
-        e
-        for e in cand
-        if not e["title_token_in_caption"]
-        and not e["file"].lower().endswith(".ogg")
-        and len(e["caption"].split()) <= 40
-    ]
-    videos = fetch_fileinfo(sorted({e["file"] for e in cand}))
+    pri = [e for e in cand if priority(e)]
+    videos = fetch_fileinfo(sorted({e["file"] for e in pri}))
 
     def usable(v):
         return v and v["mediatype"] == "VIDEO" and 3 <= (v.get("duration") or 0) <= 180
 
     images = fetch_fileinfo(
-        sorted({photo_of(e) for e in cand if usable(videos.get(e["file"]))})
+        sorted({photo_of(e) for e in pri if usable(videos.get(e["file"]))})
     )
     save(videos, "videoinfo.json")
     save(images, "imageinfo.json")
@@ -605,7 +612,7 @@ def reject_reason(e, v, im):
 def step_select():
     videos, images = load("videoinfo.json"), load("imageinfo.json")
     counts, pool = collections.Counter(), []
-    for e in load("candidates.json"):
+    for e in filter(priority, load("candidates.json")):
         v, im = videos.get(e["file"]), images.get(photo_of(e))
         why = reject_reason(e, v, im)
         counts[why or "kept"] += 1
@@ -865,6 +872,14 @@ LENGTH_IN_CAPTION = re.compile(
     r"|\b\d:\d\d\s*\.\s*$|\(\s*\d+:\d\d\s*[–-]\s*\d+:\d\d\s*\)|\(\s*\d+\s*minute\s*\)",
     re.I,
 )
+# the running time stated in other forms ("Length: 2 min, 56 sec", "T – 30 s through
+# T + 40 s") or a position in the video ("at 1:43", "at 15 seconds"); checked after
+# the de-duplication so that no other query changes
+RUNNING_TIME = re.compile(
+    r"\blength:\s*\d+\s*min|\bT\s*[–-]\s*\d+\s*s\b[^.]*\bT\s*\+\s*\d+\s*s\b"
+    r"|\bat \d:[0-5]\d\b(?!\s*(?-i:[ap]\.?m\b|[A-Z]{2,4}\b))|\bat \d+ seconds\b",
+    re.I,
+)
 VIRTUAL = re.compile(
     r"second life|machinima|avatars? from|virtual world|minecraft|roblox|schematic|"
     r"nebula|(?<!samsung )galax(y|ies)\b|high.harmonic|HHBreath",
@@ -969,7 +984,8 @@ def step_finalize():
     kept = [r for r in queries if len(targets[(photo_of(r), r["caption"])]) == 1]
     counts["same photo and caption, another target"] += len(queries) - len(kept)
     queries = kept
-    # one query per photo, then per caption; the other videos stay as distractors
+    # One query per photo, then per caption, so that no two queries share an input
+    # and each article gives one query; the other videos stay as distractors.
     rng = random.Random(0)
     for name, group_key in (("photo", photo_of), ("caption", lambda r: r["caption"])):
         groups = collections.defaultdict(list)
@@ -978,6 +994,9 @@ def step_finalize():
         keep = {qkey(rng.choice(g)) for g in groups.values()}
         counts[f"{name} already used by another query"] += len(queries) - len(keep)
         queries = [r for r in queries if qkey(r) in keep]
+    kept = [r for r in queries if not RUNNING_TIME.search(r["caption"])]
+    counts["caption gives the running time or file size"] += len(queries) - len(kept)
+    queries = kept
 
     files = sorted(corpus - set(drop_v))
     save(queries, "final_queries.json")
@@ -1032,8 +1051,13 @@ def step_strip():
 
 # ---------------------------------------------------------------- write
 README_HEADER = """---
-license: other
-license_name: per-file-open-licences
+license:
+- cc-by-sa-4.0
+- cc-by-4.0
+- cc0-1.0
+- other
+license_name: per-file-licences
+license_link: https://huggingface.co/datasets/mteb/WikiVideoCaptionIT2VRetrieval/blob/main/attribution.csv
 language:
 - en
 tags:
