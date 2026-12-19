@@ -157,8 +157,8 @@ class HintWeaveEncoder(AbsEncoder):
 hintweave = ModelMeta(
     loader=HintWeaveEncoder,
     name="rohan21s/hintweave",
-    revision="15641f476b8978dfc61d0c9960bd12fd942fa607",
-    release_date="2026-12-13",
+    revision="5f8c8e4b733dcf3a50ac93b713c8d44295ff63fc",
+    release_date="2026-12-19",
     languages=["eng-Latn"],
     n_parameters=22_713_216,
     n_embedding_parameters=11_720_448,
