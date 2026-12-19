@@ -7,7 +7,7 @@ import pytest
 
 import mteb
 from mteb.models import ModelMeta
-from mteb.results import ModelResult, TaskResult
+from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.model_result import _aggregate_and_pivot
 
 pytestmark = pytest.mark.core
@@ -236,6 +236,18 @@ def test_language_aggregation_weighs_tasks_equally(output_format):
     )
     score_column = "model" if output_format == "wide" else "score"
     assert result[score_column].tolist() == pytest.approx([0.5])
+
+
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_to_dataframe_none_keeps_subset_scores(
+    model_result: ModelResult, output_format: str
+) -> None:
+    model_result.task_results[0].scores["train"][1]["main_score"] = float("nan")
+    for results in (model_result, BenchmarkResults(model_results=[model_result])):
+        pd.testing.assert_frame_equal(
+            results.to_dataframe(aggregation_level=None, format=output_format),
+            results.to_dataframe(aggregation_level="subset", format=output_format),
+        )
 
 
 def test_to_dataframe_nulls_partly_evaluated_task() -> None:

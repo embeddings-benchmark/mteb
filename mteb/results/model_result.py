@@ -52,10 +52,13 @@ logger = logging.getLogger(__name__)
 def _aggregate_and_pivot(
     df: pd.DataFrame,
     columns: list[str],
-    aggregation_level: Literal["subset", "split", "task", "language"],
+    aggregation_level: Literal["subset", "split", "task", "language"] | None,
     output_format: Literal["wide", "long"],
     aggregation_fn: Callable[[list[Score]], Any] | str | None,
 ) -> pd.DataFrame:
+    if aggregation_level is None:
+        aggregation_level = "subset"
+
     if aggregation_fn is None and aggregation_level != "subset":
         # A (split, subset) without a result has a NaN score. Mask the rest of
         # its task (its split, for "split") too, so the task gets NaN instead
@@ -471,7 +474,7 @@ class ModelResult(BaseModel):
 
     def to_dataframe(
         self,
-        aggregation_level: Literal["subset", "split", "task"] = "task",
+        aggregation_level: Literal["subset", "split", "task"] | None = "task",
         aggregation_fn: Callable[[list[Score]], Any] | str | None = None,
         include_model_revision: bool = False,
         format: Literal["wide", "long"] = "wide",  # noqa: A002  # public API, renaming would break callers

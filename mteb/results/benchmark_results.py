@@ -409,7 +409,8 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
     def to_dataframe(
         self,
-        aggregation_level: Literal["subset", "split", "task", "language"] = "task",
+        aggregation_level: Literal["subset", "split", "task", "language"]
+        | None = "task",
         aggregation_fn: Callable[[list[Score]], Any] | None = None,
         include_model_revision: bool = False,
         format: Literal["wide", "long"] = "wide",  # noqa: A002  # public API, renaming would break callers
