@@ -1154,6 +1154,27 @@ def _save_base_and_experiment_results(cache: ResultCache) -> None:
     _save_sts_result(cache, experiment)
 
 
+def test_submit_results_reuses_task_iterator_for_each_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    other = ModelMeta.create_empty({"name": "org/other", "revision": "rev"})
+    _save_sts_result(cache, other)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models=["org/model", "org/other"], tasks=iter([mteb.get_task("STS12")])
+        )
+
+    assert result["result_count"] == 2
+    committed = _committed_files(remote_path)
+    assert "org__model/rev/STS12.json" in committed
+    assert "org__other/rev/STS12.json" in committed
+    assert "1 experiment(s) with results that are not included" in caplog.text
+
+
 @pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
 @pytest.mark.parametrize("as_model_meta", [False, True])
 def test_submit_results_with_experiments(
