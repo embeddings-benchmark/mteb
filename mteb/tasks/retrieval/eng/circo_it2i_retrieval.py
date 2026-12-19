@@ -12,7 +12,7 @@ class CIRCOIT2IRetrieval(AbsTaskRetrieval):
         description=(
             "Composed image retrieval on the CIRCO validation split. The query is a COCO photo and a relative "
             "caption describing how the target photo differs from it, and the corpus is the 123,403 photos of the "
-            "COCO 2017 unlabeled set. Each query has several ground truths."
+            "COCO 2017 unlabeled set. Each query has one or more ground truths (4.2 on average)."
         ),
         reference="https://github.com/miccunifi/CIRCO",
         dataset={
@@ -25,9 +25,13 @@ class CIRCOIT2IRetrieval(AbsTaskRetrieval):
         eval_splits=["validation"],
         eval_langs=["eng-Latn"],
         main_score="map_at_25",
-        date=("2013-01-01", "2023-03-27"),
+        # Photos: crawled for COCO in Nov 2013 (capture dates unknown). Captions: written for CIRCO, published 2023-03-27.
+        date=("2013-11-14", "2023-03-27"),
         domains=["Scene"],
         task_subtypes=["Image Text Retrieval"],
+        # Annotations: CC BY-NC 4.0 (CIRCO). Images keep their Flickr licence from COCO: BY-NC-SA 34,217,
+        # BY-NC-ND 33,442, BY 20,648, BY-NC 17,163, BY-SA 11,319, BY-ND 6,140, no known restrictions 474.
+        # The licence of each image is in attribution.csv in the dataset repo.
         license="multiple",
         annotations_creators="expert-annotated",
         dialect=[],
