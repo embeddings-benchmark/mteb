@@ -44,7 +44,10 @@ class CAMEOEmotionClassification(AbsTaskClassification):
             "timbre instead. German, Russian and Spanish are excluded for having one "
             "speaker or none identified, and CREMA-D and RAVDESS are excluded because mteb "
             "already evaluates both separately. Construction script: "
-            "scripts/data/cameo_emotion/create_data.py."
+            "scripts/data/cameo_emotion/create_data.py. For Italian, the loader "
+            "rebuilds the split from the emozionalmente recordings in amu-cai/CAMEO "
+            "at 16 kHz. It keeps the speaker partition and selects 1,500 clips per "
+            "split in proportion to each emotion's frequency before truncation."
         ),
         reference="https://doi.org/10.1109/icassp55912.2026.11461331",
         dataset={
@@ -72,8 +75,11 @@ class CAMEOEmotionClassification(AbsTaskClassification):
         sample_creation="found",
         bibtex_citation=_BIBTEX,
         is_beta=True,
-        superseded_by="CAMEOEmotionClassification.v2",
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.dataset is not None and "ita" in self.dataset:
+            self.dataset["ita"] = _italian_splits()
 
 
 _SOURCE_REV = "38e9e968deb4636377e76b28bbb2062f92b898ab"
@@ -158,23 +164,3 @@ def _italian_splits() -> DatasetDict:
             for split in ("train", "test")
         }
     )
-
-
-class CAMEOEmotionClassificationV2(CAMEOEmotionClassification):
-    metadata = CAMEOEmotionClassification.metadata.model_copy(
-        update={
-            "name": "CAMEOEmotionClassification.v2",
-            "description": CAMEOEmotionClassification.metadata.description
-            + " Version 2 rebuilds only Italian from the emozionalmente split of "
-            "amu-cai/CAMEO. It uses the source recordings resampled to 16 kHz, keeps "
-            "the speaker partition and samples 1,500 clips per split "
-            "in proportion to each emotion's frequency before truncation. Both splits "
-            "now contain all six emotions.",
-            "adapted_from": ["CAMEOEmotionClassification"],
-            "superseded_by": None,
-        }
-    )
-
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        if self.dataset is not None and "ita" in self.dataset:
-            self.dataset["ita"] = _italian_splits()

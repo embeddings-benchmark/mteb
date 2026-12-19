@@ -5,9 +5,9 @@
         "text_statistics": null,
         "image_statistics": null,
         "audio_statistics": {
-            "total_duration_seconds": 22882.602,
+            "total_duration_seconds": 22954.12425,
             "min_duration_seconds": 0.885,
-            "average_duration_seconds": 3.849049957947855,
+            "average_duration_seconds": 3.8610806139613123,
             "max_duration_seconds": 17.58,
             "unique_audios": 5945,
             "average_sampling_rate": 16000.0,
@@ -23,22 +23,22 @@
             "unique_labels": 6,
             "labels": {
                 "0": {
-                    "count": 1127
+                    "count": 1029
                 },
                 "1": {
-                    "count": 962
+                    "count": 856
                 },
                 "2": {
-                    "count": 1153
+                    "count": 1055
                 },
                 "3": {
-                    "count": 1069
+                    "count": 982
                 },
                 "4": {
-                    "count": 896
+                    "count": 1032
                 },
                 "5": {
-                    "count": 738
+                    "count": 991
                 }
             }
         },
@@ -178,9 +178,9 @@
                 "text_statistics": null,
                 "image_statistics": null,
                 "audio_statistics": {
-                    "total_duration_seconds": 4545.2156875,
-                    "min_duration_seconds": 1.1145625,
-                    "average_duration_seconds": 3.0301437916666667,
+                    "total_duration_seconds": 4616.7379375,
+                    "min_duration_seconds": 1.0100625,
+                    "average_duration_seconds": 3.0778252916666666,
                     "max_duration_seconds": 9.5963125,
                     "unique_audios": 1500,
                     "average_sampling_rate": 16000.0,
@@ -193,22 +193,25 @@
                     "min_labels_per_text": 1,
                     "average_label_per_text": 1.0,
                     "max_labels_per_text": 1,
-                    "unique_labels": 5,
+                    "unique_labels": 6,
                     "labels": {
                         "0": {
-                            "count": 350
+                            "count": 252
                         },
                         "1": {
-                            "count": 380
-                        },
-                        "2": {
-                            "count": 350
+                            "count": 274
                         },
                         "3": {
-                            "count": 314
+                            "count": 227
+                        },
+                        "5": {
+                            "count": 253
+                        },
+                        "2": {
+                            "count": 252
                         },
                         "4": {
-                            "count": 106
+                            "count": 242
                         }
                     }
                 }
@@ -265,9 +268,9 @@
         "text_statistics": null,
         "image_statistics": null,
         "audio_statistics": {
-            "total_duration_seconds": 21205.1430625,
+            "total_duration_seconds": 21257.112,
             "min_duration_seconds": 0.912,
-            "average_duration_seconds": 3.136391519375832,
+            "average_duration_seconds": 3.1440780949563676,
             "max_duration_seconds": 11.268375,
             "unique_audios": 6758,
             "average_sampling_rate": 16000.0,
@@ -283,22 +286,22 @@
             "unique_labels": 6,
             "labels": {
                 "0": {
-                    "count": 1615
+                    "count": 1228
                 },
                 "1": {
-                    "count": 1445
+                    "count": 1076
                 },
                 "2": {
-                    "count": 1198
+                    "count": 1189
                 },
                 "3": {
-                    "count": 756
+                    "count": 1019
                 },
                 "4": {
-                    "count": 952
+                    "count": 1206
                 },
                 "5": {
-                    "count": 795
+                    "count": 1043
                 }
             }
         },
@@ -441,9 +444,9 @@
                 "text_statistics": null,
                 "image_statistics": null,
                 "audio_statistics": {
-                    "total_duration_seconds": 4935.185,
-                    "min_duration_seconds": 0.9288125,
-                    "average_duration_seconds": 3.2901233333333337,
+                    "total_duration_seconds": 4987.1539375,
+                    "min_duration_seconds": 1.2074375,
+                    "average_duration_seconds": 3.3247692916666667,
                     "max_duration_seconds": 11.268375,
                     "unique_audios": 1500,
                     "average_sampling_rate": 16000.0,
@@ -456,16 +459,25 @@
                     "min_labels_per_text": 1,
                     "average_label_per_text": 1.0,
                     "max_labels_per_text": 1,
-                    "unique_labels": 3,
+                    "unique_labels": 6,
                     "labels": {
-                        "0": {
-                            "count": 636
+                        "3": {
+                            "count": 263
                         },
                         "1": {
-                            "count": 606
+                            "count": 237
+                        },
+                        "0": {
+                            "count": 249
+                        },
+                        "4": {
+                            "count": 254
+                        },
+                        "5": {
+                            "count": 248
                         },
                         "2": {
-                            "count": 258
+                            "count": 249
                         }
                     }
                 }
