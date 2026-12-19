@@ -199,8 +199,14 @@ class PairClassificationEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running pair classification - Evaluating pair similarity...",
         ):
-            embeddings1_np = np.asarray(_upcast_low_precision(embeddings1))
-            embeddings2_np = np.asarray(_upcast_low_precision(embeddings2))
+            import torch
+
+            embeddings1_np = torch.as_tensor(_upcast_low_precision(embeddings1)).numpy(
+                force=True
+            )
+            embeddings2_np = torch.as_tensor(_upcast_low_precision(embeddings2)).numpy(
+                force=True
+            )
             cosine_scores = 1 - paired_cosine_distances(embeddings1_np, embeddings2_np)
             manhattan_distances = paired_manhattan_distances(
                 embeddings1_np, embeddings2_np

@@ -1,3 +1,5 @@
+from functools import partial
+
 import numpy as np
 import pytest
 import torch
@@ -59,9 +61,14 @@ class TestPairClassificationEvaluator:
             pytest.param(np.asarray, np.float16, id="numpy-float16"),
             pytest.param(torch.tensor, torch.float16, id="torch-float16"),
             pytest.param(torch.tensor, torch.bfloat16, id="torch-bfloat16"),
+            pytest.param(
+                partial(torch.tensor, requires_grad=True),
+                torch.float32,
+                id="torch-requires-grad",
+            ),
         ],
     )
-    def test_low_precision_dot_scores(self, make_array, dtype):
+    def test_dot_scores(self, make_array, dtype):
         task = MockPairClassificationTask()
         task.load_data()
         dataset = task.dataset["test"]
