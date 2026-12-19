@@ -1,0 +1,154 @@
+{
+    "test": {
+        "num_samples": 1795,
+        "samples_in_train": 0,
+        "text_statistics": {
+            "total_text_length": 93965,
+            "min_text_length": 10,
+            "average_text_length": 52.34818941504178,
+            "max_text_length": 221,
+            "unique_texts": 1795
+        },
+        "image_statistics": {
+            "min_image_width": 125,
+            "average_image_width": 809.6891364902507,
+            "max_image_width": 1024,
+            "min_image_height": 54,
+            "average_image_height": 774.1158774373259,
+            "max_image_height": 900,
+            "unique_images": 1795,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 15,
+            "labels": {
+                "China": {
+                    "count": 171
+                },
+                "Egypt": {
+                    "count": 164
+                },
+                "England": {
+                    "count": 148
+                },
+                "France": {
+                    "count": 164
+                },
+                "Germany": {
+                    "count": 143
+                },
+                "Greece": {
+                    "count": 62
+                },
+                "India": {
+                    "count": 146
+                },
+                "Iran": {
+                    "count": 63
+                },
+                "Italy": {
+                    "count": 156
+                },
+                "Japan": {
+                    "count": 162
+                },
+                "Korea": {
+                    "count": 79
+                },
+                "Mexico/Mesoamerica": {
+                    "count": 71
+                },
+                "Peru": {
+                    "count": 75
+                },
+                "Spain": {
+                    "count": 72
+                },
+                "United States": {
+                    "count": 119
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 3725,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 197654,
+            "min_text_length": 9,
+            "average_text_length": 53.061476510067116,
+            "max_text_length": 339,
+            "unique_texts": 3725
+        },
+        "image_statistics": {
+            "min_image_width": 102,
+            "average_image_width": 806.021744966443,
+            "max_image_width": 1024,
+            "min_image_height": 80,
+            "average_image_height": 776.7371812080537,
+            "max_image_height": 900,
+            "unique_images": 3725,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 15,
+            "labels": {
+                "China": {
+                    "count": 359
+                },
+                "Egypt": {
+                    "count": 326
+                },
+                "England": {
+                    "count": 293
+                },
+                "France": {
+                    "count": 334
+                },
+                "Germany": {
+                    "count": 284
+                },
+                "Greece": {
+                    "count": 144
+                },
+                "India": {
+                    "count": 295
+                },
+                "Iran": {
+                    "count": 131
+                },
+                "Italy": {
+                    "count": 351
+                },
+                "Japan": {
+                    "count": 325
+                },
+                "Korea": {
+                    "count": 175
+                },
+                "Mexico/Mesoamerica": {
+                    "count": 152
+                },
+                "Peru": {
+                    "count": 159
+                },
+                "Spain": {
+                    "count": 139
+                },
+                "United States": {
+                    "count": 258
+                }
+            }
+        }
+    }
+}
