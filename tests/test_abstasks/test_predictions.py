@@ -149,18 +149,28 @@ def test_predictions(tmp_path: Path, task, expected):
         assert predictions == expected
 
 
-def test_predictions_overwrite_on_different_model(tmp_path: Path) -> None:
-    """Reusing a prediction folder with a different model updates mteb_model_meta."""
+def test_predictions_separate_runs(tmp_path: Path) -> None:
     task = MockRetrievalTask()
-    for name in ("mteb/baseline-random-encoder", "mteb/baseline-random-sparse-encoder"):
-        mteb.evaluate(
-            mteb.get_model(name), task, prediction_folder=tmp_path, cache=None
+    models = [
+        mteb.get_model("mteb/baseline-random-encoder"),
+        mteb.get_model("mteb/baseline-random-sparse-encoder"),
+    ]
+    for model in models:
+        mteb.evaluate(model, task, prediction_folder=tmp_path, cache=None)
+
+    with pytest.raises(ValueError, match="Multiple predictions"):
+        task.convert_to_reranking(tmp_path)
+
+    for model in models:
+        meta = model.mteb_model_meta
+        path = (
+            tmp_path
+            / meta.model_name_as_path()
+            / str(meta.revision)
+            / task.prediction_file_name
         )
-
-    with task._predictions_path(tmp_path).open(encoding="utf-8") as f:
-        full_predictions = json.load(f)
-
-    assert (
-        full_predictions["mteb_model_meta"]["model_name"]
-        == "mteb/baseline-random-sparse-encoder"
-    )
+        predictions = json.loads(path.read_text())
+        assert predictions["mteb_model_meta"]["model_name"] == meta.name
+        assert {"test", "val"} <= predictions["default"].keys()
+        task = MockRetrievalTask().convert_to_reranking(path)
+        assert task._previous_results_model_meta == predictions["mteb_model_meta"]

@@ -821,7 +821,11 @@ def test_precision_arg(tmp_path: Path):
     cache = ResultCache(tmp_path)
 
     result = mteb.evaluate(
-        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+        model,
+        task,
+        cache=cache,
+        encode_kwargs={"precision": "int8"},
+        prediction_folder=tmp_path / "predictions",
     )
     assert result.experiment_name == "output_dtypes_int8"
     assert result.model_meta is not None
@@ -839,6 +843,15 @@ def test_precision_arg(tmp_path: Path):
     )
     assert not default_path.exists()
     assert experiment_path.exists()
+
+    prediction_path = (
+        tmp_path
+        / "predictions"
+        / experiment_path.parent.relative_to(tmp_path / "results")
+        / task.prediction_file_name
+    )
+    predictions = json.loads(prediction_path.read_text())
+    assert predictions["mteb_model_meta"]["experiment_name"] == result.experiment_name
 
     saved_meta = json.loads(
         (experiment_path.parent / "model_meta.json").read_text(encoding="utf-8")
