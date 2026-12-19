@@ -1718,7 +1718,7 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
     name = task.metadata.name
 
     if desc_stats is None:
-        return []
+        return [("missing_stats", f"{name} has no descriptive statistics.")]
 
     candidate_columns = (
         Counter(
@@ -1763,7 +1763,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
 
 def test_dataset_quality() -> None:
     tasks = get_tasks(
-        exclude_superseded=False, exclude_aggregate=True, exclude_beta=False
+        exclude_superseded=False,
+        exclude_aggregate=True,
+        exclude_beta=False,
+        exclude_private=False,
     )
     task_known_issues = _task_known_issues()
 
