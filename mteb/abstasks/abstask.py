@@ -29,10 +29,6 @@ from mteb.models import (
     EncoderProtocol,
     SearchProtocol,
 )
-from mteb.models.model_meta import (
-    _merge_precision_into_experiment_kwargs,
-    _serialize_experiment_kwargs_to_name,
-)
 from mteb.timing import TimingStack
 
 if TYPE_CHECKING:
@@ -334,11 +330,7 @@ class AbsTask(ABC):  # noqa: PLR0904
             hf_subset: The subset of the dataset (e.g. "en").
         """
         meta = model.mteb_model_meta
-        experiment_name = _serialize_experiment_kwargs_to_name(
-            _merge_precision_into_experiment_kwargs(
-                meta.experiment_kwargs, encode_kwargs
-            )
-        )
+        experiment_name = meta._with_encode_kwargs(encode_kwargs).experiment_name
         model_name = meta.model_name_as_path() if meta.name else "unknown_model"
         revision = (meta.revision or "no_revision_available").replace("/", "__")
         if model_name in {".", ".."} or revision in {".", ".."}:
