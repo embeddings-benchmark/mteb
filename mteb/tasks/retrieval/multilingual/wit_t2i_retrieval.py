@@ -178,7 +178,7 @@ class WITI2TRetrieval(AbsTaskRetrieval):
 def _select_wit_images(
     sources: dict[str, Dataset],
 ) -> dict[str, dict[str, tuple[int, list[str]]]]:
-    owners: dict[str, set[str]] = defaultdict(set)
+    owners: dict[tuple[str, str], set[str]] = defaultdict(set)
     candidates: dict[str, dict[str, tuple[int, list[str]]]] = defaultdict(dict)
     for lang in _LANGUAGES:
         source = sources[lang]
@@ -189,16 +189,16 @@ def _select_wit_images(
                 raise ValueError(f"Repeated WIT image ID {image_id} in {lang}")
             texts = sorted({c.strip() for c in captions if len(c.strip()) >= 4})
             for text in texts:
-                owners[text].add(image_id)
+                owners[lang, text].add(image_id)
             candidates[image_id][lang] = index, texts
 
-    # A generic caption associated with different images cannot distinguish
-    # them. Remove it before deciding which language keeps a shared image.
+    # Retrieval is evaluated within each language. Remove ambiguous captions
+    # before deciding which language keeps a shared image.
     eligible = {}
     for image_id, options in candidates.items():
         choices = {}
         for lang, (index, texts) in options.items():
-            unique = [text for text in texts if len(owners[text]) == 1]
+            unique = [text for text in texts if len(owners[lang, text]) == 1]
             if unique:
                 choices[lang] = (index, unique)
         if choices:
@@ -269,8 +269,9 @@ def _load_wit_v2(
 
 
 _V2_CHANGE = (
-    " Version 2 uses image-disjoint language subsets. It drops blank images, "
-    "captions shorter than four characters and captions shared by distinct image IDs. "
+    " Version 2 uses image-disjoint language subsets. It drops blank and duplicate "
+    "images, captions shorter than four characters and captions shared by distinct "
+    "image IDs within a language. "
     "A shared image goes to the language with the most distinct remaining captions, "
     "preferring smaller subsets in ties."
 )
