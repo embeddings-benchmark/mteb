@@ -21,6 +21,7 @@ from mteb.benchmarks._create_table import (
     _create_per_language_table_from_benchmark_results,
     _create_per_task_table_from_benchmark_results,
     _create_summary_table,
+    _get_borda_rank,
     _get_embedding_size,
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
@@ -192,6 +193,40 @@ def test_per_task_table_sorts_using_complete_scores():
         (experiment, 0.5, 0.2, 0.2),
         ("", 0.4, None, None),
     ]
+
+
+def test_borda_rank_ties_models_with_the_same_mean():
+    # both average 0.455 over the splits, but the float means differ in the last digit
+    scores = {
+        FULL_MODEL: [0.54, 0.19, 0.7, 0.45, 0.57, 0.13, 0.19, 0.87],
+        PARTIAL_MODEL: [0.58, 0.19, 0.7, 0.45, 0.19, 0.86, 0.54, 0.13],
+    }
+    task_name = "LEMBNeedleRetrieval"
+    splits = mteb.get_task(task_name).eval_splits
+    pl_df = pl.DataFrame(
+        [
+            (model, "", task_name, split, "default", score)
+            for model, model_scores in scores.items()
+            for split, score in zip(splits, model_scores, strict=True)
+        ],
+        schema=[
+            "model_name",
+            _EXPERIMENT_ID_COL,
+            "task_name",
+            "split",
+            "subset",
+            "score",
+        ],
+        orient="row",
+    )
+
+    summary = _create_summary_table(pl_df).df
+    per_task = pl_df.group_by("model_name").agg(pl.col("score").mean())
+    wide_rank = per_task.select(_get_borda_rank(["score"]))
+
+    assert summary["Rank (Borda)"].to_list() == [1, 1]
+    assert summary["BT Score"].n_unique() == 1
+    assert wide_rank.to_series().to_list() == [1, 1]
 
 
 @_skip_if_datasets_too_old
