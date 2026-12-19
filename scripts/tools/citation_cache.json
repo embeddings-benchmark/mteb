@@ -701,6 +701,16 @@
                 "note": ""
             }
         },
+        "bernd_yli-med_2015||1503.04250|the yli-med corpus: characteristics, procedures, and plans|2015": {
+            "stored_at": 1797654611.5535793,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The YLI-MED Corpus: Characteristics, Procedures, and Plans",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "bhagavatula_abductive_2020||1908.05739|abductive commonsense reasoning|2020": {
             "stored_at": 1796920876.7276287,
             "value": {
