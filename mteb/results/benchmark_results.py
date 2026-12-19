@@ -158,18 +158,23 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             model_results=[res for res in model_results if res.task_results]
         )
 
-    def select_tasks(self, tasks: Iterable[AbsTask]) -> BenchmarkResults:
+    def select_tasks(self, tasks: Iterable[AbsTask | str]) -> BenchmarkResults:
         """Select tasks from the benchmark results.
 
         Args:
-            tasks: List of tasks to select. Can be a list of AbsTask objects or task names.
+            tasks: An iterable of task names or AbsTask objects.
 
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
-        tasks = list(tasks)
+        from mteb.get_tasks import get_task
+
+        _reject_str(tasks=tasks)
+        resolved_tasks = [
+            get_task(task) if isinstance(task, str) else task for task in tasks
+        ]
         new_model_results = [
-            model_res.select_tasks(tasks) for model_res in self.model_results
+            model_res.select_tasks(resolved_tasks) for model_res in self.model_results
         ]
         return type(self).model_construct(model_results=new_model_results)
 
