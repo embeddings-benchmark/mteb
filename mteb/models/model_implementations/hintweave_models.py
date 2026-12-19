@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -9,17 +9,16 @@ from mteb.models.model_meta import ModelMeta
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from onnxruntime import InferenceSession
     from torch.utils.data import DataLoader
-    from typing_extensions import Unpack
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput, EncodeKwargs
+    from mteb.types import Array, BatchedInput
 
 _BASE_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 _BASE_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 _MAX_TOKENS = 256
 _SEPARATOR = " [SEP] "
+_BATCH_SIZE = 32
 
 
 class HintWeaveEncoder(AbsEncoder):
@@ -35,8 +34,9 @@ class HintWeaveEncoder(AbsEncoder):
     384-d vector that is compared with cosine similarity against the
     frozen passage vectors.
 
-    The released weights are shipped as ONNX (fp32 and int8) without
-    GPU EP support; this loader runs on the CPU execution provider only.
+    Both towers are loaded from the released ``model.safetensors`` with
+    ``transformers`` and run on ``device``, so GPU evaluation uses the
+    same weights as the fp32 ONNX export.
     """
 
     def __init__(
@@ -45,43 +45,46 @@ class HintWeaveEncoder(AbsEncoder):
         revision: str | None,
         *,
         device: str | None = None,
-        **kwargs: Unpack[EncodeKwargs],
+        **kwargs: Any,
     ) -> None:
-        if device not in {None, "cpu"}:
-            raise ValueError("The HintWeave MTEB ONNX loader supports device='cpu'.")
-        import onnxruntime as ort
+        import torch
         from huggingface_hub import hf_hub_download
         from tokenizers import Tokenizer
+        from transformers import AutoModel
 
+        if device is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = device
+        self.query_model = (
+            AutoModel.from_pretrained(model_name, revision=revision).to(device).eval()
+        )
+        self.passage_model = (
+            AutoModel.from_pretrained(_BASE_MODEL, revision=_BASE_REVISION)
+            .to(device)
+            .eval()
+        )
         self.tokenizer = Tokenizer.from_file(
             hf_hub_download(model_name, "tokenizer.json", revision=revision)
         )
         self.tokenizer.no_truncation()
         self.tokenizer.no_padding()
         self.pad = self.tokenizer.token_to_id("[PAD]")
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 2
-        self.query_session = ort.InferenceSession(
-            hf_hub_download(model_name, "onnx/fp32/model.onnx", revision=revision),
-            options,
-            providers=["CPUExecutionProvider"],
-        )
-        self.passage_session = ort.InferenceSession(
-            hf_hub_download(_BASE_MODEL, "onnx/model.onnx", revision=_BASE_REVISION),
-            options,
-            providers=["CPUExecutionProvider"],
-        )
 
-    @staticmethod
     def _hidden(
-        session: InferenceSession, ids: np.ndarray, attention: np.ndarray
+        self, query: bool, ids: np.ndarray, attention: np.ndarray
     ) -> np.ndarray:
-        feed = {
-            "input_ids": ids,
-            "attention_mask": attention,
-            "token_type_ids": np.zeros_like(ids),
-        }
-        return session.run(["last_hidden_state"], feed)[0].astype(np.float64)
+        import torch
+
+        model = self.query_model if query else self.passage_model
+        input_ids = torch.from_numpy(ids).to(self.device)
+        attention_mask = torch.from_numpy(attention).to(self.device)
+        with torch.no_grad():
+            states = model(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                token_type_ids=torch.zeros_like(input_ids),
+            ).last_hidden_state
+        return states.to(torch.float32).cpu().numpy()
 
     def _query(self, turns: list[str]) -> np.ndarray:
         if not turns or not turns[-1].strip() or any("[SEP]" in turn for turn in turns):
@@ -96,7 +99,7 @@ class HintWeaveEncoder(AbsEncoder):
             tokens.special_tokens_mask[i] or tokens.offsets[i][1] > len(prefix)
             for i in keep
         ]
-        states = self._hidden(self.query_session, ids, np.ones_like(ids))[0]
+        states = self._hidden(True, ids, np.ones_like(ids))[0]
         pooled = states[np.asarray(pool, dtype=bool)].mean(axis=0)
         return (pooled / np.linalg.norm(pooled)).astype(np.float32)
 
@@ -113,7 +116,7 @@ class HintWeaveEncoder(AbsEncoder):
         for i, row in enumerate(rows):
             ids[i, : len(row)] = row
             attention[i, : len(row)] = 1
-        states = self._hidden(self.passage_session, ids, attention)
+        states = self._hidden(False, ids, attention)
         pooled = (states * attention[..., None]).sum(axis=1)
         return (pooled / np.linalg.norm(pooled, axis=1, keepdims=True)).astype(
             np.float32
@@ -127,12 +130,14 @@ class HintWeaveEncoder(AbsEncoder):
         hf_split: str,
         hf_subset: str,
         prompt_type: PromptType | None = None,
-        **kwargs: Unpack[EncodeKwargs],
+        **kwargs: Any,
     ) -> Array:
         batches = []
         for batch in inputs:
             if prompt_type == PromptType.document:
-                batches.append(self._passages(batch["text"]))
+                texts = list(batch["text"])
+                for start in range(0, len(texts), _BATCH_SIZE):
+                    batches.append(self._passages(texts[start : start + _BATCH_SIZE]))
             elif "conversation" in batch:
                 batches.append(
                     np.stack(
@@ -164,11 +169,10 @@ hintweave = ModelMeta(
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
-    framework=["ONNX"],
+    framework=["PyTorch", "Transformers"],
     reference="https://huggingface.co/rohan21s/hintweave",
     similarity_fn_name="cosine",
     use_instructions=False,
     training_datasets={"TopiOCQA", "TopiOCQAHardNegatives"},
     adapted_from=_BASE_MODEL,
-    extra_requirements_groups=["onnxruntime>=1.24.4,<2"],
 )
