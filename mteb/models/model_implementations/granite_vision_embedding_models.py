@@ -142,12 +142,13 @@ class GraniteVisionEmbeddingWrapper:
             )
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
