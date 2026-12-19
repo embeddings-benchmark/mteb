@@ -11,12 +11,13 @@ class EPICKitchensActionVA2VARetrieval(AbsTaskRetrieval):
             "Egocentric kitchen action retrieval with sound. The query is an "
             "EPIC-KITCHENS-100 clip of one action (video with its soundtrack), and the "
             "relevant documents are clips of the same verb and noun class recorded by "
-            "other participants in other kitchens."
+            "other participants in other kitchens. Almost all clips (3,778 of 3,800) "
+            "also appear, video only, in EPICKitchens100Clustering."
         ),
         reference="https://epic-kitchens.github.io/",
         dataset={
             "path": "mteb/EPICKitchensActionVA2VARetrieval",
-            "revision": "82755912b5cf989816e001b40a1b69a3240004eb",
+            "revision": "6c395adb51d6c252388fdf5898ee3aa10a865f11",
         },
         type="Any2AnyRetrieval",
         category="va2va",
@@ -24,9 +25,7 @@ class EPICKitchensActionVA2VARetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
-        # the EPIC-KITCHENS-100 extension, filmed about two years after EPIC-KITCHENS-55
-        # (2017) and published in 2020; the paper gives no exact dates
-        date=("2019-01-01", "2020-07-01"),
+        date=("2019-01-01", "2020-05-15"),
         domains=["Egocentric", "Activity"],
         task_subtypes=["Activity recognition"],
         license="cc-by-nc-4.0",
@@ -35,8 +34,12 @@ class EPICKitchensActionVA2VARetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=r"""
 @article{damen_rescaling_2022,
-  author = {Damen, Dima and Doughty, Hazel and Farinella, Giovanni Maria and Furnari, Antonino and Ma, Jian and Kazakos, Evangelos and Moltisanti, Davide and Munro, Jonathan and Perrett, Toby and Price, Will and Wray, Michael},
-  journal = {International Journal of Computer Vision (IJCV)},
+  author = {Damen, Dima and Doughty, Hazel and Farinella, Giovanni Maria and Furnari, Antonino and Kazakos, Evangelos and Ma, Jian and Moltisanti, Davide and Munro, Jonathan and Perrett, Toby and Price, Will and Wray, Michael},
+  doi = {10.1007/s11263-021-01531-2},
+  journal = {International Journal of Computer Vision},
+  number = {1},
+  pages = {33--55},
+  publisher = {Springer Science and Business Media LLC},
   title = {Rescaling Egocentric Vision: Collection, Pipeline and Challenges for EPIC-KITCHENS-100},
   volume = {130},
   year = {2022},

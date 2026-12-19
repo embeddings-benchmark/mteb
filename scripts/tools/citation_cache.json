@@ -1561,6 +1561,16 @@
                 "note": ""
             }
         },
+        "damen_rescaling_2022|10.1007/s11263-021-01531-2||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
+            "stored_at": 1797671679.9303668,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Rescaling Egocentric Vision: Collection, Pipeline and Challenges for EPIC-KITCHENS-100",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "damen_rescaling_2022|||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
             "stored_at": 1796920751.3934643,
             "value": {

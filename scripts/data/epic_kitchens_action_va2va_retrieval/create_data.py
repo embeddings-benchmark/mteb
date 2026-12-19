@@ -15,7 +15,6 @@ Inputs:
   --out-dir      output dataset folder (upload it with the dataset card)
 
 Usage:
-  export HF_TOKEN=...
   python scripts/data/epic_kitchens_action_va2va_retrieval/create_data.py \\
       --annotations epic-kitchens-100-annotations --work-dir work --out-dir EPICKitchensActionVA2VA
   # then: huggingface-cli upload mteb/EPICKitchensActionVA2VARetrieval EPICKitchensActionVA2VA --repo-type dataset
@@ -38,10 +37,17 @@ from huggingface_hub import hf_hub_download
 
 MIRROR = "lightly-ai/epic-kitchens-100-clips"
 MIRROR_REVISION = "a054eacd5f49b9afaaeffe41fe7c583b9c91903a"
-QUERY_PARTICIPANTS = {"P01", "P03", "P06", "P22", "P26", "P30"}
-QUERY_CAP, CORPUS_CAP = 3, 5  # max clips per (action class, participant)
-MIN_DUR, MAX_DUR = 1.5, 8.0  # seconds
-MAX_OVERLAP = 0.5  # max share of a clip covered by another, differently labelled action
+# Query participants: a seeded draw of 6 of the participants with at least 1,000 extension actions, so each one
+# can give queries for many classes; one third of the 18 participants, leaving two thirds for the corpus.
+N_QUERY_PARTICIPANTS, MIN_PARTICIPANT_ACTIONS = 6, 1000
+# Per (class, participant) caps, so one kitchen cannot dominate a class.
+QUERY_CAP, CORPUS_CAP = 3, 5
+# Shorter segments carry little sound or motion; longer ones often contain several actions.
+MIN_DUR, MAX_DUR = 1.5, 8.0
+# A clip mostly covered by another, differently labelled action would show that action instead.
+MAX_OVERLAP = 0.5
+# A class needs queries from >= 2 and documents from >= 4 participants, so it is not matched through one kitchen.
+MIN_QUERY_PARTICIPANTS, MIN_CORPUS_PARTICIPANTS = 2, 4
 SEED = 0
 SHARD_ROWS = 400
 
@@ -52,12 +58,14 @@ def _seconds(t: str) -> float:
 
 
 def select_clips(annotations: Path) -> list[dict]:
-    """Relevance unit is (verb_class, noun_class). Queries come only from QUERY_PARTICIPANTS and the corpus only
-    from the other participants, so no query shares a kitchen with a corpus clip. A class is kept if it has queries
-    from >= 2 query participants and documents from >= 4 corpus participants."""
+    """Relevance unit is (verb_class, noun_class). Queries come only from the drawn query participants and the
+    corpus only from the other participants, so no query shares a kitchen with a corpus clip."""
     a = pd.read_csv(annotations / "EPIC_100_train.csv").assign(epic_split="train")
     # extension videos (P01_101 etc.), the ones in the mirror; all are in the train split
     a = a[a.video_id.str.split("_").str[1].str.len() == 3].copy()
+    counts = a.participant_id.value_counts()
+    pool = sorted(counts[counts >= MIN_PARTICIPANT_ACTIONS].index)
+    query_participants = set(random.Random(SEED).sample(pool, N_QUERY_PARTICIPANTS))
     a["start"] = a.start_timestamp.map(_seconds)
     a["stop"] = a.stop_timestamp.map(_seconds)
     a["dur"] = a.stop - a.start
@@ -76,8 +84,10 @@ def select_clips(annotations: Path) -> list[dict]:
     ok = [
         c
         for c, d in a.groupby("cls")
-        if d[d.participant_id.isin(QUERY_PARTICIPANTS)].participant_id.nunique() >= 2
-        and d[~d.participant_id.isin(QUERY_PARTICIPANTS)].participant_id.nunique() >= 4
+        if d[d.participant_id.isin(query_participants)].participant_id.nunique()
+        >= MIN_QUERY_PARTICIPANTS
+        and d[~d.participant_id.isin(query_participants)].participant_id.nunique()
+        >= MIN_CORPUS_PARTICIPANTS
     ]
     classes = list(
         a[a.cls.isin(ok)].groupby("cls").size().sort_values(ascending=False).index
@@ -87,7 +97,7 @@ def select_clips(annotations: Path) -> list[dict]:
     for c in classes:
         d = a[a.cls == c]
         for p, dp in d.groupby("participant_id"):
-            cap = QUERY_CAP if p in QUERY_PARTICIPANTS else CORPUS_CAP
+            cap = QUERY_CAP if p in query_participants else CORPUS_CAP
             by_video = {v: list(x.narration_id) for v, x in dp.groupby("video_id")}
             for v in by_video:
                 rng.shuffle(by_video[v])
@@ -102,7 +112,7 @@ def select_clips(annotations: Path) -> list[dict]:
                 rows.append(
                     {
                         "id": nid,
-                        "role": "query" if p in QUERY_PARTICIPANTS else "corpus",
+                        "role": "query" if p in query_participants else "corpus",
                         "participant_id": p,
                         "video_id": r.video_id,
                         "start_timestamp": r.start_timestamp,
@@ -140,9 +150,7 @@ def fetch(row: dict, work: Path) -> None:
         repo_type="dataset",
         revision=MIRROR_REVISION,
         local_dir=work / "download",
-        token=os.environ.get("HF_TOKEN"),
     )
-    dst.parent.mkdir(parents=True, exist_ok=True)
     os.replace(p, dst)
 
 
@@ -203,6 +211,8 @@ def main() -> None:
 
     rows = select_clips(args.annotations)
     (args.work_dir / "media").mkdir(parents=True, exist_ok=True)
+    for p in {r["participant_id"] for r in rows}:
+        (args.work_dir / "raw" / p).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(args.workers) as ex:
         list(ex.map(lambda r: fetch(r, args.work_dir), rows))
         list(ex.map(lambda r: prepare_media(r, args.work_dir, args.ffmpeg), rows))
