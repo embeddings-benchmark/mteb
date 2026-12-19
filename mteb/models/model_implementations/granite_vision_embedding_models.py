@@ -170,6 +170,8 @@ granite_vision_embedding = ModelMeta(
     languages=["eng-Latn"],
     revision="cee615db64d89d1552a4ee39c50f25c0fc5c66ca",
     release_date="2025-06-11",
+    # the remote code does not load its weights with transformers>=4.52
+    extra_requirements_groups=["transformers>=4.49.0,<4.52.0"],
     modalities=["image", "text"],
     n_parameters=2_980_000_000,
     n_embedding_parameters=100671488,
