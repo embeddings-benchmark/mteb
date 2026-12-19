@@ -406,14 +406,14 @@ def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     assert hf_results[0].dataset == HFEvalResultDataset(
         id=task_metadata.dataset["path"],
         task_id=f"{task_name}_default_test",
-        revision=task_metadata.revision,
+        revision=task_result.dataset_revision,
     )
 
     hf_result = hf_results[-1]
     assert hf_result.dataset == HFEvalResultDataset(
         id=task_metadata.dataset["path"],
         task_id=task_name,
-        revision=task_metadata.revision,
+        revision=task_result.dataset_revision,
     )
     assert hf_result.value == 1.2532
     assert hf_result.source.user == user_name
@@ -450,6 +450,28 @@ def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     model_result._write_hf_results(tmp_path, user=user_name, benchmark=benchmark)
     benchmark_results = yaml.safe_load((tmp_path / "MockBenchmark.yaml").read_text())
     assert benchmark_results[0]["value"] == hf_result.value
+
+
+@pytest.mark.parametrize(
+    ("revision", "expected"),
+    [("a" * 40, "a" * 40), ("dataset revision not available", None)],
+)
+def test_hf_export_uses_evaluated_revision(
+    mock_mteb_cache: ResultCache, revision: str, expected: str | None
+) -> None:
+    (model,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=["Banking77Classification"]
+    )
+    (result,) = model.task_results
+    cached = result.model_copy(update={"dataset_revision": revision})
+
+    entries = yaml.safe_load(cached._to_hf_benchmark_result().to_yaml())
+
+    assert len(entries) == 2
+    assert all(entry["dataset"].get("revision") == expected for entry in entries)
+    with pytest.warns(DeprecationWarning, match="HF deprecated"):
+        (legacy,) = cached.get_hf_eval_results()
+    assert legacy.dataset_revision == expected
 
 
 @pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])

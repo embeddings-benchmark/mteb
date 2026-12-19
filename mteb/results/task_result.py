@@ -60,6 +60,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 log_once = LogOnce(logger)
+_UNKNOWN_DATASET_REVISION = "dataset revision not available"
 
 
 def _parse_mteb_version_min(version_str: str | None) -> Version | None:
@@ -537,9 +538,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         scores = {**data}
 
-        dataset_revision = scores.pop(
-            "dataset_revision", "dataset revision not available"
-        )
+        dataset_revision = scores.pop("dataset_revision", _UNKNOWN_DATASET_REVISION)
         task_name = scores.pop("mteb_dataset_name")
         mteb_version = scores.pop("mteb_version", "mteb version not available")
 
@@ -1070,6 +1069,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         return missing_splits
 
+    def _hf_dataset_revision(self) -> str | None:
+        """Export the revision used to score the task, omitting the historic placeholder."""
+        if self.dataset_revision == _UNKNOWN_DATASET_REVISION:
+            return None
+        return self.dataset_revision
+
     @deprecated(
         "HF deprecated `EvalResults` in favor of `Benchmarks` and it's results. "
         "To push new results use ModelMeta.push_eval_results()."
@@ -1094,7 +1099,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                         dataset_name=f"{task_metadata.name} ({subset})",
                         dataset_config=subset,
                         dataset_split=split,
-                        dataset_revision=task_metadata.dataset["revision"],
+                        dataset_revision=self._hf_dataset_revision(),
                         metric_type=task_metadata.main_score,
                         metric_name=task_metadata.main_score,
                         metric_value=subset_results["main_score"],
@@ -1109,7 +1114,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         task_metadata = get_task(self.task_name).metadata
         dataset_id = task_metadata.dataset["path"]
-        dataset_revision = task_metadata.dataset["revision"]
+        dataset_revision = self._hf_dataset_revision()
         eval_results = []
         evaluated_pairs = set()
 
