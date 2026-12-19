@@ -6,6 +6,7 @@ import pytest
 
 import mteb
 from mteb._requires_package import _unmet_requirement
+from mteb.benchmarks._create_table import _zero_shot_pct_cached
 from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
@@ -241,6 +242,16 @@ def test_model_training_dataset_adapted():
     # MIRACLRetrieval not in training_datasets of deepvk/USER-bge-m3, but in
     # training_datasets of BAAI/bge-m3
     assert "MIRACLRetrieval" in model_meta.get_training_datasets()
+
+
+def test_zero_shot_percentage_does_not_lose_a_point():
+    """9 of 20 tasks are zero-shot, which is 45%. Float division gives 44.999..."""
+    model_meta = mteb.get_model_meta("intfloat/multilingual-e5-small")
+    trained = sorted(model_meta.get_training_datasets())[:11]
+    tasks = trained + [f"UnseenTask{i}" for i in range(9)]
+
+    assert model_meta.zero_shot_percentage(tasks) == 45
+    assert _zero_shot_pct_cached(model_meta.name, tuple(tasks)) == 45
 
 
 @pytest.mark.parametrize(

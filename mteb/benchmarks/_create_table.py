@@ -100,7 +100,8 @@ def _zero_shot_pct_cached(model_name: str, task_names: tuple[str, ...]) -> int |
     if training_datasets is None:
         return None
     overlap = training_datasets & set(task_names)
-    return int(100 - 100 * (len(overlap) / len(task_names)))
+    # integer division, as float division can round e.g. 45% down to 44%
+    return 100 * (len(task_names) - len(overlap)) // len(task_names)
 
 
 def _is_zero_shot_cached(
