@@ -8,6 +8,7 @@ from .esc50 import ESC50Classification
 from .fsdkaggle2018 import FSDKaggle2018Classification
 from .gtzan_genre import GTZANGenre
 from .gunshot_triangulation import GunshotTriangulation
+from .inat_calling_species import INatCallingSpeciesImageAudioClassification
 from .inat_sounds import INatSoundsClassification
 from .mridingham_stroke import MridinghamStroke
 from .mridingham_tonic import MridinghamTonic
@@ -28,6 +29,7 @@ __all__ = [
     "FSDKaggle2018Classification",
     "GTZANGenre",
     "GunshotTriangulation",
+    "INatCallingSpeciesImageAudioClassification",
     "INatSoundsClassification",
     "MridinghamStroke",
     "MridinghamTonic",
