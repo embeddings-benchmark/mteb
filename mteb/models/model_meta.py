@@ -1,19 +1,13 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.metadata
 import json
 import logging
-import os
-import shutil
-import subprocess
-import sys
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import field
 from enum import Enum
 from functools import partial
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -32,7 +26,6 @@ from huggingface_hub.errors import (
     SafetensorsParsingError,
 )
 from packaging.requirements import Requirement
-from packaging.version import InvalidVersion, Version
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mteb._helpful_enum import HelpfulStrEnum
@@ -42,11 +35,13 @@ from mteb._hf_integration.hf_hub_utils import (
     _repo_exists,
 )
 from mteb._requires_package import (
-    _extras_requirement,
+    _auto_install_extras_enabled,
     _full_installation_message,
     _install_command,
+    _install_extras,
     _mteb_distribution,
     _requires_full_installation,
+    _unmet_requirement,
 )
 from mteb.languages import check_language_code
 from mteb.languages.iso_mappings import _hf_langs_to_iso_lang_scripts
@@ -83,41 +78,6 @@ logger = logging.getLogger(__name__)
 
 # only in a full `mteb` installation, not in `mteb-core`
 _FULL_INSTALL_DEPENDENCIES = {"torch", "transformers", "sentence_transformers"}
-
-
-def _auto_install_extras_enabled() -> bool:
-    """Whether mteb should try to install missing optional dependencies automatically.
-
-    Controlled by the ``MTEB_AUTO_INSTALL_EXTRAS`` environment variable.
-    """
-    return os.environ.get("MTEB_AUTO_INSTALL_EXTRAS", "0").lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _install_extras(model_name: str | None, groups: Sequence[str]) -> None:
-    """Install the given mteb extras groups using ``uv`` if available, else ``pip``.
-
-    Uses ``uv pip install`` when ``uv`` is on the PATH (faster), otherwise falls back
-    to ``python -m pip install``.
-    """
-    target = _extras_requirement(groups)
-    if shutil.which("uv") is not None:
-        command = ["uv", "pip", "install", target]
-    else:
-        command = [sys.executable, "-m", "pip", "install", target]
-
-    logger.info(
-        "Auto-installing missing dependencies for model %s: %s",
-        model_name,
-        " ".join(command),
-    )
-    subprocess.run(command, check=True)
-    # Ensure freshly installed distributions are visible to importlib.
-    importlib.invalidate_caches()
 
 
 FRAMEWORKS = Literal[
@@ -244,7 +204,8 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             that natively return quantized embeddings). Defaults to float32. This describes the returned embeddings, not the
             precision the model computes in: a model loaded in bf16 that returns float32 embeddings is float32. None for models
             that return no embeddings, such as cross-encoders (the default for them) and search-only models like BM25.
-        extra_requirements_groups: Name of group of extra requirements (mteb extras) needed to run the model, e.g. `["flagembedding"]`.
+        extra_requirements_groups: Packages needed to run the model, with their version, e.g.
+            `["flash-attn>=2.6.3", "transformers==4.51.0"]`. An entry without a version is an extra of mteb, e.g. `"bm25s"`.
             When a required group is missing, loading the model raises with install instructions. Set the environment variable
             `MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install the missing extras automatically (using `uv` if available, otherwise `pip`).
     """
@@ -448,57 +409,45 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
         return v
 
+    @field_validator("loader", mode="before")
+    @classmethod
+    def _resolve_loader_name(cls, value: object) -> object:
+        """Look up the loader when it is given by name, as in saved files."""
+        if not isinstance(value, str):
+            return value
+        from mteb.models.model_implementations import MODEL_REGISTRY
+
+        for model_meta in MODEL_REGISTRY.values():
+            if model_meta.loader is not None:
+                name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
+                if name == value:
+                    return model_meta.loader
+        return None
+
     @classmethod
     def model_validate_json_resolved(cls, json_data: str | bytes) -> ModelMeta:
         """Validate JSON and resolve string loader if present."""
-        data = json.loads(json_data)
-        loader_name = data.get("loader")
-        resolved_loader = None
-        if isinstance(loader_name, str):
-            from mteb.models.model_implementations import MODEL_REGISTRY
+        return cls.model_validate(json.loads(json_data))
 
-            for model_meta in MODEL_REGISTRY.values():
-                if model_meta.loader is not None:
-                    name = _get_loader_name(model_meta.loader)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-                    if name == loader_name:
-                        resolved_loader = model_meta.loader
-                        break
-        data["loader"] = resolved_loader
-        return cls.model_validate(data)
+    def _identity(
+        self,
+    ) -> tuple[str | None, str | None, str | None, int | tuple[int, ...] | None]:
+        """Identify a model run independently of descriptive metadata."""
+        dim = self.embed_dim
+        return (
+            self.name,
+            self.revision,
+            self.experiment_name,
+            tuple(dim) if isinstance(dim, Sequence) else dim,
+        )
 
     def __hash__(self) -> int:
-        """Make ModelMeta hashable based on name, revision, experiment_kwargs and embed_dim.
-
-        This allows ModelMeta instances to be used as dictionary keys.
-        Two ModelMeta instances with the same name, revision, experiment_kwargs and embed_dim will have the same hash.
-        """
-        # Serialize experiment_kwargs to a deterministic, hashable representation
-        exp_kwargs_repr = (
-            _serialize_experiment_kwargs_to_name(self.experiment_kwargs)
-            if self.experiment_kwargs
-            else None
-        )
-        return hash(
-            (
-                self.name,
-                self.revision,
-                exp_kwargs_repr,
-                tuple(self.embed_dim)
-                if isinstance(self.embed_dim, Sequence)
-                else self.embed_dim,
-            )
-        )
+        return hash(self._identity())
 
     def __eq__(self, other: object) -> bool:
-        """Check equality based on name, revision, experiment_kwargs and embed_dim.
-
-        Two ModelMeta instances are equal if they have the same name, revision, experiment_kwargs and embed_dim.
-        """
         if not isinstance(other, ModelMeta):
             return NotImplemented
-        self_dict = self.model_dump()
-        other_dict = other.model_dump()
-        return self_dict == other_dict
+        return self._identity() == other._identity()
 
     def load_model(
         self,
@@ -578,29 +527,32 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         return model
 
     def _check_requirements(self) -> None:
-        groups = self._resolve_extras_groups()
-        if not groups:
+        groups, requirements = self._resolve_extras_groups()
+        if not groups and not requirements:
             return
 
         self._validate_extras_groups(groups)
 
-        missing_dependencies = self._missing_dependencies(groups)
+        missing_dependencies = self._missing_dependencies(groups, requirements)
         if missing_dependencies and _auto_install_extras_enabled():
-            _install_extras(self.name, groups)
-            missing_dependencies = self._missing_dependencies(groups)
+            _install_extras(self.name, groups, requirements)
+            missing_dependencies = self._missing_dependencies(groups, requirements)
 
         if missing_dependencies:
             raise ImportError(
                 f"Model {self.name} is missing required dependencies: "
                 + ", ".join(missing_dependencies)
-                + f".\nYou can install it with `{_install_command(groups)}`."
+                + f".\nYou can install it with `{_install_command(groups, requirements)}`."
                 + "\nAlternatively, set the environment variable "
                 "`MTEB_AUTO_INSTALL_EXTRAS=1` to let mteb install them automatically."
             )
 
-    def _resolve_extras_groups(self) -> list[str]:
-        """Collect the extras groups this model requires, including modality defaults."""
-        groups: list[str] = list(self.extra_requirements_groups or [])
+    def _resolve_extras_groups(self) -> tuple[list[str], list[str]]:
+        """Collect the extras groups, including modality defaults, and the requirements with a version of this model."""
+        groups: list[str] = []
+        requirements: list[str] = []
+        for entry in self.extra_requirements_groups or []:
+            (requirements if Requirement(entry).specifier else groups).append(entry)
 
         # handle modality specific dependencies inside baseline functions
         if self.name and not self.name.startswith("mteb/baseline"):
@@ -611,7 +563,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             if "video" in self.modalities and "video" not in groups:
                 groups.append("video")
 
-        return groups
+        return groups, requirements
 
     @staticmethod
     def _validate_extras_groups(groups: Sequence[str]) -> None:
@@ -632,8 +584,10 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             )
 
     @staticmethod
-    def _missing_dependencies(groups: Sequence[str]) -> list[str]:
-        """Return the requirement strings of the given groups that are not satisfied."""
+    def _missing_dependencies(
+        groups: Sequence[str], requirements: Sequence[str] = ()
+    ) -> list[str]:
+        """Return the requirement strings of the given groups and requirements that are not satisfied."""
         missing_dependencies = []
 
         mteb_requires = _mteb_distribution().requires
@@ -650,17 +604,15 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue
 
-            try:
-                installed = importlib.metadata.version(req.name)
-            except PackageNotFoundError:
-                missing_dependencies.append(req_str)
-                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
-            try:
-                if req.specifier and Version(installed) not in req.specifier:
-                    missing_dependencies.append(f"{req_str} (installed: {installed})")
-            except InvalidVersion:
-                missing_dependencies.append(f"{req_str} (installed: {installed})")
+        for req_str in requirements:
+            req = Requirement(req_str)
+            if req.marker is not None and not req.marker.evaluate({"extra": ""}):
+                continue
+            if (missing := _unmet_requirement(req_str)) is not None:
+                missing_dependencies.append(missing)
 
         return missing_dependencies
 
@@ -672,6 +624,20 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         if self.name is None:
             raise ValueError("Model name is not set")
         return self.name.replace("/", "__").replace(" ", "_")
+
+    def _with_encode_kwargs(self, encode_kwargs: Mapping[str, Any]) -> Self:
+        """Use the same experiment for result and embedding caches when encoding."""
+        kwargs = dict(self.experiment_kwargs or {})
+        for key, value in encode_kwargs.items():
+            if key in {"batch_size", "show_progress_bar"} or value is None:
+                continue
+            if key == "precision":
+                kwargs["output_dtypes"] = OutputDType.from_str(value).value
+            else:
+                kwargs[key] = value
+        if kwargs == (self.experiment_kwargs or {}):
+            return self
+        return self.model_copy(update={"experiment_kwargs": kwargs})
 
     @property
     def experiment_name(self) -> str | None:
@@ -937,10 +903,11 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             ):
                 continue  # skip overwriting revision if overwrite has no revision available
             if key in ["framework", "model_type"]:  # noqa: PLR6201
-                # Combine lists and remove duplicates
-                merged_list = set(merged_data.get(key, [])) | set(value or [])
-                merged_data[key] = list(merged_list)
-            if value is not None:
+                # Combine lists and remove duplicates while preserving order
+                merged_data[key] = list(
+                    dict.fromkeys([*(merged_data.get(key) or []), *(value or [])])
+                )
+            elif value is not None:
                 merged_data[key] = value
 
         return self.model_copy(update=merged_data)
@@ -1058,7 +1025,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=model.model_card_data.base_model_revision,
                 loader=SparseEncoderWrapper,
                 max_tokens=model.get_max_seq_length(),
-                embed_dim=model.get_embedding_dimension(),
+                embed_dim=model.get_embedding_dimension()
+                if hasattr(model, "get_embedding_dimension")
+                else model.get_sentence_embedding_dimension(),
                 similarity_fn_name=ScoringFunction.from_str(model.similarity_fn_name)
                 if model.similarity_fn_name  # ty: ignore[redundant-condition]
                 else None,
@@ -1219,7 +1188,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         cls,
         model: SentenceTransformer,
         revision: str | None = None,
-        fill_missing: bool = False,
+        fill_missing: bool | None = None,
         compute_metadata: bool | None = None,
         fetch_from_hf: bool = False,
     ) -> Self:
@@ -1506,8 +1475,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             tasks = cast("Sequence[AbsTask]", tasks)
             benchmark_datasets = {task.metadata.name for task in tasks}
         overlap = training_datasets & benchmark_datasets
-        perc_overlap = 100 * (len(overlap) / len(benchmark_datasets))
-        return int(100 - perc_overlap)
+        # integer division, as float division can round e.g. 45% down to 44%
+        n_datasets = len(benchmark_datasets)
+        return 100 * (n_datasets - len(overlap)) // n_datasets
 
     @staticmethod
     def _calculate_num_parameters_from_hub(model_name: str | None = None) -> int | None:
@@ -1762,7 +1732,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         if existing_model_card_data.tags is None:
             existing_model_card_data.tags = ["mteb"]
-        else:
+        elif "mteb" not in existing_model_card_data.tags:
             existing_model_card_data.tags.append("mteb")
 
         if existing_model_card:
@@ -1985,22 +1955,6 @@ def _collect_similar_tasks(dataset: str, visited: set[str]) -> set[str]:
     return similar
 
 
-def _merge_precision_into_experiment_kwargs(
-    experiment_kwargs: Mapping[str, Any] | None,
-    encode_kwargs: Mapping[str, Any],
-) -> dict[str, Any]:
-    """Fold a ``precision`` encode kwarg into ``experiment_kwargs["output_dtypes"]``.
-
-    ``precision`` is forwarded to ``encode`` and changes the dtype of the produced
-    embeddings, so it must be folded into the same experiment namespace.
-    """
-    merged = dict(experiment_kwargs) if experiment_kwargs else {}
-    precision = encode_kwargs.get("precision")
-    if precision is not None:
-        merged["output_dtypes"] = OutputDType.from_str(precision).value
-    return merged
-
-
 def _has_meaningful_value(value: Any) -> bool:  # noqa: ANN401
     """``False`` for ``None`` or an empty collection (dict/list/tuple/set/str).
 
@@ -2026,35 +1980,31 @@ def _serialize_experiment_kwargs_to_name(
     def _serialize_value(value: Any) -> str:  # noqa: ANN401 -- serialises arbitrary values
         """Convert value to deterministic string representation."""
         if isinstance(value, (str, int, float, bool)) or value is None:
-            str_value = str(value)
-            for invalid_char in invalid_chars:
-                str_value = str_value.replace(invalid_char, "_")
-            return str_value
-        if isinstance(value, (list, tuple)):
+            text = str(value)
+        elif isinstance(value, (list, tuple)):
             return f"[{','.join(_serialize_value(v) for v in value)}]"
-        if isinstance(value, dict):
+        elif isinstance(value, dict):
             items = sorted(value.items())
             return f"{{{','.join(f'{k}:{_serialize_value(v)}' for k, v in items)}}}"
-        if isinstance(value, Enum):
+        elif isinstance(value, Enum):
             return f"{value.__class__.__name__}.{value.name}"
-
-        # Handle common scientific types
-        if hasattr(value, "__module__") and value.__module__ == "numpy":
-            # numpy arrays and scalars
+        elif getattr(value, "__module__", None) == "numpy":
             return f"np_{hashlib.sha256(np.asarray(value).tobytes()).hexdigest()[:8]}"
-
-        # Handle pydantic models and dataclasses
-        if isinstance(value, BaseModel):
-            # Use model_dump for deterministic JSON representation
+        elif isinstance(value, BaseModel):
             json_str = json.dumps(value.model_dump(), sort_keys=True)
             digest = hashlib.sha256(json_str.encode("utf-8")).hexdigest()[:8]
             return f"{value.__class__.__name__}_{digest}"
+        else:
+            # Match model_meta.json's default=str without using process-specific addresses.
+            text = str(value)
+            if " at 0x" in text or isinstance(value, (set, frozenset)):
+                raise ValueError(
+                    f"Cannot generate a stable experiment name for {type(value).__name__}."
+                )
 
-        raise ValueError(
-            f"experiment_kwargs contains non-serializable type {type(value).__name__}. "
-            f"Only JSON-serializable types (str, int, float, bool, list, dict, None), "
-            f"Enums, numpy arrays, and Pydantic models are supported."
-        )
+        for invalid_char in invalid_chars:
+            text = text.replace(invalid_char, "_")
+        return text
 
     params_str = kwargs_separator.join(
         f"{key}{value_field_separator}{_serialize_value(value)}"

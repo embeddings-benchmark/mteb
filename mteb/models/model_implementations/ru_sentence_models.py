@@ -935,6 +935,7 @@ giga_embeddings = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 berta_training_datasets = (

@@ -1,9 +1,12 @@
 """Tests for the ModelResult class"""
 
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
 import mteb
+from mteb.models import ModelMeta
 from mteb.results import ModelResult, TaskResult
 from mteb.results.model_result import _aggregate_and_pivot
 
@@ -34,10 +37,36 @@ def model_result() -> ModelResult:
     )
 
     return ModelResult(
-        model_name="mock_model",
-        model_revision="dummy",
+        model_meta=ModelMeta.create_empty({"name": "mock/model", "revision": "dummy"}),
         task_results=[task_result],
     )
+
+
+def test_model_result_identity_round_trip(
+    model_result: ModelResult, tmp_path: Path
+) -> None:
+    meta = mteb.get_model_meta(
+        "mteb/baseline-random-encoder", experiment_kwargs={"embed_dim": 10}
+    )
+    model_result.model_meta = meta
+    assert model_result.model_name == meta.name
+    assert model_result.model_revision == meta.revision
+    assert model_result.experiment_name == "embed_dim_10"
+
+    path = tmp_path / "result.json"
+    model_result.to_disk(path)
+    restored = ModelResult.from_disk(path)
+    assert restored.model_name == meta.name
+    assert restored.model_revision == meta.revision
+    assert restored.experiment_name == "embed_dim_10"
+    assert restored.task_results == model_result.task_results
+
+
+def test_unnamed_model_result() -> None:
+    meta = ModelMeta.create_empty().model_copy(update={"name": None})
+    result = ModelResult(model_meta=meta, task_results=[])
+    assert result.model_name == result.model_meta.name == "no_model_name/available"
+    assert meta.name is None
 
 
 def test_indexing(model_result: ModelResult) -> None:
@@ -134,7 +163,9 @@ def test_to_dataframe_keeps_missing_revision(
     output_format: str,
     expected_scores: list[float],
 ) -> None:
-    model_result.model_revision = None
+    model_result.model_meta = model_result.model_meta.model_copy(
+        update={"revision": None}
+    )
     df = model_result.to_dataframe(
         aggregation_level=aggregation_level,
         include_model_revision=True,
@@ -168,8 +199,7 @@ def test_modalities_from_task_results() -> None:
         )
 
     mr = ModelResult(
-        model_name="mock_model",
-        model_revision="dummy",
+        model_meta=ModelMeta.create_empty({"name": "mock/model", "revision": "dummy"}),
         task_results=[
             task_result("CIFAR10ZeroShot"),
             task_result("Banking77Classification"),
@@ -227,8 +257,7 @@ def test_to_dataframe_nulls_partly_evaluated_task() -> None:
         },
     )
     model_result = ModelResult(
-        model_name="sentence-transformers/all-MiniLM-L6-v2",
-        model_revision="8b3219a92973c328a8e22fadcfa821b5dc75636a",
+        model_meta=mteb.get_model_meta("sentence-transformers/all-MiniLM-L6-v2"),
         task_results=[task_result],
     ).select_tasks([task])
 
@@ -238,3 +267,28 @@ def test_to_dataframe_nulls_partly_evaluated_task() -> None:
     split_scores = dict(zip(split_df["split"], split_df["score"], strict=True))
     assert pd.isna(split_scores["test"])
     assert split_scores["validation"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("output_format", ["wide", "long"])
+def test_language_aggregation_counts_repeated_language_once(output_format):
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
+    df = pd.DataFrame(
+        {
+            "model_name": ["model"] * 2,
+            "task_name": ["task"] * 2,
+            "split": ["test"] * 2,
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng-Latn", "eng-Latn"], ["eng-Latn", "deu-Latn"]],
+            "score": [0.9, 0.3],
+        }
+    )
+    result = _aggregate_and_pivot(
+        df,
+        columns=["model_name"],
+        aggregation_level="language",
+        output_format=output_format,
+        aggregation_fn=None,
+    )
+    score_column = "model" if output_format == "wide" else "score"
+    scores = dict(zip(result["language"], result[score_column], strict=True))
+    assert scores == pytest.approx({"deu-Latn": 0.3, "eng-Latn": 0.6})

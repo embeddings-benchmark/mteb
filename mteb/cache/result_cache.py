@@ -20,6 +20,7 @@ import requests
 from pydantic import ValidationError
 
 from mteb._helpful_enum import HelpfulStrEnum
+from mteb._reject_str import _reject_str
 from mteb._reversible_workflow.git_actions import (
     CommitAction,
     CreateBranchAction,
@@ -40,10 +41,7 @@ from mteb.benchmarks.get_benchmark import get_benchmark
 from mteb.models import ModelMeta
 from mteb.models.get_model_meta import get_model_metas
 from mteb.models.model_implementations import MODEL_REGISTRY
-from mteb.models.model_meta import (
-    _has_meaningful_value,
-    _serialize_experiment_kwargs_to_name,
-)
+from mteb.models.model_meta import _serialize_experiment_kwargs_to_name
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from mteb.results.task_result import (
     _read_run_settings_from_file,
@@ -52,7 +50,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -120,7 +118,7 @@ class CopyResultsAction:
                 )
                 continue
 
-            dest_dir = _remote_model_dir(self.remote_path, model_meta)
+            dest_dir = _model_results_dir(self.remote_path, model_meta)
             dest_dir.mkdir(parents=True, exist_ok=True)
 
             for result_file in result_files:
@@ -293,11 +291,15 @@ class ResultCache:
         )
 
         if isinstance(model_name, ModelMeta):
-            if model_revision is not None:
+            if model_revision is not None or experiment_name is not None:
                 logger.warning(
-                    "model_revision and experiment_name is ignored when model_name is a ModelMeta object"
+                    "model_revision and experiment_name are ignored when model_name is a ModelMeta object"
                 )
             model_revision = model_name.revision
+            if model_name.revision is not None:
+                return (
+                    _model_results_dir(results_folder, model_name) / f"{task_name}.json"
+                )
             experiment_name = model_name.experiment_name
             model_name = model_name.model_name_as_path()
         elif isinstance(model_name, str):
@@ -883,6 +885,7 @@ class ResultCache:
             >>> model_meta = mteb.get_model_meta("sentence-transformers/all-MiniLM-L6-v2")
             >>> paths = cache.get_cache_paths(models=[model_meta])
         """
+        _reject_str(models=models, tasks=tasks)
         if isinstance(load_experiments, str):
             load_experiments = LoadExperimentEnum.from_str(load_experiments)
 
@@ -986,24 +989,8 @@ class ResultCache:
 
     @staticmethod
     @functools.lru_cache(maxsize=4096)
-    def _get_model_name_and_revision_from_path(
-        revision_path: Path,
-    ) -> tuple[ModelName, Revision, str | None, ModelMeta | None] | None:
-        """Get model name, revision, experiment name, and ModelMeta from ``revision_path``.
-
-        Cached per ``revision_path`` (lru_cache) since every task result
-        file in a folder shares the same ``model_meta.json``, and the
-        caller invokes this once per task file.
-
-        Returns:
-            ``(model_name, revision, experiment_name, model_meta)``, or
-            ``None`` for an experiment folder missing its own
-            model_meta.json (its kwargs-derived name isn't reliable enough
-            to guess identity from). A plain revision folder without
-            model_meta.json still resolves via its path
-            (``results/<model>/<revision>/`` is unambiguous), falling back
-            to the static ``MODEL_REGISTRY`` entry for ``model_meta``.
-        """
+    def _get_model_meta_from_path(revision_path: Path) -> ModelMeta | None:
+        """Read metadata once per folder. Only plain runs can be identified by path."""
         model_meta_path = revision_path / "model_meta.json"
         if not model_meta_path.exists():
             if _EXPERIMENTS_FOLDER_NAME in revision_path.parts:
@@ -1014,24 +1001,14 @@ class ResultCache:
                 return None
             model_name = revision_path.parent.name.replace("__", "/")
             revision = revision_path.name
-            return model_name, revision, None, MODEL_REGISTRY.get(model_name)
+            meta = MODEL_REGISTRY.get(model_name)
+            if meta is None:
+                return ModelMeta.create_empty(
+                    {"name": model_name, "revision": revision}
+                )
+            return meta.model_copy(update={"revision": revision})
 
-        with model_meta_path.open("r", encoding="utf-8") as f:
-            raw = f.read()
-        model_meta_json = json.loads(raw)
-        model_name = model_meta_json["name"]
-        revision = model_meta_json["revision"]
-        # files may hold no-op kwargs such as `model_kwargs={}`, which
-        # must not make the folder a run of its own.
-        experiment_kwargs = {
-            k: v
-            for k, v in (model_meta_json.get("experiment_kwargs") or {}).items()
-            if _has_meaningful_value(v)
-        } or None
-        model_meta_json["experiment_kwargs"] = experiment_kwargs
-        experiment_name = _serialize_experiment_kwargs_to_name(experiment_kwargs)
-        meta = ModelMeta.model_construct(**model_meta_json)
-        return model_name, revision, experiment_name, meta
+        return ModelResult._from_result_dict(json.loads(model_meta_path.read_bytes()))
 
     @staticmethod
     def _filter_paths_by_model_and_revision(
@@ -1047,53 +1024,31 @@ class ResultCache:
         if not models:
             return paths
 
-        first_model = next(iter(models))
-        if isinstance(first_model, ModelMeta):
-            models = cast("Iterable[ModelMeta]", models)
-            name_and_revision = {
+        if isinstance(next(iter(models)), ModelMeta):
+            match_kwargs = load_experiments is LoadExperimentEnum.MATCH_KWARGS
+            wanted = {
                 (
                     m.model_name_as_path(),
                     m.revision or "no_revision_available",
-                    m.experiment_name
-                    if load_experiments is LoadExperimentEnum.MATCH_KWARGS
-                    else None,
+                    m.experiment_name if match_kwargs else None,
                 )
-                for m in models
+                for m in cast("Iterable[ModelMeta]", models)
             }
-            model_name_and_revision = list()
+            filtered = []
             for path in paths:
-                if _EXPERIMENTS_FOLDER_NAME in path.parts:
-                    revision = path.parent.parent.parent.name
-                    model_name = path.parent.parent.parent.parent.name
-                    experiment_name = (
-                        path.parent.name
-                        if load_experiments is LoadExperimentEnum.MATCH_KWARGS
-                        else None
-                    )
-                else:
-                    revision = path.parent.name
-                    model_name = path.parent.parent.name
-                    experiment_name = None
-                model_name_and_revision.append((model_name, revision, experiment_name))
-            return [
-                p
-                for model_revision, p in zip(
-                    model_name_and_revision, paths, strict=True
+                folder = _revision_dir(path)
+                experiment = (
+                    path.parent.name if match_kwargs and folder != path.parent else None
                 )
-                if model_revision in name_and_revision
-            ]
+                if (folder.parent.name, folder.name, experiment) in wanted:
+                    filtered.append(path)
+            return filtered
 
-        str_models = cast("Sequence[str]", models)
-        model_names = {m.replace("/", "__").replace(" ", "_") for m in str_models}
-        filtered_paths = []
-        for p in paths:
-            if _EXPERIMENTS_FOLDER_NAME in p.parts:
-                model_name = p.parent.parent.parent.parent.name
-            else:
-                model_name = p.parent.parent.name
-            if model_name in model_names:
-                filtered_paths.append(p)
-        return filtered_paths
+        model_names = {
+            m.replace("/", "__").replace(" ", "_")
+            for m in cast("Sequence[str]", models)
+        }
+        return [p for p in paths if _revision_dir(p).parent.name in model_names]
 
     @staticmethod
     def _filter_paths_by_task(
@@ -1112,77 +1067,73 @@ class ResultCache:
             paths = [p for p in paths if p.stem in task_names]
         return paths
 
-    def _load_model_meta_from_cache(
-        self,
-        model_name: str,
-        revision: str,
-        experiment_name: str | None = None,
-    ) -> ModelMeta | None:
-        """Load ModelMeta from cache directory.
-
-        Args:
-            model_name: The model name.
-            revision: The model revision.
-            experiment_name: The name of the experiment folder. If None, the model's default ModelMeta is loaded.
-
-        Returns:
-            ModelMeta object if found, None otherwise.
-        """
-        model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        model_dir = self.cache_path / "results" / model_name_path / revision
-        if experiment_name is not None:
-            model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment_name
+    @staticmethod
+    def _load_model_meta_from_cache(model_dir: Path) -> ModelMeta | None:
         meta_file = model_dir / "model_meta.json"
 
         if not meta_file.exists():
-            logger.warning(
-                f"model_meta.json not found for {model_name} (revision: {revision})"
-            )
+            logger.warning(f"model_meta.json not found in {model_dir}")
             return None
 
         try:
-            with meta_file.open("r", encoding="utf-8") as f:
-                meta_dict = f.read()
-            return ModelMeta.model_validate_json_resolved(meta_dict)
+            return ModelMeta.model_validate_json_resolved(
+                meta_file.read_text(encoding="utf-8")
+            )
         except Exception as e:
             logger.warning(f"Failed to load ModelMeta from {meta_file}: {e}")
             return None
 
     def _load_experiment_metas_from_cache(
-        self,
-        model_name: str,
-        revision: str,
-    ) -> list[ModelMeta]:
-        """Load the ModelMeta of every experiment stored for a model revision in the cache directory.
-
-        Args:
-            model_name: The model name.
-            revision: The model revision.
-
-        Returns:
-            List of ModelMeta objects, one per experiment folder with a model_meta.json file.
-        """
-        model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        experiments_dir = (
-            self.cache_path
-            / "results"
-            / model_name_path
-            / revision
-            / _EXPERIMENTS_FOLDER_NAME
-        )
+        self, revision_dir: Path
+    ) -> Iterator[ModelMeta]:
+        """Yield valid experiment metadata in folder name order."""
+        experiments_dir = revision_dir / _EXPERIMENTS_FOLDER_NAME
         if not experiments_dir.is_dir():
-            return []
+            return
 
-        metas = [
-            self._load_model_meta_from_cache(model_name, revision, exp_dir.name)
-            for exp_dir in sorted(experiments_dir.iterdir())
-            if exp_dir.is_dir()
-        ]
-        return [meta for meta in metas if meta is not None]
+        for folder in sorted(experiments_dir.iterdir()):
+            if not folder.is_dir():
+                continue
+            meta = self._load_model_meta_from_cache(folder)
+            if meta is not None:
+                yield meta
+
+    def _load_local_model_metas(
+        self,
+        model: str | None,
+        load_experiments: LoadExperimentEnum,
+    ) -> list[ModelMeta]:
+        """Load each local revision's default run followed by its requested experiments."""
+        paths = self.get_cache_paths(
+            models=[model] if model is not None else None,
+            require_model_meta=model is None,
+            include_remote=False,
+            load_experiments=load_experiments,
+        )
+        if not paths:
+            if model is None:
+                raise ValueError(
+                    "No models found in local cache. Please evaluate models first."
+                )
+            raise ValueError(
+                f"Model '{model}' not found in local cache. Please evaluate it first."
+            )
+
+        folders = {path.parent for path in paths}
+        revisions = {_revision_dir(path) for path in paths}
+        models = []
+        for revision in sorted(revisions):
+            if revision in folders:
+                meta = self._load_model_meta_from_cache(revision)
+                if meta is not None:
+                    models.append(meta)
+            if load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS:
+                models.extend(self._load_experiment_metas_from_cache(revision))
+        return models
 
     def _normalize_models(
         self,
-        models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
+        models: Sequence[str | ModelMeta] | str | ModelMeta | None = None,
         load_experiments: LoadExperimentEnum = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> list[ModelMeta]:
         """Normalize model input to list of ModelMeta objects.
@@ -1200,34 +1151,14 @@ class ResultCache:
         Raises:
             ValueError: If no models found or invalid input.
         """
-        include_experiments = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
-
         if models is None:
-            local_models = self.get_models(
-                require_model_meta=True, include_remote=False
-            )
-            if not local_models:
-                raise ValueError(
-                    "No models found in local cache. Please evaluate models first."
-                )
-            normalized = []
-            for model_name, revision in local_models:
-                model_meta = self._load_model_meta_from_cache(model_name, revision)
-                if model_meta:
-                    normalized.append(model_meta)
-                if include_experiments:
-                    normalized.extend(
-                        self._load_experiment_metas_from_cache(model_name, revision)
-                    )
-            return normalized
+            return self._load_local_model_metas(None, load_experiments)
 
         if isinstance(models, (str, ModelMeta)):
-            models_to_process: list[str | ModelMeta] = [models]
-        else:
-            models_to_process = cast("list[str | ModelMeta]", models)
+            models = [models]
 
         normalized = []
-        for model in models_to_process:
+        for model in models:
             if isinstance(model, ModelMeta):
                 if model.revision is None or model.name is None:
                     raise ValueError(
@@ -1239,31 +1170,12 @@ class ResultCache:
                     normalized.extend(
                         experiment
                         for experiment in self._load_experiment_metas_from_cache(
-                            model.name, model.revision
+                            _model_revision_dir(self.cache_path / "results", model)
                         )
                         if experiment.experiment_name != model.experiment_name
                     )
             elif isinstance(model, str):
-                local_models = self.get_models(
-                    require_model_meta=False, include_remote=False
-                )
-                model_dir_name = model.replace("/", "__").replace(" ", "_")
-                matching = [
-                    (name, rev) for name, rev in local_models if name == model_dir_name
-                ]
-                if not matching:
-                    raise ValueError(
-                        f"Model '{model}' not found in local cache. "
-                        "Please evaluate it first."
-                    )
-                for model_name, revision in matching:
-                    model_meta = self._load_model_meta_from_cache(model_name, revision)
-                    if model_meta:
-                        normalized.append(model_meta)
-                    if include_experiments:
-                        normalized.extend(
-                            self._load_experiment_metas_from_cache(model_name, revision)
-                        )
+                normalized.extend(self._load_local_model_metas(model, load_experiments))
             else:
                 raise TypeError(f"Invalid model type: {type(model)}")
 
@@ -1288,7 +1200,7 @@ class ResultCache:
         """
         unsubmitted = {}
         for model in models:
-            remote_dir = _remote_model_dir(self.remote_results_path, model)
+            remote_dir = _model_results_dir(self.remote_results_path, model)
             result_files = [
                 path
                 for path in self.get_cache_paths(
@@ -1310,16 +1222,16 @@ class ResultCache:
         tasks: Sequence[str] | Iterable[AbsTask] | None = None,
     ) -> None:
         """Warn about experiments of the models with scores that the results repository does not have and that are not submitted."""
-        included = {(m.name, m.revision, m.experiment_name) for m in models}
+        included = {_model_results_dir(self.remote_results_path, m) for m in models}
         for model in models:
             if model.experiment_name is not None or model.name is None:
                 continue
             experiments = [
                 experiment
                 for experiment in self._load_experiment_metas_from_cache(
-                    model.name, cast("str", model.revision)
+                    _model_revision_dir(self.cache_path / "results", model)
                 )
-                if (experiment.name, experiment.revision, experiment.experiment_name)
+                if _model_results_dir(self.remote_results_path, experiment)
                 not in included
             ]
             skipped = self._get_unsubmitted_results(experiments, tasks)
@@ -1501,7 +1413,7 @@ class ResultCache:
                 If None it will load the results for all tasks.
             require_model_meta: If True it will ignore results that do not have a model_meta.json file. If false it attempt to
                 extract the model name and revision from the path.
-            include_remote: If True, it will include results from the remote repository.
+            include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
             only_main_score: If True, only the main score will be loaded.
@@ -1522,6 +1434,7 @@ class ResultCache:
             ...     require_model_meta=True,
             ... )
         """
+        _reject_str(models=models)
         if isinstance(tasks, str):
             tasks = get_benchmark(tasks)
 
@@ -1574,7 +1487,6 @@ class ResultCache:
             include_remote=include_remote,
             load_experiments=load_experiments,
         )
-        models_results = defaultdict(list)
 
         task_names: dict[str, AbsTask | None] = {}
         if tasks is not None:
@@ -1592,31 +1504,15 @@ class ResultCache:
                 _serialize_experiment_kwargs_to_name(params)
                 for params in experiment_kwargs
             }
-        model_metas: dict[tuple[ModelName, Revision, str | None], ModelMeta | None] = {}
+
+        runs: dict[ModelMeta, dict[str, TaskResult]] = defaultdict(dict)
         for path in paths:
-            task_result = TaskResult.from_disk(path)
-
-            if only_main_score:
-                task_result = task_result.only_main_score()
-
-            identity = self._get_model_name_and_revision_from_path(path.parent)
-            if identity is None:
+            model_meta = self._get_model_meta_from_path(path.parent)
+            if model_meta is None:
                 continue
-            model_name, revision, experiment_name, model_meta = identity
+            experiment_name = model_meta.experiment_name
 
-            if validate_and_filter:
-                task_instance = task_names.get(task_result.task_name)
-                try:
-                    task_result = task_result.validate_and_filter_scores(
-                        task=task_instance
-                    )
-                except ValidationError as e:
-                    logger.info(
-                        f"Validation failed for {task_result.task_name} in {model_name} {revision}: {e}"
-                    )
-                    continue
-
-            if len(experiment_names) > 0 and experiment_name not in experiment_names:
+            if experiment_names and experiment_name not in experiment_names:
                 logger.debug(
                     f"Skipping experiment {experiment_name} as it is not in the specified experiment names"
                 )
@@ -1625,33 +1521,41 @@ class ResultCache:
             if (
                 load_experiments is LoadExperimentEnum.MATCH_KWARGS
                 and not models_as_model_meta  # for models meta path are prefiltered
-                and len(experiment_names) == 0
+                and not experiment_names
                 and experiment_name is not None
             ):
                 continue
 
-            key = (model_name, revision, experiment_name)
-            models_results[key].append(task_result)
-            model_metas.setdefault(key, model_meta)
+            task_result = TaskResult.from_disk(path, only_main_score=only_main_score)
 
-        # create BenchmarkResults object
-        models_results_object = [
-            ModelResult(
-                model_name=model_name,
-                model_revision=revision,
-                task_results=task_results,
-                experiment_name=experiment_name,
-                model_meta=model_metas.get((model_name, revision, experiment_name)),
-            )
-            for (
-                model_name,
-                revision,
-                experiment_name,
-            ), task_results in models_results.items()
-        ]
+            if validate_and_filter:
+                task_instance = task_names.get(task_result.task_name)
+                if task_instance is None:
+                    from mteb.get_tasks import get_task
+
+                    try:
+                        task_instance = get_task(task_result.task_name)
+                    except KeyError as e:
+                        logger.info("Skipping unregistered task: %s", e)
+                        continue
+                try:
+                    task_result = task_result.validate_and_filter_scores(
+                        task=task_instance
+                    )
+                except ValidationError as e:
+                    logger.info(
+                        f"Validation failed for {task_result.task_name} in {model_meta.name} {model_meta.revision}: {e}"
+                    )
+                    continue
+
+            # Local paths come first, so keep the first score for each task.
+            runs[model_meta].setdefault(task_result.task_name, task_result)
 
         return BenchmarkResults(
-            model_results=models_results_object,
+            model_results=[
+                ModelResult(model_meta=meta, task_results=list(results.values()))
+                for meta, results in runs.items()
+            ],
             benchmark=benchmarks,
         )
 
@@ -1796,15 +1700,28 @@ def _format_model_names(models: list[ModelMeta], max_names: int = 2) -> str:
     return title
 
 
-def _remote_model_dir(remote_results_path: Path, model_meta: ModelMeta) -> Path:
-    """The folder containing the results of a model in the results repository."""
-    model_dir = (
-        remote_results_path
+def _revision_dir(path: Path) -> Path:
+    """Return the revision directory for a default or experiment result file."""
+    folder = path.parent
+    if folder.parent.name == _EXPERIMENTS_FOLDER_NAME:
+        return folder.parent.parent
+    return folder
+
+
+def _model_revision_dir(results_path: Path, model_meta: ModelMeta) -> Path:
+    """The revision folder shared by default and experiment runs."""
+    return (
+        results_path
         / model_meta.model_name_as_path()
-        / cast("str", model_meta.revision)
+        / (model_meta.revision or "no_revision_available")
     )
-    if model_meta.experiment_name:
-        model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / model_meta.experiment_name
+
+
+def _model_results_dir(results_path: Path, model_meta: ModelMeta) -> Path:
+    """The results folder for one model revision and experiment."""
+    model_dir = _model_revision_dir(results_path, model_meta)
+    if experiment := model_meta.experiment_name:
+        model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment
     return model_dir
 
 

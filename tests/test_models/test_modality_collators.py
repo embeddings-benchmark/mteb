@@ -1,33 +1,38 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
+from typing import Any
 
+import numpy as np
 import pytest
+from datasets import Dataset
 from torch.utils.data import DataLoader
 
 from mteb._create_dataloaders import _custom_collate_fn
+from mteb.mocks.mock_tasks import MockRetrievalTask
+from mteb.mocks.mock_tasks.create_mock_samples import create_mock_video_bytes
+from mteb.models import ModelMeta
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.modality_collators import (
     AudioCollator,
     FramesCollator,
     VideoCollator,
+    frame_indices,
     sampled_frame_rate,
     seconds_to_samples,
     single_clip_dataloader,
 )
+from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from tests.mock_models import MockSentenceTransformer
 
 
-class _StubDecoder:
-    """Minimal VideoDecoder stand-in: returns the requested indices as frames."""
+def _video(fps: int, seconds: float = 1.0):
+    pytest.importorskip("torchcodec")
+    from torchcodec.decoders import VideoDecoder
 
-    def __init__(self, num_frames: int, seconds: float) -> None:
-        self.metadata = SimpleNamespace(
-            num_frames=num_frames,
-            end_stream_seconds=seconds,
-            average_fps=num_frames / seconds,
-        )
-
-    def get_frames_at(self, indices: list[int]) -> SimpleNamespace:
-        return SimpleNamespace(data=list(indices))
+    (clip,) = create_mock_video_bytes(
+        np.random.default_rng(0), n=1, fps=fps, duration_s=seconds
+    )
+    return VideoDecoder(clip)
 
 
 @pytest.mark.parametrize(
@@ -40,26 +45,29 @@ class _StubDecoder:
         (5, 8, [0, 0, 1, 1, 2, 3, 3, 4]),
     ],
 )
-def test_resample_video_fixed_frames(
-    n_source: int, num_frames: int, expected: list[int]
-) -> None:
-    video = _StubDecoder(n_source, seconds=10.0)
-    assert FramesCollator.resample_video(video, num_frames=num_frames)[0] == expected
+def test_frame_indices(n_source: int, num_frames: int, expected: list[int]) -> None:
+    """Sample across the full clip and repeat frames when the clip is too short."""
+    assert frame_indices(n_source, num_frames) == expected
 
 
-def test_resample_video_fps_spans_clip_and_respects_cap() -> None:
-    video = _StubDecoder(300, seconds=10.0)
-    frames = FramesCollator.resample_video(video, fps=2.0)[0]
-    assert len(frames) == 20
-    assert frames[0] == 0
-    assert frames[-1] == 299
-    capped = FramesCollator.resample_video(video, fps=2.0, max_frames=8)[0]
-    assert capped == [0, 43, 85, 128, 171, 214, 256, 299]
-
-
-def test_resample_video_without_sampling_keeps_all_frames() -> None:
-    video = _StubDecoder(12, seconds=1.0)
-    assert FramesCollator.resample_video(video)[0] == list(range(12))
+@pytest.mark.parametrize(
+    ("sampling", "expected"),
+    [
+        ({}, list(range(10))),
+        ({"num_frames": 2}, [0, 9]),
+        ({"fps": 2}, [0, 3, 6, 9]),
+        ({"fps": 2, "max_frames": 2}, [0, 9]),
+        ({"fps": 0.5}, [0]),
+        ({"fps": 0.5, "min_frames": 4}, [0, 3, 6, 9]),
+    ],
+)
+def test_resample_video(sampling, expected):
+    """Check frame counts and source indices for fixed and FPS-based sampling."""
+    frames, metadata = FramesCollator.resample_video(
+        _video(fps=5, seconds=2), **sampling
+    )
+    assert metadata["frames_indices"] == expected
+    assert len(frames) == len(expected)
 
 
 def test_seconds_to_samples() -> None:
@@ -86,22 +94,13 @@ def test_audio_collator_rejects_non_positive_cap() -> None:
         AudioCollator.resample_audio(audio, target_sampling_rate=16_000, max_samples=0)
 
 
-def test_resample_video_fps_min_frames() -> None:
-    video = _StubDecoder(30, seconds=1.2)
-    # default: one frame per second, as before
-    assert FramesCollator.resample_video(video, fps=1.0)[0] == [0]
-    # opt-in floor for processors that need more frames (Qwen3-VL)
-    frames = FramesCollator.resample_video(video, fps=1.0, min_frames=4)[0]
-    assert frames == [0, 10, 19, 29]
-
-
 def test_video_collator_orders_modalities() -> None:
     """Prompts built in row order see text, video, audio, whatever the column order."""
     pytest.importorskip("torchaudio")
     row = {
         "id": "a",
         "audio": {"array": [0.0] * 10, "sampling_rate": 16_000},
-        "video": _StubDecoder(4, seconds=1.0),
+        "video": _video(fps=4),
         "text": "caption",
     }
     batch = VideoCollator(target_sampling_rate=16_000, num_frames=2)([row])
@@ -111,8 +110,8 @@ def test_video_collator_orders_modalities() -> None:
 def test_frames_collator_returns_video_timing() -> None:
     """Each video comes with its sampled frames' real timing."""
     collator = FramesCollator(fps=1.0, max_frames=4)
-    batch = collator([{"video": _StubDecoder(300, seconds=10.0)}])
-    assert batch["video"][0] == [0, 100, 199, 299]
+    batch = collator([{"video": _video(fps=30, seconds=10.0)}])
+    assert len(batch["video"][0]) == 4
     assert batch["video_metadata"][0] == {
         "fps": 30.0,
         "total_num_frames": 300,
@@ -131,11 +130,75 @@ def test_video_collator_skips_missing_modalities() -> None:
     """Mixed-modality datasets can have None for a row's audio or video."""
     pytest.importorskip("torchaudio")
     rows = [
-        {"video": _StubDecoder(4, seconds=1.0), "audio": None},
+        {"video": _video(fps=4), "audio": None},
         {"video": None, "audio": {"array": [0.0] * 10, "sampling_rate": 16_000}},
     ]
     batch = VideoCollator(target_sampling_rate=16_000, num_frames=2)(rows)
-    assert batch["video"][0] == [0, 3]
+    assert batch["video_metadata"][0]["frames_indices"] == [0, 3]
     assert batch["audio"][0] is None
     assert batch["video"][1] is None
     assert batch["video_metadata"][1] is None
+
+
+class _RecordingSentenceTransformer(MockSentenceTransformer):
+    def encode(self, inputs, **kwargs: Any):
+        self.inputs = inputs
+        return super().encode(inputs, **kwargs)
+
+
+@pytest.fixture(
+    params=[SentenceTransformerEncoderWrapper, InstructSentenceTransformerModel]
+)
+def encoder(request):
+    return request.param(
+        _RecordingSentenceTransformer(), revision="unused", num_frames=2
+    )
+
+
+def _encode_sample(encoder, dataset, modalities):
+    encoder.mteb_model_meta = ModelMeta.create_empty({"modalities": modalities})
+    encoder.encode(
+        DataLoader(dataset, collate_fn=_custom_collate_fn),
+        task_metadata=MockRetrievalTask.metadata,
+        hf_split="test",
+        hf_subset="default",
+    )
+    (sample,) = encoder.model.inputs
+    return sample
+
+
+@pytest.mark.parametrize(
+    ("modalities", "expected"),
+    [
+        (["text"], "caption"),
+        (["text", "image"], {"text": "caption"}),
+    ],
+)
+def test_text_with_unsupported_audio(encoder, modalities, expected):
+    """Ignore audio and keep text explicitly labeled for multimodal models.
+
+    Sentence Transformers can interpret a bare URL as media when the model
+    supports images or video.
+    """
+    dataset = Dataset.from_dict({"text": ["caption"], "audio": ["unused"]})
+    assert _encode_sample(encoder, dataset, modalities) == expected
+
+
+def test_video_with_unsupported_audio(encoder):
+    """Skip audio resampling and preserve the source timestamps of sampled frames.
+
+    The audio placeholder would fail if the collator tried to resample it.
+    """
+    pytest.importorskip("torchcodec")
+    from datasets import Video
+
+    clips = create_mock_video_bytes(np.random.default_rng(0), n=1, fps=4)
+    dataset = Dataset.from_dict({"video": clips, "audio": ["unused"]}).cast_column(
+        "video", Video()
+    )
+    sample = _encode_sample(encoder, dataset, ["video"])
+    assert set(sample) == {"video"}
+    assert sample["video"]["video_metadata"]["frames_indices"] == [0, 3]
+    assert sample["video"]["array"].equal(
+        dataset[0]["video"].get_frames_at([0, 3]).data
+    )

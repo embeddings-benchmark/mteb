@@ -16,11 +16,14 @@ import mteb
 from mteb import ResultCache
 from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
+    _borda_rank_from_long,
+    _bt_score_frame,
     _build_per_scope_pivot,
     _build_per_task_pivot,
     _create_per_language_table_from_benchmark_results,
     _create_per_task_table_from_benchmark_results,
     _create_summary_table,
+    _get_borda_rank,
     _get_embedding_size,
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
@@ -76,6 +79,31 @@ def test_build_per_task_pivot_nulls_partial_split_coverage(
     assert by_model[PARTIAL_MODEL][POEM] is None
     # Its single-split Banking77 score is untouched (1 of 1 splits = complete).
     assert by_model[PARTIAL_MODEL][BANKING77] == pytest.approx(0.800422)
+
+
+@_skip_if_datasets_too_old
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+def test_summary_ignores_unregistered_models(aggregation: BenchmarkAggregation):
+    unregistered = "org/unregistered"
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL, PARTIAL_MODEL, unregistered] * 2
+            + [unregistered],
+            "task_name": [BANKING77] * 3 + [CATALONIA] * 3 + [POEM],
+            "split": ["test"] * 7,
+            "subset": ["default"] * 7,
+            "score": [0.9, 0.1, 0.5, 0.1, 0.9, 1.0, 0.7],
+        }
+    )
+
+    summary = _create_summary_table(frame, aggregations=(aggregation,))
+
+    # Each listed model wins one task, so they should tie for first.
+    assert summary.df["Rank (Borda)"].to_list() == [1, 1]
+    # A task only the unregistered model ran must not null the listed models' means.
+    assert summary.df[summary.primary_metric_col].null_count() == 0
 
 
 @_skip_if_datasets_too_old
@@ -167,6 +195,26 @@ def test_per_task_table_sorts_using_complete_scores():
         (experiment, 0.5, 0.2, 0.2),
         ("", 0.4, None, None),
     ]
+
+
+def test_borda_rank_ties_models_with_the_same_mean():
+    # Equal split means can differ by one float step depending on summation order.
+    per_task = pl.DataFrame(
+        {
+            "model_name": ["a", "b", "c"],
+            _EXPERIMENT_ID_COL: ["", "", ""],
+            "score": [0.455, 0.45499999999999996, 0.4549999],
+        }
+    )
+
+    long_rank = _borda_rank_from_long(per_task.with_columns(task_name=pl.lit("task")))
+    wide_rank = per_task.select(_get_borda_rank(["score"]))
+    bt = _bt_score_frame(per_task, ["score"])
+
+    assert long_rank.sort("model_name")["Rank (Borda)"].to_list() == [1, 1, 3]
+    assert wide_rank.to_series().to_list() == [1, 1, 3]
+    a, b, c = bt["BT Score"]
+    assert a == b > c
 
 
 @_skip_if_datasets_too_old
@@ -420,6 +468,22 @@ def test_per_language_table_weighs_tasks_equally():
     )
     table = _create_per_language_table_from_benchmark_results(frame, "all")
     assert table["en"].to_list() == pytest.approx([0.5])
+
+
+def test_per_language_table_counts_repeated_language_once():
+    # "eng-eng" lists English twice; it must not weigh twice in the English mean.
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 2,
+            "task_name": ["task"] * 2,
+            "split": ["test"] * 2,
+            "subset": ["eng-eng", "eng-deu"],
+            "language": [["eng", "eng"], ["eng", "deu"]],
+            "score": [0.9, 0.3],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, "all")
+    assert table["eng"].to_list() == pytest.approx([0.6])
 
 
 @_skip_if_datasets_too_old

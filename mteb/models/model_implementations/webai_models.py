@@ -75,11 +75,13 @@ class ColVec1Wrapper(AbsEncoder):
             image_embeddings = self.get_image_embeddings(inputs, **kwargs)
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            return text_embeddings + image_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -395,7 +397,7 @@ colvec1_1_4b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-4B",
     superseded_by=None,
     contacts=["zhanlunchang-webai"],
-    extra_requirements_groups=["colvec1_1"],
+    extra_requirements_groups=["transformers>=5.14.1,<6.0.0"],
 )
 
 
@@ -440,5 +442,5 @@ colvec1_1_8b = ModelMeta(
     adapted_from="Qwen/Qwen3.5-9B",
     superseded_by=None,
     contacts=["zhanlunchang-webai"],
-    extra_requirements_groups=["colvec1_1"],
+    extra_requirements_groups=["transformers>=5.14.1,<6.0.0"],
 )

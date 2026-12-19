@@ -20,6 +20,7 @@ from mteb.cli.build_cli import (
     build_cli,
     evaluate,
 )
+from mteb.cli.generate_model_card import generate_model_card
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -207,6 +208,28 @@ def test_create_meta_uses_selected_benchmarks(tmp_path: Path):
 
     benchmarks = mock_generate.call_args.kwargs["benchmarks"]
     assert [b.name for b in benchmarks] == ["MTEB(eng, v2)"]
+    assert mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+    args.benchmarks = None
+    with patch("mteb.cli.build_cli.generate_model_card") as mock_generate:
+        _create_meta(args)
+
+    assert not mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+
+def test_create_meta_does_not_repeat_the_mteb_tag(tmp_path: Path):
+    """Regenerating a model card should not add the mteb tag a second time"""
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+
+    generate_model_card(model_name, output_path=first)
+    generate_model_card(
+        model_name, existing_model_card_id_or_path=first, output_path=second
+    )
+
+    # read the raw front matter, as ModelCard.load drops duplicates itself
+    front_matter = yaml.safe_load(second.read_text().split("---")[1])
+    assert front_matter["tags"] == ["mteb"]
 
 
 @pytest.mark.parametrize(
@@ -325,22 +348,10 @@ def test_leaderboard_cache_paths(
         mock_get_app_func.called_with_rebuild = rebuild
         return mock_app
 
-    # Mock gradio themes
-    mock_theme = MagicMock()
-    mock_font = MagicMock()
-
     # Patch the local import inside _leaderboard function
     with patch.dict(
         "sys.modules",
-        {
-            "mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func),
-            "gradio": MagicMock(
-                themes=MagicMock(
-                    Soft=MagicMock(return_value=mock_theme),
-                    GoogleFont=MagicMock(return_value=mock_font),
-                )
-            ),
-        },
+        {"mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func)},
     ):
         args = Namespace(
             cache_path=cache_path,
@@ -366,7 +377,6 @@ def test_leaderboard_cache_paths(
             server_name=host,
             server_port=port,
             share=share,
-            theme=mock_theme,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
 
@@ -406,6 +416,26 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
     assert args.model == "dummy"
     assert args.device == expected
     assert isinstance(args.device, str)
+
+
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+def test_evaluate_cli_requires_a_model(
+    command: str, capsys: pytest.CaptureFixture[str]
+):
+    """``mteb evaluate`` without ``--model`` exits with usage, not a ``TypeError`` from the model loader."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([command, "-t", "STS12"])
+
+    assert exc.value.code == 2
+    assert "the following arguments are required: -m/--model" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
+def test_mock_run_cli_device(raw: str, expected: str):
+    """``mteb mock-run --device`` reads a bare GPU index like ``evaluate`` does."""
+    args = build_cli().parse_args(["mock-run", "-m", "dummy", "--device", raw])
+
+    assert args.device == expected
 
 
 def test_mock_run_cli(tmp_path: Path):
