@@ -1,6 +1,6 @@
 """Build FlickrSoundsT2VARetrieval from YFCC100M.
 
-Query: the title and description a Flickr user wrote for their own video, naming something that can be heard in it.
+Query: the title and description a Flickr user wrote for their own video, which mentions a sound.
 Target: that video (H.264, 360 px high, no audio stream) with its original soundtrack (FLAC mono 44.1 kHz).
 
 1. Read the video rows of the YFCC100M metadata (Multimedia Commons copy).
@@ -9,8 +9,10 @@ Target: that video (H.264, 360 px high, no audio stream) with its original sound
 3. Download and re-encode the videos. Drop near-silent, black and still clips and texts whose only sound words are
    as often visual as audible.
 4. Look up every item on Flickr and keep those that are still public under CC BY, BY-SA, BY-NC, BY-NC-SA, CC0 or PDM.
-5. Read on-screen text with OCR. Drop items that show two or more query words, and the items dropped after review in
-   manual_review.tsv (one query word in a title card or caption, or not a natural recording).
+5. Read on-screen text with OCR. Drop items that show two or more query words, and the items marked drop in
+   review_decisions.tsv: one query word in a title card or caption, or not a natural recording. These decisions were
+   made by Claude Opus 5.5 (Anthropic), a vision-language model, from frames, the text and AudioSet tags; they were
+   not checked by a person.
 6. Write corpus, queries, qrels and an attribution config.
 
 Every step caches its output in the work dir. The YFCC100M metadata is a 65 GB download.
@@ -551,14 +553,14 @@ def main(work: Path, out: Path) -> None:
         index=d.index,
     )
     review = pd.read_csv(
-        Path(__file__).parent / "manual_review.tsv", sep="\t", comment="#", dtype=str
+        Path(__file__).parent / "review_decisions.tsv", sep="\t", comment="#", dtype=str
     )
     photo_ids = d.photoid.astype(str)
     assert photo_ids[hits == 1].isin(review.flickr_photo_id).all(), (
         "review the one-word hits first"
     )
-    dropped_by_hand = review.flickr_photo_id[review.decision == "drop"]
-    d = d[(hits < 2) & ~photo_ids.isin(dropped_by_hand)]
+    dropped_by_review = review.flickr_photo_id[review.decision == "drop"]
+    d = d[(hits < 2) & ~photo_ids.isin(dropped_by_review)]
     print("final", len(d))
     assert d.uid.is_unique and d.text.is_unique
 

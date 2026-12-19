@@ -1,5 +1,9 @@
-# Clips checked by a vision-language model: those whose on-screen text shares exactly one word with the query, and clips that are
-# not natural recordings. keep = the word is on something filmed in the scene (sign, jersey, banner).
+# Decisions by Claude Opus 5.5 (Anthropic), a vision-language model, not checked by a person.
+# create_data.py leaves out the rows marked drop.
+# 1. Clips whose on-screen text shares exactly one word with the query: keep when the word is on something filmed in
+#    the scene (sign, jersey, banner), drop when it is in a title card or caption.
+# 2. Clips that are not natural recordings, found with a text search over the queries and checked on frames, text and
+#    audio tags: game captures, time-lapses, screen recordings, and sound played back from a device or added in editing.
 flickr_photo_id	decision	reason
 6185835369	keep	POLICE on uniform or vehicle
 3354781949	drop	title card
@@ -57,3 +61,20 @@ flickr_photo_id	decision	reason
 3476759507	drop	TV advert
 4524500662	drop	TV show played from a DVR
 4117057198	drop	recording of a TV news broadcast
+4132254037	drop	added soundtrack credited in the text (The Cinematic Orchestra)
+8119039978	drop	model train with an added 1965 recording of a real train
+3533265886	drop	commercial song playing in the room, credited in the text
+2741035936	drop	CD playing in the background
+2635805313	drop	YouTube video playing back a drum corps
+2406057305	drop	film playing on a TV
+3680271929	drop	iPod music in the car
+4175384769	drop	music from the car radio
+3213462496	drop	speech from a police car radio
+3727843634	drop	amateur radio receiver
+5924336068	drop	music playing from an iPad
+3772346655	drop	CD skipping on shop speakers
+5198715665	drop	music from hidden speakers
+4060639093	drop	Rock Band video game
+3230215772	drop	digital piano playing back recorded tracks
+4191149322	drop	test playback of a recorded announcement
+13903837431	drop	voice mail played on a phone
