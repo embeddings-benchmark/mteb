@@ -35,8 +35,6 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             self,
             model_name: str,
             revision: str,
-            itm_model_name: str,
-            itm_revision: str,
             device: str | None = None,
             **kwargs: Any,
         ):
@@ -49,13 +47,11 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
 
             self.model_name = model_name
             self.device = device
-            # LAVIS's Blip2ITM loaded the BLIP-2 image-text matching checkpoints, not the OPT models.
-            # itm_model_name is their conversion to transformers.
             self.model = Blip2ForImageTextRetrieval.from_pretrained(
-                itm_model_name, revision=itm_revision
+                model_name, revision=revision
             ).to(self.device)
             self.processor = Blip2Processor.from_pretrained(
-                itm_model_name, revision=itm_revision
+                model_name, revision=revision
             )
 
         def get_text_embeddings(
@@ -191,21 +187,17 @@ blip2_training_datasets = set(
     # LAION400M
 )
 
-blip2_opt_2_7b = ModelMeta(
+blip2_itm_vit_g = ModelMeta(
     loader=blip2_loader,
-    loader_kwargs={
-        "itm_model_name": "Salesforce/blip2-itm-vit-g",
-        "itm_revision": "520bf73fd0ef6ccce791cd3f06908040aef2d8cc",
-    },
-    name="Salesforce/blip2-opt-2.7b",
+    name="Salesforce/blip2-itm-vit-g",
     model_type=["dense"],
     languages=["eng-Latn"],
-    revision="51572668da0eb669e01a189dc22abe6088589a24",
-    release_date="2024-03-22",
+    revision="520bf73fd0ef6ccce791cd3f06908040aef2d8cc",
+    release_date="2025-02-03",
     modalities=["image", "text"],
-    n_parameters=3_740_000_000,
-    n_embedding_parameters=128696320,
-    memory_usage_mb=14285,
+    n_parameters=1_172_032_258,
+    n_embedding_parameters=23_441_664,
+    memory_usage_mb=4471,
     max_tokens=None,
     embed_dim=768,
     license="mit",
@@ -213,7 +205,7 @@ blip2_opt_2_7b = ModelMeta(
     public_training_code="https://github.com/salesforce/LAVIS/tree/main/projects/blip2",
     public_training_data=None,
     framework=["PyTorch", "Transformers", "safetensors"],
-    reference="https://huggingface.co/Salesforce/blip2-opt-2.7b",
+    reference="https://huggingface.co/Salesforce/blip2-itm-vit-g",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=blip2_training_datasets,
@@ -221,21 +213,17 @@ blip2_opt_2_7b = ModelMeta(
     extra_requirements_groups=["transformers>=4.45.0"],
 )
 
-blip2_opt_6_7b_coco = ModelMeta(
+blip2_itm_vit_g_coco = ModelMeta(
     loader=blip2_loader,
-    loader_kwargs={
-        "itm_model_name": "Salesforce/blip2-itm-vit-g-coco",
-        "itm_revision": "6e024f1ed9fa106f4611d7922d270eaccac6cd7e",
-    },
-    name="Salesforce/blip2-opt-6.7b-coco",
+    name="Salesforce/blip2-itm-vit-g-coco",
     model_type=["dense"],
     languages=["eng-Latn"],
-    revision="0d580de59320a25a4d2c386387bcef310d5f286e",
-    release_date="2024-03-31",
+    revision="6e024f1ed9fa106f4611d7922d270eaccac6cd7e",
+    release_date="2025-02-03",
     modalities=["image", "text"],
-    n_parameters=7_750_000_000,
-    n_embedding_parameters=205914112,
-    memory_usage_mb=29577,
+    n_parameters=1_172_623_618,
+    n_embedding_parameters=23_441_664,
+    memory_usage_mb=4473,
     max_tokens=None,
     embed_dim=768,
     license="mit",
@@ -243,7 +231,7 @@ blip2_opt_6_7b_coco = ModelMeta(
     public_training_code="https://github.com/salesforce/LAVIS/tree/main/projects/blip2",
     public_training_data=None,
     framework=["PyTorch", "Transformers", "safetensors"],
-    reference="https://huggingface.co/Salesforce/blip2-opt-6.7b-coco",
+    reference="https://huggingface.co/Salesforce/blip2-itm-vit-g-coco",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=blip2_training_datasets,

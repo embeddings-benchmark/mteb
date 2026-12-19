@@ -179,6 +179,9 @@ _MODEL_RENAMES: dict[str, str] = {
     "voyageai/voyage-law-2": "mongodb/voyage-law-2",
     "voyageai/voyage-multilingual-2": "mongodb/voyage-multilingual-2",
     "voyageai/voyage-multimodal-3": "mongodb/voyage-multimodal-3",
+    # the BLIP-2 models load the image-text matching checkpoints, not the OPT models
+    "Salesforce/blip2-opt-2.7b": "Salesforce/blip2-itm-vit-g",
+    "Salesforce/blip2-opt-6.7b-coco": "Salesforce/blip2-itm-vit-g-coco",
 }
 
 
