@@ -144,6 +144,15 @@ def format_task_entry(task: mteb.AbsTask) -> str:  # noqa: PLR0914
         page = _TASKS_REGISTRY[successor].metadata.simplified_task_type
         dataset_line += f" • **Superseded by:** [`{successor}`](./{page}.md#{slugify_anchor(successor)})"
 
+    stats = task.metadata.descriptive_stats or {}
+    overlap = [
+        f"{split} ({count:,})"
+        for split in task.metadata.eval_splits
+        if (count := stats.get(split, {}).get("samples_in_train"))
+    ]
+    if overlap:
+        dataset_line += " • **Unique inputs also in training:** " + ", ".join(overlap)
+
     entry = task_entry.format(
         task_name=task.metadata.name,
         description=description,
