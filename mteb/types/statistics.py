@@ -220,9 +220,9 @@ class TopRankedStatistics(TypedDict):
     min_top_ranked_per_query: int
     average_top_ranked_per_query: float
     max_top_ranked_per_query: int
-    min_relevant_docs_in_top_ranked_per_query: int
-    average_relevant_docs_in_top_ranked_per_query: float
-    max_relevant_docs_in_top_ranked_per_query: int
+    min_relevant_docs_in_top_ranked_per_query: int | None
+    average_relevant_docs_in_top_ranked_per_query: float | None
+    max_relevant_docs_in_top_ranked_per_query: int | None
 
 
 class RelevantDocsStatistics(TypedDict):

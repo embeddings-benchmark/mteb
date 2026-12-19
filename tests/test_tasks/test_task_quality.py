@@ -1109,6 +1109,15 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XModBenchVT2AReranking",
         "XModBenchVT2TReranking",
     ],
+    # BM25's top 50 can miss some or all relevant pages for a query.
+    "zero_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+    ],
+    "missing_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+    ],
     "missing_qrel_corpus_ids": [
         "ArguAna",  # 5 missing qrel document IDs
         "ArguAnaDecontaminated",  # 5 missing qrel document IDs (inherited from ArguAna)

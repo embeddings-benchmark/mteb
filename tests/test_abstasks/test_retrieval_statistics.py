@@ -18,7 +18,28 @@ def test_queries_without_candidates() -> None:
     assert stats["min_top_ranked_per_query"] == 0
     assert stats["average_top_ranked_per_query"] == 0.5
     assert stats["max_top_ranked_per_query"] == 2
-    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 0.25
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 1 / 3
+
+
+def test_relevant_candidate_counts_require_positive_judgments() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1"], "q2": ["d2"], "q3": ["d3"]},
+        query_ids={"q1", "q2", "q3"},
+        relevant_docs={"q1": {"d1": 1}, "q3": {"d3": 0}},
+    )
+    assert stats["num_top_ranked"] == 3
+    assert stats["min_relevant_docs_in_top_ranked_per_query"] == 1
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 1.0
+    assert stats["max_relevant_docs_in_top_ranked_per_query"] == 1
+
+
+def test_no_positive_judgments() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1"]}, query_ids={"q1"}, relevant_docs={"q1": {"d1": 0}}
+    )
+    assert stats["min_relevant_docs_in_top_ranked_per_query"] is None
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] is None
+    assert stats["max_relevant_docs_in_top_ranked_per_query"] is None
 
 
 def test_relevant_docs_missing_from_candidates() -> None:

@@ -359,7 +359,7 @@ def calculate_top_ranked_statistics(
     query_ids: set[str],
     relevant_docs: Mapping[str, Mapping[str, int]],
 ) -> TopRankedStatistics:
-    """Count candidates and distinct positive matches across all split queries."""
+    """Count candidates for all queries and matches for queries with positive judgments."""
     counts = []
     relevant_counts = []
     without_candidates = 0
@@ -370,7 +370,8 @@ def calculate_top_ranked_statistics(
         judgments = relevant_docs.get(qid, {})
         relevant_ids = {doc_id for doc_id, score in judgments.items() if score > 0}
         matched = len(relevant_ids.intersection(candidates))
-        relevant_counts.append(matched)
+        if relevant_ids:
+            relevant_counts.append(matched)
         if candidates:
             missing_relevant += len(relevant_ids) - matched
         elif judgments:
@@ -384,10 +385,11 @@ def calculate_top_ranked_statistics(
         min_top_ranked_per_query=min(counts),
         average_top_ranked_per_query=total / len(counts),
         max_top_ranked_per_query=max(counts),
-        min_relevant_docs_in_top_ranked_per_query=min(relevant_counts),
-        average_relevant_docs_in_top_ranked_per_query=sum(relevant_counts)
-        / len(counts),
-        max_relevant_docs_in_top_ranked_per_query=max(relevant_counts),
+        min_relevant_docs_in_top_ranked_per_query=min(relevant_counts, default=None),
+        average_relevant_docs_in_top_ranked_per_query=(
+            sum(relevant_counts) / len(relevant_counts) if relevant_counts else None
+        ),
+        max_relevant_docs_in_top_ranked_per_query=max(relevant_counts, default=None),
     )
 
 
