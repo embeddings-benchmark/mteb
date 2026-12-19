@@ -746,9 +746,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def to_disk(self, path: Path | str) -> None:
         """Save the BenchmarkResults to a JSON file."""
         path = Path(path)
+        # The benchmark holds task objects that can't be written to JSON. Serialize before
+        # opening the file, so that an error doesn't leave it empty.
+        json_str = self.model_dump_json(indent=2, exclude={"benchmark"})
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as out_file:
-            out_file.write(self.model_dump_json(indent=2))
+            out_file.write(json_str)
 
     @classmethod
     def from_validated(cls, **data: Any) -> BenchmarkResults:
