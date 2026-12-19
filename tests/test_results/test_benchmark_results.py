@@ -79,13 +79,22 @@ def test_select_models(benchmark_results: BenchmarkResults) -> None:
 
 
 @pytest.mark.core
-def test_select_tasks(benchmark_results: BenchmarkResults) -> None:
-    tasks = [mteb.get_task("STS12")]
+@pytest.mark.parametrize("by_name", [True, False])
+def test_select_tasks(benchmark_results: BenchmarkResults, by_name: bool) -> None:
+    tasks = ["STS12"] if by_name else [mteb.get_task("STS12")]
     bench_res = benchmark_results.select_tasks(tasks=tasks)
     task_names = bench_res.task_names
     assert isinstance(task_names, list)
     assert len(task_names) == 1
     assert task_names[0] == "STS12"
+
+
+@pytest.mark.core
+def test_select_tasks_rejects_single_string(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    with pytest.raises(TypeError, match="`tasks` must be a list of strings"):
+        benchmark_results.select_tasks("STS12")
 
 
 def test_select_tasks_preserves_model_meta(tmp_path: Path) -> None:
