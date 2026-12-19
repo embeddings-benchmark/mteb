@@ -16,11 +16,14 @@ import mteb
 from mteb import ResultCache
 from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
+    _borda_rank_from_long,
+    _bt_score_frame,
     _build_per_scope_pivot,
     _build_per_task_pivot,
     _create_per_language_table_from_benchmark_results,
     _create_per_task_table_from_benchmark_results,
     _create_summary_table,
+    _get_borda_rank,
     _get_embedding_size,
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
@@ -192,6 +195,26 @@ def test_per_task_table_sorts_using_complete_scores():
         (experiment, 0.5, 0.2, 0.2),
         ("", 0.4, None, None),
     ]
+
+
+def test_borda_rank_ties_models_with_the_same_mean():
+    # Equal split means can differ by one float step depending on summation order.
+    per_task = pl.DataFrame(
+        {
+            "model_name": ["a", "b", "c"],
+            _EXPERIMENT_ID_COL: ["", "", ""],
+            "score": [0.455, 0.45499999999999996, 0.4549999],
+        }
+    )
+
+    long_rank = _borda_rank_from_long(per_task.with_columns(task_name=pl.lit("task")))
+    wide_rank = per_task.select(_get_borda_rank(["score"]))
+    bt = _bt_score_frame(per_task, ["score"])
+
+    assert long_rank.sort("model_name")["Rank (Borda)"].to_list() == [1, 1, 3]
+    assert wide_rank.to_series().to_list() == [1, 1, 3]
+    a, b, c = bt["BT Score"]
+    assert a == b > c
 
 
 @_skip_if_datasets_too_old
