@@ -3181,16 +3181,6 @@
                 "note": ""
             }
         },
-        "kaver_extractive_2021|||extractive question answering for estonian language|2021": {
-            "stored_at": 1794305129.593961,
-            "value": {
-                "verdict": "AUTHOR_MISMATCH",
-                "found_title": "Extractive Question Answering for Kazakh Language",
-                "source": "crossref:title",
-                "similarity": 0.88,
-                "note": "bib=kaver vs shymbayev"
-            }
-        },
         "kay_kinetics_2017||1705.06950|the kinetics human action video dataset|2017": {
             "stored_at": 1796920679.6219075,
             "value": {
@@ -7911,16 +7901,6 @@
                 "note": ""
             }
         },
-        "xinghanlu_publichealth-qa_2024|10.57967/hf/2247||publichealth-qa (revision 3b67b6b)|2024": {
-            "stored_at": 1794305184.337088,
-            "value": {
-                "verdict": "TITLE_MISMATCH",
-                "found_title": "publichealth-qa",
-                "source": "datacite:doi",
-                "similarity": 0.6382978723404256,
-                "note": "identifier resolves to a different title"
-            }
-        },
         "xu_bmretriever_2024|||{bmr}etriever: tuning large language models as better biomedical text retrievers|2024": {
             "stored_at": 1796921399.951422,
             "value": {
@@ -8099,16 +8079,6 @@
                 "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
-            }
-        },
-        "yang_inf-retriever-v1_2025|10.57967/hf/4262||inf-retriever-v1 (revision 5f469d7)|2025": {
-            "stored_at": 1794305590.056727,
-            "value": {
-                "verdict": "AUTHOR_MISMATCH",
-                "found_title": "inf-retriever-v1",
-                "source": "datacite:doi",
-                "similarity": 0.95,
-                "note": "bib=yang vs infly-ai"
             }
         },
         "yang_language_2024|10.18653/v1/2024.mrl-1.23||language bias in multilingual information retrieval: the nature of the beast and mitigation methods|2024": {
