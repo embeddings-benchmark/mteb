@@ -19,6 +19,19 @@ _BIBTEX = r"""
 }
 """
 
+_BIBTEX_VT2I = (
+    r"""
+@article{morini_wikivideoqa_2026,
+  author = {Morini, Marco and Poppi, Tobia and Sarto, Sara and Schiffers, Florian and Cucchiara, Rita and Cornia, Marcella and Baraldi, Lorenzo},
+  journal = {arXiv preprint arXiv:2612.04507},
+  title = {WikiVideoQA: Linking Videos to Encyclopedic Knowledge},
+  url = {https://arxiv.org/abs/2612.04507},
+  year = {2026},
+}
+"""
+    + _BIBTEX
+)
+
 
 class OmniWikiV2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
@@ -102,3 +115,48 @@ class OmniWikiV2TRetrieval(AbsTaskRetrieval):
                 corpus = split_data["corpus"]
                 keep = [c for c in ("id", "text") if c in corpus.column_names]
                 split_data["corpus"] = corpus.select_columns(keep)
+
+
+class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="OmniWikiVT2IRetrieval",
+        description=(
+            "Retrieve the English Wikipedia page screenshot answering an encyclopedic question "
+            "about an entity in a Wikimedia Commons video. Queries pair a .webm video with a "
+            "question from the validation and test splits of WikiVideoQA ([Morini et al., 2026]"
+            "(https://arxiv.org/abs/2612.04507)), and the corpus consists of Wikipedia page "
+            "screenshots from Wiki-SS ([Ma et al., 2024]"
+            "(https://aclanthology.org/2024.emnlp-main.373/)). Upstream QA pairs were generated "
+            "with Claude Sonnet 4.5, filtered with a multimodal LLM judge (calibrated on 1,000 "
+            "human annotations) and LlavaGuard, and audited on 1,500 pairs by humans; we further "
+            "spot-checked screenshot evidence alignment. We retain 10-180s, <=100 MiB videos not "
+            "embedded on the target page (re-encoding AV1 to VP9), keeping one non-visual-only "
+            "question per (video, entity) pair whose evidence appears in the screenshot's top-500 "
+            "words. The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
+            "from WikiVideoQA's 200k KB overlapping Wiki-SS. Upstream QA annotations are "
+            "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
+            "Wikipedia screenshots CC BY-SA 4.0, and videos retain their Wikimedia Commons licenses."
+        ),
+        reference="https://arxiv.org/abs/2612.04507",
+        dataset={
+            "path": "whybe-choi/OmniWikiVT2IRetrieval",
+            "revision": "8e962195b5c1861ee2f74b51ca26b3f50429477f",
+        },
+        type="Any2AnyRetrieval",
+        category="vt2i",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["video", "text", "image"],
+        date=("2001-01-15", "2026-12-09"),
+        domains=["Encyclopaedic", "Web"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        license="cc-by-sa-4.0",
+        annotations_creators="LM-generated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX_VT2I,
+        prompt={
+            "query": "Find the Wikipedia page screenshot that answers the question about the relevant entity shown in this video."
+        },
+    )
