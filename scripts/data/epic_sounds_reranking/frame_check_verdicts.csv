@@ -1,0 +1,911 @@
+annotation_id,verdict,reason
+P07_101_73,keep,
+P03_27_10,keep,
+P01_103_54,keep,
+P04_116_109,remove,labelled action only partly visible; hand at a small pan of egg; utensil not discernible
+P08_02_23,keep,
+P01_07_40,keep,
+P35_109_228,keep,
+P35_109_222,keep,
+P02_121_57,keep,
+P07_113_75,keep,
+P04_116_6,keep,
+P02_118_42,keep,
+P08_02_19,remove,"blind viewer named 'open_close' (partial), label is 'rustle'; pedal bin at the frame bottom; lid movement hard to see"
+P03_121_51,keep,
+P22_107_70,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; hands on a jar at the top edge of the frame"
+P04_104_25,keep,
+P26_110_11,remove,labelled action only partly visible; dark; colander of pasta held over the sink
+P06_14_11,remove,labelled action only not visible; arm reaches up out of the frame
+P26_28_17,keep,
+P02_130_83,keep,
+P19_05_11,keep,
+P03_115_8,keep,
+P22_101_39,keep,
+P04_116_75,remove,labelled action only partly visible; hand over a small pan; utensil not discernible
+P11_20_10,keep,
+P07_02_15,keep,
+P22_108_26,keep,
+P02_134_6,keep,
+P01_107_10,keep,
+P06_113_84,keep,
+P19_05_5,keep,
+P01_107_15,remove,"blind viewer named 'none' (no), label is 'pour'; hand resting on a carton; no movement"
+P01_04_22,remove,labelled action only partly visible; bottle tipped at the bottom edge of the frame
+P01_13_0,keep,
+P02_135_3,keep,
+P07_107_41,keep,
+P03_108_4,remove,"blind viewer named 'open_close' (partial), label is 'pour'; bottle and cap in the hands at the frame bottom"
+P26_113_4,remove,labelled action only partly visible; dark; oven door
+P03_123_1,keep,
+P22_108_33,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; glass rinsed under the stream"
+P22_09_92,keep,
+P02_105_13,keep,
+P07_107_4,remove,"blind viewer named 'water' (clear), label is 'pour'; pot held in the sink under the spout"
+P03_107_34,keep,
+P30_112_6,keep,
+P20_03_38,remove,"blind viewer named 'cut_chop' (clear), label is 'rustle'; scissors cutting a plastic packet open"
+P22_107_36,remove,labelled action only partly visible; small item handled on the counter; unclear
+P26_116_16,keep,
+P28_17_4,keep,
+P07_102_11,keep,
+P09_03_30,keep,
+P22_115_141,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; cloth at the frame edge in two frames then out of view"
+P22_117_144,keep,
+P02_118_204,keep,
+P20_03_55,remove,"blind viewer named 'none' (no), label is 'rustle'; arm reaching out of the frame"
+P07_102_19,remove,"blind viewer named 'scrub_scrape_wipe' (clear), label is 'water'; ladle scrubbed with a sponge in the sink"
+P02_118_79,remove,"blind viewer named 'none' (no), label is 'stir_mix_whisk'; forearm covers the frame"
+P04_104_38,keep,
+P02_102_33,keep,
+P08_07_3,keep,
+P02_101_71,keep,
+P02_02_46,keep,
+P28_18_8,keep,
+P06_107_19,remove,labelled action only partly visible; bare hand sweeping over the counter; no cloth
+P26_106_17,keep,
+P03_13_13,remove,"blind viewer named 'scrub_scrape_wipe' (clear), label is 'pour'; bowl washed with a sponge at the sink"
+P02_118_219,remove,"blind viewer named 'scrub_scrape_wipe' (clear), label is 'water'; gloved hand scrubbing a soapy tray"
+P04_104_56,remove,labelled action only partly visible; hand with a cloth in a drawer of packets; unclear
+P22_115_62,remove,labelled action only partly visible; washing up in the sink; sponge not discernible
+P22_115_27,keep,
+P03_108_8,keep,
+P09_03_3,keep,
+P22_117_261,keep,
+P06_01_1,remove,labelled action only partly visible; door moving at the frame edge; blurred
+P07_101_62,keep,
+P03_116_5,keep,
+P19_05_0,remove,"blind viewer named 'none' (no), label is 'open_close'; walking; arm only"
+P20_03_57,remove,labelled action only partly visible; cupboard door at the frame edge while the camera turns
+P22_101_53,keep,
+P22_09_52,remove,labelled action only partly visible; dim corner; hand reaching into a packet
+P14_06_7,keep,
+P11_20_56,keep,
+P26_110_16,keep,
+P02_105_69,keep,
+P03_13_21,keep,
+P28_18_9,keep,
+P07_101_19,keep,
+P01_13_3,keep,
+P07_107_21,keep,
+P02_128_27,keep,
+P28_22_0,remove,labelled action only partly visible; frying pan shaken by its handle; no utensil in the food
+P07_107_15,keep,
+P35_109_226,keep,
+P22_11_100,remove,labelled action only partly visible; large water bottle at the frame edge; no flow in view
+P22_101_93,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; cloth in the hand in one frame only"
+P02_120_30,keep,
+P02_135_41,keep,
+P28_24_3,keep,
+P26_116_42,keep,
+P03_122_1,keep,
+P22_117_73,remove,action of a second class also clearly visible: water; container washed with a sponge while the tap runs
+P22_108_44,keep,
+P01_04_14,keep,
+P22_11_44,remove,labelled action only partly visible; board carried past a cupboard; blurred
+P02_130_2,keep,
+P06_113_90,keep,
+P28_24_14,keep,
+P22_117_239,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; cutting mat held under the tap"
+P04_104_75,remove,labelled action only partly visible; green ladle held over the sink near the tap; no stream in view
+P04_104_140,keep,
+P26_105_3,remove,labelled action only partly visible; dark; pot in the sink
+P07_101_36,keep,
+P03_121_6,keep,
+P13_02_9,keep,
+P13_02_0,keep,
+P11_18_4,keep,
+P01_07_24,keep,
+P07_114_19,keep,
+P26_105_38,keep,
+P03_107_2,keep,
+P06_107_66,keep,
+P11_21_3,keep,
+P28_17_6,remove,labelled action only partly visible; small packet handled at the counter edge
+P11_20_13,keep,
+P02_120_40,remove,"blind viewer named 'cut_chop' (clear), label is 'rustle'; scissors cutting a sachet open"
+P06_113_38,keep,
+P04_102_16,keep,
+P04_104_20,keep,
+P07_01_13,remove,"blind viewer named 'stir_mix_whisk' (partial), label is 'pour'; one hand at a small pan while the other holds a packet"
+P07_107_43,keep,
+P22_102_16,remove,labelled action only partly visible; bare hands sweeping over a place mat; no cloth
+P08_27_52,keep,
+P22_117_201,keep,
+P22_117_89,keep,
+P35_109_231,keep,
+P11_20_53,keep,
+P28_22_6,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; arm reaching over the sink to the counter; no clear action"
+P02_130_71,keep,
+P22_101_110,keep,
+P30_112_11,remove,"blind viewer named 'none' (no), label is 'water'; dark; hands with utensils at the frame bottom"
+P22_115_155,keep,
+P02_120_119,keep,
+P04_104_39,keep,
+P08_02_6,keep,
+P06_110_1,keep,
+P07_101_61,keep,
+P03_116_10,remove,labelled action only partly visible; bottle held over a glass at the frame bottom; no flow in view
+P14_04_23,keep,
+P07_114_31,keep,
+P06_107_25,keep,
+P03_27_4,keep,
+P35_109_215,keep,
+P35_109_14,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'open_close'; cloth in view in one frame; camera moving"
+P08_27_8,keep,
+P22_117_142,keep,
+P28_10_2,keep,
+P08_27_53,keep,
+P02_135_2,remove,"blind viewer named 'none' (no), label is 'open_close'; hand at a coffee machine; no candidate action"
+P06_113_100,remove,labelled action only partly visible; flask held at a mug at the frame edge; no flow in view
+P03_118_9,keep,
+P04_104_79,remove,labelled action only partly visible; green ladle held over the sink; no stream in view
+P01_04_18,keep,
+P03_123_55,remove,labelled action only partly visible; hands on a hanging towel at the frame bottom
+P02_105_74,keep,
+P06_113_101,keep,
+P22_102_38,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; glass washed under the tap; camera moving"
+P04_116_128,keep,
+P02_130_89,keep,
+P26_116_6,keep,
+P08_27_24,keep,
+P01_12_24,keep,
+P26_115_51,remove,"blind viewer named 'none' (no), label is 'open_close'; dim counter; no hands"
+P02_105_91,keep,
+P26_116_26,keep,
+P26_04_16,remove,"blind viewer named 'none' (no), label is 'rustle'; dim; plate on a counter and no hands"
+P02_120_14,keep,
+P03_118_33,keep,
+P03_116_8,keep,
+P22_102_32,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; glass washed by hand in the sink; sponge not discernible"
+P07_101_50,remove,action of a second class also clearly visible: rustle; fridge door opened then a bag pulled out
+P02_130_189,keep,
+P02_118_187,keep,
+P02_130_118,keep,
+P07_114_2,keep,
+P07_113_6,keep,
+P02_127_4,remove,labelled action only partly visible; hand on a filter jug; no vessel or flow in view
+P07_112_4,keep,
+P01_13_11,keep,
+P22_11_112,remove,labelled action only partly visible; sink at the frame bottom under a cupboard door
+P03_123_7,keep,
+P01_12_16,keep,
+P28_22_1,keep,
+P22_107_78,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; hands around a small jar; lid movement not visible"
+P35_109_81,keep,
+P06_107_67,keep,
+P07_101_27,keep,
+P07_113_13,keep,
+P06_113_25,remove,"blind viewer named 'none' (no), label is 'open_close'; camera pans over the counter; no hands"
+P22_115_153,keep,
+P04_102_9,keep,
+P01_13_16,keep,
+P22_117_294,keep,
+P08_02_22,keep,
+P22_101_105,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; both hands clasp a jar; lid movement not visible"
+P07_02_26,keep,
+P03_107_70,remove,labelled action only partly visible; open fridge in one frame then the camera turns away
+P08_27_63,keep,
+P26_28_21,keep,
+P07_112_20,remove,labelled action only partly visible; kettle with open lid held next to a jug; no flow in view
+P02_130_258,keep,
+P35_109_10,keep,
+P07_107_34,keep,
+P22_117_93,keep,
+P26_113_8,remove,"blind viewer named 'none' (no), label is 'open_close'; dark and blurred; tray of chips while the camera turns"
+P18_03_58,keep,
+P07_102_15,keep,
+P18_11_39,keep,
+P28_101_143,keep,
+P28_26_13,keep,
+P26_119_84,keep,
+P02_121_37,keep,
+P22_117_266,keep,
+P22_104_6,remove,"blind viewer named 'none' (no), label is 'water'; blurred cupboard; nothing in view"
+P22_09_47,keep,
+P28_112_43,keep,
+P01_103_40,remove,"blind viewer named 'open_close' (partial), label is 'rustle'; hands on a plastic tub; lid movement not visible"
+P02_120_39,keep,
+P04_25_38,keep,
+P26_119_245,remove,labelled action only partly visible; dark; door swings in one frame
+P02_118_8,keep,
+P26_104_53,remove,labelled action only partly visible; dark; door swings in one frame
+P22_116_165,keep,
+P01_103_7,remove,"blind viewer named 'none' (no), label is 'open_close'; camera moves through the kitchen; no hands"
+P28_112_89,keep,
+P22_110_105,keep,
+P11_20_48,keep,
+P02_08_23,remove,"blind viewer named 'none' (no), label is 'open_close'; camera turning; no hands"
+P01_04_2,remove,"blind viewer named 'none' (no), label is 'rustle'; table top; hands barely in view at the bottom edge"
+P28_22_3,keep,
+P08_27_22,keep,
+P18_03_45,keep,
+P28_101_75,remove,"blind viewer named 'none' (no), label is 'open_close'; camera pans over the counter; no hands"
+P28_101_4,keep,
+P22_104_144,remove,"blind viewer named 'none' (no), label is 'stir_mix_whisk'; hob; no hands"
+P35_101_44,remove,"blind viewer named 'pour' (partial), label is 'open_close'; pot held at the bottom edge; no flow in view"
+P22_106_30,remove,action of a second class also clearly visible: scrub_scrape_wipe; bowl under the running tap with a sponge on it
+P13_10_1,keep,
+P28_101_137,keep,
+P02_118_44,keep,
+P28_112_42,keep,
+P18_03_35,keep,
+P01_07_41,keep,
+P08_06_118,keep,
+P02_101_66,keep,
+P22_102_46,keep,
+P22_117_0,keep,
+P20_03_43,keep,
+P28_101_98,keep,
+P11_20_67,keep,
+P26_105_66,remove,labelled action only partly visible; hands twisting a small jar; unclear
+P07_107_30,keep,
+P02_103_12,keep,
+P18_03_48,keep,
+P26_119_26,remove,"blind viewer named 'none' (no), label is 'water'; dark; arm reaching up"
+P22_112_73,keep,
+P07_101_8,remove,labelled action only partly visible; arm reaches into an open fridge and grabs a packet
+P08_06_136,keep,
+P02_130_220,keep,
+P22_09_13,remove,"blind viewer named 'none' (no), label is 'open_close'; counter and dish rack; no hands"
+P08_06_110,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; hand resting on the sink drain; no candidate action"
+P11_12_8,keep,
+P22_110_12,remove,labelled action only partly visible; something opens at the bottom edge of the frame
+P18_11_24,keep,
+P04_116_77,remove,labelled action only partly visible; hand over a small pan; utensil not discernible
+P35_109_210,keep,
+P35_101_57,keep,
+P22_107_20,keep,
+P02_105_47,keep,
+P09_03_34,keep,
+P22_11_116,keep,
+P18_03_22,keep,
+P26_104_30,keep,
+P26_119_133,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; hands on a cloth at the bottom edge"
+P03_118_27,keep,
+P07_111_2,keep,
+P02_105_94,keep,
+P22_115_105,keep,
+P22_104_26,keep,
+P22_116_100,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; wooden spoon washed in the sink; stream not in view"
+P28_101_43,keep,
+P04_104_65,keep,
+P03_121_30,keep,
+P03_107_72,keep,
+P04_104_111,remove,labelled action only partly visible; camera moving; dishwasher door at the frame bottom
+P02_02_32,keep,
+P22_112_20,keep,
+P22_106_85,remove,"blind viewer named 'none' (no), label is 'open_close'; camera moving; no hands"
+P02_120_20,keep,
+P07_101_79,keep,
+P22_108_41,keep,
+P22_107_18,keep,
+P04_25_55,keep,
+P30_103_32,keep,
+P01_103_25,remove,labelled action only partly visible; open cupboard door in view while the camera moves; no hand
+P06_113_81,keep,
+P04_104_78,remove,labelled action only partly visible; green ladle held over the sink; no stream in view
+P11_105_0,keep,
+P02_120_125,keep,
+P04_104_55,keep,
+P28_26_15,remove,labelled action only partly visible; pan under the tap; no hand on it and no stream in view
+P07_111_11,keep,
+P02_101_17,keep,
+P03_108_1,keep,
+P26_26_3,remove,labelled action only partly visible; dark; a door panel at an angle
+P06_01_3,keep,
+P03_28_3,keep,
+P03_25_7,keep,
+P11_105_19,keep,
+P08_06_127,keep,
+P22_106_55,remove,action of a second class also clearly visible: water; cutting mat rubbed by hand while held under the tap
+P18_03_51,keep,
+P26_119_193,remove,"blind viewer named 'none' (no), label is 'water'; dark; sink barely visible"
+P26_115_7,keep,
+P22_116_39,remove,labelled action only partly visible; drawer appears at the bottom edge; no hand
+P13_10_4,keep,
+P11_14_3,keep,
+P02_118_10,keep,
+P30_103_34,keep,
+P04_104_6,remove,labelled action only partly visible; transparent bag held over a bowl; hard to see
+P22_117_131,keep,
+P07_113_16,remove,"blind viewer named 'none' (no), label is 'pour'; hand holds a small pan on the hob; no candidate action"
+P07_114_23,keep,
+P26_119_231,keep,
+P22_06_123,keep,
+P04_116_102,remove,labelled action only partly visible; hand over a small pan; utensil not discernible
+P02_130_19,keep,
+P04_104_77,remove,labelled action only partly visible; green ladle held over the sink; no stream in view
+P22_107_67,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; hands around a glass at the counter edge; unclear"
+P28_18_2,keep,
+P07_101_48,keep,
+P08_06_24,keep,
+P28_10_3,keep,
+P03_121_15,keep,
+P03_05_6,remove,labelled action only partly visible; hand at a tap at the frame edge
+P35_101_46,keep,
+P04_102_24,remove,labelled action only partly visible; white plastic bag moves; hand in one frame
+P28_112_75,keep,
+P08_06_8,keep,
+P35_101_3,keep,
+P02_105_29,keep,
+P22_110_121,keep,
+P08_06_66,keep,
+P35_101_42,remove,"blind viewer named 'none' (no), label is 'rustle'; hand rests on greens next to the sink"
+P18_11_33,keep,
+P28_19_14,keep,
+P26_104_24,remove,labelled action only partly visible; pizza and packaging with a knife in the hand; dim and unclear
+P22_117_146,keep,
+P26_115_31,remove,labelled action only partly visible; dark; drawer under the counter
+P18_11_46,keep,
+P07_05_41,remove,labelled action only partly visible; dim and blurred; hand at a cabinet door
+P02_121_24,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; both hands press on a folded cloth; no movement"
+P03_116_3,keep,
+P18_11_52,keep,
+P04_102_10,keep,
+P02_118_262,keep,
+P22_112_2,keep,
+P22_06_30,remove,"blind viewer named 'none' (no), label is 'rustle'; arms reach over an appliance; no candidate action"
+P22_101_111,keep,
+P18_03_19,keep,
+P35_109_38,keep,
+P22_116_88,remove,labelled action only partly visible; utensil washed by hand in the sink; sponge not discernible
+P11_105_15,keep,
+P09_03_16,keep,
+P09_08_33,keep,
+P10_01_159,remove,labelled action only partly visible; lid held up in one hand and utensil reaching into the pot; no clear stirring motion
+P22_116_41,remove,labelled action only partly visible; door at the bottom frame edge closes; only in two frames
+P32_05_69,keep,
+P23_03_43,remove,labelled action only partly visible; fork and second hand working on something on a plate; not clear what
+P01_106_68,keep,
+P26_119_57,remove,labelled action only partly visible; very dark; hands in a sink
+P02_122_111,keep,
+P11_09_118,keep,
+P08_26_44,keep,
+P04_24_44,keep,
+P03_117_202,remove,"blind viewer named 'none' (no), label is 'cut_chop'; hands on something yellow in front of a plate with toast; action not clear"
+P08_18_86,keep,
+P22_111_111,keep,
+P07_110_45,keep,
+P13_03_51,keep,
+P28_08_75,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; camera sweeps over the counter; no action"
+P01_103_39,keep,
+P02_122_81,keep,
+P08_26_10,keep,
+P01_104_53,keep,
+P08_18_97,keep,
+P22_106_27,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; hands rubbing an orange vegetable in the sink below the tap; no stream visible and could be scrubbing"
+P26_119_77,keep,
+P28_16_22,keep,
+P01_106_174,keep,
+P04_116_108,keep,
+P18_03_13,keep,
+P25_104_26,keep,
+P28_26_10,remove,labelled action only partly visible; hands with a board at the sink edge under the tap; stream not visible
+P26_105_100,remove,"blind viewer named 'none' (no), label is 'open_close'; dark and blurred"
+P13_09_58,keep,
+P26_106_15,remove,labelled action only partly visible; dark; hands at an oven door handle
+P20_07_2,remove,"blind viewer named 'scrub_scrape_wipe' (clear), label is 'water'; plate rubbed with a green cloth over the sink"
+P04_25_48,keep,
+P04_119_33,keep,
+P03_121_44,keep,
+P01_103_0,remove,labelled action only partly visible; hand at the lower edge of a cupboard door; little movement visible
+P28_112_58,keep,
+P08_06_59,keep,
+P28_05_50,keep,
+P02_122_35,keep,
+P32_01_39,keep,
+P26_105_54,keep,
+P28_22_5,keep,
+P08_26_86,remove,labelled action only partly visible; hands with a white cloth at the bottom frame edge; drying hands or handling paper
+P28_08_74,remove,labelled action only partly visible; hand at the tap at the frame edge while the camera moves
+P22_111_135,keep,
+P10_01_124,keep,
+P13_03_27,remove,labelled action only partly visible; paper packet tossed then hands with scissors next to it
+P04_117_16,keep,
+P18_11_40,keep,
+P25_104_16,remove,"blind viewer named 'none' (no), label is 'water'; wall tiles; sink only at the frame edge"
+P09_08_6,keep,
+P05_02_35,remove,labelled action only partly visible; paper bag standing on an open microwave door; hand moves away
+P03_06_4,keep,
+P04_24_36,remove,"blind viewer named 'rustle' (clear), label is 'stir_mix_whisk'; foil bag handled; other hand rests with a spoon in a cup"
+P22_111_122,keep,
+P08_06_119,keep,
+P22_108_49,keep,
+P02_130_252,keep,
+P04_28_12,remove,labelled action only partly visible; hand on an onion on the board with a knife held at the edge; no cut seen
+P07_114_20,keep,
+P06_107_68,keep,
+P04_104_17,keep,
+P01_106_10,keep,
+P02_02_37,keep,
+P02_121_49,keep,
+P22_111_23,remove,"blind viewer named 'none' (no), label is 'rustle'; microwave and counter; hand only at the frame edge"
+P28_16_8,keep,
+P03_25_0,keep,
+P28_05_0,keep,
+P22_113_168,remove,labelled action only partly visible; cupboard door in two frames then the camera swings away
+P22_09_1,keep,
+P03_117_209,keep,
+P01_103_52,keep,
+P26_104_6,remove,"blind viewer named 'cut_chop' (partial), label is 'rustle'; dim; knife over a pizza in two frames then hands only"
+P35_101_41,remove,"blind viewer named 'none' (no), label is 'rustle'; arms inside a fridge under a shelf; no sounding action identifiable"
+P05_06_18,remove,labelled action only partly visible; hand over a mug; spoon visible only in the last frame
+P07_110_32,keep,
+P02_118_159,keep,
+P22_117_229,keep,
+P22_117_268,remove,"blind viewer named 'rustle' (partial), label is 'open_close'; hand with a sheet of paper at the bottom frame edge"
+P02_118_205,keep,
+P18_11_42,keep,
+P22_104_118,keep,
+P32_01_31,keep,
+P08_18_67,remove,labelled action only partly visible; hands with a small wrapper in front of an open dishwasher; too small to be sure
+P10_01_141,keep,
+P08_26_79,keep,
+P02_122_293,keep,
+P22_107_12,keep,
+P28_08_19,keep,
+P26_119_53,keep,
+P04_25_52,keep,
+P02_122_298,keep,
+P32_05_78,keep,
+P04_24_30,keep,
+P26_105_40,remove,labelled action only partly visible; packet handled at the bottom frame edge; out of view in two frames
+P28_101_85,keep,
+P03_117_200,remove,"blind viewer named 'none' (no), label is 'cut_chop'; hands pressing on something yellow in front of a plate with toast; action not clear"
+P03_23_25,keep,
+P05_02_42,remove,labelled action only partly visible; dim; sink and tap at the frame edge with hands barely visible
+P07_110_26,keep,
+P35_101_53,keep,
+P01_04_3,remove,labelled action only partly visible; hands with a small packet at the bottom frame edge
+P23_03_57,remove,"blind viewer named 'rustle' (partial), label is 'cut_chop'; hands with a crumpled wrapper and food over a plate; material not clear"
+P03_117_170,keep,
+P02_132_37,keep,
+P10_01_72,remove,labelled action only partly visible; bowl with egg and chopsticks held beside it; whisking not seen
+P03_23_18,remove,"blind viewer named 'cut_chop' (clear), label is 'rustle'; scissors cutting a sheet of foil"
+P22_107_68,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; hands twisting something on a small jar; too small to be sure"
+P03_23_11,remove,"blind viewer named 'none' (no), label is 'open_close'; camera swings across the room; packet in hand at the end"
+P11_09_19,keep,
+P30_114_8,remove,labelled action only partly visible; dim; glass bowl in the sink and a hand reaching for the tap
+P26_115_21,remove,"blind viewer named 'none' (no), label is 'open_close'; dark; tray of potato wedges moved in front of an open oven"
+P01_106_152,keep,
+P30_101_4,remove,"blind viewer named 'cut_chop' (clear), label is 'rustle'; knife cutting something small on a wooden board"
+P02_130_6,keep,
+P28_05_2,remove,"blind viewer named 'none' (no), label is 'open_close'; baking tray held over a rack; no sounding action identifiable"
+P22_111_248,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; blue bowl held under the tap spout"
+P22_107_1,keep,
+P23_03_3,keep,
+P04_119_92,keep,
+P04_24_20,keep,
+P22_107_107,keep,
+P05_02_8,remove,"blind viewer named 'none' (no), label is 'rustle'; counter with kettle and toaster; hands only at the frame edge"
+P03_05_44,keep,
+P08_18_75,keep,
+P22_111_297,remove,labelled action only partly visible; drawer of pans in two frames while the camera swings away
+P03_23_14,keep,
+P25_104_62,keep,
+P28_101_12,keep,
+P04_119_8,remove,labelled action only partly visible; hands with rubber gloves and a towel; wiping or just handling
+P01_104_52,keep,
+P07_117_43,keep,
+P22_06_21,remove,labelled action only partly visible; hand pulling a box from a crowded shelf
+P04_119_64,remove,"blind viewer named 'none' (no), label is 'rustle'; hand holding something yellow over a cardboard box; action not clear"
+P30_114_16,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; dim; hand inside a pot in the sink"
+P01_106_176,keep,
+P05_06_0,keep,
+P27_03_9,keep,
+P08_26_93,keep,
+P13_03_22,keep,
+P08_06_74,keep,
+P28_08_79,remove,labelled action only partly visible; sponge moved along the counter edge at the bottom of the frame; blurred
+P11_09_34,remove,"blind viewer named 'none' (no), label is 'cut_chop'; white tool moved over a pizza; cannot tell what it is"
+P22_113_63,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; hands with a tea towel at the bottom frame edge; drying hands"
+P13_09_34,keep,
+P22_111_116,keep,
+P26_116_7,remove,labelled action only partly visible; packet in the hands at the bottom frame edge then the camera swings away
+P25_104_8,keep,
+P03_117_193,remove,"blind viewer named 'open_close' (partial), label is 'rustle'; hand at the lid of a plastic tub; small action"
+P07_117_107,remove,labelled action only partly visible; gloved hand with a sponge at the sink rim and a cloth at the frame edge
+P28_101_99,keep,
+P08_18_112,keep,
+P05_02_49,remove,labelled action only partly visible; dim; hands in a sink under the tap while the camera moves
+P22_111_137,keep,
+P22_106_61,keep,
+P02_130_179,keep,
+P02_105_63,keep,
+P04_28_6,keep,
+P30_103_30,keep,
+P22_112_102,keep,
+P22_116_94,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; glass and hands under the tap spout"
+P04_119_7,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; rubber gloves lifted and laid on a towel"
+P25_104_35,keep,
+P04_119_36,keep,
+P05_06_7,remove,"blind viewer named 'none' (no), label is 'rustle'; arm reaching into a cupboard shelf; blurred at the end"
+P13_09_77,remove,"blind viewer named 'none' (no), label is 'rustle'; hands holding two brown strips in front of the body; action not clear"
+P07_06_5,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; hand rubbing a plate in the sink; no sponge or stream clearly visible"
+P04_119_23,keep,
+P08_20_22,remove,labelled action only partly visible; hands on a kiwi over a board with a knife beside it; no cut on the board seen
+P22_117_242,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; chopping mat under the tap spout with a hand rubbing its surface"
+P13_03_15,keep,
+P32_06_61,keep,
+P03_23_10,keep,
+P13_09_86,keep,
+P26_119_140,remove,labelled action only partly visible; very dark; hands in a sink
+P07_117_103,remove,labelled action only partly visible; drawer seen briefly while the camera swings
+P03_117_103,keep,
+P22_101_50,keep,
+P06_113_48,keep,
+P10_01_186,keep,
+P07_117_6,keep,
+P10_01_109,remove,"blind viewer named 'none' (no), label is 'rustle'; dark; hands over a board"
+P20_07_15,remove,"blind viewer named 'open_close' (clear), label is 'rustle'; cupboard door swung open and a bread bag lifted onto the shelf"
+P30_101_50,keep,
+P22_113_107,keep,
+P22_113_65,keep,
+P35_103_194,keep,
+P03_117_65,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; hand in a soapy basin; sponge seen in one frame only"
+P27_104_133,keep,
+P28_104_205,keep,
+P35_103_263,remove,"blind viewer named 'none' (no), label is 'rustle'; camera swings over the floor"
+P37_102_295,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; arm moving a carrot over a bowl (grating or peeling); blurred"
+P22_06_99,keep,
+P06_03_99,keep,
+P08_06_69,keep,
+P02_122_72,keep,
+P22_05_20,keep,
+P28_08_82,remove,labelled action only partly visible; sponge at the counter edge while the camera swings
+P28_04_53,keep,
+P04_25_46,keep,
+P23_05_50,remove,labelled action only partly visible; knife on something small at the edge of a plate
+P22_06_57,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; hands squeezing something below the tap; could be a sponge"
+P18_05_106,remove,action of a second class also clearly visible: rustle; scissors cutting a plastic packet
+P28_05_43,keep,
+P02_108_258,keep,
+P06_108_58,keep,
+P01_104_32,keep,
+P02_108_298,keep,
+P08_06_121,keep,
+P22_05_38,keep,
+P06_03_96,keep,
+P01_17_81,keep,
+P02_130_102,keep,
+P02_04_95,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'water'; gloved hands turning a container in a soapy sink; no sponge seen and the tap may be running"
+P18_05_112,keep,
+P03_101_30,keep,
+P08_18_108,keep,
+P27_104_36,remove,labelled action only partly visible; tea towel in the hands at the bottom frame edge
+P28_09_115,keep,
+P07_110_52,keep,
+P37_102_260,keep,
+P28_16_55,keep,
+P26_105_30,remove,"blind viewer named 'none' (no), label is 'open_close'; table with a plate; a hand appears in the last frame only"
+P18_11_14,keep,
+P22_13_40,keep,
+P03_109_200,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; hand with a sponge at the tap lever; no stream visible"
+P22_10_94,remove,labelled action only partly visible; hands with something yellow among dishes in the sink; not clear
+P15_09_77,remove,labelled action only partly visible; hands on an onion at the top frame edge; knife not visible
+P06_108_74,keep,
+P12_01_70,remove,labelled action only partly visible; hand on food pieces on a white board; knife not clearly visible
+P02_118_236,remove,labelled action only partly visible; gloved hand at the tap and a mug held in a soapy sink; no stream visible
+P08_18_81,keep,
+P22_115_78,keep,
+P03_109_260,remove,"blind viewer named 'none' (no), label is 'cut_chop'; hands holding a slice of cheese over a plate; action not clear"
+P04_104_36,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; hands twisting the lid of a jar; small"
+P08_26_39,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; board under the running tap with a hand rubbing it"
+P22_111_244,keep,
+P09_05_41,keep,
+P35_103_38,keep,
+P12_01_97,remove,"blind viewer named 'none' (no), label is 'rustle'; hands with something white over the sink; cannot tell what is done"
+P03_109_81,keep,
+P02_04_2,remove,labelled action only partly visible; floor and legs; a drawer appears at the frame edge in the last frame
+P22_10_101,keep,
+P13_09_71,keep,
+P27_104_85,remove,labelled action only partly visible; hand with cutlery near the tap spout; stream only guessed in one frame
+P02_108_257,remove,labelled action only partly visible; hands on an orange; knife seen in the last frame only
+P23_05_124,keep,
+P06_108_99,keep,
+P02_130_237,keep,
+P12_01_63,keep,
+P23_05_13,remove,"blind viewer named 'none' (no), label is 'cut_chop'; fingers working on a red onion on a plate; no tool visible"
+P03_28_17,keep,
+P03_109_2,keep,
+P27_104_29,keep,
+P03_101_177,remove,labelled action only partly visible; knife in the hands first; a plastic bag handled in the last two frames
+P02_132_18,keep,
+P26_105_45,remove,"blind viewer named 'none' (no), label is 'rustle'; hands holding a small device at the counter edge"
+P07_117_31,keep,
+P02_135_4,remove,labelled action only partly visible; orange plastic bag in the hands at the bottom edge; camera swings away
+P22_111_257,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; chopping mat under the tap with hands rubbing it"
+P15_09_42,remove,labelled action only partly visible; hands on a board at the top frame edge; knife seen in one frame
+P14_09_38,remove,labelled action only partly visible; dim; plate held in the sink near the tap; no stream visible
+P04_25_42,keep,
+P22_10_197,remove,"blind viewer named 'none' (no), label is 'rustle'; dark and blurred; bags in a corner"
+P02_108_221,keep,
+P13_09_87,remove,"blind viewer named 'none' (no), label is 'rustle'; arm reaching into an open fridge; no door movement seen"
+P05_02_37,keep,
+P03_101_175,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'rustle'; knife over an open tub of spread; scraping not clearly seen"
+P09_06_12,keep,
+P27_104_34,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; blurred cloth or bag at the bottom frame edge"
+P23_05_117,keep,
+P23_05_81,keep,
+P03_18_6,keep,
+P02_122_68,keep,
+P02_131_85,remove,labelled action only partly visible; hands with a red and white item in a soapy sink; not clear what is done
+P23_05_14,keep,
+P02_120_16,keep,
+P28_04_26,remove,"blind viewer named 'water' (clear), label is 'cut_chop'; hand in a pot of potatoes under the tap spout"
+P09_06_2,remove,action of a second class also clearly visible: cut_chop; knife cutting open a plastic pack
+P23_05_112,remove,labelled action only partly visible; hand at the edge of a pan in two frames; utensil not seen
+P22_104_11,keep,
+P08_26_63,keep,
+P28_08_62,remove,labelled action only partly visible; plate under the tap spout; hand off frame and no stream visible
+P22_117_138,keep,
+P14_09_25,remove,labelled action only partly visible; dim; hands in a sink near the tap
+P11_20_19,remove,action of a second class also clearly visible: cut_chop; knife slitting plastic packets held in the hand
+P28_18_5,remove,action of a second class also clearly visible: cut_chop; knife slitting a bag held over a plate
+P37_102_27,keep,
+P18_05_24,keep,
+P03_101_144,keep,
+P22_05_51,keep,
+P37_102_222,keep,
+P23_03_45,remove,labelled action only partly visible; fork and knife working on something on a plate; not clear what
+P11_19_14,remove,"blind viewer named 'stir_mix_whisk' (partial), label is 'rustle'; jar held tilted in one hand and a utensil in the other; no stirring seen"
+P23_03_48,remove,"blind viewer named 'none' (no), label is 'cut_chop'; fingers working on an onion on a plate; no tool visible"
+P35_103_136,keep,
+P35_103_275,keep,
+P28_104_44,keep,
+P35_103_183,keep,
+P25_104_122,remove,"blind viewer named 'scrub_scrape_wipe' (clear), label is 'water'; sponge rubbing an item under a clearly visible stream"
+P01_17_230,remove,labelled action only partly visible; grater held under the tap spout; rubbing or rinsing
+P25_104_58,keep,
+P18_05_61,keep,
+P28_16_33,keep,
+P01_17_105,remove,"blind viewer named 'rustle' (partial), label is 'open_close'; hand at a bin bag in two frames then the camera moves away"
+P22_05_241,remove,labelled action only partly visible; open drawer in the first frame then the camera swings away
+P01_17_116,keep,
+P14_09_7,keep,
+P35_103_44,keep,
+P26_104_52,remove,"blind viewer named 'cut_chop' (partial), label is 'rustle'; dim; hands with a knife at the table edge"
+P22_06_119,keep,
+P06_108_104,keep,
+P03_109_258,remove,labelled action only partly visible; hand at slices of cheese on a plate; blade not clearly seen
+P04_119_12,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; rubber glove and a tea towel handled near the sink"
+P02_108_194,keep,
+P01_106_59,keep,
+P06_108_89,keep,
+P01_17_255,keep,
+P02_118_207,keep,
+P09_06_9,keep,
+P27_104_131,remove,labelled action only partly visible; dark; hand reaching into an open cupboard
+P06_108_103,keep,
+P02_118_15,keep,
+P22_111_139,keep,
+P09_05_7,remove,labelled action only partly visible; cup with egg held in both hands; utensil too small to see
+P02_131_75,keep,
+P01_106_127,keep,
+P02_120_47,keep,
+P22_113_203,keep,
+P22_117_254,remove,"blind viewer named 'open_close' (partial), label is 'scrub_scrape_wipe'; pan on hob then camera swings down to a hand at a cupboard"
+P02_105_82,keep,
+P07_06_26,remove,labelled action only partly visible; wire utensil held over the sink; no stream visible
+P11_105_20,keep,
+P03_109_238,remove,"blind viewer named 'open_close' (partial), label is 'rustle'; paper cover lifted off a tub of butter; lid or wrapper"
+P28_104_188,keep,
+P35_109_84,remove,labelled action only partly visible; pot put on the hob above an open drawer; drawer not seen moving
+P28_09_123,keep,
+P10_01_142,keep,
+P03_101_114,keep,
+P26_119_210,keep,
+P37_102_239,keep,
+P18_05_21,keep,
+P22_10_26,keep,
+P02_131_151,keep,
+P27_104_10,remove,"blind viewer named 'open_close' (partial), label is 'rustle'; hand reaching into an open fridge; door not seen moving"
+P11_09_21,keep,
+P04_119_13,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; rubber glove and a tea towel handled near the sink"
+P04_24_42,keep,
+P35_103_17,keep,
+P02_03_35,keep,
+P11_104_1,keep,
+P24_01_14,remove,"blind viewer named 'none' (no), label is 'cut_chop'; half a melon held over the draining board; no tool seen"
+P30_07_17,keep,
+P02_03_181,keep,
+P09_02_0,keep,
+P03_109_275,keep,
+P23_03_60,remove,"blind viewer named 'rustle' (partial), label is 'cut_chop'; hands working on an onion over a plate; wrapper not clearly seen"
+P01_11_61,remove,"blind viewer named 'water' (clear), label is 'scrub_scrape_wipe'; hand on the tap lever in three frames"
+P02_108_256,keep,
+P11_104_181,keep,
+P28_108_89,keep,
+P15_09_36,remove,labelled action only partly visible; hands with a carrot at the top edge of the frame
+P02_03_111,keep,
+P22_08_168,remove,labelled action only partly visible; hands with an item in the sink; rubbing or rinsing
+P09_104_81,remove,"blind viewer named 'rustle' (partial), label is 'cut_chop'; knife slitting a plastic pack of carrots"
+P11_104_128,remove,"blind viewer named 'rustle' (partial), label is 'scrub_scrape_wipe'; arm reaching up; kitchen paper in the hand in the last frame only"
+P12_01_64,keep,
+P23_05_87,remove,labelled action only partly visible; arm over a pan of vegetables; utensil not seen
+P28_102_54,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; worktop with a mug; a hand at the edge in one frame"
+P11_104_126,remove,"blind viewer named 'rustle' (partial), label is 'scrub_scrape_wipe'; hand taking kitchen paper at the top edge of the frame"
+P02_123_138,keep,
+P23_05_47,remove,"blind viewer named 'none' (no), label is 'cut_chop'; fingers picking at food on a plate; no tool seen"
+P22_07_45,keep,
+P02_123_312,remove,labelled action only partly visible; gloved hands with a transparent item in a soapy sink
+P04_119_11,remove,labelled action only partly visible; rubber glove rubbed with a towel in one frame
+P02_123_72,keep,
+P22_103_142,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; hands with a glass in the sink seen below a door handle; no stream seen"
+P30_104_35,keep,
+P22_07_61,remove,labelled action only partly visible; hands together on a board with meat; blade not seen
+P15_09_41,remove,labelled action only partly visible; hands with a carrot on a board at the top edge
+P24_01_5,remove,"blind viewer named 'none' (no), label is 'open_close'; camera moving past an empty sink"
+P03_109_133,keep,
+P23_05_96,remove,labelled action only partly visible; hand in a pan of vegetables; utensil not clearly seen
+P23_05_44,remove,labelled action only partly visible; hands with a thin tool over a plate of onion
+P04_109_44,remove,labelled action only partly visible; hands on a board with carrot sticks; blade not seen
+P03_109_262,remove,labelled action only partly visible; hand at slices of cheese on a plate; blade not clearly seen
+P09_104_19,keep,
+P01_11_72,keep,
+P09_104_24,keep,
+P24_01_32,keep,
+P28_102_52,keep,
+P04_119_2,remove,labelled action only partly visible; gloved hands rubbed together over the sink
+P04_109_87,keep,
+P27_104_116,keep,
+P10_03_360,remove,labelled action only partly visible; cloth in the hand beside the hob; wiping not evident; blurred
+P22_16_123,keep,
+P07_04_46,keep,
+P35_105_9,keep,
+P09_103_22,keep,
+P01_02_61,keep,
+P19_01_2,keep,
+P02_112_26,keep,
+P04_120_81,keep,
+P30_111_132,keep,
+P10_03_237,keep,
+P26_21_7,remove,labelled action only partly visible; hands with a small item beside a lid; blade not seen
+P30_111_85,keep,
+P24_09_83,remove,labelled action only partly visible; hands with onion over a tray; blade not clearly seen
+P04_112_53,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; hands in flour on a mat"
+P19_01_46,keep,
+P26_21_6,remove,labelled action only partly visible; hands with a small item beside a lid; blade not seen
+P28_111_176,keep,
+P15_02_97,remove,labelled action only partly visible; hands with orange food on a board; blade not seen
+P31_10_36,remove,labelled action only partly visible; mug held in both hands; spoon too small to see
+P22_14_49,remove,"blind viewer named 'rustle' (clear), label is 'scrub_scrape_wipe'; plastic packet handled over the sink"
+P22_16_186,keep,
+P19_01_8,keep,
+P03_109_257,remove,labelled action only partly visible; hand at slices of cheese on a plate; blade not clearly seen
+P07_04_164,keep,
+P04_120_107,keep,
+P10_03_252,remove,"blind viewer named 'stir_mix_whisk' (partial), label is 'cut_chop'; hands in a bowl of leaves; tearing or mixing"
+P15_09_49,remove,labelled action only partly visible; hands with diced food on a board at the top edge; blade not seen
+P30_04_54,remove,"blind viewer named 'rustle' (partial), label is 'scrub_scrape_wipe'; camera swings; plastic bag at the sink in the last two frames"
+P28_111_148,keep,
+P19_01_58,keep,
+P35_105_16,keep,
+P01_15_115,remove,labelled action only partly visible; hand with something white at the hob; not clear what it does
+P13_01_61,remove,"blind viewer named 'none' (no), label is 'open_close'; dark item carried to the sink; camera swings"
+P01_01_16,remove,"blind viewer named 'rustle' (partial), label is 'open_close'; hands with a wrapper at the bottom edge in two frames"
+P01_01_208,keep,
+P23_05_80,remove,labelled action only partly visible; arm at a pan of food; utensil seen in one frame
+P15_07_20,keep,
+P31_10_37,remove,labelled action only partly visible; mug held in both hands; spoon too small to see
+P35_105_427,keep,
+P23_05_43,remove,labelled action only partly visible; hands with a thin tool over a plate of onion
+P01_01_92,keep,
+P10_03_175,keep,
+P15_02_157,remove,"blind viewer named 'rustle' (clear), label is 'open_close'; packet handled on the worktop"
+P04_120_101,keep,
+P26_124_11,remove,labelled action only partly visible; tool moved in a pan in a dark basin; brush or whisk
+P24_09_80,remove,labelled action only partly visible; hands with onion over a tray; blade not clearly seen
+P24_09_46,keep,
+P35_105_11,keep,
+P35_107_171,keep,
+P15_04_75,remove,labelled action only partly visible; hands with diced food on a board; blade not seen
+P22_07_60,remove,labelled action only partly visible; hands together on a board with meat; blade not seen
+P24_09_49,keep,
+P30_111_82,keep,
+P15_04_100,remove,labelled action only partly visible; hands with a white item on a board; blade not seen
+P14_08_21,keep,
+P30_111_134,keep,
+P35_107_125,keep,
+P01_15_126,keep,
+P11_15_49,keep,
+P35_107_328,keep,
+P20_05_49,keep,
+P26_124_23,keep,
+P01_01_116,keep,
+P21_01_62,remove,labelled action only partly visible; hands with tomato on a plate; knife seen in one frame
+P35_105_430,keep,
+P07_115_23,keep,
+P02_131_147,keep,
+P01_01_33,keep,
+P02_06_132,remove,labelled action only partly visible; hands with cucumber on a board at the bottom edge
+P04_22_4,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; frying pan carried to the hob"
+P23_05_60,remove,labelled action only partly visible; arm at a pan of food; utensil not clearly seen
+P21_01_63,keep,
+P30_04_53,keep,
+P28_111_173,keep,
+P18_09_7,keep,
+P04_01_23,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; tap and sink edge; no hands and no stream"
+P07_10_423,remove,"blind viewer named 'scrub_scrape_wipe' (partial), label is 'stir_mix_whisk'; utensil at a tub of food held in the hand; scraping or stirring"
+P03_120_125,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; dark item and a utensil held beside a hanging towel"
+P04_121_108,keep,
+P22_05_278,remove,labelled action only partly visible; arms over the draining board; blurred; sponge seen in one frame
+P07_10_104,keep,
+P23_02_428,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; camera swinging"
+P01_06_83,keep,
+P26_124_8,keep,
+P04_23_126,keep,
+P10_02_131,remove,"blind viewer named 'open_close' (partial), label is 'stir_mix_whisk'; lid held above a pot; not seen moving"
+P22_16_126,remove,"blind viewer named 'none' (no), label is 'cut_chop'; only the wearer's arms and body in view"
+P01_15_121,keep,
+P37_101_387,keep,
+P15_02_98,remove,labelled action only partly visible; hands with orange food on a board; blade not seen
+P28_02_127,keep,
+P01_15_130,keep,
+P23_02_262,remove,labelled action only partly visible; arm at a pan of food; utensil seen in one frame
+P37_101_3,remove,labelled action only partly visible; hand on a fridge door; a gap appears in the last frame only
+P37_101_338,keep,
+P10_02_60,remove,labelled action only partly visible; dim; bowl of batter held; utensil hardly visible
+P01_01_205,remove,labelled action only partly visible; hand over a pan of vegetables; utensil not seen
+P23_02_53,keep,
+P04_09_99,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; board put down on the worktop"
+P15_02_95,remove,labelled action only partly visible; hands with orange food on a board; blade not seen
+P10_03_58,keep,
+P26_117_6,remove,labelled action only partly visible; hand with a tool in a tray of potato wedges
+P04_113_112,keep,
+P30_04_55,keep,
+P28_103_121,keep,
+P07_10_107,keep,
+P23_02_39,keep,
+P21_01_60,keep,
+P01_06_89,keep,
+P31_13_42,remove,labelled action only partly visible; knife at food held on a sheet of paper; cutting or spreading
+P35_107_224,keep,
+P31_12_7,keep,
+P10_03_362,keep,
+P03_120_117,remove,labelled action only partly visible; bowl with egg at the bottom edge of the frame
+P09_103_13,keep,
+P03_109_115,keep,
+P35_103_224,keep,
+P32_01_27,keep,
+P03_101_111,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; soapy tub in the sink; a hand at the edge only"
+P22_03_41,keep,
+P28_02_124,keep,
+P22_07_397,remove,"blind viewer named 'none' (no), label is 'scrub_scrape_wipe'; dim; hands beside a pot lid"
+P01_01_230,keep,
+P35_107_56,remove,labelled action only partly visible; plate rubbed with bare hands over the sink; no tool seen
+P22_14_56,remove,labelled action only partly visible; colander rubbed with a bare hand in the sink; no tool seen
+P01_01_174,keep,
+P24_09_137,keep,
+P35_103_18,keep,
+P35_107_231,keep,
+P28_103_186,keep,
+P03_101_97,keep,
+P22_08_78,remove,"blind viewer named 'water' (partial), label is 'scrub_scrape_wipe'; hands under the tap spout; a sponge in one hand in the first frame; water not visible"
+P22_01_4,remove,labelled action only partly visible; plastic bowl held over a towel; the towel is mostly hidden behind the bowl
+P01_15_138,keep,
+P01_09_43,keep,
+P04_31_47,keep,
+P01_09_40,keep,
+P23_102_805,keep,
