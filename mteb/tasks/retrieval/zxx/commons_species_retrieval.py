@@ -10,13 +10,13 @@ class CommonsSpeciesI2VARetrieval(AbsTaskRetrieval):
         description=(
             "Species retrieval from Wikimedia Commons. The query is a photograph of a "
             "species and the relevant documents are field videos of the same species, "
-            "with their natural soundtrack. Species are linked to the files by Wikidata, "
+            "with their original soundtrack. Species are linked to the files by Wikidata, "
             "and a photo and its videos are always by different authors."
         ),
         reference="https://huggingface.co/datasets/mteb/CommonsSpeciesI2VARetrieval",
         dataset={
             "path": "mteb/CommonsSpeciesI2VARetrieval",
-            "revision": "956d26be020c095e8bd5356a3e5b7c0d8e4c1bb7",
+            "revision": "b91bdd280a9e09c73dba1010759ef02e96bfcc61",
         },
         type="Any2AnyRetrieval",
         category="i2va",
@@ -24,9 +24,11 @@ class CommonsSpeciesI2VARetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
-        date=("1992-01-01", "2026-12-06"),
+        date=("1992-01-01", "2026-11-18"),
         domains=["Nature", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
+        # per file, from its Commons page (both tasks, 739 unique files): CC BY-SA 499, CC BY 179,
+        # public domain 43, CC0 18; listed per item in attribution.csv on the Hub
         license="multiple",
         annotations_creators="derived",
         dialect=[],
@@ -43,14 +45,14 @@ class CommonsSpeciesVA2IRetrieval(AbsTaskRetrieval):
         name="CommonsSpeciesVA2IRetrieval",
         description=(
             "Species retrieval from Wikimedia Commons. The query is a field video of a "
-            "species with its natural soundtrack and the relevant documents are "
+            "species with its original soundtrack and the relevant documents are "
             "photographs of the same species. Species are linked to the files by "
             "Wikidata, and a video and its photos are always by different authors."
         ),
         reference="https://huggingface.co/datasets/mteb/CommonsSpeciesVA2IRetrieval",
         dataset={
             "path": "mteb/CommonsSpeciesVA2IRetrieval",
-            "revision": "936261324c35b95d817a475986be76124bfa3af6",
+            "revision": "9ce65a7704fb06687565c06e9f2a53a40f2fa691",
         },
         type="Any2AnyRetrieval",
         category="va2i",
@@ -58,9 +60,11 @@ class CommonsSpeciesVA2IRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
-        date=("1983-04-01", "2026-12-06"),
+        date=("1983-04-01", "2026-11-18"),
         domains=["Nature", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
+        # per file, from its Commons page (both tasks, 739 unique files): CC BY-SA 499, CC BY 179,
+        # public domain 43, CC0 18; listed per item in attribution.csv on the Hub
         license="multiple",
         annotations_creators="derived",
         dialect=[],

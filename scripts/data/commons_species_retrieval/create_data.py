@@ -1,8 +1,8 @@
 """Build CommonsSpeciesI2VARetrieval and CommonsSpeciesVA2IRetrieval from Wikimedia Commons.
 
-Wikidata links a species to a photo (P18), a video (P10) and a sound recording (P51). A photo query is relevant to
-the videos (with their soundtrack) of the same species, and the reverse for VA2I. Photos are only kept when they are
-by a different author than every video of the species.
+Wikidata links a species to a photo (P18) and a video (P10). A photo query is relevant to the videos (with their
+soundtrack) of the same species, and the reverse for VA2I. Photos are only kept when they are by a different author
+than every video of the species.
 
     python create_data.py source    --work-dir WORK   # Wikidata: taxa with a video, their taxonomy and names
     python create_data.py meta      --work-dir WORK   # Commons API: author, uploader, licence, sha1, size, duration
@@ -12,9 +12,10 @@ by a different author than every video of the species.
     python analyze.py --work-dir WORK frames decode audio asr ocr embed   # on a GPU
     python create_data.py export    --work-dir WORK   # content filters and review decisions -> WORK/dataset/<task>
 
-`decisions.csv` holds the keep/remove decisions (made by a vision-language model) for the files and near-duplicate pairs that the automatic
-checks flagged, and `attribution_overrides.json` authors read from file pages whose author field is unusable.
-Wikidata and Commons change over time, so a rebuild will not give exactly the same files.
+`decisions.csv` holds the keep/remove decisions a vision-language model made for the files and near-duplicate pairs
+that the automatic checks flagged, and `attribution_overrides.json` authors read from file pages whose author field is
+unusable. The script reads the live Wikidata and Commons, so a rebuild will not give exactly the same files; the
+`metadata` config of each Hub dataset (file page and sha1 of every item) is the frozen file list.
 """
 
 import argparse
@@ -76,7 +77,6 @@ RANKS = {
 }
 QUERIES = {
     "photo_video": "SELECT ?i ?v ?img WHERE { ?i wdt:P225 ?nm; wdt:P10 ?v; wdt:P18 ?img }",
-    "sound_video": "SELECT ?i ?v ?a WHERE { ?i wdt:P225 ?nm; wdt:P10 ?v; wdt:P51 ?a }",
 }
 LANGS = "en|de|nl|fr|es|it|pt|sv|da|nb|fi|pl|cs|ru|ja|zh|et|ca|hu|tr|id|af|mul"
 
@@ -185,14 +185,11 @@ def strip_html(s):
 
 
 def source_rows():
-    """(taxon, role, file title) for every Wikidata statement; role is video, image or sound."""
+    """(taxon, role, file title) for every Wikidata statement; role is video or image."""
     out = set()
     for r in jload(f"{SRC}/photo_video.json"):
         t = r["i"].rsplit("/", 1)[1]
         out |= {(t, "video", title_of(r["v"])), (t, "image", title_of(r["img"]))}
-    for r in jload(f"{SRC}/sound_video.json"):
-        t = r["i"].rsplit("/", 1)[1]
-        out |= {(t, "video", title_of(r["v"])), (t, "sound", title_of(r["a"]))}
     return sorted(out)
 
 
@@ -302,10 +299,13 @@ SPECIMEN_NAME = re.compile(
     r"specimen - video|Naturalis Biodiversity Center -|RMNH\.|ZMA\.", re.I
 )
 BOT = re.compile(r"bot\b|flickreview|upload wizard", re.I)
-# a sample of 32 videos by this author all had the species name burned in
+# an OCR pilot found the species name burned into all 32 sampled videos of this author (4 of 34 for other
+# authors); excluding the author up front drops 121 videos the OCR check would mostly reject after download
 EXCLUDED_VIDEO_AUTHORS = {"wolfgangforstmeier"}
-PER_TAXON = {"video": 3, "image": 3, "sound": 2}
-AUTHOR_CAP = 50  # videos per author
+# per species, so that much-filmed species do not dominate the queries (drops 5 videos and 20 photos)
+PER_TAXON = {"video": 3, "image": 3}
+# videos per author, so that one uploader does not dominate the corpus (drops 88 of one author's 138)
+AUTHOR_CAP = 50
 THUMB_SIZES = (1280, 960, 500, 330)  # standard Commons thumbnail widths
 
 
@@ -428,13 +428,8 @@ def taxon_table(files, drops):
                 return "not a raster photo"
             if DERIVED_NAME.search(title[5:].rsplit(".", 1)[0]):
                 return "name suggests a video frame"
-        if role == "sound":
-            if f["mediatype"] != "AUDIO" or f["mime"] == "audio/midi":
-                return "not a sound recording"
-            if (f.get("duration") or 0) < 1:
-                return "shorter than 1 s"
 
-    out = {q: {"video": [], "image": [], "sound": []} for q in label}
+    out = {q: {"video": [], "image": []} for q in label}
     for (role, title), qs in sorted(use.items()):
         f = files.get(title, {"missing": True})
         why = "file missing on Commons" if f.get("missing") else problem(role, title, f)
@@ -446,7 +441,7 @@ def taxon_table(files, drops):
 
 
 def plan():
-    """Files used per taxon: at most PER_TAXON of each kind, photos and sounds by other authors than the videos."""
+    """Files used per taxon: at most PER_TAXON of each kind, photos by other authors than the videos."""
     files = jload(f"{CACHE}/files.json")
     drops = collections.Counter()
     table = taxon_table(files, drops)
@@ -454,44 +449,35 @@ def plan():
     for q, t in sorted(table.items()):
         videos = []
         for v in sorted(t["video"], key=hkey):
-            if not files[v]["audio_meta"] and not t["sound"]:
-                drops["video: no audio track and no sound recording of the taxon"] += 1
+            if not files[v]["audio_meta"]:
+                drops["video: no audio track"] += 1
             elif norm(author_of(files[v])) in EXCLUDED_VIDEO_AUTHORS:
                 drops["video: author burns the species name into every video"] += 1
             else:
                 videos.append(v)
-        out[q] = {
-            "video": videos,
-            "image": sorted(t["image"], key=hkey),
-            "sound": sorted(t["sound"], key=hkey),
-        }
-    # author cap: videos of taxa with a sound recording first, then in a fixed pseudo-random order
+        out[q] = {"video": videos, "image": sorted(t["image"], key=hkey)}
+    # author cap, in a fixed pseudo-random order
     by_author = collections.defaultdict(list)
     for q, t in out.items():
         for v in t["video"]:
-            by_author[norm(author_of(files[v]))].append((not t["sound"], hkey(v), q, v))
+            by_author[norm(author_of(files[v]))].append((hkey(v), q, v))
     for videos in by_author.values():
-        for _, _, q, v in sorted(videos)[AUTHOR_CAP:]:
+        for _, q, v in sorted(videos)[AUTHOR_CAP:]:
             out[q]["video"].remove(v)
             drops["video: author cap"] += 1
     for q, t in out.items():
         t["video"] = t["video"][: PER_TAXON["video"]]
-        if not t["video"]:
-            t["image"], t["sound"] = [], []
-        if not any(files[v]["audio_meta"] for v in t["video"]):
-            t["image"] = []  # photos are only paired with videos that have a soundtrack
-        for role in ("image", "sound"):
-            keep = []
-            for x in t[role]:
-                if role == "image" and (files[x].get("width") or 0) < THUMB_SIZES[-1]:
-                    drops["image: narrower than %d px" % THUMB_SIZES[-1]] += 1
-                elif any(same_source(files[x], files[v]) for v in t["video"]):
-                    drops[
-                        f"{role}: same author, uploader or source as a video of the taxon"
-                    ] += 1
-                else:
-                    keep.append(x)
-            t[role] = keep[: PER_TAXON[role]]
+        keep = []
+        for x in t["image"] if t["video"] else []:
+            if (files[x].get("width") or 0) < THUMB_SIZES[-1]:
+                drops["image: narrower than %d px" % THUMB_SIZES[-1]] += 1
+            elif any(same_source(files[x], files[v]) for v in t["video"]):
+                drops[
+                    "image: same author, uploader or source as a video of the taxon"
+                ] += 1
+            else:
+                keep.append(x)
+        t["image"] = keep[: PER_TAXON["image"]]
     return out, drops
 
 
@@ -501,20 +487,15 @@ def stage_select():
     # (priority, title, role): photo/video pairs before videos kept only as distractors
     sel = []
     for q, t in sorted(pl.items()):
-        va = [v for v in t["video"] if files[v]["audio_meta"]]
-        if t["image"] and va:
-            sel += [(1 - bool(t["sound"]), v, "video") for v in va]
-            sel += [(4, i, "image") for i in t["image"]]
-        elif va:
-            sel += [(3, v, "video") for v in va]
-        if t["sound"] and t["video"]:
-            sel += [(0, v, "video") for v in t["video"]] + [
-                (2, a, "sound") for a in t["sound"]
-            ]
-    best = {}
-    for pr, title, role in sel:
-        best[(title, role)] = min(pr, best.get((title, role), 9))
-    sel = [k for k, pr in sorted(best.items(), key=lambda kv: (kv[1], hkey(kv[0][0])))]
+        if t["image"]:
+            sel += [(0, v, "video") for v in t["video"]]
+            sel += [(1, i, "image") for i in t["image"]]
+        else:
+            sel += [(2, v, "video") for v in t["video"]]
+    sel = [
+        (title, role)
+        for _, title, role in sorted(sel, key=lambda r: (r[0], hkey(r[1])))
+    ]
     jdump(sel, f"{CACHE}/download_list.json")
     for k, v in sorted(drops.items()):
         print(f"{v:5d}  {k}")
@@ -526,7 +507,7 @@ BIG = 50e6  # larger originals are fetched as a Commons transcode
 
 
 def pick_url(f, role):
-    """Photos: a standard Commons thumbnail of at most 1280 px. Large videos and sounds: a transcode."""
+    """Photos: a standard Commons thumbnail of at most 1280 px. Large videos: a transcode."""
     if role == "image":
         w = next((x for x in THUMB_SIZES if x <= (f.get("width") or 0)), None)
         if w and f["mime"] in ("image/jpeg", "image/png"):
@@ -587,7 +568,7 @@ def stage_download():
     """One file at a time, 8 s apart, as Wikimedia asks of bulk clients. Resumable."""
     files = jload(f"{CACHE}/files.json")
     log = jload(f"{CACHE}/download_log.json", {})
-    for d in ("video", "image", "sound"):
+    for d in ("video", "image"):
         os.makedirs(f"{RAW}/{d}", exist_ok=True)
     for title, role in jload(f"{CACHE}/download_list.json"):
         f = files[title]
@@ -611,7 +592,8 @@ def stage_download():
 
 
 # ------------------------------------------------------------------------- transcode
-CLIP = 30.0  # seconds kept from every video and sound: the centred window, which skips title cards and credits
+# seconds kept from every video, to bound file size and encoding cost; the centred window skips title cards
+CLIP = 30.0
 
 
 def probe(path):
@@ -657,8 +639,9 @@ def ffmpeg(args, out, min_bytes):
 def stage_transcode():
     files = jload(f"{CACHE}/files.json")
     info = jload(f"{CACHE}/transcode.json", {})
-    for d in ("video", "audio", "image", "sound"):
+    for d in ("video", "audio", "image"):
         os.makedirs(f"{MEDIA}/{d}", exist_ok=True)
+    # 16 kHz mono is the input format of most audio encoders
     to_wav = "-vn -ac 1 -ar 16000 -c:a pcm_s16le".split()
     for title, role in jload(f"{CACHE}/download_list.json"):
         f = files[title]
@@ -668,6 +651,7 @@ def stage_transcode():
             continue
         rec = {"ok": False}
         if role == "image":
+            # 1024 px is more than image encoders take as input (224-448 px) and keeps the files small
             scale = "scale='min(1024,iw)':'min(1024,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
             args = [
                 "-i",
@@ -691,22 +675,19 @@ def stage_transcode():
             ):  # broken timestamps: take the first 30 s that decode
                 rec["start"] = None
                 seek = ["-i", src, "-t", str(CLIP)]
-            if role == "video":
-                out = f"{MEDIA}/video/{f['sha1']}.mp4"
-                scale = "scale='trunc(iw*sar*360/ih/2)*2':360,setsar=1,fps=15"
-                args = "-map 0:v:0 -an -c:v libx264 -preset medium -crf 23 -pix_fmt yuv420p -movflags +faststart"
-                rec["ok"] = ffmpeg([*seek, "-vf", scale, *args.split()], out, 2000)
-                wav = f"{MEDIA}/audio/{f['sha1']}.wav"
-                # an audio stream without samples in the window counts as no audio track
-                if (
-                    p["audio"]
-                    and not ffmpeg([*seek, "-map", "0:a:0", *to_wav], wav, 2000)
-                    and os.path.exists(wav)
-                ):
-                    os.remove(wav)
-            else:
-                out = f"{MEDIA}/sound/{f['sha1']}.wav"
-                rec["ok"] = ffmpeg([*seek, "-map", "0:a:0", *to_wav], out, 2000)
+            out = f"{MEDIA}/video/{f['sha1']}.mp4"
+            # 360 px at 15 fps is above what video encoders sample (a few frames at 224-384 px) and keeps the files small
+            scale = "scale='trunc(iw*sar*360/ih/2)*2':360,setsar=1,fps=15"
+            args = "-map 0:v:0 -an -c:v libx264 -preset medium -crf 23 -pix_fmt yuv420p -movflags +faststart"
+            rec["ok"] = ffmpeg([*seek, "-vf", scale, *args.split()], out, 2000)
+            wav = f"{MEDIA}/audio/{f['sha1']}.wav"
+            # an audio stream without samples in the window counts as no audio track
+            if (
+                p["audio"]
+                and not ffmpeg([*seek, "-map", "0:a:0", *to_wav], wav, 2000)
+                and os.path.exists(wav)
+            ):
+                os.remove(wav)
             if rec["ok"]:
                 rec["dur"] = probe(out)["dur"]
         info[key] = rec
@@ -802,7 +783,7 @@ def content_flags(pl, files):
     out = {}
     for q, t in pl.items():
         tokens = name_tokens(taxa[q])
-        for role in ("video", "image", "sound"):
+        for role in ("video", "image"):
             for title in t[role]:
                 f = files[title]
                 key = f"{role}:{f['sha1']}"
@@ -843,13 +824,7 @@ def content_flags(pl, files):
                     }
                     if probs:
                         review.append("media type: " + max(probs, key=probs.get))
-                akey = (
-                    f"audio:{f['sha1']}"
-                    if role == "video"
-                    else key
-                    if role == "sound"
-                    else None
-                )
+                akey = f"audio:{f['sha1']}" if role == "video" else None
                 if akey in au:
                     a = au[akey]
                     audio = audio_class(a)
@@ -994,7 +969,7 @@ def stage_export():
     # 1. per-file content checks and review decisions
     usable, natural_audio = {}, {}
     for t in pl.values():
-        for role in ("video", "image", "sound"):
+        for role in ("video", "image"):
             for x in t[role]:
                 k = key_of(role, x)
                 fl, d = flags[k], decisions.get(k)
@@ -1006,7 +981,7 @@ def stage_export():
                 if fl["reject"]:
                     why = fl["reject"][0]
                 elif d and d["decision"] == "remove":
-                    why = "manual review: " + d["reason"]
+                    why = "removed by VLM review: " + d["reason"]
                 elif pending and not d:
                     why = "flagged (%s) and not reviewed" % pending[0].split(":")[0]
                 else:
@@ -1015,7 +990,7 @@ def stage_export():
                 if why:
                     drops[f"{role}: {why}"] += 1
                     continue
-                if role in ("video", "sound"):
+                if role == "video":
                     # soundtracks with speech or music are not used; borderline cases only after a keep decision
                     ad = decisions.get("audio:" + k)
                     if ad:
@@ -1030,8 +1005,6 @@ def stage_export():
                             fl["review"]
                         )
                     natural_audio[k] = natural
-                    if role == "sound" and not natural:
-                        usable[k] = False
 
     # 2. near-duplicates: reviewed pairs, and unreviewed pairs above DUP_AUTO
     for sim, a, b in duplicate_pairs():

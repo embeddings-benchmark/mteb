@@ -88,24 +88,20 @@ def stage_decode():
             }
         except Exception as e:
             out[key] = {"ok": False, "err": f"{type(e).__name__}: {str(e)[:200]}"}
-    for role in ("audio", "sound"):
-        for key, p in items(role, "wav"):
-            if key in out:
-                continue
-            try:
-                x, sr = sf.read(p, dtype="float32")
-                out[key] = {
-                    "ok": bool(
-                        sr == 16000
-                        and x.ndim == 1
-                        and len(x) > 0
-                        and np.isfinite(x).all()
-                    ),
-                    "sr": sr,
-                    "samples": len(x),
-                }
-            except Exception as e:
-                out[key] = {"ok": False, "err": f"{type(e).__name__}: {str(e)[:200]}"}
+    for key, p in items("audio", "wav"):
+        if key in out:
+            continue
+        try:
+            x, sr = sf.read(p, dtype="float32")
+            out[key] = {
+                "ok": bool(
+                    sr == 16000 and x.ndim == 1 and len(x) > 0 and np.isfinite(x).all()
+                ),
+                "sr": sr,
+                "samples": len(x),
+            }
+        except Exception as e:
+            out[key] = {"ok": False, "err": f"{type(e).__name__}: {str(e)[:200]}"}
     for key, p in items("image", "jpg"):
         if key in out:
             continue
@@ -137,12 +133,7 @@ def stage_audio():
     labels = [model.config.id2label[i] for i in range(model.config.num_labels)]
     vad = load_silero_vad()
     out = jload(f"{CACHE}/an_audio.json", {})
-    todo = [
-        (k, p)
-        for role in ("audio", "sound")
-        for k, p in items(role, "wav")
-        if k not in out
-    ]
+    todo = [(k, p) for k, p in items("audio", "wav") if k not in out]
     for n, (key, p) in enumerate(todo):
         x, sr = sf.read(p, dtype="float32")
         fr = x[: len(x) // 800 * 800].reshape(-1, 800)  # 50 ms frames
@@ -206,12 +197,7 @@ def stage_asr():
         .eval()
     )
     out = jload(f"{CACHE}/an_asr.json", {})
-    todo = [
-        (k, p)
-        for role in ("audio", "sound")
-        for k, p in items(role, "wav")
-        if k not in out
-    ]
+    todo = [(k, p) for k, p in items("audio", "wav") if k not in out]
     for n, (key, p) in enumerate(todo):
         x, sr = sf.read(p, dtype="float32")
         feats = (
