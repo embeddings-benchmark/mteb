@@ -1,0 +1,59 @@
+# Clips checked by a vision-language model: those whose on-screen text shares exactly one word with the query, and clips that are
+# not natural recordings. keep = the word is on something filmed in the scene (sign, jersey, banner).
+flickr_photo_id	decision	reason
+6185835369	keep	POLICE on uniform or vehicle
+3354781949	drop	title card
+7561464142	drop	caption with title and date
+2914759438	keep	"Waiting area" sign
+2403991156	drop	caption with composer and piece
+3520339547	drop	caption
+3944236126	drop	title card and name captions
+2621908977	drop	caption with performer
+2840679993	drop	title card
+3448446529	keep	shop sign
+6566561199	keep	logo in the scene
+5138515533	keep	jerseys
+3549827138	keep	stadium boards
+3756177855	keep	editor default title "New Project", not the query
+3107737015	keep	banner in the room
+4444548480	drop	title card
+2616829561	keep	name on a baby's hat
+2442509910	drop	behaviour captions
+2516311697	keep	name on clothing
+3348871307	drop	caption with camera model
+3854640573	drop	title card
+5596933366	drop	title card "My Movie" and credits
+3266003167	keep	stadium scoreboard
+3697412581	drop	caption with place and date
+6327979152	drop	caption with title and date
+4821725258	drop	caption with names and date
+4560507958	keep	sign in the shop
+4378200894	drop	caption with title and dates
+4958533951	drop	caption with title and date
+4382755902	keep	banner
+3023881385	keep	product box
+4419518348	drop	caption with place
+5718052188	keep	jerseys
+9386288863	keep	jersey name
+3002381701	keep	locomotive name plate
+4964596841	drop	title card
+3209588923	drop	video game capture (Lord of the Rings Online)
+4532677179	drop	video game on a laptop screen
+5043035086	drop	time-lapse made of 489 still photos
+5303850140	drop	edited compilation with title graphics and added music
+5026736316	drop	recording of a TV anime broadcast
+5224167429	drop	recording of TV car ads
+7206440094	drop	recording of TV ads
+5218356552	drop	concert DVD playing on a TV
+3646560735	drop	radio stream played on a phone
+3224687718	drop	record (1958 promotional LP) playing on a record player
+4945471861	drop	commercial pop song credited in the text (Broken Bells)
+2400162810	drop	commercial pop song on the car radio credited in the text
+2400499110	drop	added soundtrack from a nature-sounds album
+2964611716	drop	music software playing back a track on a laptop screen
+2981159570	drop	screen recording of music software playing a mashup
+3743898613	drop	artwork made from movie explosion footage
+11089691695	drop	phone screen playing back recorded clips
+3476759507	drop	TV advert
+4524500662	drop	TV show played from a DVR
+4117057198	drop	recording of a TV news broadcast

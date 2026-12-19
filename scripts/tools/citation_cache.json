@@ -6931,6 +6931,16 @@
                 "note": ""
             }
         },
+        "thomee_yfcc100m_2016|||{yfcc100m}: the new data in multimedia research|2016": {
+            "stored_at": 1797640731.6589189,
+            "value": {
+                "verdict": "OK",
+                "found_title": "YFCC100M: the new data in multimedia research",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "thorne_fever_2018|10.18653/v1/N18-1074||{fever}: a large-scale dataset for fact extraction and {ver}ification|2018": {
             "stored_at": 1796920854.7953432,
             "value": {
