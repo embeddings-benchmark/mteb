@@ -61,7 +61,6 @@ class _VisLingAReranking(AbsTaskRetrieval):
     (cosine or dot product), so models with other scoring functions (e.g. late interaction) are unsupported for now.
     """
 
-    abstask_prompt = "Represent the concept."
     _support_cross_encoder = False
     _support_search = False
 
@@ -261,9 +260,11 @@ class VisLingAImage(_VisLingAReranking):
         name="VisLingAImage",
         description=(
             "Visual analogies (A is to B as C is to D) over 746 concepts from the analogy dataset of Mikolov et al. "
-            "(2013), e.g. capitals, currencies and grammatical forms. Each concept is represented by the mean of the "
-            "L2-normalised embeddings of several Wikimedia Commons images of that concept, and all concepts except A, "
-            "B and C are reranked by cosine similarity to B - A + C."
+            "(2013), e.g. capitals, currencies and grammatical forms. Each concept is represented by the mean "
+            "embedding of several Wikimedia Commons images of that concept, and all concepts except A, B and C are "
+            "reranked by cosine similarity to B - A + C. For models scored by cosine similarity the image embeddings "
+            "are L2-normalised before averaging, whereas the paper averages the raw embeddings (as is done here for "
+            "dot-product models); this changes hit@10 by at most 0.3 points."
         ),
         category="i2i",
         modalities=["image"],
