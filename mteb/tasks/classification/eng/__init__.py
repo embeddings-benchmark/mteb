@@ -58,6 +58,7 @@ from .birdsnap_classification import BirdsnapClassification
 from .breakfast_classification import BreakfastClassification
 from .caltech101_classification import Caltech101Classification
 from .cifar import CIFAR10Classification, CIFAR100Classification
+from .cma_object_culture import CMAObjectCultureImageTextClassification
 from .country211_classification import Country211Classification
 from .crisismmd import (
     CrisisMMDHumanitarianClassification,
@@ -354,6 +355,7 @@ __all__ = [
     "BreakfastClassification",
     "CIFAR10Classification",
     "CIFAR100Classification",
+    "CMAObjectCultureImageTextClassification",
     "CSTRVCTKAccentID",
     "CSTRVCTKGenderClassification",
     "CUADAffiliateLicenseLicenseeLegalBenchClassification",
