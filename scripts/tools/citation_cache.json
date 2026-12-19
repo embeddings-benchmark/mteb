@@ -8731,6 +8731,16 @@
                 "note": ""
             }
         },
+        "zhou_wemm-embedding-omni_2026||2612.15097|wemm-embedding-omni: pushing the embedding frontier across modalities, tasks, and scales|2026": {
+            "stored_at": 1797668541.128803,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "zhou_wemm-embedding_2026||2608.24053|wemm-embedding: wechat multi-modal embedding technical report|2026": {
             "stored_at": 1796921558.5076118,
             "value": {
