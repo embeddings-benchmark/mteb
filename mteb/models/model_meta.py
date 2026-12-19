@@ -498,6 +498,14 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         meaningful_exp_kwargs = {
             k: v for k, v in merged_kwargs.items() if _has_meaningful_value(v)
         }
+        processor_kwargs = meaningful_exp_kwargs.get("processor_kwargs")
+        if isinstance(processor_kwargs, Mapping) and "device" in processor_kwargs:
+            # Processor placement, like model placement, is a runtime choice.
+            options = {k: v for k, v in processor_kwargs.items() if k != "device"}
+            if options:
+                meaningful_exp_kwargs["processor_kwargs"] = options
+            else:
+                del meaningful_exp_kwargs["processor_kwargs"]
         updates["experiment_kwargs"] = meaningful_exp_kwargs or None
 
         # Allow overwrites

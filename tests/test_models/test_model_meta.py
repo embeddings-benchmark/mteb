@@ -423,6 +423,20 @@ def test_get_model_with_only_empty_kwargs_is_not_an_experiment():
     assert model.mteb_model_meta.loader_kwargs.get("model_kwargs") == {}
 
 
+@pytest.mark.parametrize("options", [{}, {"do_resize": False}])
+def test_processor_device_only_affects_loading(options):
+    processor_kwargs = {"device": "cuda", **options}
+    model = mteb.get_model(
+        "mteb/baseline-random-encoder", processor_kwargs=processor_kwargs
+    )
+    meta = model.mteb_model_meta
+    assert meta.experiment_kwargs == (
+        {"processor_kwargs": options} if options else None
+    )
+    assert meta.loader_kwargs["processor_kwargs"] == {"device": "cuda", **options}
+    assert processor_kwargs == {"device": "cuda", **options}
+
+
 def test_get_model_meaningless_kwarg_dropped_alongside_meaningful_one():
     """A meaningless kwarg is dropped from the experiment identity; a real one stays."""
     model_name = "mteb/baseline-random-encoder"
