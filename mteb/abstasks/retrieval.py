@@ -397,6 +397,7 @@ class AbsTaskRetrieval(AbsTask):
                 results,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -740,7 +741,7 @@ class AbsTaskRetrieval(AbsTask):
         """Converts a reranking task to re-ranking by loading predictions from previous model run where the `prediction_folder` was specified.
 
         Args:
-            top_ranked_path: Path to file or folder with the top ranked predictions.
+            top_ranked_path: Path to a prediction file or a folder containing exactly one matching file for this task, including subfolders.
             top_k: Number of results to load.
 
         Returns:
