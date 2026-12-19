@@ -29,15 +29,14 @@ BLIP2_CITATION = """@inproceedings{li_blip-2_2023,
 
 def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
     import torch
-    from lavis.models.blip2_models.blip2_image_text_matching import (
-        Blip2ITM,
-    )
 
     class BLIP2Model(AbsEncoder):
         def __init__(
             self,
             model_name: str,
             revision: str,
+            itm_model_name: str,
+            itm_revision: str,
             device: str | None = None,
             **kwargs: Any,
         ):
@@ -46,18 +45,17 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             if device is None:
                 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-            from transformers import Blip2Processor
+            from transformers import Blip2ForImageTextRetrieval, Blip2Processor
 
             self.model_name = model_name
             self.device = device
-            model_type = "coco" if "coco" in model_name else "pretrain"
-            self.model = (
-                Blip2ITM.from_pretrained(model_type, revision=revision)
-                .to(self.device)
-                .float()
-            )
+            # LAVIS's Blip2ITM loaded the BLIP-2 image-text matching checkpoints, not the OPT models.
+            # itm_model_name is their conversion to transformers.
+            self.model = Blip2ForImageTextRetrieval.from_pretrained(
+                itm_model_name, revision=itm_revision
+            ).to(self.device)
             self.processor = Blip2Processor.from_pretrained(
-                model_name, revision=revision
+                itm_model_name, revision=itm_revision
             )
 
         def get_text_embeddings(
@@ -72,14 +70,22 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 for batch in tqdm(
                     texts, disable=not show_progress_bar, desc="Text Encoding"
                 ):
-                    text_tokens = self.model.tokenizer(
+                    text_tokens = self.processor.tokenizer(
                         batch["text"],
                         padding="max_length",
                         truncation=True,
-                        max_length=self.model.max_txt_len,
+                        # max_txt_len of LAVIS's Blip2ITM:
+                        # https://github.com/salesforce/LAVIS/blob/05cb670f47296522e24e7727e366b4a997d28582/lavis/models/blip2_models/blip2_image_text_matching.py#L38
+                        max_length=32,
                         return_tensors="pt",
                     ).to(self.device)
-                    text_outputs = self.model.forward_text(text_tokens)
+                    text_outputs = self.model.qformer(
+                        query_embeds=self.model.embeddings(
+                            input_ids=text_tokens["input_ids"]
+                        ),
+                        query_length=0,
+                        attention_mask=text_tokens["attention_mask"],
+                    ).last_hidden_state[:, 0, :]
                     all_text_embeddings.append(text_outputs.cpu())
             all_text_embeddings = torch.cat(all_text_embeddings, dim=0)
             return all_text_embeddings
@@ -99,10 +105,15 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                     inputs = self.processor(
                         images=batch["image"], return_tensors="pt", padding=True
                     )
-                    image_outputs = self.model.forward_image(
-                        inputs["pixel_values"].to(self.device)
-                    )
-                    image_outputs = image_outputs[0][:, 0, :]
+                    image_states = self.model.vision_model(
+                        pixel_values=inputs["pixel_values"].to(self.device)
+                    ).last_hidden_state
+                    image_outputs = self.model.qformer(
+                        query_embeds=self.model.query_tokens.expand(
+                            image_states.shape[0], -1, -1
+                        ),
+                        encoder_hidden_states=image_states,
+                    ).last_hidden_state[:, 0, :]
                     all_image_embeddings.append(image_outputs.cpu())
 
             all_image_embeddings = torch.cat(all_image_embeddings, dim=0)
@@ -121,12 +132,17 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 for batch in tqdm(
                     inputs, disable=not show_progress_bar, desc="Multimodal Encoding"
                 ):
-                    image_inputs = self.processor(
-                        images=batch["image"], return_tensors="pt", padding=True
-                    )["pixel_values"].to(self.device)
-                    multimodal_outputs = self.model.extract_features(
-                        {"text_input": batch["text"], "image": image_inputs}
-                    ).multimodal_embeds[:, 0, :]
+                    # LAVIS's extract_features does not truncate the text to max_txt_len:
+                    # https://github.com/salesforce/LAVIS/blob/05cb670f47296522e24e7727e366b4a997d28582/lavis/models/blip2_models/blip2_qformer.py#L476
+                    model_inputs = self.processor(
+                        images=batch["image"],
+                        text=batch["text"],
+                        return_tensors="pt",
+                        padding=True,
+                    ).to(self.device)
+                    multimodal_outputs = self.model(
+                        **model_inputs, use_image_text_matching_head=True
+                    ).text_model_output.last_hidden_state[:, 0, :]
                     all_multimodal_embeddings.append(multimodal_outputs.cpu())
 
             return torch.cat(all_multimodal_embeddings, dim=0)
@@ -177,6 +193,10 @@ blip2_training_datasets = set(
 
 blip2_opt_2_7b = ModelMeta(
     loader=blip2_loader,
+    loader_kwargs={
+        "itm_model_name": "Salesforce/blip2-itm-vit-g",
+        "itm_revision": "520bf73fd0ef6ccce791cd3f06908040aef2d8cc",
+    },
     name="Salesforce/blip2-opt-2.7b",
     model_type=["dense"],
     languages=["eng-Latn"],
@@ -198,12 +218,15 @@ blip2_opt_2_7b = ModelMeta(
     use_instructions=False,
     training_datasets=blip2_training_datasets,
     citation=BLIP2_CITATION,
-    # lavis needs scikit-image, which has no Python 3.15 wheels
-    extra_requirements_groups=["salesforce-lavis>=1.0.2; python_version < '3.15'"],
+    extra_requirements_groups=["transformers>=4.45.0"],
 )
 
 blip2_opt_6_7b_coco = ModelMeta(
     loader=blip2_loader,
+    loader_kwargs={
+        "itm_model_name": "Salesforce/blip2-itm-vit-g-coco",
+        "itm_revision": "6e024f1ed9fa106f4611d7922d270eaccac6cd7e",
+    },
     name="Salesforce/blip2-opt-6.7b-coco",
     model_type=["dense"],
     languages=["eng-Latn"],
@@ -225,5 +248,5 @@ blip2_opt_6_7b_coco = ModelMeta(
     use_instructions=False,
     training_datasets=blip2_training_datasets,
     citation=BLIP2_CITATION,
-    extra_requirements_groups=["salesforce-lavis>=1.0.2; python_version < '3.15'"],
+    extra_requirements_groups=["transformers>=4.45.0"],
 )
