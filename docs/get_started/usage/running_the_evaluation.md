@@ -30,6 +30,20 @@ Evaluating models in `mteb` typically takes the simple form:
 !!! info "Compatibility with SentenceTransformers"
     `mteb` is designed to be compatible with `sentence-transformers` so you can also directly pass a `SentenceTransformer` or `CrossEncoder` to `mteb.evaluate`.
 
+## Check access to gated datasets
+
+Some benchmarks include [gated datasets](https://huggingface.co/docs/hub/datasets-gated). For example, `MIEB(eng)`, `MIEB(Multilingual)` and `MIEB(lite)` all include `Winoground`. Both `Winoground` and `Winoground.v2` use [facebook/winoground](https://huggingface.co/datasets/facebook/winoground).
+
+Review the access conditions on the dataset page and request access there. Once you have access, run `hf auth login` with the same account in your evaluation environment. The following check verifies access without loading a model or downloading the dataset.
+
+```python
+from huggingface_hub import auth_check
+
+auth_check("facebook/winoground", repo_type="dataset")
+```
+
+If this raises `GatedRepoError`, run `hf auth whoami` to check which account the evaluation uses and verify that it has access on the dataset page.
+
 ## Specifying the cache
 
 By default `mteb` with save the results in cache folder located at `~/.cache/mteb`, however if you want to save the results in a specific folder you
