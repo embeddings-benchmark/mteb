@@ -181,6 +181,9 @@ model = SearchEncoderWrapper(model, corpus_chunk_size=512)
 mteb.evaluate(model, task)
 ```
 
+Without an index backend, search and reranking break ties at the top-k cutoff by
+keeping the larger document IDs in lexicographic order. For identical similarity
+scores, changing the chunk size or candidate order preserves the same documents.
 
 ### Speeding up Data Loading
 
