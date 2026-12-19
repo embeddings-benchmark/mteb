@@ -1141,6 +1141,29 @@ class ResultCache:
         ]
         return [meta for meta in metas if meta is not None]
 
+    def _get_local_models(
+        self, *, require_model_meta: bool, include_experiments: bool
+    ) -> dict[tuple[ModelName, Revision], bool]:
+        """Like `get_models` for the local cache, but with `include_experiments` also revisions that only hold experiments.
+
+        Returns:
+            Each (model, revision) folder, mapped to whether it holds results of a run without experiment kwargs.
+        """
+        cache_paths = self.get_cache_paths(
+            require_model_meta=require_model_meta,
+            include_remote=False,
+            load_experiments=LoadExperimentEnum.MATCH_NAME
+            if include_experiments
+            else LoadExperimentEnum.NO_EXPERIMENTS,
+        )
+        local_models: dict[tuple[ModelName, Revision], bool] = {}
+        for path in cache_paths:
+            is_experiment = path.parent.parent.name == _EXPERIMENTS_FOLDER_NAME
+            folder = path.parents[2] if is_experiment else path.parent
+            key = (folder.parent.name, folder.name)
+            local_models[key] = local_models.get(key, False) or not is_experiment
+        return local_models
+
     def _normalize_models(
         self,
         models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
@@ -1164,16 +1187,20 @@ class ResultCache:
         include_experiments = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
 
         if models is None:
-            local_models = self.get_models(
-                require_model_meta=True, include_remote=False
+            local_models = self._get_local_models(
+                require_model_meta=True, include_experiments=include_experiments
             )
             if not local_models:
                 raise ValueError(
                     "No models found in local cache. Please evaluate models first."
                 )
             normalized = []
-            for model_name, revision in local_models:
-                model_meta = self._load_model_meta_from_cache(model_name, revision)
+            for (model_name, revision), has_default_run in local_models.items():
+                model_meta = (
+                    self._load_model_meta_from_cache(model_name, revision)
+                    if has_default_run
+                    else None
+                )
                 if model_meta:
                     normalized.append(model_meta)
                 if include_experiments:
@@ -1205,20 +1232,26 @@ class ResultCache:
                         if experiment.experiment_name != model.experiment_name
                     )
             elif isinstance(model, str):
-                local_models = self.get_models(
-                    require_model_meta=False, include_remote=False
+                local_models = self._get_local_models(
+                    require_model_meta=False, include_experiments=include_experiments
                 )
                 model_dir_name = model.replace("/", "__").replace(" ", "_")
                 matching = [
-                    (name, rev) for name, rev in local_models if name == model_dir_name
+                    (name, rev, has_default_run)
+                    for (name, rev), has_default_run in local_models.items()
+                    if name == model_dir_name
                 ]
                 if not matching:
                     raise ValueError(
                         f"Model '{model}' not found in local cache. "
                         "Please evaluate it first."
                     )
-                for model_name, revision in matching:
-                    model_meta = self._load_model_meta_from_cache(model_name, revision)
+                for model_name, revision, has_default_run in matching:
+                    model_meta = (
+                        self._load_model_meta_from_cache(model_name, revision)
+                        if has_default_run
+                        else None
+                    )
                     if model_meta:
                         normalized.append(model_meta)
                     if include_experiments:

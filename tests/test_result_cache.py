@@ -1198,6 +1198,28 @@ def test_submit_results_with_experiments(
         assert "1 experiment(s) with results that are not included" in caplog.text
 
 
+@pytest.mark.parametrize("models", ["org/model", None])
+def test_submit_results_of_model_run_only_as_experiment(
+    tmp_path: Path, models: str | None
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, experiment)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models, create_pr=False, load_experiments="match_name"
+        )
+
+    assert result["result_count"] == 1
+    assert "org__model/rev/experiments/a_test/STS12.json" in _committed_files(
+        remote_path
+    )
+
+
 def test_submit_results_no_warning_when_experiments_are_in_remote(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ):
