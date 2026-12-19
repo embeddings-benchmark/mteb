@@ -298,18 +298,16 @@ def main() -> None:
         }
     )
 
-    # Reserve repository citation keys, excluding test fixtures and snapshots.
+    # Reserve keys across mteb and docs even when formatting a subset of files.
     repo_root = Path(__file__).resolve().parents[2]
     registry_files = set(files)
-    for directory, subdirs, filenames in os.walk(repo_root):
-        subdirs[:] = [
-            name for name in subdirs if not name.startswith(".") and name != "tests"
-        ]
-        registry_files.update(
-            Path(directory) / name
-            for name in filenames
-            if Path(name).suffix in {".py", ".bib", ".md"}
-        )
+    for root in (repo_root / "mteb", repo_root / "docs"):
+        for directory, _, filenames in os.walk(root):
+            registry_files.update(
+                Path(directory) / name
+                for name in filenames
+                if Path(name).suffix in {".py", ".bib", ".md"}
+            )
     # pass 1: (old key, title) -> proposed key
     proposed: dict[tuple[str, str], str] = {}
     skipped: dict[str, str] = {}

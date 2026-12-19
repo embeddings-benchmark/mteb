@@ -517,8 +517,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
     # Import leaderboard module only when needed to avoid requiring leaderboard dependencies
     # for other CLI commands
     try:
-        import gradio as gr
-
         from mteb.leaderboard import get_leaderboard_app
     except ImportError as e:
         raise ImportError(
@@ -562,9 +560,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
         server_name=args.host,
         server_port=args.port,
         share=args.share,
-        theme=gr.themes.Soft(
-            font=[gr.themes.GoogleFont("Roboto Mono"), "Arial", "sans-serif"],
-        ),
         head=head,
     )
 

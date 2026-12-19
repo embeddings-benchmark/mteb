@@ -225,5 +225,5 @@ yamnet = ModelMeta(
   organization={IEEE}
 }
 """,
-    extra_requirements_groups=["torch-vggish-yamnet"],
+    extra_requirements_groups=["torch-vggish-yamnet==0.2.1"],
 )

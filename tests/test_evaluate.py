@@ -83,7 +83,7 @@ def test_sanitize_model(
             return 10
 
     model = MockEncoder()
-    wrapped, meta, _, _ = _sanitize_model(model)
+    wrapped, meta = _sanitize_model(model)
 
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
@@ -861,6 +861,13 @@ def test_precision_arg(tmp_path: Path):
     # a later default evaluation must not reuse the quantized result
     mteb.evaluate(model, task, cache=cache)
     assert default_path.exists()
+
+
+def test_encode_kwargs_recorded_as_experiment():
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    assert meta._with_encode_kwargs({"batch_size": 8}) is meta
+    experiment_meta = meta._with_encode_kwargs({"batch_size": 8, "truncate_dim": 4})
+    assert experiment_meta.experiment_kwargs == {"truncate_dim": 4}
 
 
 @pytest.mark.parametrize(

@@ -14,8 +14,8 @@ import mteb
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
+    _model_results_dir,
     _prepare_pr_body,
-    _remote_model_dir,
 )
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
@@ -124,6 +124,15 @@ def test_no_duplicates_in_tasks() -> None:
         f"get_task_names() returned {len(tasks)} tasks but {len(set(tasks))} unique tasks. "
         "There should be no duplicates."
     )
+
+
+def test_cached_results_round_trip(tmp_path: Path) -> None:
+    results = ResultCache(test_cache_path).load_results()
+    path = tmp_path / "results.json"
+    results.to_disk(path)
+    restored = mteb.BenchmarkResults.from_disk(path)
+    assert restored.model_revisions == results.model_revisions
+    assert restored.task_names == results.task_names
 
 
 def test_load_results():
@@ -492,29 +501,20 @@ def test_plain_revision_folder_without_model_meta_derives_from_path(
     # No model_meta.json here — only a task result file.
     (revision_dir / "SomeTask.json").write_text("{}", encoding="utf-8")
 
-    identity = ResultCache._get_model_name_and_revision_from_path(revision_dir)
-    assert identity is not None
-    model_name, revision, experiment_name, meta = identity
-    assert model_name == "sentence-transformers/all-MiniLM-L6-v2"
-    assert revision == "some_rev"
-    assert experiment_name is None
+    meta = ResultCache._get_model_meta_from_path(revision_dir)
     assert meta is not None
     assert meta.name == "sentence-transformers/all-MiniLM-L6-v2"
+    assert meta.revision == "some_rev"
+    assert meta.experiment_name is None
 
 
-def test_plain_revision_folder_unregistered_model_has_no_meta(
-    tmp_path: Path,
-) -> None:
-    """A plain revision folder for a model not in MODEL_REGISTRY gets model_meta=None."""
+def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     revision_dir = tmp_path / "results" / "totally__unregistered-model" / "some_rev"
     revision_dir.mkdir(parents=True)
-    (revision_dir / "SomeTask.json").write_text("{}", encoding="utf-8")
-
-    identity = ResultCache._get_model_name_and_revision_from_path(revision_dir)
-    assert identity is not None
-    model_name, revision, experiment_name, meta = identity
-    assert model_name == "totally/unregistered-model"
-    assert meta is None
+    meta = ResultCache._get_model_meta_from_path(revision_dir)
+    assert meta is not None
+    assert meta.name == "totally/unregistered-model"
+    assert meta.revision == "some_rev"
 
 
 def _setup_fake_remote(tmp_path: Path) -> tuple[Path, Path]:
@@ -731,7 +731,7 @@ def test_submit_results_skips_submitted_results(tmp_path: Path):
     cache_path, remote_path = _setup_fake_remote(tmp_path)
     test_model, _ = _setup_test_model_results(cache_path)
     cache = ResultCache(cache_path=cache_path)
-    remote_dir = _remote_model_dir(cache.remote_results_path, test_model)
+    remote_dir = _model_results_dir(cache.remote_results_path, test_model)
     shutil.copytree(
         cache.cache_path
         / "results"
@@ -764,7 +764,7 @@ def test_submit_results_skips_results_of_other_dataset_revision(
     remote_result = TaskResult.from_disk(local_file)
     remote_result.dataset_revision = "other-revision"
     remote_result.scores = {}
-    remote_dir = _remote_model_dir(cache.remote_results_path, test_model)
+    remote_dir = _model_results_dir(cache.remote_results_path, test_model)
     remote_dir.mkdir(parents=True)
     remote_result.to_disk(remote_dir / f"{task_name}.json")
     _commit_all(remote_path, "Add results of another dataset revision")
@@ -1045,7 +1045,8 @@ def overlapping_result_cache(tmp_path: Path) -> ResultCache:
     remote = ResultCache(cache_path=cache.remote_repo_path)
     model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
     _save_sts_result(cache, model, score=0.9)
-    _save_sts_result(remote, model, score=0.5)
+    remote_meta = model.model_copy(update={"contacts": ["remote"]})
+    _save_sts_result(remote, remote_meta, score=0.5)
     return cache
 
 
@@ -1053,6 +1054,7 @@ def test_overlapping_cache_results_prefer_local(
     overlapping_result_cache: ResultCache,
 ) -> None:
     (model_result,) = overlapping_result_cache.load_results().model_results
+    assert model_result.model_meta.contacts is None
 
     assert [(task.task_name, task.get_score()) for task in model_result] == [
         ("STS12", 0.9)

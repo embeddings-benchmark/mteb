@@ -79,13 +79,22 @@ def test_select_models(benchmark_results: BenchmarkResults) -> None:
 
 
 @pytest.mark.core
-def test_select_tasks(benchmark_results: BenchmarkResults) -> None:
-    tasks = [mteb.get_task("STS12")]
+@pytest.mark.parametrize("by_name", [True, False])
+def test_select_tasks(benchmark_results: BenchmarkResults, by_name: bool) -> None:
+    tasks = ["STS12"] if by_name else [mteb.get_task("STS12")]
     bench_res = benchmark_results.select_tasks(tasks=tasks)
     task_names = bench_res.task_names
     assert isinstance(task_names, list)
     assert len(task_names) == 1
     assert task_names[0] == "STS12"
+
+
+@pytest.mark.core
+def test_select_tasks_rejects_single_string(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    with pytest.raises(TypeError, match="`tasks` must be a list of strings"):
+        benchmark_results.select_tasks("STS12")
 
 
 def test_select_tasks_preserves_model_meta(tmp_path: Path) -> None:
@@ -196,13 +205,12 @@ def test_to_dataset_matches_pre_agg_df() -> None:
     bench = BenchmarkResults(
         model_results=[
             ModelResult(
-                model_name="mteb/baseline-random-encoder",
-                model_revision="2",
+                model_meta=mteb.get_model_meta(
+                    "mteb/baseline-random-encoder"
+                ).model_copy(update={"revision": "2"}),
                 task_results=[task_result((0.7, None))],
             ),
             ModelResult(
-                model_name="unregistered/test-model",
-                model_revision="test",
                 model_meta=model_meta,
                 task_results=[task_result((0.6, float("nan")))],
             ),
@@ -267,8 +275,9 @@ def _scored_model_result(
     mteb_version: str | None = "2.27.0",
 ) -> ModelResult:
     return ModelResult(
-        model_name=model_name,
-        model_revision=revision,
+        model_meta=ModelMeta.create_empty({"name": model_name}).model_copy(
+            update={"revision": revision}
+        ),
         task_results=[
             TaskResult(
                 task_name="SciFact",
@@ -322,7 +331,9 @@ def results_with_missing_revision() -> BenchmarkResults:
     # The benchmark summary table only includes registered models.
     name = "mteb/baseline-random-encoder"
     experiment = _scored_model_result(name, None, 0.5)
-    experiment.experiment_name = "named"
+    experiment.model_meta = experiment.model_meta.model_copy(
+        update={"experiment_kwargs": {"a": 1}}
+    )
     return BenchmarkResults(
         model_results=[
             _scored_model_result(name, None, 0.25),
@@ -373,7 +384,7 @@ def test_to_dataframe_keeps_missing_revision(
     if output_format == "wide":
         name = "mteb/baseline-random-encoder"
         assert df[(name, None, "")].item() == 0.25
-        assert df[(name, None, "named")].item() == 0.5
+        assert df[(name, None, "a_1")].item() == 0.5
         assert df[("sentence-transformers/all-MiniLM-L6-v2", "rev", "")].item() == 0.75
     else:
         assert sorted(df["score"]) == [0.25, 0.5, 0.75]
@@ -388,7 +399,7 @@ def test_get_aggregated_scores_keeps_missing_revision(
 
     assert {name: score["Mean(Task)"] for name, score in scores.items()} == {
         "mteb/baseline-random-encoder": 0.25,
-        "mteb/baseline-random-encoder (named)": 0.5,
+        "mteb/baseline-random-encoder (a=1)": 0.5,
         "sentence-transformers/all-MiniLM-L6-v2": 0.75,
     }
 
@@ -577,8 +588,9 @@ def test_join_revisions_compares_version_ranges(
             evaluation_time=1.0,
         )
         return ModelResult(
-            model_name="org/model-not-in-registry",
-            model_revision=revision,
+            model_meta=ModelMeta.create_empty(
+                {"name": "org/model-not-in-registry", "revision": revision}
+            ),
             task_results=[task_result],
         )
 
@@ -604,7 +616,7 @@ def test_get_aggregated_scores_without_benchmark_joins_model_parts(
         revision: str | None,
         task_name: str,
         score: float,
-        experiment_name: str | None = None,
+        experiment_kwargs: dict[str, bool] | None = None,
     ) -> ModelResult:
         task_result = TaskResult(
             dataset_revision="1",
@@ -622,9 +634,11 @@ def test_get_aggregated_scores_without_benchmark_joins_model_parts(
             evaluation_time=1.0,
         )
         return ModelResult(
-            model_name="org/model-not-in-registry",
-            model_revision=revision,
-            experiment_name=experiment_name,
+            model_meta=ModelMeta.create_empty(
+                {"name": "org/model-not-in-registry"}
+            ).model_copy(
+                update={"revision": revision, "experiment_kwargs": experiment_kwargs}
+            ),
             task_results=[task_result],
         )
 
@@ -632,7 +646,9 @@ def test_get_aggregated_scores_without_benchmark_joins_model_parts(
         model_results=[
             _model_result(first_revision, "NFCorpus", 0.2),
             _model_result("second", "Banking77Classification", 0.8),
-            _model_result("first", "NFCorpus", 0.6, experiment_name="normalize_False"),
+            _model_result(
+                "first", "NFCorpus", 0.6, experiment_kwargs={"normalize": False}
+            ),
         ]
     )
 
@@ -643,7 +659,7 @@ def test_get_aggregated_scores_without_benchmark_joins_model_parts(
             "Mean(Task)": pytest.approx(0.5),
             "Mean(TaskType)": pytest.approx(0.5),
         },
-        "org/model-not-in-registry (normalize_False)": {
+        "org/model-not-in-registry (normalize=False)": {
             "Mean(Task)": pytest.approx(0.6),
             "Mean(TaskType)": pytest.approx(0.6),
         },
@@ -795,7 +811,6 @@ def test_aggregate_scores_preserve_colliding_experiment_labels(
             base.model_copy(
                 update={
                     "model_meta": experiment,
-                    "experiment_name": experiment.experiment_name,
                 }
             )
         )
@@ -808,7 +823,7 @@ def test_aggregate_scores_preserve_colliding_experiment_labels(
 def test_dataframe_exports_each_experiment(include_model_revision):
     model = "mteb/baseline-random-encoder"
     runs = []
-    for experiment, score in [(None, 0.2), ("named", 0.8)]:
+    for experiment, score in [(None, 0.2), ({"a": 1}, 0.8)]:
         result = TaskResult(
             dataset_revision="1",
             task_name="SciFact",
@@ -826,9 +841,9 @@ def test_dataframe_exports_each_experiment(include_model_revision):
         )
         runs.append(
             ModelResult(
-                model_name=model,
-                model_revision="rev",
-                experiment_name=experiment,
+                model_meta=ModelMeta.create_empty(
+                    {"name": model, "revision": "rev", "experiment_kwargs": experiment}
+                ),
                 task_results=[result],
             )
         )
@@ -838,12 +853,12 @@ def test_dataframe_exports_each_experiment(include_model_revision):
     )
     assert dict(zip(long["experiment_id"], long["score"], strict=True)) == {
         "": 0.2,
-        "named": 0.8,
+        "a_1": 0.8,
     }
     wide = results.to_dataframe(include_model_revision=include_model_revision)
     key = (model, "rev") if include_model_revision else (model,)
     assert wide[(*key, "")].item() == 0.2
-    assert wide[(*key, "named")].item() == 0.8
+    assert wide[(*key, "a_1")].item() == 0.8
 
 
 @pytest.mark.parametrize("include_model_revision", [False, True])
@@ -906,14 +921,27 @@ def test_to_dataframe_wide_keeps_partly_evaluated_models(
     assert df[partial].isna().all()
 
 
+def test_to_disk_with_benchmark(cache_path: Path, tmp_path: Path) -> None:
+    """Results loaded for a benchmark hold its tasks, which can't be written to JSON."""
+    bench = Benchmark(
+        name="MockBenchmark", tasks=mteb.get_tasks(["Banking77Classification"])
+    )
+    results = ResultCache(cache_path).load_results(tasks=bench)
+    assert results.benchmark is bench
+    path = tmp_path / "results.json"
+
+    results.to_disk(path)
+
+    loaded = BenchmarkResults.from_disk(path)
+    assert loaded.model_names == results.model_names
+
+
 @pytest.mark.parametrize("cls", [ModelResult, BenchmarkResults])
 def test_load_saved_results_with_loader_name(cls, tmp_path):
     """Results read from the cache hold the name of the model loader, not the function."""
     meta = mteb.get_model_meta("mteb/baseline-random-encoder")
     loader_name = meta.loader.__name__
     model_result = ModelResult(
-        model_name=meta.name,
-        model_revision=meta.revision,
         task_results=[],
         model_meta=ModelMeta.model_construct(**{**dict(meta), "loader": loader_name}),
     )

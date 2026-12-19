@@ -131,10 +131,21 @@ class HybridSearch:
             )
 
         combined_name = f"mteb/baseline-hybrid-{self.fusion_name}-{'-'.join(names)}"
+        # Settings that differ from the defaults get their own results folder, so a
+        # cached score from another configuration is not reused.
+        experiment_kwargs: dict[str, Any] = {}
+        if list(self.weights) != [1.0 / len(models)] * len(models):
+            experiment_kwargs["weights"] = list(self.weights)
+        if sub_model_top_k is not None:
+            experiment_kwargs["sub_model_top_k"] = sub_model_top_k
+        if fusion_strategy == "rrf" and rrf_k != 60:
+            experiment_kwargs["rrf_k"] = rrf_k
+
         self.mteb_model_meta = ModelMeta.create_empty(
             overwrites={
                 "name": combined_name,
                 "model_type": ["hybrid"],
+                "experiment_kwargs": experiment_kwargs or None,
             }
         )
 

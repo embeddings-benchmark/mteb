@@ -403,7 +403,7 @@ omni2vec_3b = ModelMeta(
     model_type=["dense"],
     citation=_OMNI2VEC_CITATION,
     # the processors ignore size= before transformers 4.57
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 omni2vec_7b = ModelMeta(
@@ -432,5 +432,5 @@ omni2vec_7b = ModelMeta(
     model_type=["dense"],
     citation=_OMNI2VEC_CITATION,
     # the processors ignore size= before transformers 4.57
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

@@ -5,6 +5,8 @@ from typing import Any
 import pytest
 
 import mteb
+from mteb._requires_package import _unmet_requirement
+from mteb.benchmarks._create_table import _zero_shot_pct_cached
 from mteb.get_tasks import _TASKS_REGISTRY
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
@@ -98,28 +100,18 @@ def test_model_meta_hashable():
         )
     )
 
-    model2 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model2",
-            revision="test_rev2",
-            embed_dim=512,
-            experiment_kwargs={"param1": "value2"},
-        )
-    )
+    same_run = model1.model_copy(update={"contacts": ["other"]})
+    assert model1 == same_run
+    assert hash(model1) == hash(same_run)
+    assert len({model1, same_run}) == 1
 
-    model3 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model",
-            revision="test_rev",
-            embed_dim=384,
-            experiment_kwargs={"param1": "value1"},
-        )
-    )
-
-    assert hash(model1) == hash(model3)
-
-    assert len({model1, model2}) == 2
-    assert len({model1, model3}) == 1
+    for change in (
+        {"name": "test/other"},
+        {"revision": "other"},
+        {"embed_dim": 512},
+        {"experiment_kwargs": {"param1": "value2"}},
+    ):
+        assert model1 != model1.model_copy(update=change)
 
 
 @pytest.mark.parametrize(
@@ -250,6 +242,16 @@ def test_model_training_dataset_adapted():
     # MIRACLRetrieval not in training_datasets of deepvk/USER-bge-m3, but in
     # training_datasets of BAAI/bge-m3
     assert "MIRACLRetrieval" in model_meta.get_training_datasets()
+
+
+def test_zero_shot_percentage_does_not_lose_a_point():
+    """9 of 20 tasks are zero-shot, which is 45%. Float division gives 44.999..."""
+    model_meta = mteb.get_model_meta("intfloat/multilingual-e5-small")
+    trained = sorted(model_meta.get_training_datasets())[:11]
+    tasks = trained + [f"UnseenTask{i}" for i in range(9)]
+
+    assert model_meta.zero_shot_percentage(tasks) == 45
+    assert _zero_shot_pct_cached(model_meta.name, tuple(tasks)) == 45
 
 
 @pytest.mark.parametrize(
@@ -535,6 +537,14 @@ def test_load_sentence_transformer_via_get_model_meta():
     assert model_meta.loader.__name__ == "SentenceTransformerEncoderWrapper"
 
 
+def test_with_precision_preserves_experiment_kwargs():
+    meta = ModelMeta.create_empty({"experiment_kwargs": {"embed_dim": 10}})
+    quantized = meta._with_encode_kwargs({"precision": "int8"})
+    assert quantized.experiment_name == "embed_dim_10__output_dtypes_int8"
+    assert quantized._with_encode_kwargs({"precision": "int8"}) is quantized
+    assert meta.experiment_name == "embed_dim_10"
+
+
 def test_load_model_with_experiments():
     model_name = "mteb/baseline-random-encoder"
 
@@ -598,10 +608,58 @@ def test_model_meta_dependencies_not_existing_group():
         model_meta._check_requirements()
 
 
+@pytest.mark.parametrize(
+    ("entries", "command"),
+    [
+        (["transformers>=999.0.0"], 'pip install mteb "transformers>=999.0.0"'),
+        (
+            ["image", "transformers>=999.0.0"],
+            'pip install mteb[image] "transformers>=999.0.0"',
+        ),
+    ],
+)
+def test_model_meta_version_not_met(entries: list[str], command: str):
+    """An entry with a version is checked as a requirement and is part of the install command."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": entries}
+    )
+    with pytest.raises(
+        ImportError,
+        match=r"(?s)transformers>=999\.0\.0 \(installed: .*"
+        + re.escape(f"You can install it with `{command}`."),
+    ):
+        model_meta._check_requirements()
+
+
+def test_model_meta_auto_install_version(monkeypatch: pytest.MonkeyPatch):
+    """mteb is installed together with the version, so that its dependencies are resolved again."""
+    model_meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"extra_requirements_groups": ["transformers>=999.0.0"]}
+    )
+    monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
+    monkeypatch.setattr("mteb._requires_package.shutil.which", lambda _: None)
+    commands: list[list[str]] = []
+    monkeypatch.setattr(
+        "mteb._requires_package.subprocess.run",
+        lambda command, check: commands.append(command),
+    )
+
+    with pytest.raises(ImportError):
+        model_meta._check_requirements()
+
+    assert [command[-2:] for command in commands] == [["mteb", "transformers>=999.0.0"]]
+
+
+def test_unmet_requirement_accepts_prerelease(monkeypatch: pytest.MonkeyPatch):
+    """A version installed from git, like 5.21.0.dev0, meets a lower bound below it."""
+    monkeypatch.setattr("importlib.metadata.version", lambda _: "5.21.0.dev0")
+    assert _unmet_requirement("transformers>=5.15.0") is None
+
+
 def test_model_meta_dependencies_not_installed_group():
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     with pytest.raises(
@@ -609,7 +667,7 @@ def test_model_meta_dependencies_not_installed_group():
         match=(
             'Model google/vggish is missing required dependencies:( torchaudio; extra == "audio",)? '
             + re.escape(
-                'torch-vggish-yamnet==0.2.1; extra == "torch-vggish-yamnet".\nYou can install it with `pip install mteb[torch-vggish-yamnet,audio]`.'
+                'codecarbon<3.0.0,>=2.0.0; extra == "codecarbon".\nYou can install it with `pip install mteb[codecarbon,audio]`.'
             )
         ),
     ):
@@ -620,14 +678,14 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     """When MTEB_AUTO_INSTALL_EXTRAS is set, missing deps trigger an install attempt."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.setenv("MTEB_AUTO_INSTALL_EXTRAS", "1")
 
     install_calls: list[tuple[str | None, list[str]]] = []
 
-    def fake_install(name, groups):
+    def fake_install(name, groups, requirements=()):
         install_calls.append((name, list(groups)))
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fake_install)
@@ -640,19 +698,19 @@ def test_model_meta_auto_install_extras(monkeypatch: pytest.MonkeyPatch):
     assert len(install_calls) == 1
     name, groups = install_calls[0]
     assert name == "google/vggish"
-    assert "torch-vggish-yamnet" in groups
+    assert "codecarbon" in groups
 
 
 def test_model_meta_no_auto_install_by_default(monkeypatch: pytest.MonkeyPatch):
     """Without the env var, no install is attempted and the error is raised directly."""
     model_meta = mteb.get_model_meta("google/vggish").model_copy(
         update={
-            "extra_requirements_groups": ["torch-vggish-yamnet"],
+            "extra_requirements_groups": ["codecarbon"],
         }
     )
     monkeypatch.delenv("MTEB_AUTO_INSTALL_EXTRAS", raising=False)
 
-    def fail_install(name, groups):
+    def fail_install(name, groups, requirements=()):
         raise AssertionError("install should not be attempted")
 
     monkeypatch.setattr("mteb.models.model_meta._install_extras", fail_install)
@@ -796,3 +854,40 @@ def test_get_model_metas_rejects_single_string(name: str):
 def test_get_benchmarks_rejects_single_string():
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         mteb.get_benchmarks(names="MTEB(eng, v2)")
+
+
+def test_get_model_meta_fetch_from_hf_keeps_experiment_kwargs() -> None:
+    meta = mteb.get_model_meta(
+        "/path/to/local/model",
+        fetch_from_hf=True,
+        experiment_kwargs={"embed_dim": 256},
+    )
+
+    assert meta.experiment_kwargs == {"embed_dim": 256}
+
+
+def test_model_meta_merge_combines_framework_and_model_type() -> None:
+    base = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "revision": "rev1",
+            "framework": ["Transformers", "PyTorch"],
+            "model_type": ["dense"],
+            "embed_dim": 768,
+        }
+    )
+    overwrite = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "framework": ["Sentence Transformers", "PyTorch"],
+            "model_type": ["sparse"],
+            "max_tokens": 512,
+        }
+    )
+
+    merged = base.merge(overwrite)
+
+    assert merged.framework == ["Transformers", "PyTorch", "Sentence Transformers"]
+    assert merged.model_type == ["dense", "sparse"]
+    assert merged.embed_dim == 768
+    assert merged.max_tokens == 512

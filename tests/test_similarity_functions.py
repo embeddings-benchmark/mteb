@@ -546,6 +546,15 @@ def test_abs_encoder_distance_similarity_fn(
     torch.testing.assert_close(pairwise, torch.tensor(expected_pairwise))
 
 
+@pytest.mark.parametrize("similarity_fn_name", [None, ScoringFunction.COSINE])
+def test_abs_encoder_pairwise_cosine_accepts_1d_vectors(similarity_fn_name):
+    encoder = _DelegatingEncoder(similarity_fn_name)
+    a = torch.tensor([3.0, 4.0])
+    b = torch.tensor([2.0, 0.0])
+
+    torch.testing.assert_close(encoder.similarity_pairwise(a, b), torch.tensor(0.6))
+
+
 @pytest.mark.parametrize("fn", [cos_sim, dot_score, euclidean_sim, manhattan_sim])
 def test_similarity_accepts_1d_vectors(fn):
     a = torch.tensor([2.0, 0.0])

@@ -30,9 +30,14 @@ jobs:
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(uv version --short)" = "$GITHUB_REF_NAME"
+          uv run --no-project python scripts/tools/legacy_extras.py
           uv build
-          uv run --no-project --with packaging python scripts/build_core_package.py --edit-pyproject
+          uv run --no-project --with packaging python scripts/tools/build_core_package.py --edit-pyproject
           uv build
+          # the old extras are empty in the repository, so check that they are filled in
+          for wheel in dist/*.whl; do
+            unzip -p "$wheel" "*/METADATA" | grep 'extra == "nvembed"'
+          done
 
       - name: Smoke test each wheel and source distribution in isolation
         run: |

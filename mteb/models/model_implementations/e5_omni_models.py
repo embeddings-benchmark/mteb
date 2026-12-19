@@ -141,7 +141,7 @@ e5_omni_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 e5_omni_7b = ModelMeta(
@@ -180,5 +180,5 @@ e5_omni_7b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

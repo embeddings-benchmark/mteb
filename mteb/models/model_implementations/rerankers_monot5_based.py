@@ -53,6 +53,9 @@ class MonoT5Reranker(RerankerWrapper):
             AutoTokenizer,
         )
 
+        from mteb.models._fp32_scoring_head import TokenLogitUpcast
+        from mteb.models.sentence_transformer_wrapper import _is_low_precision
+
         if not self.device:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model_args = {}
@@ -80,6 +83,12 @@ class MonoT5Reranker(RerankerWrapper):
         logger.info(f"Using max_length of {self.tokenizer.model_max_length}")
         logger.info(f"Using token_false_id of {self.token_false_id}")
         logger.info(f"Using token_true_id of {self.token_true_id}")
+        # fp16/bf16 logits are rounded before the softmax, so nearby scores tie
+        lm_head = self.model.get_output_embeddings()
+        if _is_low_precision(lm_head.weight):
+            lm_head.register_forward_hook(
+                TokenLogitUpcast([self.token_false_id, self.token_true_id])
+            )
         self.max_length = min(
             2048, self.tokenizer.model_max_length
         )  # sometimes it's a v large number/max int

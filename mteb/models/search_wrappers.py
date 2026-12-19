@@ -65,6 +65,19 @@ def _select_loader_rows(
     )
 
 
+def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
+    """Select rows while preserving sparse tensors and variable-length token lists."""
+    import torch
+
+    if isinstance(embeddings, list):
+        return cast("Array", [embeddings[i] for i in indices])
+    if isinstance(embeddings, torch.Tensor):
+        # Sparse tensors do not support indexing with a list.
+        rows = torch.tensor(indices, device=embeddings.device)
+        return embeddings.index_select(0, rows)
+    return embeddings[indices]
+
+
 def chunked_full_corpus_search(  # noqa: PLR0913
     *,
     task_corpus: CorpusDatasetType,
@@ -271,6 +284,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             **encode_kwargs,
         )
 
+    if isinstance(all_doc_embeddings, np.ndarray):
+        all_doc_embeddings = torch.as_tensor(all_doc_embeddings)
+
     with timer("Computing similarity", split=hf_split, subset=hf_subset):
         for q_idx, qid in tqdm(
             query_idx_to_id.items(),
@@ -285,16 +301,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 continue
 
             doc_indices = [doc_id_to_idx[doc_id] for doc_id in ranked_ids]
-            candidate_embeddings: Array | list[Any]
-            if isinstance(all_doc_embeddings, (torch.Tensor, np.ndarray)):
-                docs = torch.as_tensor(all_doc_embeddings)
-                candidate_embeddings = docs.index_select(
-                    0, torch.tensor(doc_indices, device=docs.device)
-                )
-            else:
-                # Ragged (variable-length) multi-vector embeddings: a plain list of per-document
-                # tensors, which doesn't support fancy indexing with a list of indices.
-                candidate_embeddings = [all_doc_embeddings[idx] for idx in doc_indices]
+            candidate_embeddings = _select_embedding_rows(
+                all_doc_embeddings, doc_indices
+            )
 
             # Ensure the query embedding is scored as a batch of one.
             query_embedding = torch.as_tensor(query_embeddings[q_idx]).unsqueeze(0)
@@ -469,14 +478,7 @@ class SearchEncoderWrapper:
                 **encode_kwargs,
             )
         if query_positions is not None:
-            # Sparse tensors don't support indexing with a list
-            query_embeddings = (
-                query_embeddings.index_select(
-                    0, torch.tensor(query_positions, device=query_embeddings.device)
-                )
-                if isinstance(query_embeddings, torch.Tensor)
-                else query_embeddings[query_positions]
-            )
+            query_embeddings = _select_embedding_rows(query_embeddings, query_positions)
         query_idx_to_id = dict(enumerate(queries["id"]))
 
         if top_ranked is not None:
