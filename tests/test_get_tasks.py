@@ -45,6 +45,11 @@ def test_get_task_eval_splits_keeps_only_task_splits():
         get_task("NFCorpus", eval_splits=["dev"])
 
 
+def test_get_tasks_empty_selection():
+    assert len(get_tasks(tasks=[])) == 0
+    assert len(get_tasks(tasks=None)) > 0
+
+
 def test_get_tasks_eval_splits_skips_tasks_without_the_split():
     """Tasks without any of the requested splits are skipped, like tasks without the requested languages."""
     tasks = get_tasks(languages=["eng"], task_types=["Retrieval"], eval_splits=["dev"])

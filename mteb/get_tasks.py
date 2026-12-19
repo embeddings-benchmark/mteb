@@ -300,7 +300,7 @@ def get_tasks(  # noqa: PLR0913, PLR0917
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)
 
-    if tasks:
+    if tasks is not None:
         if domains or task_types or categories:
             logger.warning(
                 "When `tasks` is provided, other filters like domains, task_types, and categories are ignored. "
