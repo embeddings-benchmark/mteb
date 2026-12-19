@@ -1073,32 +1073,12 @@ class ResultCache:
             paths = [p for p in paths if p.stem in task_names]
         return paths
 
-    def _load_model_meta_from_cache(
-        self,
-        model_name: str,
-        revision: str,
-        experiment_name: str | None = None,
-    ) -> ModelMeta | None:
-        """Load ModelMeta from cache directory.
-
-        Args:
-            model_name: The model name.
-            revision: The model revision.
-            experiment_name: The name of the experiment folder. If None, the model's default ModelMeta is loaded.
-
-        Returns:
-            ModelMeta object if found, None otherwise.
-        """
-        model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        model_dir = self.cache_path / "results" / model_name_path / revision
-        if experiment_name is not None:
-            model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment_name
+    @staticmethod
+    def _load_model_meta_from_cache(model_dir: Path) -> ModelMeta | None:
         meta_file = model_dir / "model_meta.json"
 
         if not meta_file.exists():
-            logger.warning(
-                f"model_meta.json not found for {model_name} (revision: {revision})"
-            )
+            logger.warning(f"model_meta.json not found in {model_dir}")
             return None
 
         try:
@@ -1135,34 +1115,40 @@ class ResultCache:
             return []
 
         metas = [
-            self._load_model_meta_from_cache(model_name, revision, exp_dir.name)
+            self._load_model_meta_from_cache(exp_dir)
             for exp_dir in sorted(experiments_dir.iterdir())
             if exp_dir.is_dir()
         ]
         return [meta for meta in metas if meta is not None]
 
-    def _get_local_models(
-        self, *, require_model_meta: bool, include_experiments: bool
-    ) -> dict[tuple[ModelName, Revision], bool]:
-        """Like `get_models` for the local cache, but with `include_experiments` also revisions that only hold experiments.
-
-        Returns:
-            Each (model, revision) folder, mapped to whether it holds results of a run without experiment kwargs.
-        """
-        cache_paths = self.get_cache_paths(
-            require_model_meta=require_model_meta,
+    def _load_local_model_metas(
+        self,
+        model: str | None,
+        load_experiments: LoadExperimentEnum,
+    ) -> list[ModelMeta]:
+        """Load metadata once per local result folder, including requested experiments."""
+        paths = self.get_cache_paths(
+            models=[model] if model is not None else None,
+            require_model_meta=model is None,
             include_remote=False,
-            load_experiments=LoadExperimentEnum.MATCH_NAME
-            if include_experiments
-            else LoadExperimentEnum.NO_EXPERIMENTS,
+            load_experiments=load_experiments,
         )
-        local_models: dict[tuple[ModelName, Revision], bool] = {}
-        for path in cache_paths:
-            is_experiment = path.parent.parent.name == _EXPERIMENTS_FOLDER_NAME
-            folder = path.parents[2] if is_experiment else path.parent
-            key = (folder.parent.name, folder.name)
-            local_models[key] = local_models.get(key, False) or not is_experiment
-        return local_models
+        if not paths:
+            if model is None:
+                raise ValueError(
+                    "No models found in local cache. Please evaluate models first."
+                )
+            raise ValueError(
+                f"Model '{model}' not found in local cache. Please evaluate it first."
+            )
+
+        folders = dict.fromkeys(path.parent for path in paths)
+        models = []
+        for folder in folders:
+            meta = self._load_model_meta_from_cache(folder)
+            if meta is not None:
+                models.append(meta)
+        return models
 
     def _normalize_models(
         self,
@@ -1184,30 +1170,8 @@ class ResultCache:
         Raises:
             ValueError: If no models found or invalid input.
         """
-        include_experiments = load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS
-
         if models is None:
-            local_models = self._get_local_models(
-                require_model_meta=True, include_experiments=include_experiments
-            )
-            if not local_models:
-                raise ValueError(
-                    "No models found in local cache. Please evaluate models first."
-                )
-            normalized = []
-            for (model_name, revision), has_default_run in local_models.items():
-                model_meta = (
-                    self._load_model_meta_from_cache(model_name, revision)
-                    if has_default_run
-                    else None
-                )
-                if model_meta:
-                    normalized.append(model_meta)
-                if include_experiments:
-                    normalized.extend(
-                        self._load_experiment_metas_from_cache(model_name, revision)
-                    )
-            return normalized
+            return self._load_local_model_metas(None, load_experiments)
 
         if isinstance(models, (str, ModelMeta)):
             models_to_process: list[str | ModelMeta] = [models]
@@ -1232,32 +1196,7 @@ class ResultCache:
                         if experiment.experiment_name != model.experiment_name
                     )
             elif isinstance(model, str):
-                local_models = self._get_local_models(
-                    require_model_meta=False, include_experiments=include_experiments
-                )
-                model_dir_name = model.replace("/", "__").replace(" ", "_")
-                matching = [
-                    (name, rev, has_default_run)
-                    for (name, rev), has_default_run in local_models.items()
-                    if name == model_dir_name
-                ]
-                if not matching:
-                    raise ValueError(
-                        f"Model '{model}' not found in local cache. "
-                        "Please evaluate it first."
-                    )
-                for model_name, revision, has_default_run in matching:
-                    model_meta = (
-                        self._load_model_meta_from_cache(model_name, revision)
-                        if has_default_run
-                        else None
-                    )
-                    if model_meta:
-                        normalized.append(model_meta)
-                    if include_experiments:
-                        normalized.extend(
-                            self._load_experiment_metas_from_cache(model_name, revision)
-                        )
+                normalized.extend(self._load_local_model_metas(model, load_experiments))
             else:
                 raise TypeError(f"Invalid model type: {type(model)}")
 
