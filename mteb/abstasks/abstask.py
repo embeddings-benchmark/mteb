@@ -327,15 +327,23 @@ class AbsTask(ABC):  # noqa: PLR0904
             hf_subset: The subset of the dataset (e.g. "en").
         """
         predictions_path = self._predictions_path(prediction_folder)
-        existing_results: dict[str, Any] = {
-            "mteb_model_meta": {
-                "model_name": model.mteb_model_meta.name,
-                "revision": model.mteb_model_meta.revision,
-            }
+        current_model_meta = {
+            "model_name": model.mteb_model_meta.name,
+            "revision": model.mteb_model_meta.revision,
         }
+        existing_results: dict[str, Any] = {"mteb_model_meta": current_model_meta}
         if predictions_path.exists():
             with predictions_path.open("r", encoding="utf-8") as predictions_file:
-                existing_results = json.load(predictions_file)
+                loaded_results = json.load(predictions_file)
+            if loaded_results.get("mteb_model_meta") == current_model_meta:
+                existing_results = loaded_results
+            else:
+                logger.warning(
+                    "Overwriting existing predictions at %s: stored model %s does not match current model %s.",
+                    predictions_path,
+                    loaded_results.get("mteb_model_meta"),
+                    current_model_meta,
+                )
 
         if hf_subset not in existing_results:
             existing_results[hf_subset] = {}

@@ -147,3 +147,20 @@ def test_predictions(tmp_path: Path, task, expected):
         assert v_measure_score(expected[0], predictions[0]) == 1.0
     else:
         assert predictions == expected
+
+
+def test_predictions_overwrite_on_different_model(tmp_path: Path) -> None:
+    """Reusing a prediction folder with a different model updates mteb_model_meta."""
+    task = MockRetrievalTask()
+    for name in ("mteb/baseline-random-encoder", "mteb/baseline-random-sparse-encoder"):
+        mteb.evaluate(
+            mteb.get_model(name), task, prediction_folder=tmp_path, cache=None
+        )
+
+    with task._predictions_path(tmp_path).open(encoding="utf-8") as f:
+        full_predictions = json.load(f)
+
+    assert (
+        full_predictions["mteb_model_meta"]["model_name"]
+        == "mteb/baseline-random-sparse-encoder"
+    )
