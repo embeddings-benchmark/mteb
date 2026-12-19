@@ -41,7 +41,7 @@ class EPICSoundsA2VReranking(AbsTaskRetrieval):
         reference="https://epic-kitchens.github.io/epic-sounds/",
         dataset={
             "path": "mteb/EPICSoundsA2VReranking",
-            "revision": "5ad1ae0b1d5792feac6cd30abb2103a1f033db1c",
+            "revision": "8a6a6303ab533654f054b2a5edd29c96a5f608df",
         },
         type="Any2AnyReranking",
         category="a2v",
@@ -74,7 +74,7 @@ class EPICSoundsV2AReranking(AbsTaskRetrieval):
         reference="https://epic-kitchens.github.io/epic-sounds/",
         dataset={
             "path": "mteb/EPICSoundsV2AReranking",
-            "revision": "93aa7533c2ce6f1d671ec9c3ff686b228c6269e5",
+            "revision": "c6d50a06a2f5ebf6fae5d1b928460610b8dbd6c5",
         },
         type="Any2AnyReranking",
         category="v2a",
