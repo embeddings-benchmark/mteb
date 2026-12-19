@@ -6,15 +6,14 @@ class AVCapsOpenAT2VRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="AVCapsOpenAT2VRetrieval",
         description=(
-            "Audio and text to video retrieval on AVCaps clips that have an open Flickr licence. "
-            "The query is a clip's soundtrack together with a crowdsourced caption of what is seen, "
-            "and the target is the silent video of the same clip. Clips come from VidOR (YFCC100M "
-            "Flickr videos) and are cut to their first 30 seconds."
+            "Measures whether a model can combine a clip's sound with a caption of what is seen to find "
+            "that clip's silent video. Clips are AVCaps (VidOR / YFCC100M Flickr home videos) with an open "
+            "Flickr licence, cut to their first 30 seconds; the caption was written with the sound off."
         ),
         reference="https://ieeexplore.ieee.org/document/11029114/",
         dataset={
             "path": "mteb/AVCapsOpenAT2VRetrieval",
-            "revision": "51c46efc1e7d3c785770ad8c5bea648e6538059b",
+            "revision": "b4ba2d1703bab4e6e0351c926154cd2d8b917bde",
         },
         type="Any2AnyRetrieval",
         category="at2v",
@@ -22,7 +21,8 @@ class AVCapsOpenAT2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2008-04-09", "2014-04-28"),
+        # first Flickr upload of a clip to the release of the AVCaps captions
+        date=("2008-04-09", "2025-01-10"),
         domains=["Web", "AudioScene", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
         license="multiple",

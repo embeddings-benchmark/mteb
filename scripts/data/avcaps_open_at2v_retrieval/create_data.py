@@ -8,11 +8,15 @@ Target: the silent video of the same clip.
 3. Keep clips of at least 30 s whose Flickr licence is CC BY, BY-SA, BY-NC or BY-NC-SA. The media are cut and
    re-encoded, so NoDerivs clips are left out, as are All Rights Reserved, deleted and private ones.
 4. Cut every clip to its first 30 s: silent H.264 video (short side at most 360 px) and the soundtrack as
-   16 kHz mono FLAC of exactly 480,000 samples.
+   16 kHz mono FLAC of exactly 480,000 samples. Equal lengths mean duration gives no signal; 30 s keeps 1,588 of
+   AVCaps' 2,061 clips, and a shorter cut would keep more clips but give less sound per query.
 5. Drop clips with an all-zero soundtrack and exact duplicates (the lowest id is kept).
 6. Write queries, corpus, qrels and a metadata config with the attribution.
 
-The caption is drawn with a per-clip seed among the clip's visual captions of at least 4 words. One audio caption
+All three AVCaps splits are used, because the test split alone has only 79 eligible clips; the task is zero-shot.
+
+The caption is drawn with a per-clip seed among the clip's visual captions of at least 4 words, which skips
+one-phrase captions with no scene detail (in AVCaps only "A birthday celebration." is that short). One audio caption
 is drawn the same way and kept in the metadata only. Downloads, lookups and encodes are cached in the work dir.
 Needs ffmpeg with libx264 on the PATH and about 22 GB of free disk.
 
