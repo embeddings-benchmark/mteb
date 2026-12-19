@@ -50,7 +50,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Iterator, Sequence
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -1024,12 +1024,6 @@ class ResultCache:
         if not models:
             return paths
 
-        def revision_dir(path: Path) -> Path:
-            folder = path.parent
-            if folder.parent.name == _EXPERIMENTS_FOLDER_NAME:
-                return folder.parent.parent
-            return folder
-
         if isinstance(next(iter(models)), ModelMeta):
             match_kwargs = load_experiments is LoadExperimentEnum.MATCH_KWARGS
             wanted = {
@@ -1042,7 +1036,7 @@ class ResultCache:
             }
             filtered = []
             for path in paths:
-                folder = revision_dir(path)
+                folder = _revision_dir(path)
                 experiment = (
                     path.parent.name if match_kwargs and folder != path.parent else None
                 )
@@ -1054,7 +1048,7 @@ class ResultCache:
             m.replace("/", "__").replace(" ", "_")
             for m in cast("Sequence[str]", models)
         }
-        return [p for p in paths if revision_dir(p).parent.name in model_names]
+        return [p for p in paths if _revision_dir(p).parent.name in model_names]
 
     @staticmethod
     def _filter_paths_by_task(
@@ -1082,51 +1076,34 @@ class ResultCache:
             return None
 
         try:
-            with meta_file.open("r", encoding="utf-8") as f:
-                meta_dict = f.read()
-            return ModelMeta.model_validate_json_resolved(meta_dict)
+            return ModelMeta.model_validate_json_resolved(
+                meta_file.read_text(encoding="utf-8")
+            )
         except Exception as e:
             logger.warning(f"Failed to load ModelMeta from {meta_file}: {e}")
             return None
 
     def _load_experiment_metas_from_cache(
-        self,
-        model_name: str,
-        revision: str,
-    ) -> list[ModelMeta]:
-        """Load the ModelMeta of every experiment stored for a model revision in the cache directory.
-
-        Args:
-            model_name: The model name.
-            revision: The model revision.
-
-        Returns:
-            List of ModelMeta objects, one per experiment folder with a model_meta.json file.
-        """
-        model_name_path = model_name.replace("/", "__").replace(" ", "_")
-        experiments_dir = (
-            self.cache_path
-            / "results"
-            / model_name_path
-            / revision
-            / _EXPERIMENTS_FOLDER_NAME
-        )
+        self, revision_dir: Path
+    ) -> Iterator[ModelMeta]:
+        """Yield valid experiment metadata in folder name order."""
+        experiments_dir = revision_dir / _EXPERIMENTS_FOLDER_NAME
         if not experiments_dir.is_dir():
-            return []
+            return
 
-        metas = [
-            self._load_model_meta_from_cache(exp_dir)
-            for exp_dir in sorted(experiments_dir.iterdir())
-            if exp_dir.is_dir()
-        ]
-        return [meta for meta in metas if meta is not None]
+        for folder in sorted(experiments_dir.iterdir()):
+            if not folder.is_dir():
+                continue
+            meta = self._load_model_meta_from_cache(folder)
+            if meta is not None:
+                yield meta
 
     def _load_local_model_metas(
         self,
         model: str | None,
         load_experiments: LoadExperimentEnum,
     ) -> list[ModelMeta]:
-        """Load metadata once per local result folder, including requested experiments."""
+        """Load each local revision's default run followed by its requested experiments."""
         paths = self.get_cache_paths(
             models=[model] if model is not None else None,
             require_model_meta=model is None,
@@ -1142,17 +1119,21 @@ class ResultCache:
                 f"Model '{model}' not found in local cache. Please evaluate it first."
             )
 
-        folders = dict.fromkeys(path.parent for path in paths)
+        folders = {path.parent for path in paths}
+        revisions = {_revision_dir(path) for path in paths}
         models = []
-        for folder in folders:
-            meta = self._load_model_meta_from_cache(folder)
-            if meta is not None:
-                models.append(meta)
+        for revision in sorted(revisions):
+            if revision in folders:
+                meta = self._load_model_meta_from_cache(revision)
+                if meta is not None:
+                    models.append(meta)
+            if load_experiments is not LoadExperimentEnum.NO_EXPERIMENTS:
+                models.extend(self._load_experiment_metas_from_cache(revision))
         return models
 
     def _normalize_models(
         self,
-        models: Sequence[str] | Sequence[ModelMeta] | str | ModelMeta | None = None,
+        models: Sequence[str | ModelMeta] | str | ModelMeta | None = None,
         load_experiments: LoadExperimentEnum = LoadExperimentEnum.NO_EXPERIMENTS,
     ) -> list[ModelMeta]:
         """Normalize model input to list of ModelMeta objects.
@@ -1174,12 +1155,10 @@ class ResultCache:
             return self._load_local_model_metas(None, load_experiments)
 
         if isinstance(models, (str, ModelMeta)):
-            models_to_process: list[str | ModelMeta] = [models]
-        else:
-            models_to_process = cast("list[str | ModelMeta]", models)
+            models = [models]
 
         normalized = []
-        for model in models_to_process:
+        for model in models:
             if isinstance(model, ModelMeta):
                 if model.revision is None or model.name is None:
                     raise ValueError(
@@ -1191,7 +1170,7 @@ class ResultCache:
                     normalized.extend(
                         experiment
                         for experiment in self._load_experiment_metas_from_cache(
-                            model.name, model.revision
+                            _model_revision_dir(self.cache_path / "results", model)
                         )
                         if experiment.experiment_name != model.experiment_name
                     )
@@ -1250,7 +1229,7 @@ class ResultCache:
             experiments = [
                 experiment
                 for experiment in self._load_experiment_metas_from_cache(
-                    model.name, cast("str", model.revision)
+                    _model_revision_dir(self.cache_path / "results", model)
                 )
                 if _model_results_dir(self.remote_results_path, experiment)
                 not in included
@@ -1721,13 +1700,26 @@ def _format_model_names(models: list[ModelMeta], max_names: int = 2) -> str:
     return title
 
 
-def _model_results_dir(results_path: Path, model_meta: ModelMeta) -> Path:
-    """The results folder for one model revision and experiment."""
-    model_dir = (
+def _revision_dir(path: Path) -> Path:
+    """Return the revision directory for a default or experiment result file."""
+    folder = path.parent
+    if folder.parent.name == _EXPERIMENTS_FOLDER_NAME:
+        return folder.parent.parent
+    return folder
+
+
+def _model_revision_dir(results_path: Path, model_meta: ModelMeta) -> Path:
+    """The revision folder shared by default and experiment runs."""
+    return (
         results_path
         / model_meta.model_name_as_path()
         / (model_meta.revision or "no_revision_available")
     )
+
+
+def _model_results_dir(results_path: Path, model_meta: ModelMeta) -> Path:
+    """The results folder for one model revision and experiment."""
+    model_dir = _model_revision_dir(results_path, model_meta)
     if experiment := model_meta.experiment_name:
         model_dir = model_dir / _EXPERIMENTS_FOLDER_NAME / experiment
     return model_dir
