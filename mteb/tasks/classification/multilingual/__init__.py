@@ -1,7 +1,10 @@
 from .afri_hate_classification import AfriHateClassification
 from .afri_senti_classification import AfriSentiClassification
 from .afri_senti_lang_classification import AfriSentiLangClassification
-from .amazon_counterfactual_classification import AmazonCounterfactualClassification
+from .amazon_counterfactual_classification import (
+    AmazonCounterfactualClassification,
+    AmazonCounterfactualClassificationV2,
+)
 from .amazon_reviews_classification import AmazonReviewsClassification
 from .cameo_emotion_classification import CAMEOEmotionClassification
 from .catalonia_tweet_classification import CataloniaTweetClassification
@@ -21,9 +24,18 @@ from .kin_news_classification import KinNewsClassification
 from .language_classification import LanguageClassification
 from .m_in_ds14 import MInDS14Classification
 from .masakha_news_classification import MasakhaNEWSClassification
-from .massive_intent_classification import MassiveIntentClassification
-from .massive_scenario_classification import MassiveScenarioClassification
-from .mtop_domain_classification import MTOPDomainClassification
+from .massive_intent_classification import (
+    MassiveIntentClassification,
+    MassiveIntentClassificationV2,
+)
+from .massive_scenario_classification import (
+    MassiveScenarioClassification,
+    MassiveScenarioClassificationV2,
+)
+from .mtop_domain_classification import (
+    MTOPDomainClassification,
+    MTOPDomainClassificationV2,
+)
 from .mtop_intent_classification import MTOPIntentClassification
 from .multi_hate_classification import MultiHateClassification
 from .multilingual_sentiment_classification import MultilingualSentimentClassification
@@ -59,6 +71,7 @@ __all__ = [
     "AfriSentiClassification",
     "AfriSentiLangClassification",
     "AmazonCounterfactualClassification",
+    "AmazonCounterfactualClassificationV2",
     "AmazonReviewsClassification",
     "CAMEOEmotionClassification",
     "CataloniaTweetClassification",
@@ -74,10 +87,13 @@ __all__ = [
     "LanguageClassification",
     "MInDS14Classification",
     "MTOPDomainClassification",
+    "MTOPDomainClassificationV2",
     "MTOPIntentClassification",
     "MasakhaNEWSClassification",
     "MassiveIntentClassification",
+    "MassiveIntentClassificationV2",
     "MassiveScenarioClassification",
+    "MassiveScenarioClassificationV2",
     "MultiHateClassification",
     "MultilingualSentimentClassification",
     "NaijaSenti",
