@@ -58,6 +58,7 @@ PROMPTS = {
     "dark": "a very dark photo taken at night",
     "sky": "a photo of the sky or trees",
 }
+# README.md gives the reason for each limit and how many observations and species it removes.
 N_SPECIES = 40
 MAX_OBS_PER_SPECIES = 150
 MAX_PAGES = 29  # at most 29 x 200 = 5,800 observations scanned per species

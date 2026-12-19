@@ -16,7 +16,7 @@ class INatCallingSpeciesImageAudioClassification(AbsTaskClassification):
         reference="https://www.inaturalist.org",
         dataset={
             "path": "mteb/INatCallingSpeciesImageAudioClassification",
-            "revision": "afb8cebb517de39df6f6bc530b2c998007edb634",
+            "revision": "7fe1cf45cf337c62e00d9c440cc23b1ec24443a7",
         },
         type="ImageClassification",
         category="ia2c",
