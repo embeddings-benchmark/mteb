@@ -21,6 +21,7 @@ from .cross_lingual_semantic_discrimination_wmt21 import (
 )
 from .cur_ev1_retrieval import CUREv1Retrieval
 from .euro_pirq_retrieval import EuroPIRQRetrieval
+from .finnish_swedish_long_doc_retrieval import FinnishSwedishLongDocRetrieval
 from .fleurs import (
     FleursA2TRetrieval,
     FleursA2TRetrievalV2,
@@ -209,6 +210,7 @@ __all__ = [
     "CrossLingualSemanticDiscriminationWMT19",
     "CrossLingualSemanticDiscriminationWMT21",
     "EuroPIRQRetrieval",
+    "FinnishSwedishLongDocRetrieval",
     "FleursA2TRetrieval",
     "FleursA2TRetrievalV2",
     "FleursT2ARetrieval",
