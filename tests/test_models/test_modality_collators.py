@@ -202,3 +202,43 @@ def test_video_with_unsupported_audio(encoder):
     assert sample["video"]["array"].equal(
         dataset[0]["video"].get_frames_at([0, 3]).data
     )
+
+
+@pytest.mark.parametrize(
+    ("module_path", "class_name"),
+    [
+        ("mteb.models.model_implementations.slm_models", "SLMBaseWrapper"),
+        (
+            "mteb.models.model_implementations.granite_vision_embedding_models",
+            "GraniteVisionEmbeddingWrapper",
+        ),
+        ("mteb.models.model_implementations.webai_models", "ColVec1Wrapper"),
+    ],
+)
+def test_late_interaction_wrappers_concat_text_and_image_tokens(
+    module_path: str, class_name: str
+):
+    import importlib
+
+    import torch
+
+    cls = getattr(importlib.import_module(module_path), class_name)
+    wrapper = object.__new__(cls)
+    text_emb = torch.randn(2, 5, 8)
+    img_emb = torch.randn(2, 12, 8)
+    wrapper.get_text_embeddings = lambda *a, **kw: text_emb
+    wrapper.get_image_embeddings = lambda *a, **kw: img_emb
+
+    loader = DataLoader(
+        Dataset.from_dict({"text": ["a", "b"], "image": ["i1", "i2"]}),
+        batch_size=2,
+    )
+    out = wrapper.encode(
+        loader,
+        task_metadata=MockRetrievalTask.metadata,
+        hf_split="test",
+        hf_subset="default",
+    )
+    assert out.shape == (2, 17, 8)
+    assert torch.equal(out[:, :5], text_emb)
+    assert torch.equal(out[:, 5:], img_emb)
