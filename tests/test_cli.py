@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+import mteb
 from mteb.cli.build_cli import (
     _available_benchmarks,
     _available_tasks,
@@ -46,6 +47,17 @@ def test_available_benchmarks(capsys: pytest.CaptureFixture[str]):
     assert "MTEB(eng, v1)" in captured.out, (
         "Sample benchmark MTEB(eng, v1) task not found in available benchmarks"
     )
+
+
+def test_available_benchmarks_preserves_task_order(capsys: pytest.CaptureFixture[str]):
+    benchmark = mteb.get_benchmark("BEIR")
+    tasks = benchmark.tasks
+
+    _available_benchmarks(Namespace(benchmarks=["BEIR"]))
+
+    output = capsys.readouterr().out
+    assert output.index("ArguAna") < output.index("TRECCOVID")
+    assert benchmark.tasks is tasks
 
 
 run_task_fixures = [
