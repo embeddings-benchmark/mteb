@@ -131,6 +131,6 @@ mp_hdc_p1p2 = ModelMeta(
         "STSBenchmark",
     },
     output_dtypes=[OutputDType.FLOAT32],
-    extra_requirements_groups=["mp-hdc"],
+    extra_requirements_groups=["mp-hdc-inference==0.3.0"],
 )
 
