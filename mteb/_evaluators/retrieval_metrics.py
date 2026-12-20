@@ -679,7 +679,8 @@ def classification_scores(
 
     The class of a query is its relevant document. If the top-ranked document is relevant, the query counts as
     predicted correctly (so queries with several relevant documents are supported), otherwise the first relevant
-    document is the true class. Queries without results are always wrong.
+    document is the true class. Queries without results are always wrong. For binary AP, a missing positive
+    class ranks below retrieved scores, including zero and negative similarities.
 
     Args:
         qrels: Relevant documents of each query.
@@ -731,8 +732,9 @@ def classification_scores(
     classes = sorted(set(true_labels))
     if len(classes) == 2:
         positive_class = classes[1]
+        missing_score = float(np.finfo(np.float64).min)
         positive_scores = [
-            results.get(query_id, {}).get(positive_class, 0.0)
+            results.get(query_id, {}).get(positive_class, missing_score)
             for query_id, relevant in qrels.items()
             if any(score > 0 for score in relevant.values())
         ]
