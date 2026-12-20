@@ -193,7 +193,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
-        _reject_str(names=names)
+        _reject_str(names=names, revisions=revisions)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
