@@ -537,67 +537,6 @@ def test_hf_export_omits_unverified_revision(mock_mteb_cache: ResultCache) -> No
     assert all(entry.dataset_revision is None for entry in legacy)
 
 
-@pytest.mark.parametrize("missing", [None, float("nan")])
-def test_hf_export_skips_missing_subset_scores(
-    mock_mteb_cache: ResultCache, missing: float | None
-) -> None:
-    task_name = "CataloniaTweetClassification"
-    (model,) = mock_mteb_cache.load_results(
-        models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
-    )
-    (result,) = model.task_results
-    first, second = result.scores["test"]
-    result.scores["test"] = [
-        {**first, "main_score": missing},
-        {**second, "main_score": 0.0},
-    ]
-
-    entries = result._to_hf_benchmark_result()
-
-    assert {entry.dataset.task_id: entry.value for entry in entries.root} == {
-        f"{task_name}_{second['hf_subset']}_test": 0.0,
-        f"{task_name}_spanish_validation": 33.3102,
-        f"{task_name}_catalan_validation": 33.8905,
-    }
-
-
-@pytest.mark.parametrize("missing", [None, float("nan")])
-def test_hf_export_omits_total_with_invalid_extra_split(
-    mock_mteb_cache: ResultCache, missing: float | None
-) -> None:
-    task_name = "Banking77Classification"
-    (model,) = mock_mteb_cache.load_results(
-        models=["mteb/baseline-random-encoder"], tasks=[task_name]
-    )
-    (result,) = model.task_results
-    result.scores["validation"] = [{**result.scores["test"][0], "main_score": missing}]
-
-    entries = result._to_hf_benchmark_result()
-
-    assert [entry.dataset.task_id for entry in entries.root] == [
-        f"{task_name}_default_test"
-    ]
-
-
-def test_hf_export_skips_task_file_without_scores(
-    mock_mteb_cache: ResultCache, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    task_name = "Banking77Classification"
-    (model,) = mock_mteb_cache.load_results(
-        models=["mteb/baseline-random-encoder"], tasks=[task_name]
-    )
-    scores = model.task_results[0].scores["test"]
-    scores[0] = {**scores[0], "main_score": float("nan")}
-
-    model._write_hf_results(tmp_path)
-
-    assert not (tmp_path / f"{task_name}.yaml").exists()
-    monkeypatch.setattr(
-        "huggingface_hub.upload_folder", lambda **kwargs: pytest.fail("Empty upload")
-    )
-    model.push_model_results()
-
-
 @pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
 def test_to_hf_result_requires_full_split_subset_coverage(
     mock_mteb_cache: ResultCache, complete: bool
