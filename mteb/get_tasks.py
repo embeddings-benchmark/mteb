@@ -168,6 +168,8 @@ class MTEBTasks(tuple[AbsTask, ...]):
             pandas DataFrame.
         """
         _reject_str(properties=properties)
+        if not self:
+            return pd.DataFrame(columns=list(dict.fromkeys(properties)))
         data = []
         for task in self:
             data.append(
