@@ -664,3 +664,67 @@ def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
 
     assert scores["ndcg_at_1"] == 1.0
     assert scores["mrr_at_1"] == 1.0
+
+
+def test_corpus_dataloader_handles_none_titles() -> None:
+    """Corpus rows with None titles must not crash mapping or batch collation."""
+    from mteb._create_dataloaders import _retrieval_texts, create_dataloader
+    from mteb.types import PromptType
+
+    corpus = Dataset.from_dict(
+        {
+            "id": ["d1", "d2", "d3"],
+            "title": ["First Title", None, ""],
+            "text": ["body one", "body two", "body three"],
+        }
+    )
+
+    assert _retrieval_texts(corpus, PromptType.document) == [
+        "First Title body one",
+        "body two",
+        "body three",
+    ]
+
+    loader = create_dataloader(
+        corpus,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        prompt_type=PromptType.document,
+        batch_size=3,
+    )
+    (batch,) = list(loader)
+    assert batch["id"] == ["d1", "d2", "d3"]
+    assert batch["title"] == ["First Title", "", ""]
+    assert batch["text"] == ["First Title body one", "body two", "body three"]
+    assert batch["body"] == ["body one", "body two", "body three"]
+
+
+def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:
+    """All-None title columns normalize to empty strings; absent title columns stay absent."""
+    from mteb._create_dataloaders import create_dataloader
+    from mteb.types import PromptType
+
+    all_none = Dataset.from_dict(
+        {"id": ["d1", "d2"], "title": [None, None], "text": ["body one", "body two"]}
+    )
+    (batch,) = list(
+        create_dataloader(
+            all_none,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.document,
+            batch_size=2,
+        )
+    )
+    assert batch["title"] == ["", ""]
+    assert batch["text"] == ["body one", "body two"]
+
+    no_title = Dataset.from_dict({"id": ["d1"], "text": ["body one"]})
+    (batch_no_title,) = list(
+        create_dataloader(
+            no_title,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.document,
+            batch_size=1,
+        )
+    )
+    assert "title" not in batch_no_title
+    assert batch_no_title["text"] == ["body one"]
