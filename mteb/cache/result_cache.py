@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import gzip
 import io
 import json
@@ -988,7 +987,6 @@ class ResultCache:
         return list(set(tasks))
 
     @staticmethod
-    @functools.lru_cache(maxsize=4096)
     def _get_model_meta_from_path(revision_path: Path) -> ModelMeta | None:
         """Read metadata once per folder. Only plain runs can be identified by path."""
         model_meta_path = revision_path / "model_meta.json"
@@ -1510,8 +1508,14 @@ class ResultCache:
             }
 
         runs: dict[ModelMeta, dict[str, TaskResult]] = defaultdict(dict)
+        # Reuse metadata across task files, but pick up edits on the next load.
+        metadata_by_dir: dict[Path, ModelMeta | None] = {}
         for path in paths:
-            model_meta = self._get_model_meta_from_path(path.parent)
+            if path.parent not in metadata_by_dir:
+                metadata_by_dir[path.parent] = self._get_model_meta_from_path(
+                    path.parent
+                )
+            model_meta = metadata_by_dir[path.parent]
             if model_meta is None:
                 continue
             experiment_name = model_meta.experiment_name

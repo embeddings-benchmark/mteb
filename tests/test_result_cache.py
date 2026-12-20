@@ -126,6 +126,19 @@ def test_no_duplicates_in_tasks() -> None:
     )
 
 
+def test_load_results_reads_updated_model_metadata(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path)
+    meta = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, meta.model_copy(update={"embed_dim": 384}))
+    first = cache.load_results()
+
+    _save_sts_result(cache, meta.model_copy(update={"embed_dim": 768}))
+    second = cache.load_results()
+
+    assert first[0].model_meta.embed_dim == 384
+    assert second[0].model_meta.embed_dim == 768
+
+
 def test_cached_results_round_trip(tmp_path: Path) -> None:
     results = ResultCache(test_cache_path).load_results()
     path = tmp_path / "results.json"
