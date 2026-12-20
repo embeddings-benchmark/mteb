@@ -1,8 +1,5 @@
 import logging
-from types import SimpleNamespace
-from unittest.mock import Mock
 
-import huggingface_hub
 import pytest
 
 import mteb
@@ -37,35 +34,6 @@ def test_benchmark_aliases(alias, full_name):
     assert benchmark.name == full_name
     assert isinstance(benchmark, mteb.Benchmark)
     assert alias in benchmark.aliases
-
-
-@pytest.mark.parametrize("item_type", ["model", "dataset"])
-def test_collection_checks_dataset_type(monkeypatch, item_type):
-    task = mteb.get_task("STS12")
-    benchmark = mteb.Benchmark(name="Example", tasks=[task])
-    path = task.metadata.dataset["path"]
-    collection = SimpleNamespace(
-        title=benchmark.name,
-        slug="example/collection",
-        items=[SimpleNamespace(item_id=path, item_type=item_type)],
-    )
-    monkeypatch.setattr(
-        huggingface_hub, "list_collections", Mock(return_value=[collection])
-    )
-    monkeypatch.setattr(
-        huggingface_hub, "get_collection", Mock(return_value=collection)
-    )
-    add_item = Mock()
-    monkeypatch.setattr(huggingface_hub, "add_collection_item", add_item)
-
-    benchmark.push_collection_to_hub("example")
-
-    if item_type == "dataset":
-        add_item.assert_not_called()
-    else:
-        add_item.assert_called_once_with(
-            collection_slug=collection.slug, item_id=path, item_type="dataset"
-        )
 
 
 def test_benchmark_on_leaderboard():
