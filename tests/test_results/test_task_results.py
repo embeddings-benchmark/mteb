@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -245,6 +246,41 @@ def test_merge_across_mteb_versions():
 
     # Verify that CO2 emissions are summed when both are present
     assert merged.kg_co2_emissions == pytest.approx(0.07)
+
+
+@pytest.mark.parametrize("version", ["1.6.36", None])
+def test_historic_version_round_trip(tmp_path: Path, version: str | None):
+    source = tests_folder / "historic_results" / "ArxivClassification.json"
+    data = json.loads(source.read_bytes())
+    if version is None:
+        del data["mteb_version"]
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    TaskResult.from_disk(path).to_disk(path)
+    loaded = TaskResult.from_disk(path)
+    assert loaded.mteb_version == version
+    assert loaded.scores["test"][0]["mteb_version"] == version
+
+
+@pytest.mark.parametrize("per_subset", [True, False])
+def test_merge_saved_legacy_version_placeholder(tmp_path: Path, per_subset: bool):
+    source = tests_folder / "historic_results" / "Banking77Classification.json"
+    data = json.loads(source.read_bytes())
+    data["mteb_version"] = "mteb version not available"
+    if per_subset:
+        data["scores"]["test"][0]["mteb_version"] = data["mteb_version"]
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+    old = TaskResult.from_disk(path)
+    assert old.mteb_version is None
+    assert TaskResult.from_disk(path, only_main_score=True).mteb_version is None
+    new = TaskResult.from_disk(source)
+    new.scores = {"dev": new.scores["test"]}
+
+    merged = old.merge(new)
+    assert merged.mteb_version == new.mteb_version
+    assert merged.scores["test"][0].get("mteb_version") is None
 
 
 def test_merge_without_per_subset_version():

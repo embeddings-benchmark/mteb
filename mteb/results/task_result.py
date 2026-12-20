@@ -61,6 +61,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 log_once = LogOnce(logger)
 
+_LEGACY_UNKNOWN_VERSION = "mteb version not available"
+
 
 def _parse_mteb_version_min(version_str: str | None) -> Version | None:
     """Parse a stored mteb_version, which may be a range like "2.12.16-2.15.4".
@@ -303,11 +305,16 @@ class TaskResult(BaseModel):  # noqa: PLR0904
     @model_validator(mode="after")
     def _backfill_per_subset_mteb_version(self) -> Self:
         """Backfill mteb_version from top-level into subsets that lack it."""
-        if self.mteb_version is None:
-            return self
+        legacy_unknown = self.mteb_version == _LEGACY_UNKNOWN_VERSION
+        if legacy_unknown:
+            self.mteb_version = None
         for split_scores in self.scores.values():
             for i, subset_scores in enumerate(split_scores):
-                if "mteb_version" not in subset_scores:
+                if subset_scores.get("mteb_version") == _LEGACY_UNKNOWN_VERSION:
+                    split_scores[i] = {**subset_scores, "mteb_version": None}
+                elif (
+                    legacy_unknown or self.mteb_version is not None
+                ) and "mteb_version" not in subset_scores:
                     split_scores[i] = {
                         **subset_scores,
                         "mteb_version": self.mteb_version,
@@ -541,7 +548,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             "dataset_revision", "dataset revision not available"
         )
         task_name = scores.pop("mteb_dataset_name")
-        mteb_version = scores.pop("mteb_version", "mteb version not available")
+        mteb_version = scores.pop("mteb_version", None)
 
         # calculate evaluation time across all splits (move to top level)
         evaluation_time = 0
@@ -577,6 +584,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         main_score = task.metadata.main_score
         for split_score in scores.values():
             for hf_subset_scores in split_score.values():
+                hf_subset_scores["mteb_version"] = mteb_version
                 for name, prev_name in [
                     (ScoringFunction.COSINE.value, "cos_sim"),
                     (ScoringFunction.MANHATTAN.value, "manhattan"),
@@ -721,6 +729,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         Returns:
             The created TaskResult object.
         """
+        if data.get("mteb_version") == _LEGACY_UNKNOWN_VERSION:
+            data["mteb_version"] = None
         return cls.model_construct(**data)
 
     def _long_columns(self, *, trained_on: bool) -> dict[str, list[Any]]:
