@@ -519,6 +519,21 @@ def test_plain_revision_folder_without_model_meta_derives_from_path(
     assert meta.experiment_name is None
 
 
+def test_plain_run_under_experiments_directory(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path / "experiments" / "cache")
+    meta = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, meta)
+    cache.get_task_result_path("STS12", meta).with_name("model_meta.json").unlink()
+
+    results = cache.load_results(require_model_meta=False)
+
+    assert results.model_names == ["org/model"]
+    experiment_dir = (
+        cache.get_task_result_path("STS12", meta).parent / "experiments" / "a_test"
+    )
+    assert cache._get_model_meta_from_path(experiment_dir) is None
+
+
 def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     revision_dir = tmp_path / "results" / "totally__unregistered-model" / "some_rev"
     revision_dir.mkdir(parents=True)
