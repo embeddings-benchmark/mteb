@@ -993,7 +993,7 @@ class ResultCache:
         """Read metadata once per folder. Only plain runs can be identified by path."""
         model_meta_path = revision_path / "model_meta.json"
         if not model_meta_path.exists():
-            if _EXPERIMENTS_FOLDER_NAME in revision_path.parts:
+            if revision_path.parent.name == _EXPERIMENTS_FOLDER_NAME:
                 logger.warning(
                     f"No model_meta.json in experiment folder {revision_path} "
                     "— skipping every result file under it."
