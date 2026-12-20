@@ -462,7 +462,9 @@ class Benchmark:
                 collection_slug=existing_collection.slug
             )
 
-        existing_items = {item.item_id for item in collection.items}
+        existing_items = {
+            item.item_id for item in collection.items if item.item_type == "dataset"
+        }
 
         for task in self.tasks:
             tasks = (
