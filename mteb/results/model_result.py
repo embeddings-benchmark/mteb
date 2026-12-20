@@ -608,8 +608,7 @@ class ModelResult(BaseModel):
         Args:
             path: The path to the file to save.
         """
-        with path.open("w", encoding="utf-8") as f:
-            f.write(self.model_dump_json(indent=2))
+        path.write_text(self.model_dump_json(indent=2), encoding="utf-8")
 
     @classmethod
     def from_disk(cls, path: Path) -> ModelResult:
