@@ -168,6 +168,7 @@ class _SubsetMainScore(TypedDict):
 class _MainScoreResult(TypedDict):
     """`TaskResult` fields with `scores` reduced to the main scores; other keys are dropped while parsing."""
 
+    dataset_id: NotRequired[str | None]
     dataset_revision: str | None
     task_name: str
     mteb_version: str | None
@@ -186,7 +187,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
     Attributes:
         task_name: The name of the MTEB task.
-        dataset_revision: The revision dataset for the task on HuggingFace dataset hub.
+        dataset_id: Hugging Face dataset repository at evaluation time, if recorded.
+        dataset_revision: Revision of the dataset used for evaluation.
         mteb_version: The version of the MTEB used to evaluate the model.
         scores: The scores of the model on the dataset. The scores is a dictionary with the following structure; dict[SplitName, list[Scores]].
             Where Scores is a dictionary with the following structure; dict[str, Any]. Where the keys and values are scores. Split is the split of
@@ -221,6 +223,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         }
     """
 
+    dataset_id: str | None = None
     dataset_revision: str
     task_name: str
     mteb_version: str | None
@@ -279,7 +282,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                 flat_scores[split].append(_scores)
 
         return TaskResult(
-            dataset_revision=task.metadata.revision,
+            dataset_id=task_meta.dataset["path"],
+            dataset_revision=task_meta.revision,
             task_name=task.metadata.name,
             mteb_version=cls._compute_top_level_mteb_version(flat_scores) or mteb_ver,
             scores=flat_scores,
@@ -618,6 +622,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             kg_co2_emissions=None,
             evaluation_phases=data.get("evaluation_phases"),
         )
+        result.dataset_id = None
         result.dataset_revision = dataset_revision
         result.mteb_version = mteb_version
         return result
@@ -999,6 +1004,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         mteb_ver = self._compute_top_level_mteb_version(merged_scores)
 
         merged_results = TaskResult(
+            dataset_id=new_results.dataset_id,
             dataset_revision=new_results.dataset_revision,
             task_name=new_results.task_name,
             mteb_version=mteb_ver,
@@ -1069,11 +1075,15 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         return missing_splits
 
-    def _hf_dataset_revision(self) -> str | None:
-        """Export the revision used to score the task, omitting the historic placeholder."""
-        if self.dataset_revision == _UNKNOWN_DATASET_REVISION:
-            return None
-        return self.dataset_revision
+    def _hf_dataset(self, metadata: TaskMetadata) -> tuple[str, str | None]:
+        """Keep the evaluated revision paired with its repository."""
+        revision: str | None = self.dataset_revision
+        # Older results lack the repository ID, and the task may have moved.
+        if revision == _UNKNOWN_DATASET_REVISION or (
+            self.dataset_id is None and revision != metadata.revision
+        ):
+            revision = None
+        return self.dataset_id or metadata.dataset["path"], revision
 
     @deprecated(
         "HF deprecated `EvalResults` in favor of `Benchmarks` and it's results. "
@@ -1086,6 +1096,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             List of EvalResult objects for each split and subset.
         """
         task_metadata = self.task.metadata
+        dataset_id, dataset_revision = self._hf_dataset(task_metadata)
         task_type = task_metadata._hf_task_type()[0]
         results = []
         for split, scores in self.scores.items():
@@ -1095,11 +1106,11 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                     EvalResult(
                         task_type=task_type,
                         task_name=task_metadata.type,
-                        dataset_type=task_metadata.dataset["path"],
+                        dataset_type=dataset_id,
                         dataset_name=f"{task_metadata.name} ({subset})",
                         dataset_config=subset,
                         dataset_split=split,
-                        dataset_revision=self._hf_dataset_revision(),
+                        dataset_revision=dataset_revision,
                         metric_type=task_metadata.main_score,
                         metric_name=task_metadata.main_score,
                         metric_value=subset_results["main_score"],
@@ -1113,8 +1124,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         from mteb.get_tasks import get_task
 
         task_metadata = get_task(self.task_name).metadata
-        dataset_id = task_metadata.dataset["path"]
-        dataset_revision = self._hf_dataset_revision()
+        dataset_id, dataset_revision = self._hf_dataset(task_metadata)
         eval_results = []
         evaluated_pairs = set()
 

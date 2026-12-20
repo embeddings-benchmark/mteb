@@ -112,6 +112,7 @@ def test_task_results_get_score_scripts():
 def test_task_results_to_dict(task_result: TaskResult):
     mteb_ver = mteb.__version__
     dict_repr = {
+        "dataset_id": "dummy_dataset",
         "dataset_revision": "1.0",
         "task_name": "dummy_task",
         "mteb_version": mteb_ver,
@@ -214,6 +215,7 @@ def test_merge_across_mteb_versions():
     )
 
     new = TaskResult(
+        dataset_id="dummy_dataset",
         dataset_revision="1.0",
         task_name="dummy_task",
         mteb_version="2.20.1",
@@ -233,6 +235,7 @@ def test_merge_across_mteb_versions():
 
     assert existing.is_mergeable(new)
     merged = existing.merge(new)
+    assert merged.dataset_id == "dummy_dataset"
 
     # Both subsets should be present
     assert len(merged.scores["train"]) == 2
@@ -324,6 +327,7 @@ def test_from_disk_only_main_score_matches_slow_path_for_current_format(
 ):
     """The fast path in `from_disk(..., only_main_score=True)` must agree with the slow path."""
     result = TaskResult(
+        dataset_id="dummy_dataset",
         dataset_revision="1.0",
         task_name="dummy_task",
         mteb_version="2.27.0",
@@ -463,15 +467,38 @@ def test_hf_export_uses_evaluated_revision(
         models=["mteb/baseline-random-encoder"], tasks=["Banking77Classification"]
     )
     (result,) = model.task_results
-    cached = result.model_copy(update={"dataset_revision": revision})
+    cached = result.model_copy(
+        update={"dataset_id": "original/banking77", "dataset_revision": revision}
+    )
 
     entries = yaml.safe_load(cached._to_hf_benchmark_result().to_yaml())
 
     assert len(entries) == 2
-    assert all(entry["dataset"].get("revision") == expected for entry in entries)
+    for entry in entries:
+        assert entry["dataset"]["id"] == "original/banking77"
+        assert entry["dataset"].get("revision") == expected
     with pytest.warns(DeprecationWarning, match="HF deprecated"):
         (legacy,) = cached.get_hf_eval_results()
+    assert legacy.dataset_type == "original/banking77"
     assert legacy.dataset_revision == expected
+
+
+def test_hf_export_omits_unverified_revision(mock_mteb_cache: ResultCache) -> None:
+    (model,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=["BelebeleRetrieval"]
+    )
+    (result,) = model.task_results
+    assert result.dataset_id is None
+    assert result.dataset_revision.startswith("75b39939")
+
+    entries = yaml.safe_load(result._to_hf_benchmark_result().to_yaml())
+    assert entries
+    for entry in entries:
+        assert entry["dataset"]["id"] == "mteb/belebele"
+        assert "revision" not in entry["dataset"]
+    with pytest.warns(DeprecationWarning, match="HF deprecated"):
+        legacy = result.get_hf_eval_results()
+    assert all(entry.dataset_revision is None for entry in legacy)
 
 
 @pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
