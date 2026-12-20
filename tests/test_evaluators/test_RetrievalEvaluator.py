@@ -16,7 +16,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.retrieval import general_args
-from mteb.models.search_wrappers import SearchEncoderWrapper
+from mteb.models.search_wrappers import SearchEncoderWrapper, _top_k_documents
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
 from mteb.timing import TimingStack
@@ -375,6 +375,52 @@ def test_retrieval_without_cutoff_one() -> None:
     assert scores["recall_at_10"] == 0.5
     assert "recall_at_1" not in scores
     assert "accuracy" not in scores
+
+
+@pytest.mark.parametrize("top_k", [0, 2, 10])
+def test_top_k_documents_preserves_scores(top_k: int) -> None:
+    ids = ["a", "10", "2", "é"]
+    scores = torch.tensor(
+        [[2, -1, -1, -1], [2, 1 + 2**-30, 1, 0], [0, 0, 0, 0]], dtype=torch.float64
+    )
+
+    values, indices = _top_k_documents(scores, ids, top_k)
+
+    for row, (values_row, indices_row) in enumerate(zip(values, indices, strict=True)):
+        expected = sorted(zip(scores[row].tolist(), ids, strict=True), reverse=True)[
+            :top_k
+        ]
+        actual = [
+            (score, ids[i]) for score, i in zip(values_row, indices_row, strict=True)
+        ]
+        assert sorted(actual, reverse=True) == expected
+
+
+@pytest.mark.parametrize(
+    "chunk_size", [1, 6, 12, None], ids=["single", "partial", "full", "rerank"]
+)
+def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> None:
+    class RetrievalAtTen(MockRetrievalTask):
+        k_values = (10,)
+
+    task = RetrievalAtTen()
+    task.load_data()
+    split = task.dataset["default"]["test"]
+    ids = list("abcdefghijkl")
+    # Identical text gives every document the same baseline embedding.
+    split["corpus"] = Dataset.from_dict({"id": ids, "text": ["same"] * len(ids)})
+    split["relevant_docs"] = {
+        qid: dict.fromkeys(ids[2:], 1) for qid in split["queries"]["id"]
+    }
+    if chunk_size is None:
+        split["top_ranked"] = {"q1": ids, "q2": ids[::-1]}
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    if chunk_size is not None:
+        model = SearchEncoderWrapper(model, corpus_chunk_size=chunk_size)
+    result = mteb.evaluate(model, task, cache=None)[0]
+
+    assert result.scores["test"][0]["recall_at_10"] == 1.0
 
 
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
