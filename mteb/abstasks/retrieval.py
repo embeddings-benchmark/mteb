@@ -11,6 +11,7 @@ from datasets import Dataset, DatasetDict, concatenate_datasets
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -416,6 +417,7 @@ class AbsTaskRetrieval(AbsTask):
                 results,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -763,7 +765,7 @@ class AbsTaskRetrieval(AbsTask):
         """Converts a reranking task to re-ranking by loading predictions from previous model run where the `prediction_folder` was specified.
 
         Args:
-            top_ranked_path: Path to file or folder with the top ranked predictions.
+            top_ranked_path: Path to a prediction file or a folder containing exactly one matching file for this task, including subfolders.
             top_k: Number of results to load.
 
         Returns:
@@ -806,10 +808,12 @@ class AbsTaskRetrieval(AbsTask):
                     candidates = values
                     if self.ignore_identical_ids:
                         candidates = {k: v for k, v in values.items() if k != query_id}
-                    sorted_keys = sorted(
-                        candidates, key=lambda k: candidates[k], reverse=True
-                    )
-                    top_k_sorted[query_id] = sorted_keys[:candidate_limit]
+                    top_k_sorted[query_id] = [
+                        doc_id
+                        for doc_id, _ in rank_documents(
+                            candidates.items(), candidate_limit
+                        )
+                    ]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self

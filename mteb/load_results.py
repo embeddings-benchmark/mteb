@@ -1,54 +1,26 @@
 from __future__ import annotations
 
-import json
-import logging
 import sys
 from typing import TYPE_CHECKING
 
-from mteb.abstasks.abstask import AbsTask
-from mteb.models.model_meta import ModelMeta
-from mteb.results import BenchmarkResults, ModelResult, TaskResult
-
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
-    from pathlib import Path
 
-    from mteb.types import ModelName, Revision
+    from mteb.abstasks.abstask import AbsTask
+    from mteb.models.model_meta import ModelMeta
+    from mteb.results import BenchmarkResults
 
 if sys.version_info >= (3, 13):
     from warnings import deprecated
 else:
     from typing_extensions import deprecated
 
-logger = logging.getLogger(__name__)
-
-
-def _model_name_and_revision(
-    revision_path: Path, fallback_to_path: bool
-) -> tuple[ModelName, Revision] | None:
-    model_meta = revision_path / "model_meta.json"
-    model_path = revision_path.parent
-    if not model_meta.exists() and fallback_to_path:
-        logger.info(
-            f"model_meta.json not found in {revision_path}, extracting model_name and revision from the path"
-        )
-        model_name, revision = model_path.name, revision_path.name
-    elif not model_meta.exists():
-        return None
-    else:
-        with model_meta.open("r", encoding="utf-8") as f:
-            model_meta_json = json.load(f)
-            model_name = model_meta_json["name"]
-            revision = model_meta_json["revision"]
-
-    return model_name, revision
-
 
 @deprecated(
     "`load_results` is deprecated and will be removed in future versions. "
     "Please use the `ResultCache`'s `.load_results` method instead."
 )
-def load_results(  # noqa: PLR0914
+def load_results(
     results_repo: str = "https://github.com/embeddings-benchmark/results",
     download_latest: bool = True,
     models: Iterable[ModelMeta] | Sequence[str] | None = None,
@@ -76,92 +48,16 @@ def load_results(  # noqa: PLR0914
     Returns:
         A BenchmarkResults object containing the results for the specified models and tasks.
     """
-    from mteb.cache import ResultCache
+    from mteb.cache import LoadExperimentEnum, ResultCache
 
     cache = ResultCache()
     if download_latest:
         cache.download_from_remote(remote=results_repo, download_latest=download_latest)
-    repo_directory = cache.cache_path
-    model_paths = [p for p in (repo_directory / "results").glob("*") if p.is_dir()]
-    model_paths += [
-        p for p in (repo_directory / "remote" / "results").glob("*") if p.is_dir()
-    ]
-
-    if models is not None:
-        models_to_keep = {}
-        for model in models:
-            if isinstance(model, ModelMeta):
-                models_to_keep[model.name] = model.revision
-            else:
-                models_to_keep[model] = None
-    else:
-        models_to_keep = None
-
-    task_names: dict[str, AbsTask | None] = {}
-    if tasks is not None:
-        for task_ in tasks:
-            if isinstance(task_, AbsTask):
-                task_names[task_.metadata.name] = task_
-            else:
-                task_names[task_] = None
-
-    model_results = []
-    for model_path in model_paths:  # noqa: PLR1702
-        model_revisions = model_path.glob("*")
-
-        for revision_path in model_revisions:
-            model_name_and_revision = _model_name_and_revision(
-                revision_path, fallback_to_path=(not require_model_meta)
-            )
-            if model_name_and_revision is None:
-                continue
-            model_name, revision = model_name_and_revision
-
-            model_name = model_name.replace("__", "/")
-            if models_to_keep is not None and model_name not in models_to_keep:
-                continue
-            if (
-                models_to_keep is not None
-                and models_to_keep[model_name] is not None
-                and models_to_keep[model_name] != revision
-            ):
-                continue
-
-            task_json_files = [
-                f for f in revision_path.glob("*.json") if f.name != "model_meta.json"
-            ]
-            _results = []
-            for f in task_json_files:
-                task_res = TaskResult.from_disk(f)
-                if only_main_score:
-                    task_res = task_res.only_main_score()
-                _results.append(task_res)
-
-            # filter out tasks that are not in the tasks list
-            if tasks is not None:
-                _results = [r for r in _results if r.task_name in task_names]
-
-            if validate_and_filter:
-                filtered_results = []
-                for r in _results:
-                    try:
-                        if task_names:
-                            task = task_names[r.task_name]
-                        else:
-                            task = None
-                        r = r.validate_and_filter_scores(task=task)  # noqa: PLW2901
-                        filtered_results.append(r)
-                    except Exception as e:
-                        logger.info(
-                            f"Validation failed for {r.task_name} in {model_name} {revision}: {e}"
-                        )
-                _results = filtered_results
-            model_results.append(
-                ModelResult(
-                    model_name=model_name,
-                    model_revision=revision,
-                    task_results=_results,
-                )
-            )
-
-    return BenchmarkResults(model_results=model_results)
+    return cache.load_results(
+        models=models,
+        tasks=tasks,
+        validate_and_filter=validate_and_filter,
+        require_model_meta=require_model_meta,
+        only_main_score=only_main_score,
+        load_experiments=LoadExperimentEnum.NO_EXPERIMENTS,
+    )

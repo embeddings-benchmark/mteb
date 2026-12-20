@@ -329,6 +329,7 @@ class AbsTaskClassification(AbsTask):
                 all_predictions,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -423,6 +424,7 @@ class AbsTaskClassification(AbsTask):
                 all_predictions,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )

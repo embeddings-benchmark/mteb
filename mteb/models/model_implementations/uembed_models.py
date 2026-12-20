@@ -670,7 +670,7 @@ class UEmbedEncoder(AbsEncoder):
         second = torch.as_tensor(embeddings2)
         if first.is_sparse:
             return torch.sparse.sum(
-                first.coalesce() * second.coalesce(), dim=1
+                first.coalesce() * second.coalesce(), dim=-1
             ).to_dense()
         return (first * second).sum(dim=-1)
 
@@ -712,7 +712,7 @@ _COMMON_METADATA = dict(
     public_training_data=True,
     training_datasets=UEMBED_TRAINING_DATASETS,
     citation=UEMBED_CITATION,
-    extra_requirements_groups=["uembed"],
+    extra_requirements_groups=["qwen-vl-utils>=0.0.14", "transformers>=5.4.0,<6.0.0"],
 )
 
 uembed_2b = ModelMeta(

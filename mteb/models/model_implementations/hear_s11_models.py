@@ -132,5 +132,5 @@ hear_s11_audio = ModelMeta(
     training_datasets=set(),
     modalities=["audio"],
     model_type=["dense"],
-    extra_requirements_groups=["audio", "timm"],
+    extra_requirements_groups=["audio", "timm>=1.0.18,<1.1.0"],
 )

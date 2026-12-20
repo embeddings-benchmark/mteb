@@ -348,22 +348,10 @@ def test_leaderboard_cache_paths(
         mock_get_app_func.called_with_rebuild = rebuild
         return mock_app
 
-    # Mock gradio themes
-    mock_theme = MagicMock()
-    mock_font = MagicMock()
-
     # Patch the local import inside _leaderboard function
     with patch.dict(
         "sys.modules",
-        {
-            "mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func),
-            "gradio": MagicMock(
-                themes=MagicMock(
-                    Soft=MagicMock(return_value=mock_theme),
-                    GoogleFont=MagicMock(return_value=mock_font),
-                )
-            ),
-        },
+        {"mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func)},
     ):
         args = Namespace(
             cache_path=cache_path,
@@ -389,7 +377,6 @@ def test_leaderboard_cache_paths(
             server_name=host,
             server_port=port,
             share=share,
-            theme=mock_theme,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
 
@@ -429,6 +416,18 @@ def test_evaluate_cli(command: str, raw: str, expected: str):
     assert args.model == "dummy"
     assert args.device == expected
     assert isinstance(args.device, str)
+
+
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+def test_evaluate_cli_requires_a_model(
+    command: str, capsys: pytest.CaptureFixture[str]
+):
+    """``mteb evaluate`` without ``--model`` exits with usage, not a ``TypeError`` from the model loader."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([command, "-t", "STS12"])
+
+    assert exc.value.code == 2
+    assert "the following arguments are required: -m/--model" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])

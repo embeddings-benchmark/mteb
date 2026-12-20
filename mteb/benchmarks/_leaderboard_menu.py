@@ -30,13 +30,15 @@ class MenuEntry:
     size: str = "sm"
 
 
+DEFAULT_BENCHMARK_NAME = "MTEB(Multilingual, v2.2)"
+
 GP_BENCHMARK_ENTRIES = [
     MenuEntry(
         name="General Purpose",
         description="",
         open=False,
         benchmarks=mteb.get_benchmarks(
-            ["MTEB(Multilingual, v2.2)", "MTEB(eng, v2)", "HUME(v1)"]
+            [DEFAULT_BENCHMARK_NAME, "MTEB(eng, v2)", "HUME(v1)"]
         )
         + [
             MenuEntry(
@@ -137,8 +139,8 @@ R_BENCHMARK_ENTRIES = [
         description=None,
         open=False,
         benchmarks=[
-            mteb.get_benchmark("RTEB(beta)"),
-            mteb.get_benchmark("RTEB(eng, beta)"),
+            mteb.get_benchmark("RTEB(v1)"),
+            mteb.get_benchmark("RTEB(eng, v1)"),
             MenuEntry(
                 "Image",
                 description=None,
@@ -154,11 +156,11 @@ R_BENCHMARK_ENTRIES = [
                 description=None,
                 open=False,
                 benchmarks=[
-                    mteb.get_benchmark("RTEB(fin, beta)"),
-                    mteb.get_benchmark("RTEB(Law, beta)"),
-                    mteb.get_benchmark("RTEB(Code, beta)"),
+                    mteb.get_benchmark("RTEB(fin, v1)"),
+                    mteb.get_benchmark("RTEB(Law, v1)"),
+                    mteb.get_benchmark("RTEB(Code, v1)"),
                     mteb.get_benchmark("CoIR"),
-                    mteb.get_benchmark("RTEB(Health, beta)"),
+                    mteb.get_benchmark("RTEB(Health, v1)"),
                     mteb.get_benchmark("FollowIR"),
                     mteb.get_benchmark("LongEmbed"),
                     mteb.get_benchmark("BRIGHT"),
@@ -169,9 +171,9 @@ R_BENCHMARK_ENTRIES = [
                 description=None,
                 open=False,
                 benchmarks=[
-                    mteb.get_benchmark("RTEB(fra, beta)"),
-                    mteb.get_benchmark("RTEB(deu, beta)"),
-                    mteb.get_benchmark("RTEB(jpn, beta)"),
+                    mteb.get_benchmark("RTEB(fra, v1)"),
+                    mteb.get_benchmark("RTEB(deu, v1)"),
+                    mteb.get_benchmark("RTEB(jpn, v1)"),
                     mteb.get_benchmark("BEIR"),
                     mteb.get_benchmark("BEIR-NL"),
                 ],
@@ -241,11 +243,11 @@ HOME_BENCHMARK_ENTRIES = [
         open=True,
         benchmarks=mteb.get_benchmarks(
             [
-                "RTEB(eng, beta)",
+                "RTEB(eng, v1)",
                 "ViDoRe(v3)",
-                "RTEB(fra, beta)",
-                "RTEB(deu, beta)",
-                "RTEB(jpn, beta)",
+                "RTEB(fra, v1)",
+                "RTEB(deu, v1)",
+                "RTEB(jpn, v1)",
                 "ViDoRe(v1&v2)",
                 "BEIR",
                 "BEIR-NL",
@@ -264,11 +266,11 @@ HOME_BENCHMARK_ENTRIES = [
                 "MTEB(Medical, v1)",
                 "ChemTEB",
                 "CoREB(v1)",
-                "RTEB(fin, beta)",
-                "RTEB(Law, beta)",
-                "RTEB(Code, beta)",
+                "RTEB(fin, v1)",
+                "RTEB(Law, v1)",
+                "RTEB(Code, v1)",
                 "CoIR",
-                "RTEB(Health, beta)",
+                "RTEB(Health, v1)",
                 "FollowIR",
                 "LongEmbed",
                 "BRIGHT",

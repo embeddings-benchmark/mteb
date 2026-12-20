@@ -49,6 +49,10 @@ jobs:
       # check. `cache-to: gha` shares the heavy pip-install + HF-warmup
       # layers with the publish step below — that second build is a
       # metadata copy, not a real rebuild.
+      - name: Get date
+        id: date
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Build image
         uses: docker/build-push-action@v7
         with:
@@ -57,13 +61,19 @@ jobs:
           load: true
           push: false
           tags: mteb-api:test
+          # OG image rendering is slow and only matters for the shipped image.
+          build-args: |
+            DATA_REFRESH=${{ steps.date.outputs.today }}
+            OG_MODE=${{ github.ref == 'refs/heads/main' && 'builder' || 'skip' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Boot container and poll /health
         timeout-minutes: 10
         run: |
-          docker run -d --name mteb-api -p 7860:7860 mteb-api:test
+          # Trust the cache baked into the image: a newer results commit between
+          # build and boot would otherwise force a minutes-long re-split.
+          docker run -d --name mteb-api -p 7860:7860 -e DISK_CACHE_VERIFY=0 mteb-api:test
           for i in $(seq 1 120); do
             if curl -sS --fail --max-time 5 http://localhost:7860/health > /dev/null; then
               echo "/health responded after ${i}s"

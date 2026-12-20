@@ -316,6 +316,8 @@ class AbsTask(ABC):  # noqa: PLR0904
         prediction_folder: Path,
         hf_split: str,
         hf_subset: str,
+        *,
+        encode_kwargs: EncodeKwargs,
     ) -> None:
         """Saves the predictions of the model on the task to a json file.
 
@@ -324,18 +326,36 @@ class AbsTask(ABC):  # noqa: PLR0904
             model: The model used to generate the predictions.
             prediction_folder: The folder to save the predictions to.
             hf_split: The split of the dataset (e.g. "test").
+            encode_kwargs: Encoding options used to identify the experiment.
             hf_subset: The subset of the dataset (e.g. "en").
         """
-        predictions_path = self._predictions_path(prediction_folder)
-        existing_results: dict[str, Any] = {
-            "mteb_model_meta": {
-                "model_name": model.mteb_model_meta.name,
-                "revision": model.mteb_model_meta.revision,
-            }
-        }
+        meta = model.mteb_model_meta
+        experiment_name = meta._with_encode_kwargs(encode_kwargs).experiment_name
+        model_name = meta.model_name_as_path() if meta.name else "unknown_model"
+        revision = (meta.revision or "no_revision_available").replace("/", "__")
+        if model_name in {".", ".."} or revision in {".", ".."}:
+            raise ValueError("Invalid model name or revision for prediction folder")
+        folder = prediction_folder / model_name / revision
+        current_model_meta = {"model_name": meta.name, "revision": meta.revision}
+        if experiment_name:
+            folder = folder / "experiments" / experiment_name
+            current_model_meta["experiment_name"] = experiment_name
+
+        folder.mkdir(parents=True, exist_ok=True)
+        predictions_path = folder / self.prediction_file_name
+        existing_results: dict[str, Any] = {"mteb_model_meta": current_model_meta}
         if predictions_path.exists():
             with predictions_path.open("r", encoding="utf-8") as predictions_file:
-                existing_results = json.load(predictions_file)
+                loaded_results = json.load(predictions_file)
+            if loaded_results.get("mteb_model_meta") == current_model_meta:
+                existing_results = loaded_results
+            else:
+                logger.warning(
+                    "Overwriting existing predictions at %s: stored model %s does not match current model %s.",
+                    predictions_path,
+                    loaded_results.get("mteb_model_meta"),
+                    current_model_meta,
+                )
 
         if hf_subset not in existing_results:
             existing_results[hf_subset] = {}
@@ -348,12 +368,15 @@ class AbsTask(ABC):  # noqa: PLR0904
         self,
         output_folder: Path | str,
     ) -> Path:
-        if isinstance(output_folder, str):
-            output_folder = Path(output_folder)
-
-        if not output_folder.exists():
-            output_folder.mkdir(parents=True, exist_ok=True)
-        return output_folder / self.prediction_file_name
+        """Find a unique prediction file in a run directory or prediction root."""
+        folder = Path(output_folder)
+        matches = list(folder.rglob(self.prediction_file_name))
+        if len(matches) > 1:
+            raise ValueError(
+                f"Multiple predictions for {self.metadata.name} in {folder}. "
+                "Pass the specific prediction file to convert_to_reranking()."
+            )
+        return matches[0] if matches else folder / self.prediction_file_name
 
     @property
     def prediction_file_name(self) -> str:

@@ -142,10 +142,7 @@ You can also restrict the submission to specific tasks with `tasks=[...]` in Pyt
 
 ### Submitting Experiments
 
-Results of runs with non-default model keyword arguments (extra keyword arguments to `mteb.get_model(...)`, or `precision` in
-`encode_kwargs`) are saved as experiments in an `experiments/` folder next to the model's results. By default, only the results
-with default keyword arguments are submitted; if the cache has experiments with results that the repository does not have yet,
-a warning says so. Use `load_experiments` to submit them as well:
+Results of runs with non-default model keyword arguments (extra keyword arguments to `mteb.get_model(...)`, or `encode_kwargs` other than `batch_size` and `show_progress_bar`, such as `precision`) are saved as experiments in an `experiments/` folder next to the model's results. By default, only the results with default keyword arguments are submitted; if the cache has experiments with results that the repository does not have yet, a warning says so. Use `load_experiments` to submit them as well:
 
 === "Python"
 

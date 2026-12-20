@@ -5,39 +5,42 @@ icon: lucide/database-zap
 
 ## Caching Embeddings To Re-Use Them
 
-There are times you may want to cache the embeddings so you can re-use them. This may be true if you have multiple query sets for the same corpus (e.g. Wikipedia) or are doing some optimization over the queries (e.g. prompting, other experiments). You can setup a cache by using a simple wrapper, which will save the cache per task in the `<path_to_cache_dir>/<task_name>` folder:
+Caching embeddings lets you reuse the same corpus across multiple query sets or prompt experiments.
+`CachedEmbeddingWrapper` stores embeddings in `<cache_path>/<model_name>/<model_revision>/<task_name>`,
+replacing `/` in the model name with `__`.
+
+Use a separate `cache_path` for each unnamed model. Models without a name store embeddings directly
+under `<cache_path>/<task_name>`, so sharing a directory can silently return another model's vectors.
+The same risk applies when two models share a placeholder name and revision.
 
 ```python
 import mteb
-
-# define your task(s) and model above as normal
-task = mteb.get_task("LccSentimentClassification")
-model = mteb.get_model("sentence-transformers/static-similarity-mrl-multilingual-v1")
-
-# wrap the model with the cache wrapper
 from mteb.models.cache_wrappers import CachedEmbeddingWrapper
 
-model_with_cached_emb = CachedEmbeddingWrapper(model, cache_path="path_to_cache_dir")
-# run as normal
-results = mteb.evaluate(model_with_cached_emb, tasks=[task])
+task = mteb.get_task("LccSentimentClassification")
+model = mteb.get_model("sentence-transformers/static-similarity-mrl-multilingual-v1")
+cached_model = CachedEmbeddingWrapper(model, cache_path="embedding_cache")
+results = mteb.evaluate(cached_model, tasks=[task])
 ```
 
-For tasks that use query and document prompts, embeddings are stored separately in `<path_to_cache_dir>/<task_name>/<prompt_type>` so that inputs encoded with different prompts cannot share cached vectors.
+Tasks that use query and document prompts store each prompt type in a separate subdirectory of the task folder. Runs with non-default model keyword arguments, or `encode_kwargs` other than `batch_size` and `show_progress_bar` (such as `precision` or `truncate_dim`), are stored in an `experiments/` subdirectory. Embeddings encoded with a task prompt (the task metadata's `prompt` for the encoded role) are stored in a `task_prompts/<prompt_hash>/` subdirectory, so changing a task's prompt doesn't reuse embeddings made with the old one.
 
-If you want to directly access the cached embeddings (e.g. for subsequent analyses) follow this example:
+Each cache directory records the mteb version that created it in an `mteb_version` file. The cache key doesn't cover mteb's own code, such as a model's default prompts, so mteb warns when it reuses embeddings cached by another version. Delete the directory to compute them again.
+
+To read the embeddings from the example above, build the cache path from the model and task metadata.
 
 ```python
 import numpy as np
 from mteb.models.cache_wrappers.cache_backends import NumpyCache
 
-# Access the memory-mapped file and convert to array
-vector_map = NumpyCache("path_to_cache_dir/LccSentimentClassification")
+meta = model.mteb_model_meta
+model_dir = cached_model.cache_path / meta.model_name_as_path() / meta.revision
+vector_map = NumpyCache(model_dir / task.metadata.name)
 vector_map.load()
-vectors = np.asarray(vector_map.vectors)
 
-# Remove all "placeholders" in the embedding cache
-zero_mask = (vectors == 0).all(axis=1)
-vectors = vectors[~zero_mask]
+# Read only the populated rows of the memory-mapped array.
+n_vectors = len(vector_map.hash_to_index)
+vectors = np.asarray(vector_map.vectors[:n_vectors])
 ```
 
 ### Different Cache backends
