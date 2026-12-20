@@ -1118,8 +1118,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3FinanceFrBM25sReranking.v2",
         "Vidore3HrBM25sReranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
     ],
     "missing_relevant_docs_in_top_ranked": [
         "Vidore3ComputerScienceBGEm3Reranking.v2",
@@ -1129,8 +1131,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3FinanceFrBM25sReranking.v2",
         "Vidore3HrBM25sReranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
     ],
     "missing_qrel_corpus_ids": [
         "ArguAna",  # 5 missing qrel document IDs
