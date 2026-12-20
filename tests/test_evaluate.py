@@ -318,6 +318,29 @@ def test_evaluate_w_missing_subset(
     )
 
 
+@pytest.mark.parametrize("same_revision", [True, False])
+def test_resume_null_score_checks_dataset_revision(tmp_path: Path, same_revision: bool):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    original = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    path = next(tmp_path.rglob(f"{task.metadata.name}.json"))
+    cached = json.loads(path.read_text(encoding="utf-8"))
+    if not same_revision:
+        cached["dataset_revision"] = "older-revision"
+    first, second = cached["scores"]["test"]
+    first["main_score"] = None
+    second["main_score"] = 0.0
+    path.write_text(json.dumps(cached), encoding="utf-8")
+
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    scores = {s["hf_subset"]: s["main_score"] for s in resumed.scores["test"]}
+    expected = {s["hf_subset"]: s["main_score"] for s in original.scores["test"]}
+    if same_revision:
+        expected[second["hf_subset"]] = 0.0
+    assert scores == expected
+
+
 def test_evaluate_cached_results_filtered_to_task(tmp_path: Path):
     model = MockSentenceTransformer()
     cache = ResultCache(tmp_path)
