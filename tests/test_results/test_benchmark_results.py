@@ -47,6 +47,8 @@ def test_select_models_rejects_single_string(
 ) -> None:
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         benchmark_results.select_models("sentence-transformers/all-MiniLM-L6-v2")
+    with pytest.raises(TypeError, match="`revisions` must be a list of strings"):
+        benchmark_results.select_models(["a", "b"], revisions="ab")
 
 
 @pytest.mark.core
