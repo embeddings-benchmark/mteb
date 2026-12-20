@@ -10,7 +10,8 @@ class YLIMEDAVClassification(AbsTaskClassification):
         description=(
             "Classify a consumer video from Flickr, with its original soundtrack, into one of ten events such as "
             "a birthday party, a parade or landing a fish. Videos and labels come from YLI-MED, the annotated "
-            "event subset of YFCC100M; train and test share no uploader."
+            "event subset of YFCC100M; train and test share no uploader. Most clips have English speech (379 of 425 "
+            "test clips); the others have speech in other languages, unintelligible speech or none."
         ),
         reference="https://arxiv.org/abs/1503.04250",
         dataset={
@@ -22,9 +23,13 @@ class YLIMEDAVClassification(AbsTaskClassification):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",
-        date=("2008-04-09", "2014-04-08"),
+        # Capture dates ("date taken" in YFCC100M). 3 clips with the placeholder date 1998-08-01 are left out.
+        date=("2003-05-09", "2014-04-06"),
         domains=["Activity", "Web"],
         task_subtypes=["Activity recognition"],
+        # Annotations: CC0 (YLI-MED). Each video keeps the licence shown on Flickr on 2026-12-19:
+        # CC BY-NC-SA 2.0 407, CC BY 2.0 185, CC BY-NC 2.0 176, CC BY-SA 2.0 118.
+        # The licence of each video is in the attribution config of the dataset repo.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
