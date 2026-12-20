@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import warnings
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -50,7 +50,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -1315,6 +1315,10 @@ class ResultCache:
             models,
             load_experiments=load_experiments,
         )
+
+        # Each model and the skipped-experiment check reuse the same task filter.
+        if tasks is not None and not isinstance(tasks, Sequence):
+            tasks = list(tasks)
 
         try:
             self.download_from_remote()
