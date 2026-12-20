@@ -1451,10 +1451,10 @@ class ResultCache:
         benchmarks: Sequence[Benchmark] | Benchmark | None = None
         if tasks is not None and not isinstance(tasks, Benchmark):
             task_items = list(tasks)
-            if task_items and isinstance(task_items[0], Benchmark):
-                benchmark_list = [
-                    item for item in task_items if isinstance(item, Benchmark)
-                ]
+            benchmark_list = [
+                item for item in task_items if isinstance(item, Benchmark)
+            ]
+            if benchmark_list:
                 if len(benchmark_list) != len(task_items):
                     raise TypeError(
                         "`tasks` cannot mix benchmarks with tasks or task names."
