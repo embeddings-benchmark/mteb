@@ -182,9 +182,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
         cell: list[Any] | set[Any], limit_n_entries: int | None = 3
     ) -> str:
         if limit_n_entries and len(cell) > limit_n_entries:
-            ending = "]" if isinstance(cell, list) else "}"
+            opening, ending = ("[", "]") if isinstance(cell, list) else ("{", "}")
             cell = sorted(cell)
-            return str(cell[:limit_n_entries])[:-1] + ", ..." + ending
+            # the entries are sorted into a list, so its brackets are swapped for those of the cell
+            return opening + str(cell[:limit_n_entries])[1:-1] + ", ..." + ending
         return str(cell)
 
     def to_latex(

@@ -235,6 +235,19 @@ def test_mteb_tasks_to_latex_mixed_none_and_list_cells():
     assert "TaskC" not in latex_reversed
 
 
+def test_mteb_tasks_tables_keep_set_brackets_when_limiting_entries():
+    # `scripts` is a set, and MassiveIntentClassification has more than three of them
+    tasks = mteb.get_tasks(tasks=["MassiveIntentClassification"])
+
+    markdown = tasks.to_markdown(properties=["scripts"])
+    latex = tasks.to_latex(
+        properties=["type", "name", "scripts"], include_citation_in_name=False
+    )
+
+    assert "{'Arab', 'Armn', 'Beng', ...}" in markdown
+    assert "\\{'Arab', 'Armn', 'Beng', ...\\}" in latex
+
+
 @pytest.mark.parametrize("group_indices", ["name", ["type", "name"], None])
 def test_mteb_tasks_to_latex_group_indices(group_indices: str | list[str] | None):
     tasks = mteb.get_tasks(tasks=["STS12", "Banking77Classification"])
