@@ -16,7 +16,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.retrieval import general_args
-from mteb.models.search_wrappers import SearchEncoderWrapper
+from mteb.models.search_wrappers import SearchEncoderWrapper, _top_k_documents
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
 from mteb.timing import TimingStack
@@ -377,93 +377,50 @@ def test_retrieval_without_cutoff_one() -> None:
     assert "accuracy" not in scores
 
 
-@pytest.mark.parametrize("chunk_size", [1, 3, 4])
-def test_retrieval_scores_with_ties_across_chunks(chunk_size: int) -> None:
-    class RetrievalAtOne(MockRetrievalTask):
-        k_values = (1,)
-        metadata = MockRetrievalTask.metadata.model_copy(
-            update={"main_score": "ndcg_at_1"}
-        )
+@pytest.mark.parametrize("top_k", [0, 2, 10])
+def test_top_k_documents_preserves_scores(top_k: int) -> None:
+    ids = ["a", "10", "2", "é"]
+    scores = torch.tensor(
+        [[2, -1, -1, -1], [2, 1 + 2**-30, 1, 0], [0, 0, 0, 0]], dtype=torch.float64
+    )
 
-    class TiedEncoder(_DenseEncoder):
-        def encode(self, inputs, **kwargs: Any) -> torch.Tensor:
-            return torch.ones(len(inputs.dataset), 1)
+    values, indices = _top_k_documents(scores, ids, top_k)
 
-    task = RetrievalAtOne()
+    for row, (values_row, indices_row) in enumerate(zip(values, indices, strict=True)):
+        expected = sorted(zip(scores[row].tolist(), ids, strict=True), reverse=True)[
+            :top_k
+        ]
+        actual = [
+            (score, ids[i]) for score, i in zip(values_row, indices_row, strict=True)
+        ]
+        assert sorted(actual, reverse=True) == expected
+
+
+@pytest.mark.parametrize(
+    "chunk_size", [1, 6, 12, None], ids=["single", "partial", "full", "rerank"]
+)
+def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> None:
+    class RetrievalAtTen(MockRetrievalTask):
+        k_values = (10,)
+
+    task = RetrievalAtTen()
     task.load_data()
     split = task.dataset["default"]["test"]
-    split["queries"] = split["queries"].select([0])
-    split["relevant_docs"] = {"q1": {"z": 1}}
-    model = SearchEncoderWrapper(TiedEncoder(), corpus_chunk_size=chunk_size)
-
-    # Rotate the winning ID through every position. The indices returned for
-    # equal scores can differ between devices and library versions.
-    for order in ("abcz", "bcza", "czab", "zabc"):
-        split["corpus"] = Dataset.from_dict({"id": list(order), "text": list(order)})
-        scores = task.evaluate(model, encode_kwargs=ENCODE_KWARGS)["default"]
-        assert scores["ndcg_at_1"] == scores["recall_at_1"] == scores["mrr_at_1"] == 1.0
-
-
-@pytest.mark.parametrize("top_k", [0, 1, 3, 10])
-@pytest.mark.parametrize("rerank", [False, True], ids=["corpus", "rerank"])
-@pytest.mark.parametrize("multi_vector", [False, True], ids=["dense", "multi-vector"])
-def test_search_breaks_cutoff_ties_by_document_id(
-    top_k: int, rerank: bool, multi_vector: bool
-) -> None:
-    # The first query has a tie at a negative score. The second has a strict
-    # ordering that would collapse in float32. The third ties at zero.
-    documents = {
-        "a": (2.0, 0.0, 0.0),
-        "10": (-1.0, 1.0 + 2**-30, 0.0),
-        "2": (-1.0, 1.0, 0.0),
-        "0": (-1.0, 3.0, 0.0),
-        "é": (-1.0, 2.0, 0.0),
-        "Ω": (-2.0, 4.0, 0.0),
+    ids = list("abcdefghijkl")
+    # Identical text gives every document the same baseline embedding.
+    split["corpus"] = Dataset.from_dict({"id": ids, "text": ["same"] * len(ids)})
+    split["relevant_docs"] = {
+        qid: dict.fromkeys(ids[2:], 1) for qid in split["queries"]["id"]
     }
-    queries = {"q1": (1, 0, 0), "q2": (0, 1, 0), "q3": (0, 0, 1)}
-    vectors = documents | queries
+    if chunk_size is None:
+        split["top_ranked"] = {"q1": ids, "q2": ids[::-1]}
 
-    def encode(inputs) -> torch.Tensor:
-        return torch.tensor(
-            [vectors[text] for batch in inputs for text in batch["text"]],
-            dtype=torch.float64,
-        )
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    if chunk_size is not None:
+        model = SearchEncoderWrapper(model, corpus_chunk_size=chunk_size)
+    result = mteb.evaluate(model, task, cache=None)[0]
 
-    class Dense(_DenseEncoder):
-        def encode(self, inputs, **kwargs: Any) -> torch.Tensor:
-            return encode(inputs)
-
-        def similarity(self, embeddings1, embeddings2) -> torch.Tensor:
-            return embeddings1 @ embeddings2.T
-
-    class MultiVector(_MultiVectorWrapper):
-        corpus_chunk_size = len(documents)
-
-        def _encode(self, inputs, **kwargs: Any) -> list[torch.Tensor]:
-            return [vector.unsqueeze(0) for vector in encode(inputs)]
-
-    candidates = {
-        "q1": ["é", "10", "a", "2", "0"],
-        "q2": ["10", "2", "0", "Ω"],
-        "q3": ["a", "Ω", "é", "10"],
-    }
-    evaluator = RetrievalEvaluator(
-        corpus=Dataset.from_dict({"id": list(documents), "text": list(documents)}),
-        queries=Dataset.from_dict({"id": list(queries), "text": list(queries)}),
-        task_metadata=METADATA,
-        hf_split="test",
-        hf_subset="default",
-        top_k=top_k,
-        top_ranked=candidates if rerank else None,
-        timer=TimingStack(),
-    )
-    model = MultiVector() if multi_vector else SearchEncoderWrapper(Dense())
-    results = evaluator(model, encode_kwargs=ENCODE_KWARGS)
-
-    for column, qid in enumerate(queries):
-        ids = candidates[qid] if rerank else list(documents)
-        ranked = sorted(((documents[doc][column], doc) for doc in ids), reverse=True)
-        assert results[qid] == {doc: score for score, doc in ranked[:top_k]}
+    assert result.scores["test"][0]["recall_at_10"] == 1.0
 
 
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:

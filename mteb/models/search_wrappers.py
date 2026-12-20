@@ -82,17 +82,16 @@ def _top_k_documents(
     scores: torch.Tensor,
     doc_ids: list[str],
     top_k: int,
-    search_k_offset: int = 0,
 ) -> tuple[list[list[float]], list[list[int]]]:
     """Return scores and column indices, breaking cutoff ties as in rank_documents.
 
-    The heap can break ties among the documents it receives, but topk can
-    discard a higher ID before the merge. Look one score past the cutoff to
+    The merge can break ties among the documents it receives, but topk can
+    discard a higher ID first. Look one score past the cutoff to
     detect exactly the rows where that can happen.
     """
     import torch
 
-    width = min(top_k + max(1, search_k_offset), scores.shape[1])
+    width = min(top_k + 1, scores.shape[1])
     values, indices = scores.topk(width, dim=1)
     if top_k == 0 or top_k >= width:
         return values[:, :top_k].tolist(), indices[:, :top_k].tolist()
@@ -103,18 +102,16 @@ def _top_k_documents(
     indices = indices[:, :top_k]
     counts = (values == cutoff[:, None]).sum(dim=1).tolist()
     if any(counts):
-        # Rank IDs once per chunk. Mask one row at a time to avoid allocating
-        # a second query-by-corpus matrix.
-        ranks = [0] * len(doc_ids)
-        for rank, column in enumerate(
-            sorted(range(len(doc_ids)), key=doc_ids.__getitem__)
-        ):
-            ranks[column] = rank
-        id_ranks = torch.tensor(ranks, device=scores.device, dtype=torch.int32)
+        # Equal scores give the ID tie-break order once for the whole chunk.
+        columns = {doc_id: i for i, doc_id in enumerate(doc_ids)}
+        ordered = rank_documents((doc_id, 0.0) for doc_id in doc_ids)
+        order = torch.tensor(
+            [columns[doc_id] for doc_id, _ in ordered], device=scores.device
+        )
         for row, count in enumerate(counts):
             if count:
-                candidates = id_ranks.masked_fill(scores[row] != cutoff[row], -1)
-                chosen = candidates.topk(count).indices
+                tied = scores[row].index_select(0, order) == cutoff[row]
+                chosen = order[tied][:count]
                 indices[row, -count:] = chosen
                 values[row, -count:] = scores[row, chosen]
 
@@ -134,12 +131,11 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     encode_kwargs: EncodeKwargs,
     encode_fn: Callable[..., Array],
     similarity_fn: Callable[[Array, Array], Array],
-    search_k_offset: int = 0,
     num_proc: int | None = None,
     timer: TimingStack | None = None,
     document_prompt_type: PromptType | None = PromptType.document,
 ) -> dict[str, list[tuple[float, str]]]:
-    """Chunk over `task_corpus`, encode + score each chunk against `query_embeddings`, and merge per-query top-k results with a heap.
+    """Chunk over `task_corpus`, encode + score each chunk against `query_embeddings`, and merge per-query top-k results.
 
     Shared by `SearchEncoderWrapper` (for any `EncoderProtocol` model, via
     `encode_fn=model.encode`/`similarity_fn=model.similarity`) and
@@ -166,8 +162,6 @@ def chunked_full_corpus_search(  # noqa: PLR0913
         encode_fn: Encodes a document dataloader into embeddings, matching `EncoderProtocol.encode`.
         similarity_fn: Scores query embeddings against document embeddings, matching
             `EncoderProtocol.similarity`.
-        search_k_offset: Extra scores to request per chunk. At least one extra
-            score is needed to detect ties when the chunk exceeds `top_k`.
         num_proc: Number of processes to use for dataloading.
         timer: Records a single "Searching corpus" phase; the per-chunk split between encoding
             and computing similarity is logged.
@@ -180,7 +174,7 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     import torch
 
     timer = timer or TimingStack()
-    result_heaps: dict[str, list[tuple[float, str]]] = {
+    results: dict[str, list[tuple[float, str]]] = {
         qid: [] for qid in query_idx_to_id.values()
     }
     itr = range(0, len(task_corpus), corpus_chunk_size)
@@ -222,22 +216,24 @@ def chunked_full_corpus_search(  # noqa: PLR0913
             scores = torch.as_tensor(
                 similarity_fn(query_embeddings, sub_corpus_embeddings)
             )
-            top_k_values_list, top_k_idx_list = _top_k_documents(
-                scores, sub_corpus_ids, top_k, search_k_offset
-            )
+            values, indices = _top_k_documents(scores, sub_corpus_ids, top_k)
             # Release this chunk before the next one is encoded; otherwise both chunks' embeddings
             # (possibly on the GPU, e.g. multi-vector models) are alive during the next encode.
             del sub_corpus_embeddings, scores
 
+            last_chunk = corpus_end_idx == len(task_corpus)
             for q_idx, qid in query_idx_to_id.items():
-                for idx, score in zip(
-                    top_k_idx_list[q_idx], top_k_values_list[q_idx], strict=True
+                candidates = results[qid]
+                candidates.extend(
+                    (score, sub_corpus_ids[idx])
+                    for score, idx in zip(values[q_idx], indices[q_idx], strict=True)
+                )
+                # Batch small chunks so we don't sort after every few documents.
+                if len(candidates) >= 2 * top_k or (
+                    last_chunk and len(candidates) > top_k
                 ):
-                    corpus_id = sub_corpus_ids[idx]
-                    if len(result_heaps[qid]) < top_k:
-                        heapq.heappush(result_heaps[qid], (score, corpus_id))
-                    else:
-                        heapq.heappushpop(result_heaps[qid], (score, corpus_id))
+                    candidates.sort(reverse=True)
+                    del candidates[top_k:]
             chunk_done = time.monotonic()
 
             encoding_time += chunk_encoded - chunk_start
@@ -251,7 +247,7 @@ def chunked_full_corpus_search(  # noqa: PLR0913
         f"Searched {len(itr)} corpus chunk(s): encoding took {encoding_time:.1f}s, "
         f"computing similarity took {similarity_time:.1f}s"
     )
-    return result_heaps
+    return results
 
 
 def rerank_top_ranked_documents(  # noqa: PLR0913
@@ -300,7 +296,7 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
     import torch
 
     timer = timer or TimingStack()
-    result_heaps: dict[str, list[tuple[float, str]]] = {
+    results: dict[str, list[tuple[float, str]]] = {
         qid: [] for qid in query_idx_to_id.values()
     }
     doc_id_to_idx = {doc: idx for idx, doc in enumerate(task_corpus["id"])}
@@ -356,10 +352,11 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 )
 
             values, indices = _top_k_documents(scores, ranked_ids, top_k)
-            for doc_idx, score in zip(indices[0], values[0], strict=True):
-                corpus_id = ranked_ids[doc_idx]
-                heapq.heappush(result_heaps[qid], (score, corpus_id))
-    return result_heaps
+            results[qid] = [
+                (score, ranked_ids[idx])
+                for score, idx in zip(values[0], indices[0], strict=True)
+            ]
+    return results
 
 
 class SearchEncoderWrapper:
@@ -629,7 +626,6 @@ class SearchEncoderWrapper:
             encode_kwargs=encode_kwargs,
             encode_fn=self.model.encode,
             similarity_fn=self.model.similarity,
-            search_k_offset=1,
             num_proc=num_proc,
             timer=timer,
             document_prompt_type=document_prompt_type,
