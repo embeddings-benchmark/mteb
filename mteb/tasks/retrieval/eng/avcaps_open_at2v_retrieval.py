@@ -25,6 +25,8 @@ class AVCapsOpenAT2VRetrieval(AbsTaskRetrieval):
         date=("2008-04-09", "2025-01-10"),
         domains=["Web", "AudioScene", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
+        # Captions: CC BY-NC 4.0 (AVCaps). Each clip keeps the licence shown on Flickr, listed per clip on the Hub:
+        # CC BY-NC-SA 2.0 310, CC BY 2.0 194, CC BY-NC 2.0 149, CC BY-SA 2.0 118.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
