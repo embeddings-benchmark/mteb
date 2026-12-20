@@ -149,6 +149,17 @@ def test_load_results():
     ], "Known revision should be in the results"
 
 
+@pytest.mark.parametrize("benchmark_first", [True, False])
+def test_load_results_rejects_mixed_benchmarks_and_tasks(benchmark_first: bool):
+    cache = ResultCache(cache_path=test_cache_path)
+    tasks = [mteb.get_benchmark("BEIR"), "STS12"]
+    if not benchmark_first:
+        tasks.reverse()
+
+    with pytest.raises(TypeError, match="cannot mix benchmarks"):
+        cache.load_results(tasks=iter(tasks))
+
+
 def test_load_result_specific_model():
     cache = ResultCache(cache_path=test_cache_path)
 
