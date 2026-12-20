@@ -27,6 +27,8 @@ class INatCallingSpeciesImageAudioClassification(AbsTaskClassification):
         date=("2005-04-30", "2026-12-09"),
         domains=["Bioacoustics", "Nature"],
         task_subtypes=["Species Classification"],
+        # Each photo and sound keeps its iNaturalist licence, listed per item on the Hub.
+        # Photos: CC BY-NC 4.0 2,401, CC BY 4.0 445, CC0 113. Sounds: CC BY-NC 4.0 2,393, CC BY 4.0 432, CC0 134.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
