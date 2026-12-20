@@ -256,10 +256,13 @@ def _borda_rank_from_long(
 def _split_on_capital(s: str) -> str:
     """Splits on capital letters and joins with spaces
 
+    Only spaces are inserted, so digits and brackets are kept, e.g. `Any2AnyRetrieval` becomes `Any2Any Retrieval`
+    and `VisualSTS(eng)` becomes `Visual STS (eng)`.
+
     Returns:
         The input string split on capital letters and joined with spaces as a string.
     """
-    return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=\w)(?=\()", " ", s)
 
 
 def _format_n_parameters(n_parameters: float | None) -> float | None:

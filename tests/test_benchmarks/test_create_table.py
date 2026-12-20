@@ -28,6 +28,7 @@ from mteb.benchmarks._create_table import (
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
     _pad_missing_scores,
+    _split_on_capital,
 )
 from mteb.benchmarks.benchmark import BenchmarkAggregation, CustomGroup, CustomGrouping
 from tests.conftest import _skip_if_datasets_too_old
@@ -195,6 +196,20 @@ def test_per_task_table_sorts_using_complete_scores():
         (experiment, 0.5, 0.2, 0.2),
         ("", 0.4, None, None),
     ]
+
+
+@pytest.mark.parametrize(
+    ("task_type", "expected"),
+    [
+        ("BitextMining", "Bitext Mining"),
+        ("STS", "STS"),
+        ("Any2AnyRetrieval", "Any2Any Retrieval"),
+        ("Any2AnyMultilingualRetrieval", "Any2Any Multilingual Retrieval"),
+        ("VisualSTS(eng)", "Visual STS (eng)"),
+    ],
+)
+def test_split_on_capital_keeps_digits_and_brackets(task_type: str, expected: str):
+    assert _split_on_capital(task_type) == expected
 
 
 def test_borda_rank_ties_models_with_the_same_mean():
