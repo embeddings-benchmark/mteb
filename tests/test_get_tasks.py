@@ -165,6 +165,23 @@ def test_mteb_mteb_tasks(
     assert len(tasks.to_markdown().split("\n")) - 3 == n_langs
 
 
+def test_empty_tasks_to_dataframe_preserves_columns():
+    properties = ["name", "type", "domains"]
+    df = mteb.get_tasks(tasks=[]).to_dataframe(properties)
+
+    assert df.empty
+    assert df.columns.tolist() == properties
+
+
+@pytest.mark.parametrize("include_citation_in_name", [True, False])
+def test_empty_tasks_to_latex(include_citation_in_name: bool):
+    tasks = mteb.get_tasks(tasks=[])
+
+    latex = tasks.to_latex(include_citation_in_name=include_citation_in_name)
+
+    assert "\\begin{tabular}" in latex
+
+
 @pytest.mark.parametrize("include_citation_in_name", [True, False])
 def test_mteb_tasks_to_latex(include_citation_in_name: bool):
     tasks = mteb.get_tasks(tasks=["STS12", "Banking77Classification"])
