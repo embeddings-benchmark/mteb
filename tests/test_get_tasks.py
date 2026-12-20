@@ -165,6 +165,18 @@ def test_mteb_mteb_tasks(
     assert len(tasks.to_markdown().split("\n")) - 3 == n_langs
 
 
+def test_task_markdown_keeps_multiline_metadata_in_one_cell():
+    tasks = mteb.get_tasks(tasks=["STS12"])
+    tasks[0].metadata = tasks[0].metadata.model_copy(
+        update={"description": "a | b\r\nsecond line\nlast line"}
+    )
+
+    rows = tasks.to_markdown(properties=["description"]).splitlines()
+
+    assert len(rows) == 3
+    assert r"a \| b<br>second line<br>last line" in rows[2]
+
+
 def test_empty_tasks_to_dataframe_preserves_columns():
     properties = ["name", "type", "domains"]
     df = mteb.get_tasks(tasks=[]).to_dataframe(properties)

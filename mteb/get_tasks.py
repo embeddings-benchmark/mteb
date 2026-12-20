@@ -136,19 +136,19 @@ class MTEBTasks(tuple[AbsTask, ...]):
         """
         _reject_str(properties=properties)
 
-        def _limit_entries_in_cell_inner(cell: Any) -> Any:  # noqa: ANN401 -- arbitrary dataframe cell
+        def _format_cell(cell: object) -> str:
             if isinstance(cell, list | set):
-                return self._limit_entries_in_cell(cell, limit_n_entries)
-            return cell
+                cell = self._limit_entries_in_cell(cell, limit_n_entries)
+            return "<br>".join(str(cell).splitlines()).replace("|", r"\|")
 
         markdown_table = "| Task" + "".join([f"| {p}  " for p in properties]) + "|\n"
         _head_sep = "| ---" * (len(properties) + 1) + " |\n"
         markdown_table += _head_sep
         for task in self:
-            markdown_table += f"| {task.metadata.name} "
+            markdown_table += f"| {_format_cell(task.metadata.name)} "
             markdown_table += "".join(
                 [
-                    f"| {_limit_entries_in_cell_inner(self._extract_property_from_task(task, p))} "
+                    f"| {_format_cell(self._extract_property_from_task(task, p))} "
                     for p in properties
                 ]
             )
