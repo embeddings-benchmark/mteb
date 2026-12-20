@@ -674,6 +674,8 @@ class ModelResult(BaseModel):
 
         for task_result in self.task_results:
             task_results = task_result._to_hf_benchmark_result(user)
+            if not task_results:
+                continue
             with (path / f"{task_result.task_name}.yaml").open(
                 "w", encoding="utf-8"
             ) as f:
@@ -706,6 +708,9 @@ class ModelResult(BaseModel):
             self._write_hf_results(
                 path, user=user, benchmark=benchmark, raise_error=raise_error
             )
+            if not any(path.iterdir()):
+                logger.warning("No scores to upload for %s", self.model_name)
+                return
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,
                 repo_type="model",
