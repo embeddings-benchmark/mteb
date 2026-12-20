@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import polars as pl
 import pytest
+from packaging.version import Version
 
 import mteb
 from mteb import ResultCache
@@ -508,6 +509,10 @@ def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
     assert _build_per_task_pivot(partial_only) is None
 
 
+@pytest.mark.skipif(
+    Version(pl.__version__) < Version("1.17.0"),
+    reason="summary table uses mean_horizontal(ignore_nulls=...), polars >= 1.17.0",
+)
 def test_real_mm_rag_ranks_on_level_0():
     """REAL-MM-RAG ranks on the original queries, not the mean over levels."""
     benchmark = mteb.get_benchmark("REAL-MM-RAG")
