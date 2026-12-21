@@ -7191,6 +7191,16 @@
                 "note": ""
             }
         },
+        "vandrie_quala-nl_2026|10.63317/5i9bqybga69e||{q}u{ala}-{nl}: question {\\&} answer with legal attribution in {d}utch|2026": {
+            "stored_at": 1797866605.989414,
+            "value": {
+                "verdict": "OK",
+                "found_title": "QuALA-NL: Question &amp; Answer with Legal Attribution in Dutch",
+                "source": "crossref:doi",
+                "similarity": 0.9655172413793104,
+                "note": ""
+            }
+        },
         "vanhorn_exploring_2022|||exploring fine-grained audiovisual categorization with the ssw60 dataset|2022": {
             "stored_at": 1796921072.5028791,
             "value": {
