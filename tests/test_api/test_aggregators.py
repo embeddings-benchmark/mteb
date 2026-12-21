@@ -569,3 +569,25 @@ def test_build_task_scores_trained_on_counts_adapted_tasks():
 
     trained = {row.model.name: row.trained_on for row in rows}
     assert trained[model] is True
+
+
+def test_build_task_scores_trained_on_without_training_data():
+    """A model that declares no training data was not trained on the task."""
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import build_task_scores
+
+    task = "MIRACLRetrievalHardNegatives"
+    assert mteb.get_model_meta(FULL_MODEL).training_datasets == set()
+    unified = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL],
+            "task_name": [task],
+            "split": ["dev"],
+            "subset": ["en"],
+            "score": [0.1],
+        }
+    )
+
+    (row,) = build_task_scores(task, all_df=unified).rows
+
+    assert row.trained_on is False
