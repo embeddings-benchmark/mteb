@@ -6,7 +6,7 @@ class AlphaNLI(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="AlphaNLI",
         description="Measuring the ability to retrieve the groundtruth answers to reasoning task queries on AlphaNLI.",
-        reference="https://leaderboard.allenai.org/anli/submissions/get-started",
+        reference="https://arxiv.org/abs/1908.05739",
         dataset={
             "path": "mteb/AlphaNLI",
             "revision": "f145e68f0f5097f5d160c345eabeb2db8745eb13",
