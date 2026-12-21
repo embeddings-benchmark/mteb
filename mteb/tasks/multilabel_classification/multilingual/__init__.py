@@ -1,6 +1,7 @@
 from .emotion_analysis_plus import (
     EmotionAnalysisPlus,
     EmotionAnalysisPlusV2,
+    EmotionAnalysisPlusV3,
 )
 from .multi_eurlex_multilabel_classification import (
     MultiEURLEXMultilabelClassification,
@@ -10,6 +11,7 @@ from .multi_eurlex_multilabel_classification import (
 __all__ = [
     "EmotionAnalysisPlus",
     "EmotionAnalysisPlusV2",
+    "EmotionAnalysisPlusV3",
     "MultiEURLEXMultilabelClassification",
     "MultiEURLEXMultilabelClassificationV2",
 ]
