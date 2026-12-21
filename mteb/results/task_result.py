@@ -548,7 +548,10 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         scores = {**data}
 
-        dataset_revision = scores.pop("dataset_revision", _UNKNOWN_DATASET_REVISION)
+        # some old files store the revision as null
+        dataset_revision = (
+            scores.pop("dataset_revision", None) or _UNKNOWN_DATASET_REVISION
+        )
         task_name = scores.pop("mteb_dataset_name")
         mteb_version = scores.pop("mteb_version", None)
 
