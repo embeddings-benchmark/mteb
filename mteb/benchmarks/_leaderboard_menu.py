@@ -103,6 +103,7 @@ GP_BENCHMARK_ENTRIES = [
                         "VN-MTEB (vie, v1)",
                         "MTEB(spa, v1)",
                         "MTEB(por, v1)",
+                        "MTEB(ara, v1)",
                     ]
                 )
                 + [
@@ -216,6 +217,7 @@ HOME_BENCHMARK_ENTRIES = [
                 "VN-MTEB (vie, v1)",
                 "MTEB(spa, v1)",
                 "MTEB(por, v1)",
+                "MTEB(ara, v1)",
             ]
         ),
     ),
