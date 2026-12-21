@@ -318,6 +318,24 @@ def test_evaluate_w_missing_subset(
     )
 
 
+def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    first_subset, *other_subsets = task.hf_subsets
+    task.hf_subsets = [first_subset]
+    first = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    task.hf_subsets = [first_subset, *other_subsets]
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+
+    first_phases = first.evaluation_phases
+    assert first_phases
+    assert resumed.evaluation_phases[: len(first_phases)] == first_phases
+    new_phases = resumed.evaluation_phases[len(first_phases) :]
+    assert {phase["subset"] for phase in new_phases} - {""} == set(other_subsets)
+    assert min(phase["start"] for phase in new_phases) >= first.evaluation_time
+
+
 @pytest.mark.parametrize("same_revision", [True, False])
 def test_resume_null_score_checks_dataset_revision(tmp_path: Path, same_revision: bool):
     model = MockSentenceTransformer()
