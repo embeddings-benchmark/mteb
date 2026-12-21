@@ -35,7 +35,6 @@ class P1P2Encoder(AbsEncoder):
         model_name: str,
         revision: str,
         device: str | None = None,
-        batch_size: int = 512,
     ) -> None:
         """Load the pinned model; only ``device=None`` or ``"cpu"`` is supported."""
         if model_name != MODEL_NAME:
@@ -44,8 +43,6 @@ class P1P2Encoder(AbsEncoder):
             raise ValueError(f"Only revision {MODEL_REVISION!r} is supported")
         if device not in (None, "cpu"):
             raise ValueError("MP-HDC's published inference runtime supports CPU only")
-        if batch_size < 1:
-            raise ValueError("batch_size must be positive")
 
         from huggingface_hub import hf_hub_download
         from mp_hdc_inference import HDCEncoder
@@ -56,7 +53,6 @@ class P1P2Encoder(AbsEncoder):
             revision=revision,
         )
         self.encoder = HDCEncoder.load(artifact, weights=ACTIVE_WEIGHTS)
-        self.batch_size = batch_size
 
     def encode(
         self,
@@ -70,14 +66,14 @@ class P1P2Encoder(AbsEncoder):
     ) -> Array:
         """Encode text batches; supports ``batch_size``, ``show_progress_bar``, and ``precision``."""
         del task_metadata, hf_split, hf_subset
-        batch_size = kwargs.get("batch_size", self.batch_size)
+        batch_size = kwargs.get("batch_size")
         show_progress_bar = kwargs.get("show_progress_bar", True)
         precision = kwargs.get("precision")
         if precision not in (None, "float32"):
             raise ValueError("Only float32 output is supported")
-        batch_size = self.batch_size if batch_size is None else batch_size
-        if batch_size < 1:
+        if batch_size is not None and batch_size < 1:
             raise ValueError("batch_size must be positive")
+        encoder_kwargs = {"batch_size": batch_size} if batch_size is not None else {}
         role = "query" if prompt_type == PromptType.query else "document"
         batches: list[np.ndarray] = []
         for batch in tqdm(inputs, disable=not show_progress_bar):
@@ -85,8 +81,8 @@ class P1P2Encoder(AbsEncoder):
             vectors = self.encoder.encode(
                 texts,
                 role=role,
-                batch_size=batch_size,
                 weights=ACTIVE_WEIGHTS,
+                **encoder_kwargs,
             )
             # HDCEncoder repeats P2 twice to preserve weighted Hamming geometry.
             # Folding those identical coordinates gives a 2,048-D vector with
