@@ -1838,7 +1838,9 @@ def _add_table_to_model_card(
         )
         mteb_content += df_results.to_markdown(index=True) + "\n\n"
 
-    model_card.content = original_content + "\n\n" + mteb_content
+    # Re-running on the same card should not append an identical results block.
+    if not original_content.rstrip().endswith("\n" + mteb_content.rstrip()):
+        model_card.content = original_content + "\n\n" + mteb_content
     return model_card
 
 

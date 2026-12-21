@@ -708,6 +708,31 @@ def test_join_revisions_keeps_benchmark(cache_path: Path) -> None:
 
 
 @pytest.mark.skipif(_POLARS_TOO_OLD, reason="requires polars >= 1.40.0")
+def test_regenerate_model_card_keeps_one_unchanged_results_table(
+    cache_path: Path, tmp_path: Path
+) -> None:
+    path = tmp_path / "README.md"
+    path.write_text("---\ntags: [mteb]\n---\n# My model\n", encoding="utf-8")
+    cache = ResultCache(cache_path)
+    tasks = mteb.get_tasks(["Banking77Classification"])
+    for name in ("Classification", "Classification", "Other"):
+        generate_model_card(
+            model_name="sentence-transformers/all-MiniLM-L6-v2",
+            benchmarks=[Benchmark(name=name, tasks=tasks)],
+            results_cache=cache,
+            existing_model_card_id_or_path=path,
+            output_path=path,
+            add_table_to_model_card=True,
+        )
+
+    content = path.read_text(encoding="utf-8")
+    assert "# My model" in content
+    assert "Mean (Task)" in content
+    assert content.count("## Benchmark: Classification") == 1
+    assert content.count("## Benchmark: Other") == 1
+
+
+@pytest.mark.skipif(_POLARS_TOO_OLD, reason="requires polars >= 1.40.0")
 def test_generate_model_card_with_table_and_benchmarks(
     cache_path: Path, tmp_path: Path
 ) -> None:
