@@ -17,11 +17,12 @@ from mteb.cache.result_cache import (
     _model_results_dir,
     _prepare_pr_body,
 )
-from mteb.mocks.mock_tasks import MockRetrievalTask
+from mteb.mocks.mock_tasks import MockMultilingualRetrievalTask, MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
 from tests.conftest import _skip_if_datasets_too_old
+from tests.mock_models import MockSentenceTransformer
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -867,6 +868,33 @@ def test_copy_results_action_reverts_partial_copy_on_failure(tmp_path: Path):
 
     assert not (dest_dir / "A.json").exists()
     assert (dest_dir / "B.json").read_text(encoding="utf-8") == "not a task result"
+
+
+def test_copy_results_action_counts_resumed_results_once(tmp_path: Path):
+    """A run resumed from the repository's results already includes their time and phases"""
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    first_subset, *other_subsets = task.hf_subsets
+    task.hf_subsets = [first_subset]
+    mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    # the results repository already holds the first subset
+    cache.remote_repo_path.mkdir()
+    shutil.move(tmp_path / "results", cache.remote_results_path)
+
+    task.hf_subsets = [first_subset, *other_subsets]
+    model_result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    local_file = next((tmp_path / "results").rglob(f"{task.metadata.name}.json"))
+    local = TaskResult.from_disk(local_file)
+    CopyResultsAction(
+        {model_result.model_meta: [local_file]}, cache.remote_results_path
+    ).do()
+
+    submitted = TaskResult.from_disk(
+        next(cache.remote_results_path.rglob(f"{task.metadata.name}.json"))
+    )
+    assert submitted.evaluation_time == local.evaluation_time
+    assert submitted.evaluation_phases == local.evaluation_phases
 
 
 def test_submit_results(tmp_path: Path):

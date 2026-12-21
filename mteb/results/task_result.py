@@ -963,6 +963,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         """
         self.is_mergeable(new_results, criteria=criteria, raise_error=True)
 
+        old_subsets = self._split_subsets()
+        if old_subsets and old_subsets <= new_results._split_subsets():
+            # None of these scores is kept. A run resumed from these results already counts
+            # their time, emissions and phases, so adding them again would count them twice.
+            return new_results.model_copy(deep=True)
+
         merged_scores = self.scores.copy()
 
         for split, scores in new_results.scores.items():
@@ -1055,6 +1061,14 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         if min_ver == max_ver:
             return min_ver
         return f"{min_ver}-{max_ver}"
+
+    def _split_subsets(self) -> set[tuple[SplitName, str]]:
+        """The (split, subset) pairs that have scores."""
+        return {
+            (split, score["hf_subset"])
+            for split, scores in self.scores.items()
+            for score in scores
+        }
 
     @staticmethod
     def _merge_split_scores(
