@@ -1,0 +1,18 @@
+{
+  "stop_words": [
+    "aber", "alle", "allem", "allen", "aller", "alles", "als", "am",
+    "an", "auch", "auf", "aus", "bei", "bis", "das", "dass",
+    "dem", "den", "der", "des", "die", "dies", "diese", "dieser",
+    "dieses", "ein", "eine", "einem", "einen", "einer", "eines", "er",
+    "es", "für", "gegen", "hat", "haben", "im", "in", "ins",
+    "ist", "kann", "man", "mit", "nach", "oder", "sich", "sind",
+    "sie", "so", "über", "um", "und", "unter", "vom", "von",
+    "vor", "war", "waren", "was", "welche", "welchem", "welchen", "welcher",
+    "welches", "wenn", "wer", "werden", "wie", "wird", "wurde", "wurden",
+    "zu", "zum", "zur", "gemäß"
+  ],
+  "months": [
+    "januar", "februar", "märz", "april", "mai", "juni",
+    "juli", "august", "september", "oktober", "november", "dezember"
+  ]
+}
