@@ -266,6 +266,18 @@ def test_historic_version_round_trip(tmp_path: Path, version: str | None):
     assert loaded.scores["test"][0]["mteb_version"] == version
 
 
+def test_historic_null_dataset_revision_round_trip(tmp_path: Path):
+    source = tests_folder / "historic_results" / "ArxivClassification.json"
+    data = json.loads(source.read_bytes())
+    data["dataset_revision"] = None
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    TaskResult.from_disk(path).to_disk(path)
+    loaded = TaskResult.from_disk(path)
+    assert loaded.dataset_revision == "dataset revision not available"
+
+
 @pytest.mark.parametrize("per_subset", [True, False])
 def test_merge_saved_legacy_version_placeholder(tmp_path: Path, per_subset: bool):
     source = tests_folder / "historic_results" / "Banking77Classification.json"
