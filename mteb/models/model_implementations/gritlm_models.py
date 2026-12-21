@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
@@ -26,6 +26,37 @@ def gritlm_instruction(
     )
 
 
+class GritLMWrapper(InstructSentenceTransformerModel):
+    """GritLM in its embedding mode: bidirectional attention and normalized mean pooling.
+
+    The checkpoints ship no sentence-transformers config, so a plain load builds
+    the model's generative mode instead: causal attention and last-token pooling.
+    The reference implementation embeds with ``is_causal=False`` and mean-pools
+    the tokens after the instruction:
+    https://github.com/ContextualAI/gritlm/blob/main/gritlm/gritlm.py
+    """
+
+    def __init__(self, model_name: str, revision: str, **kwargs: Any) -> None:
+        from sentence_transformers.models import Normalize, Pooling
+
+        # GritLM embeds plain text. Without chat_template=None, sentence-transformers>=5.4
+        # renders it through the tokenizer's chat template, with the instruction as a
+        # system message that the GritLM template drops.
+        kwargs.setdefault("tokenizer_kwargs", {})["chat_template"] = None
+        super().__init__(model_name, revision, **kwargs)
+        backbone = self.model[0].auto_model
+        # transformers>=5.2 applies this to every attention backend, padded
+        # batches included.
+        backbone.config.is_causal = False
+        self.model[1] = Pooling(
+            backbone.config.hidden_size,
+            pooling_mode="mean",
+            include_prompt=False,
+        )
+        # the reference implementation returns normalized embeddings
+        self.model.append(Normalize())
+
+
 GRITLM_CITATION = """
 @misc{muennighoff_generative_2024,
       title={Generative Representational Instruction Tuning},
@@ -39,11 +70,12 @@ GRITLM_CITATION = """
 
 
 gritlm7b = ModelMeta(
-    loader=InstructSentenceTransformerModel,
+    loader=GritLMWrapper,
     loader_kwargs=dict(
         instruction_template=gritlm_instruction,
         model_kwargs={"dtype": "auto"},
-        include_prompt=False,
+        # the reference implementation truncates at 512 tokens
+        max_seq_length=512,
     ),
     name="GritLM/GritLM-7B",
     model_type=["dense"],
@@ -56,6 +88,9 @@ gritlm7b = ModelMeta(
     memory_usage_mb=13813,
     embed_dim=4096,
     license="apache-2.0",
+    # transformers>=5.2 honours `config.is_causal=False`; sentence-transformers<6
+    # strips the instruction's trailing newline when counting its tokens
+    extra_requirements_groups=["sentence-transformers>=6.0.0", "transformers>=5.2.0"],
     max_tokens=32768,
     reference="https://huggingface.co/GritLM/GritLM-7B",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -69,11 +104,12 @@ gritlm7b = ModelMeta(
 )
 
 gritlm8x7b = ModelMeta(
-    loader=InstructSentenceTransformerModel,
+    loader=GritLMWrapper,
     loader_kwargs=dict(
         instruction_template=gritlm_instruction,
         model_kwargs={"dtype": "auto"},
-        include_prompt=False,
+        # the reference implementation truncates at 512 tokens
+        max_seq_length=512,
     ),
     name="GritLM/GritLM-8x7B",
     model_type=["dense"],
@@ -87,6 +123,9 @@ gritlm8x7b = ModelMeta(
     memory_usage_mb=89079,
     embed_dim=4096,
     license="apache-2.0",
+    # transformers>=5.2 honours `config.is_causal=False`; sentence-transformers<6
+    # strips the instruction's trailing newline when counting its tokens
+    extra_requirements_groups=["sentence-transformers>=6.0.0", "transformers>=5.2.0"],
     max_tokens=32768,
     reference="https://huggingface.co/GritLM/GritLM-8x7B",
     similarity_fn_name=ScoringFunction.COSINE,
