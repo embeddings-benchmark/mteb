@@ -222,6 +222,14 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
     task.check_if_dataset_is_superseded()
     timer = timer or TimingStack()
+    if existing_results is not None:
+        # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
+        previous_phases = existing_results.evaluation_phases or []
+        offset = evaluation_time or max(
+            (phase["end"] for phase in previous_phases), default=0.0
+        )
+        timer.phases = [*previous_phases, *timer.phases]
+        timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
     if not data_preloaded:
