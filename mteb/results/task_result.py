@@ -673,7 +673,10 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                     if lang_scripts.contains_langscript(lang) and (
                         not scripts or lang_scripts.contains_langscript_script(lang)
                     ):
-                        values.append(getter(scores))
+                        score = getter(scores)
+                        # A result from before v1.11.0 has no main score when the task's main
+                        # metric was renamed since; it is missing, like the NaN of a missing subset
+                        values.append(np.nan if score is None else score)
                         break
 
         return aggregation(values)
