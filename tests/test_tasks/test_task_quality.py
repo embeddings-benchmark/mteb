@@ -1001,6 +1001,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "RParisMediumI2IRetrieval",
         "ReMuQIT2TRetrieval",
         "RealMMRAGFinSlidesRetrieval",
+        "RealMMRAGFinSlidesRetrieval.v2",
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
