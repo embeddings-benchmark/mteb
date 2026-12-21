@@ -450,6 +450,23 @@ def test_raise_on_invalid_model_name():
     assert len(mdls) == 1
 
 
+@pytest.mark.parametrize(
+    ("model_name", "suggestion"),
+    [
+        ("all-MiniLM-L6-v2", "'sentence-transformers/all-MiniLM-L6-v2'"),
+        ("e5-large-v2", "'intfloat/e5-large-v2'"),
+    ],
+)
+def test_model_name_without_organization_suggests_full_name(
+    model_name: str, suggestion: str
+):
+    with pytest.raises(KeyError) as error:
+        mteb.get_model_meta(model_name)
+    message = str(error.value)
+    assert f"Did you mean: {suggestion}" in message
+    assert message.count(suggestion) == 1
+
+
 @pytest.mark.parametrize("model_names", [["bm25s"], ["bm25s", "mteb/baseline-bm25s"]])
 def test_get_model_metas_renamed_model(model_names: list[str]):
     with pytest.warns(DeprecationWarning, match="has been renamed"):
