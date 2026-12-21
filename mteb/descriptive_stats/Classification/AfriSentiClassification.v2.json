@@ -1,0 +1,812 @@
+{
+    "test": {
+        "num_samples": 17998,
+        "samples_in_train": 0,
+        "text_statistics": {
+            "total_text_length": 1361806,
+            "min_text_length": 7,
+            "average_text_length": 75.66429603289254,
+            "max_text_length": 414,
+            "unique_texts": 17998
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 3,
+            "labels": {
+                "0": {
+                    "count": 5789
+                },
+                "2": {
+                    "count": 6288
+                },
+                "1": {
+                    "count": 5921
+                }
+            }
+        },
+        "hf_subset_descriptive_stats": {
+            "amh": {
+                "num_samples": 1999,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 161648,
+                    "min_text_length": 11,
+                    "average_text_length": 80.86443221610806,
+                    "max_text_length": 142,
+                    "unique_texts": 1999
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 438
+                        },
+                        "2": {
+                            "count": 1337
+                        },
+                        "1": {
+                            "count": 224
+                        }
+                    }
+                }
+            },
+            "arq": {
+                "num_samples": 958,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 63912,
+                    "min_text_length": 11,
+                    "average_text_length": 66.71398747390397,
+                    "max_text_length": 150,
+                    "unique_texts": 958
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 329
+                        },
+                        "1": {
+                            "count": 154
+                        },
+                        "2": {
+                            "count": 475
+                        }
+                    }
+                }
+            },
+            "ary": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 154042,
+                    "min_text_length": 10,
+                    "average_text_length": 75.2158203125,
+                    "max_text_length": 319,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 798
+                        },
+                        "2": {
+                            "count": 590
+                        },
+                        "1": {
+                            "count": 660
+                        }
+                    }
+                }
+            },
+            "hau": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 135750,
+                    "min_text_length": 9,
+                    "average_text_length": 66.2841796875,
+                    "max_text_length": 275,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 679
+                        },
+                        "0": {
+                            "count": 678
+                        },
+                        "1": {
+                            "count": 691
+                        }
+                    }
+                }
+            },
+            "ibo": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 99581,
+                    "min_text_length": 9,
+                    "average_text_length": 48.62353515625,
+                    "max_text_length": 269,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 622
+                        },
+                        "1": {
+                            "count": 902
+                        },
+                        "2": {
+                            "count": 524
+                        }
+                    }
+                }
+            },
+            "kin": {
+                "num_samples": 997,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 109809,
+                    "min_text_length": 21,
+                    "average_text_length": 110.1394182547643,
+                    "max_text_length": 414,
+                    "unique_texts": 997
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "1": {
+                            "count": 384
+                        },
+                        "2": {
+                            "count": 341
+                        },
+                        "0": {
+                            "count": 272
+                        }
+                    }
+                }
+            },
+            "por": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 161831,
+                    "min_text_length": 17,
+                    "average_text_length": 79.01904296875,
+                    "max_text_length": 297,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 376
+                        },
+                        "1": {
+                            "count": 1292
+                        },
+                        "0": {
+                            "count": 380
+                        }
+                    }
+                }
+            },
+            "pcm": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 169665,
+                    "min_text_length": 8,
+                    "average_text_length": 82.84423828125,
+                    "max_text_length": 276,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 1084
+                        },
+                        "0": {
+                            "count": 692
+                        },
+                        "1": {
+                            "count": 272
+                        }
+                    }
+                }
+            },
+            "swa": {
+                "num_samples": 748,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 83744,
+                    "min_text_length": 10,
+                    "average_text_length": 111.9572192513369,
+                    "max_text_length": 274,
+                    "unique_texts": 748
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 224
+                        },
+                        "1": {
+                            "count": 444
+                        },
+                        "2": {
+                            "count": 80
+                        }
+                    }
+                }
+            },
+            "twi": {
+                "num_samples": 754,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 31121,
+                    "min_text_length": 11,
+                    "average_text_length": 41.274535809018566,
+                    "max_text_length": 271,
+                    "unique_texts": 754
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 365
+                        },
+                        "2": {
+                            "count": 267
+                        },
+                        "1": {
+                            "count": 122
+                        }
+                    }
+                }
+            },
+            "tso": {
+                "num_samples": 254,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 13844,
+                    "min_text_length": 7,
+                    "average_text_length": 54.503937007874015,
+                    "max_text_length": 229,
+                    "unique_texts": 254
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 90
+                        },
+                        "0": {
+                            "count": 121
+                        },
+                        "1": {
+                            "count": 43
+                        }
+                    }
+                }
+            },
+            "yor": {
+                "num_samples": 2048,
+                "samples_in_train": 0,
+                "text_statistics": {
+                    "total_text_length": 176859,
+                    "min_text_length": 9,
+                    "average_text_length": 86.35693359375,
+                    "max_text_length": 266,
+                    "unique_texts": 2048
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "0": {
+                            "count": 870
+                        },
+                        "2": {
+                            "count": 445
+                        },
+                        "1": {
+                            "count": 733
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 62609,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 5353334,
+            "min_text_length": 4,
+            "average_text_length": 85.50422463224137,
+            "max_text_length": 771,
+            "unique_texts": 62609
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 3,
+            "labels": {
+                "2": {
+                    "count": 19689
+                },
+                "1": {
+                    "count": 22680
+                },
+                "0": {
+                    "count": 20240
+                }
+            }
+        },
+        "hf_subset_descriptive_stats": {
+            "amh": {
+                "num_samples": 5957,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 427377,
+                    "min_text_length": 4,
+                    "average_text_length": 71.74366291757596,
+                    "max_text_length": 146,
+                    "unique_texts": 5957
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 1537
+                        },
+                        "1": {
+                            "count": 3098
+                        },
+                        "0": {
+                            "count": 1322
+                        }
+                    }
+                }
+            },
+            "arq": {
+                "num_samples": 1641,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 104637,
+                    "min_text_length": 11,
+                    "average_text_length": 63.76416819012797,
+                    "max_text_length": 141,
+                    "unique_texts": 1641
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 885
+                        },
+                        "1": {
+                            "count": 342
+                        },
+                        "0": {
+                            "count": 414
+                        }
+                    }
+                }
+            },
+            "ary": {
+                "num_samples": 5563,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 419578,
+                    "min_text_length": 4,
+                    "average_text_length": 75.4229732158907,
+                    "max_text_length": 771,
+                    "unique_texts": 5563
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "1": {
+                            "count": 2161
+                        },
+                        "0": {
+                            "count": 1745
+                        },
+                        "2": {
+                            "count": 1657
+                        }
+                    }
+                }
+            },
+            "hau": {
+                "num_samples": 14172,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 1106209,
+                    "min_text_length": 17,
+                    "average_text_length": 78.055955405024,
+                    "max_text_length": 337,
+                    "unique_texts": 14172
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 4573
+                        },
+                        "1": {
+                            "count": 4912
+                        },
+                        "0": {
+                            "count": 4687
+                        }
+                    }
+                }
+            },
+            "ibo": {
+                "num_samples": 10192,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 709705,
+                    "min_text_length": 11,
+                    "average_text_length": 69.6335361067504,
+                    "max_text_length": 354,
+                    "unique_texts": 10192
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 2600
+                        },
+                        "1": {
+                            "count": 4508
+                        },
+                        "0": {
+                            "count": 3084
+                        }
+                    }
+                }
+            },
+            "kin": {
+                "num_samples": 3259,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 356531,
+                    "min_text_length": 23,
+                    "average_text_length": 109.3988953666769,
+                    "max_text_length": 458,
+                    "unique_texts": 3259
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 1128
+                        },
+                        "1": {
+                            "count": 1243
+                        },
+                        "0": {
+                            "count": 888
+                        }
+                    }
+                }
+            },
+            "por": {
+                "num_samples": 2983,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 314084,
+                    "min_text_length": 15,
+                    "average_text_length": 105.29131746563861,
+                    "max_text_length": 307,
+                    "unique_texts": 2983
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 775
+                        },
+                        "1": {
+                            "count": 1545
+                        },
+                        "0": {
+                            "count": 663
+                        }
+                    }
+                }
+            },
+            "pcm": {
+                "num_samples": 4609,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 535175,
+                    "min_text_length": 9,
+                    "average_text_length": 116.11520937296594,
+                    "max_text_length": 279,
+                    "unique_texts": 4609
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 3003
+                        },
+                        "1": {
+                            "count": 66
+                        },
+                        "0": {
+                            "count": 1540
+                        }
+                    }
+                }
+            },
+            "swa": {
+                "num_samples": 1802,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 194974,
+                    "min_text_length": 11,
+                    "average_text_length": 108.19866814650389,
+                    "max_text_length": 277,
+                    "unique_texts": 1802
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 191
+                        },
+                        "1": {
+                            "count": 1070
+                        },
+                        "0": {
+                            "count": 541
+                        }
+                    }
+                }
+            },
+            "twi": {
+                "num_samples": 3105,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 136830,
+                    "min_text_length": 11,
+                    "average_text_length": 44.067632850241544,
+                    "max_text_length": 273,
+                    "unique_texts": 3105
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 1184
+                        },
+                        "1": {
+                            "count": 491
+                        },
+                        "0": {
+                            "count": 1430
+                        }
+                    }
+                }
+            },
+            "tso": {
+                "num_samples": 804,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 45865,
+                    "min_text_length": 11,
+                    "average_text_length": 57.04601990049751,
+                    "max_text_length": 291,
+                    "unique_texts": 804
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 284
+                        },
+                        "1": {
+                            "count": 136
+                        },
+                        "0": {
+                            "count": 384
+                        }
+                    }
+                }
+            },
+            "yor": {
+                "num_samples": 8522,
+                "samples_in_train": null,
+                "text_statistics": {
+                    "total_text_length": 1002369,
+                    "min_text_length": 9,
+                    "average_text_length": 117.62133302041774,
+                    "max_text_length": 354,
+                    "unique_texts": 8522
+                },
+                "image_statistics": null,
+                "audio_statistics": null,
+                "video_statistics": null,
+                "label_statistics": {
+                    "min_labels_per_text": 1,
+                    "average_label_per_text": 1.0,
+                    "max_labels_per_text": 1,
+                    "unique_labels": 3,
+                    "labels": {
+                        "2": {
+                            "count": 1872
+                        },
+                        "1": {
+                            "count": 3108
+                        },
+                        "0": {
+                            "count": 3542
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
