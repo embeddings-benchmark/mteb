@@ -9,6 +9,7 @@ from mteb.models import CrossEncoderWrapper, SentenceTransformerEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.nemotron_32k_search import load_nemotron_embedding
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
@@ -745,7 +746,7 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=load_nemotron_embedding,
     loader_kwargs=dict(processor_kwargs={"model_max_length": 4096}),
     name="nvidia/Nemotron-3-Embed-8B-BF16",
     revision="dd9d06b1852ef836d3dc2fbd2b71a34356912759",
