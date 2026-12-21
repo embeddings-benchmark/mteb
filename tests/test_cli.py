@@ -156,6 +156,16 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
     )
 
 
+def test_create_meta_requires_model_name(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args(["create-model-results", "--results-folder", "results"])
+
+    assert exc.value.code == 2
+    assert (
+        "the following arguments are required: --model-name" in capsys.readouterr().err
+    )
+
+
 def test_create_meta(tmp_path: Path):
     """Test create_meta function directly as well as through the command line interface"""
     test_folder = Path(__file__).parent
