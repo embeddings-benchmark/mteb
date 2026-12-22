@@ -46,10 +46,6 @@ if TYPE_CHECKING:
 
     from mteb.types import CorpusDatasetType, QueryDatasetType, RetrievalOutputType
 
-MODEL_NAME = "HarnessApex/memory-long-passage-v1"
-REVISION = "ab5a633c70cba0ff1b0dd83ff3c38da7caccfb17"
-
-
 WORD_BUDGET = 65_536
 WIDTH = 160
 STRIDE = 96
@@ -293,7 +289,10 @@ class PassageIndex:
 
 class MemoryLongRetriever:
     def __init__(self, model: str, revision: str, *, device: str | None = None) -> None:
-        if model != MODEL_NAME or revision != REVISION:
+        if (
+            model != memory_long_passage.name
+            or revision != memory_long_passage.revision
+        ):
             raise ValueError("Unexpected model name or revision")
         if device is not None and str(device) != "cpu":
             raise ValueError("This lexical retriever runs on CPU only")
@@ -328,8 +327,8 @@ class MemoryLongRetriever:
 
 
 memory_long_passage = ModelMeta(
-    name=MODEL_NAME,
-    revision=REVISION,
+    name="HarnessApex/memory-long-passage-v1",
+    revision="ab5a633c70cba0ff1b0dd83ff3c38da7caccfb17",
     loader=MemoryLongRetriever,
     release_date="2026-12-09",
     languages=["eng-Latn"],
