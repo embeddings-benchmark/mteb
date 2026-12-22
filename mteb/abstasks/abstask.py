@@ -126,17 +126,6 @@ def _input_column_modalities(
     return {column: modalities[0]}
 
 
-def _select_fields(
-    data: Dataset | Mapping[Any, Any], fields: list[str] | dict[str, str]
-) -> Dataset:
-    """Keep only `fields` of a split, renamed if `fields` maps the old names to new ones."""
-    names = fields if isinstance(fields, dict) else {field: field for field in fields}
-    if isinstance(data, Dataset):
-        # Selecting keeps the features. They can't be inferred back from decoded audio and video.
-        return data.select_columns(list(names)).rename_columns(names)
-    return Dataset.from_dict({new: data[old] for old, new in names.items()})
-
-
 class AbsTask(ABC):  # noqa: PLR0904
     """The abstract class for the tasks. All tasks in `mteb` inherit from this class.
 
@@ -756,31 +745,31 @@ class AbsTask(ABC):  # noqa: PLR0904
     ) -> None:
         if self.dataset is None:
             raise ValueError("Dataset not loaded")
-        if self.metadata.is_multilingual:
-            for config in self.metadata.eval_langs:
+
+        columns = list(fields)
+        configs = self.metadata.eval_langs if self.metadata.is_multilingual else [None]
+        for config in configs:
+            splits = self.dataset
+            message = "Add dataset"
+            if config is not None:
                 logger.info(f"Converting {config} of {self.metadata.name}")
-                sentences = {}
-                for split in self.dataset[config]:
-                    sentences[split] = _select_fields(
-                        self.dataset[config][split], fields
+                splits = self.dataset[config]
+                kwargs["config_name"] = config
+                message = f"Add {config} dataset"
+
+            upload = DatasetDict()
+            for split, data in splits.items():
+                if isinstance(data, Dataset):
+                    # Selecting columns preserves media features without decoding them.
+                    upload[split] = data.select_columns(columns)
+                else:
+                    upload[split] = Dataset.from_dict(
+                        {col: data[col] for col in columns}
                     )
-                sentences = DatasetDict(sentences)
-                sentences.push_to_hub(
-                    repo_name,
-                    config,
-                    commit_message=f"Add {config} dataset",
-                    num_proc=num_proc,
-                    **kwargs,
-                )
-        else:
-            sentences = DatasetDict()
-            for split in self.dataset:
-                sentences[split] = _select_fields(self.dataset[split], fields)
-            sentences.push_to_hub(
-                repo_name,
-                commit_message="Add dataset",
-                num_proc=num_proc,
-                **kwargs,
+            if isinstance(fields, dict):
+                upload = upload.rename_columns(fields)
+            upload.push_to_hub(
+                repo_name, commit_message=message, num_proc=num_proc, **kwargs
             )
 
     def _push_dataset_to_hub(

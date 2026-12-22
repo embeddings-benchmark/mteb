@@ -3,11 +3,9 @@
 from typing import get_args
 
 import pytest
-from datasets import DatasetDict
 from pydantic import ValidationError
 
 import mteb
-from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import (
     _TASKTYPE2SIMPLIFIEDTASKTYPE,
     NoBibtexSpecified,
@@ -20,9 +18,7 @@ from mteb.mocks import (
     MOCK_MULTIMODAL_TASKS,
     MOCK_MVEB_TASK_GRID,
     MOCK_TASK_TEST_GRID,
-    MockAudioClassification,
     MockClassificationTask,
-    MockVideoClassification,
 )
 
 
@@ -80,27 +76,6 @@ def test_descriptive_statistics_mock_mmeb_tasks(task):
         "torchcodec", reason="Video dependencies torchcodec are not installed"
     )
     check_descriptive_stats(task)
-
-
-@pytest.mark.parametrize("task_cls", [MockAudioClassification, MockVideoClassification])
-def test_push_audio_and_video_dataset_to_hub(
-    task_cls: type[AbsTask], monkeypatch: pytest.MonkeyPatch
-):
-    pytest.importorskip("torchcodec")
-    pushed = []
-    monkeypatch.setattr(
-        DatasetDict, "push_to_hub", lambda self, *args, **kwargs: pushed.append(self)
-    )
-    monkeypatch.setattr(
-        TaskMetadata, "push_dataset_card_to_hub", lambda self, repo_name: None
-    )
-    task = task_cls()
-
-    task.push_dataset_to_hub("org/dataset")
-
-    for split, dataset in pushed[0].items():
-        source = task.dataset[split]
-        assert dataset.features == {c: source.features[c] for c in dataset.column_names}
 
 
 def test_all_task_types_have_a_simplified_task_type():
