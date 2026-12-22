@@ -748,6 +748,7 @@ class AbsTaskRetrieval(AbsTask):
                 f"{subset}-qrels" if subset != "default" else "qrels",
                 commit_message=f"Add {subset}-qrels",
                 num_proc=num_proc,
+                **kwargs,
             )
 
             _push_section(
