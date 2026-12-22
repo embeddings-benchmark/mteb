@@ -14,13 +14,6 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput
 
-PARAM2_EMBEDDING_CITATION = r"""@misc{bharatgen_param2-embedding_2026,
-  author = {{BharatGen}},
-  howpublished = {\url{https://huggingface.co/bharatgenai/Param2-Embedding-1.4B}},
-  title = {Param2-Embedding-1.4B: Text Embeddings for English and 22 Indian Languages},
-  year = {2026},
-}"""
-
 param2_embedding_languages = [
     "eng-Latn",
     "asm-Beng",
@@ -181,5 +174,4 @@ param2_embedding_1_4b = ModelMeta(
     public_training_data=None,
     training_datasets=param2_embedding_training_datasets,
     extra_requirements_groups=["transformers>=4.57.0"],
-    citation=PARAM2_EMBEDDING_CITATION,
 )
