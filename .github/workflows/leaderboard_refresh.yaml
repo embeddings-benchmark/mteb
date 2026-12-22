@@ -8,6 +8,8 @@ on:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    env:
+      LEADERBOARD_BUILD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -38,6 +40,7 @@ jobs:
           file: ./Dockerfile
           push: true
           build-args: |
+            LEADERBOARD_BUILD_ID=${{ env.LEADERBOARD_BUILD_ID }}
             DATA_REFRESH=${{ steps.stamp.outputs.date }}
           tags: |
             ghcr.io/${{ github.repository }}/leaderboard-backend:${{ github.sha }}
@@ -46,7 +49,32 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trigger Factory Rebuild
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          curl -X POST \
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
             "https://huggingface.co/api/spaces/mteb/leaderboard-backend/restart?factory=true" \
-            -H "Authorization: Bearer ${{ secrets.HF_TOKEN }}"
+            -H "Authorization: Bearer $HF_TOKEN"
+
+      # The previous container can still answer health checks during a rebuild.
+      - name: Wait for the published backend
+        timeout-minutes: 30
+        run: |
+          until curl -fsS --max-time 15 "https://mteb-leaderboard-backend.hf.space/health" |
+            jq -e --arg id "$LEADERBOARD_BUILD_ID" '.ok == true and .build_id == $id' >/dev/null
+          do
+            sleep 15
+          done
+
+      # Generate a fine-grained PAT at https://github.com/settings/personal-access-tokens/new
+      # for embeddings-benchmark, limited to leaderboard-frontend with Actions read/write.
+      # Save it as LEADERBOARD_FRONTEND_TOKEN in this repository's Actions secrets.
+      - name: Rebuild leaderboard frontend
+        env:
+          GH_TOKEN: ${{ secrets.LEADERBOARD_FRONTEND_TOKEN }}
+        run: |
+          status=0
+          for workflow in deploy.yml docker.yml; do
+            gh workflow run "$workflow" --repo embeddings-benchmark/leaderboard-frontend --ref main || status=1
+          done
+          exit "$status"

@@ -26,7 +26,7 @@ class XNLI(AbsTaskPairClassification):
             "path": "mteb/xnli",
             "revision": "09698e0180d87dc247ca447d3a1248b931ac0cdb",
         },
-        description="",
+        description="Natural language inference in 14 languages as pair classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis (positive) or contradicts it (negative). Neutral pairs are left out.",
         reference="https://aclanthology.org/D18-1269/",
         category="t2t",
         modalities=["text"],

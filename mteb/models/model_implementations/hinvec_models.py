@@ -59,4 +59,5 @@ Hinvec_bidir = ModelMeta(
     training_datasets=hinvec_training_datasets,
     public_training_code=None,
     public_training_data=None,
+    extra_requirements_groups=["loguru>=0.7.0"],
 )

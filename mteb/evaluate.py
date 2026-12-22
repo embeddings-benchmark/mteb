@@ -17,7 +17,7 @@ from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.cache import ResultCache
-from mteb.models.model_meta import ModelMeta, _merge_precision_into_experiment_kwargs
+from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     MultiVectorWrapper,
@@ -49,7 +49,6 @@ if TYPE_CHECKING:
         MTEBModels,
     )
     from mteb.types import EncodeKwargs, HFSubset, ScoresDict, SplitName
-    from mteb.types._metadata import ModelName, Revision
 
     SentenceTransformerModels: TypeAlias = (
         CrossEncoder | MultiVectorEncoder | SentenceTransformer | SparseEncoder
@@ -81,23 +80,11 @@ class OverwriteStrategy(HelpfulStrEnum):
     ONLY_CACHE = "only-cache"
 
 
-def _is_sentence_transformers_model(model: object) -> bool:
-    """Whether `model`'s class comes from the `sentence_transformers` package.
-
-    Used to decide whether a failed optional import (e.g. `SparseEncoder`, `MultiVectorEncoder`
-    not existing in the installed sentence-transformers version) should raise an actionable
-    `ImportError`, or silently return `False` so an unrelated custom `EncoderProtocol` model
-    (which just happens to reach this fallback check, e.g. a bare `ModelMeta`) isn't penalized
-    for sentence-transformers being outdated or partially unavailable.
-    """
-    return type(model).__module__.startswith("sentence_transformers")
-
-
 def _is_sparse_encoder(model: object) -> TypeGuard[SparseEncoder]:
     try:
         from sentence_transformers.sparse_encoder import SparseEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith("sentence_transformers.sparse_encoder"):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'SparseEncoder' isn't available "
                 "in your installed version. Please upgrade with `pip install -U sentence-transformers` "
@@ -111,7 +98,9 @@ def _is_multi_vector_encoder(model: object) -> TypeGuard[MultiVectorEncoder]:
     try:
         from sentence_transformers import MultiVectorEncoder
     except ImportError:
-        if _is_sentence_transformers_model(model):
+        if type(model).__module__.startswith(
+            "sentence_transformers.multi_vector_encoder"
+        ):
             raise ImportError(
                 "This looks like a sentence-transformers model, but 'MultiVectorEncoder' isn't "
                 "available in your installed version. Please upgrade with "
@@ -124,15 +113,21 @@ def _is_multi_vector_encoder(model: object) -> TypeGuard[MultiVectorEncoder]:
 
 def _sanitize_model(
     model: ModelMeta | MTEBModels | SentenceTransformerModels,
-) -> tuple[MTEBModels | ModelMeta, ModelMeta, ModelName, Revision]:
+) -> tuple[MTEBModels | ModelMeta, ModelMeta]:
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     wrapped_model: MTEBModels | ModelMeta
-    if isinstance(model, SentenceTransformer):
-        wrapped_model = SentenceTransformerEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif isinstance(model, CrossEncoder):
+    if isinstance(model, CrossEncoder):
         wrapped_model = CrossEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_sparse_encoder(model):
+        wrapped_model = SparseEncoderWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif _is_multi_vector_encoder(model):
+        wrapped_model = MultiVectorWrapper(model)
+        meta = wrapped_model.mteb_model_meta
+    elif isinstance(model, SentenceTransformer):
+        wrapped_model = SentenceTransformerEncoderWrapper(model)
         meta = wrapped_model.mteb_model_meta
     elif isinstance(model, ModelMeta):
         wrapped_model = model
@@ -145,48 +140,11 @@ def _sanitize_model(
             else ModelMeta.create_empty()
         )
         wrapped_model = cast("MTEBModels | ModelMeta", model)
-    elif _is_sparse_encoder(model):
-        wrapped_model = SparseEncoderWrapper(model)
-        meta = wrapped_model.mteb_model_meta
-    elif _is_multi_vector_encoder(model):
-        wrapped_model = MultiVectorWrapper(model)
-        meta = wrapped_model.mteb_model_meta
     else:
         meta = ModelMeta.create_empty()
         wrapped_model = meta
 
-    model_name = cast("str", meta.name)
-    model_revision = cast("str", meta.revision)
-
-    return wrapped_model, meta, model_name, model_revision
-
-
-def _apply_precision_to_meta(meta: ModelMeta, encode_kwargs: EncodeKwargs) -> ModelMeta:
-    """Fold a ``precision`` encode kwarg into the model metadata's ``experiment_kwargs``.
-
-    ``precision`` is forwarded to ``encode`` and changes the dtype of the produced
-    embeddings, so an evaluation that sets it must not share a cache namespace with the
-    default float run (or with a run using a different precision). Deriving
-    ``output_dtypes`` here -- before the cache lookup -- keeps the lookup and the
-    subsequent save consistent, instead of updating the metadata inside ``encode()``
-    after the lookup has already happened.
-    """
-    precision = encode_kwargs.get("precision")
-    if precision is None:
-        return meta
-
-    experiment_kwargs = _merge_precision_into_experiment_kwargs(
-        meta.experiment_kwargs, encode_kwargs
-    )
-    if experiment_kwargs.get("output_dtypes") == (meta.experiment_kwargs or {}).get(
-        "output_dtypes"
-    ):
-        return meta
-
-    logger.warning(
-        f"The 'precision' argument passed in encode_kwargs is setting output_dtypes to {experiment_kwargs['output_dtypes']}."
-    )
-    return meta.model_copy(update={"experiment_kwargs": experiment_kwargs}, deep=True)
+    return wrapped_model, meta
 
 
 def _evaluate_task(  # noqa: PLR0913, PLR0914
@@ -264,6 +222,14 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
     task.check_if_dataset_is_superseded()
     timer = timer or TimingStack()
+    if existing_results is not None:
+        # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
+        previous_phases = existing_results.evaluation_phases or []
+        offset = evaluation_time or max(
+            (phase["end"] for phase in previous_phases), default=0.0
+        )
+        timer.phases = [*previous_phases, *timer.phases]
+        timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
     if not data_preloaded:
@@ -461,18 +427,14 @@ def _check_model_modalities(
         logger.warning(msg)
 
 
-def _requires_merge(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the existing results require merging with new results."""
-    # If the task has multiple eval splits and existing results cover only a subset, we need to merge
-    required_evals = dict.fromkeys(task.eval_splits, task.hf_subsets)
-    for split, subsets in required_evals.items():
-        res = existing_results.scores.get(split, None)
-        if res is None:
-            return True
-        hf_subsets = [r["hf_subset"] for r in res]
-        if not set(subsets).issubset(set(hf_subsets)):
-            return True
-    return False
+def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
+    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    first_stage = getattr(task, "_previous_results_model_meta", None)
+    return any(
+        score.get("previous_results_model_meta") != first_stage
+        for scores in existing_results.scores.values()
+        for score in scores
+    )
 
 
 def _check_cache(
@@ -500,26 +462,30 @@ def _check_cache(
     existing_results: TaskResult | None = None
     if cache and overwrite_strategy != OverwriteStrategy.ALWAYS:
         existing_results = cache.load_task_result(task.metadata.name, meta)
+        if existing_results is not None and _has_other_first_stage(
+            task, existing_results
+        ):
+            logger.info(
+                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+            )
+            existing_results = None
 
     dont_overwrite = overwrite_strategy in {
         OverwriteStrategy.NEVER,
         OverwriteStrategy.ONLY_CACHE,
     }
 
-    # Check if the cached results are compatible/mergeable with the current task definition
-    is_mergeable = existing_results is not None and (
-        not _requires_merge(task, existing_results)
-        or existing_results.is_mergeable(task)
+    missing_eval = (
+        existing_results.get_missing_evaluations(task)
+        if existing_results is not None
+        else {}
     )
-
-    # Determine missing splits and subsets
-    if existing_results and (dont_overwrite or is_mergeable):
-        # Cache exists and is compatible, compute missing evaluations to potentially resume
-        missing_eval = existing_results.get_missing_evaluations(task)
-    else:
-        # Cache is missing, incompatible, or we are forcing an overwrite: re-run all splits/subsets
-        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
+    # A null score also requires resuming, even if all subset names are present.
+    if existing_results is None or (
+        missing_eval and not dont_overwrite and not existing_results.is_mergeable(task)
+    ):
         existing_results = None
+        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
 
     # Enforce dont_overwrite constraints (NEVER and ONLY_CACHE strategies)
     if missing_eval and dont_overwrite:
@@ -585,7 +551,7 @@ def evaluate(  # noqa: PLR0913
                 changed.
             - "only-cache": Only load the results from the cache folder and do not run the task. Useful if you just want to load the results from the
                 cache.
-        prediction_folder: Optional folder in which to save model predictions for the task. Predictions of the tasks will be saved in `prediction_folder/{task_name}_predictions.json`
+        prediction_folder: Optional folder in which to save model predictions for the task. Files are grouped by model, revision and optional experiment under this folder.
         show_progress_bar: Whether to show a progress bar when running the evaluation. Default is True. Setting this to False will also set the
             `encode_kwargs['show_progress_bar']` to False if encode_kwargs is unspecified.
         public_only: Run only public tasks. If None, it will attempt to run the private task.
@@ -639,16 +605,18 @@ def evaluate(  # noqa: PLR0913
     # encoding runs through torch dataloaders, so check before doing any work
     _requires_full_installation("torch", "Evaluating a model")
 
-    model, meta, model_name, model_revision = _sanitize_model(model)
-    meta = _apply_precision_to_meta(meta, encode_kwargs)
-    _check_model_modalities(meta, tasks)
+    model, meta = _sanitize_model(model)
+    run_meta = meta._with_encode_kwargs(encode_kwargs)
+    if run_meta is not meta:
+        logger.warning(
+            f"encode_kwargs change the embeddings, so results are saved as the experiment {run_meta.experiment_kwargs}."
+        )
+    _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
-    result = _evaluate_resolved(
+    return _evaluate_resolved(
         model,
-        meta,
-        model_name,
-        model_revision,
+        run_meta,
         tasks,
         co2_tracker=co2_tracker,
         raise_error=raise_error,
@@ -661,21 +629,11 @@ def evaluate(  # noqa: PLR0913
         num_proc=num_proc,
         timer=timer,
     )
-    try:
-        result.experiment_name = meta.experiment_name
-    except (TypeError, ValueError) as exc:
-        # Leave metadata unset so to_dataframe() won't retry serialization.
-        logger.warning("Could not name experiment for %s: %s", model_name, exc)
-    else:
-        result.model_meta = meta
-    return result
 
 
 def _evaluate_resolved(  # noqa: PLR0913
     model: MTEBModels | ModelMeta,
     meta: ModelMeta,
-    model_name: ModelName,
-    model_revision: Revision,
     tasks: AbsTask | Iterable[AbsTask],
     *,
     co2_tracker: bool | None,
@@ -705,16 +663,13 @@ def _evaluate_resolved(  # noqa: PLR0913
                 f"Results for {tasks.metadata.name} already exist in cache. Skipping evaluation and loading results."
             )
             return ModelResult(
-                model_name=model_name,
-                model_revision=model_revision,
+                model_meta=meta,
                 task_results=[existing_results.validate_and_filter_scores(tasks)],
             )
 
         results = _evaluate_resolved(
             model,
             meta,
-            model_name,
-            model_revision,
             tasks.metadata.tasks,
             co2_tracker=co2_tracker,
             raise_error=raise_error,
@@ -746,8 +701,7 @@ def _evaluate_resolved(  # noqa: PLR0913
                 combined_results = combined_results.validate_and_filter_scores(tasks)
 
         return ModelResult(
-            model_name=results.model_name,
-            model_revision=results.model_revision,
+            model_meta=meta,
             task_results=[combined_results],
             exceptions=results.exceptions,
         )
@@ -767,8 +721,6 @@ def _evaluate_resolved(  # noqa: PLR0913
             _res = _evaluate_resolved(
                 model,
                 meta,
-                model_name,
-                model_revision,
                 task,
                 co2_tracker=co2_tracker,
                 raise_error=raise_error,
@@ -785,8 +737,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             if _res.exceptions:
                 exceptions.extend(_res.exceptions)
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=evaluate_results,
             exceptions=exceptions,
         )
@@ -803,8 +754,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             f"Results for {task.metadata.name} already exist in cache. Skipping evaluation and loading results."
         )
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=[existing_results.validate_and_filter_scores(task)],
         )
     if existing_results:
@@ -816,7 +766,7 @@ def _evaluate_resolved(  # noqa: PLR0913
         try:
             if isinstance(model, ModelMeta):
                 logger.info(
-                    f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                    f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
                 )
                 model = model.load_model()
                 logger.info("✓ Model loaded")
@@ -842,7 +792,7 @@ def _evaluate_resolved(  # noqa: PLR0913
     else:
         if isinstance(model, ModelMeta):
             logger.info(
-                f"Loading model {model_name} with revision {model_revision} from ModelMeta."
+                f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
             )
             model = model.load_model()
             logger.info("✓ Model loaded")
@@ -864,8 +814,7 @@ def _evaluate_resolved(  # noqa: PLR0913
 
     if isinstance(result, TaskError):
         return ModelResult(
-            model_name=model_name,
-            model_revision=model_revision,
+            model_meta=meta,
             task_results=[],
             exceptions=[result],
         )
@@ -884,7 +833,6 @@ def _evaluate_resolved(  # noqa: PLR0913
         result = result.validate_and_filter_scores(task)
 
     return ModelResult(
-        model_name=model_name,
-        model_revision=model_revision,
+        model_meta=meta,
         task_results=[result],
     )

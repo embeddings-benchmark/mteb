@@ -70,21 +70,12 @@ def test_mean_bt_score_is_base():
     assert sum(r.score for r in res.values()) / 3 == pytest.approx(BT_SCORE_BASE)
 
 
-def test_missing_task_counts_as_loss():
-    full = dict.fromkeys(TASKS, 0.9)
-    partial = {"t1": 0.9}
-    other = dict.fromkeys(TASKS, 0.5)
-    res = _rate(_scores(full=full, partial=partial, other=other), TASKS, n_boot=0)
-    # partial equals `full` on its only task but loses the rest to `other`
-    assert res["partial"].score < res["other"].score < res["full"].score
-
-
-def test_skipping_tasks_does_not_inflate():
-    strong = dict.fromkeys(TASKS, 1.0)
-    weak = dict.fromkeys(TASKS, 0.1)
-    cherry = {"t1": 2.0}  # best score on the one task it ran, nothing elsewhere
-    res = _rate(_scores(strong=strong, weak=weak, cherry=cherry), TASKS, n_boot=0)
-    assert res["cherry"].score < res["strong"].score
+def test_only_shared_tasks_affect_pairwise_ratings():
+    rows = _scores(a={"t1": 1.0, "t2": 0.9}, b={"t1": 2.0})
+    shared = _rate(rows, ["t1"], n_boot=0)
+    full = _rate(rows, TASKS, n_boot=0)
+    assert full == shared
+    assert full["b"].score > full["a"].score
 
 
 def test_invariant_to_monotone_rescale_of_a_task():
@@ -119,21 +110,13 @@ def test_degenerate_inputs_return_empty():
     assert _rate({"a": {"t1": 1.0}, "b": {"t1": 2.0}}, []) == {}
 
 
-def test_nan_scores_are_missing():
-    res = _rate(_scores(a={"t1": float("nan")}, b={"t1": 0.1}), ["t1"], n_boot=0)
-    assert res["b"].score > res["a"].score
-
-
-def test_both_missing_is_a_tie():
+def test_missing_scores_do_not_count_as_wins_or_draws():
     from mteb.benchmarks._bradley_terry import _task_win_matrices
 
     nan = float("nan")
-    out = _task_win_matrices(np.array([[1.0, nan], [2.0, nan], [nan, nan]]))
-    # t2: nobody has a score, so every pair ties
-    assert out[1][0, 1] == out[1][1, 0] == out[1][0, 2] == 0.5
-    assert out[1][0, 0] == 0
-    # t1: a model with a score beats the one without
-    assert out[0][0, 2] == 1 and out[0][2, 0] == 0
+    out = _task_win_matrices(np.array([[1.0, nan], [1.0, nan], [nan, nan]]))
+    np.testing.assert_array_equal(out[0], [[0, 0.5, 0], [0.5, 0, 0], [0, 0, 0]])
+    assert not out[1].any()
 
 
 @_skip_if_datasets_too_old

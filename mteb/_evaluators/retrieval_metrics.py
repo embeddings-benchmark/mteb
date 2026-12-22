@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import heapq
 import logging
-import operator
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
@@ -13,6 +11,7 @@ from packaging.version import Version
 from sklearn import metrics as sk_metrics
 from sklearn.metrics import auc
 
+from mteb._ranking import rank_documents
 from mteb.types import RetrievalEvaluationResult
 
 if TYPE_CHECKING:
@@ -31,11 +30,8 @@ _DEFAULT_ABSTENTION_RATES = np.linspace(0, 1, 11)[:-1]
 def _top_hits_per_query(
     results: Mapping[str, Mapping[str, float]], k_max: int
 ) -> dict[str, list[tuple[str, float]]]:
-    """Top-k_max (doc_id, score) pairs per query, tie-broken like pytrec_eval: score, then doc id, descending (#5092)."""
     return {
-        query_id: heapq.nlargest(
-            k_max, doc_scores.items(), key=operator.itemgetter(1, 0)
-        )
+        query_id: rank_documents(doc_scores.items(), k_max)
         for query_id, doc_scores in results.items()
     }
 
@@ -142,18 +138,11 @@ def top_k_accuracy(
 def get_rank_from_dict(
     dict_of_results: dict[str, float], doc_id: str
 ) -> tuple[int, float]:
-    tuple_of_id_score = dict_of_results.items()
-    # tie-break by doc id descending, matching the other rank computations in this module
-    # (#5092); a score-only sort is stable, so a tied doc's rank followed dict insertion
-    # order and leaked into p-MRR, which weights rank as 1/rank
-    sorted_by_score = sorted(
-        tuple_of_id_score, key=lambda x: (x[1], x[0]), reverse=True
-    )
-    for i, (cur_doc_id, score) in enumerate(sorted_by_score):
+    for i, (cur_doc_id, score) in enumerate(rank_documents(dict_of_results.items())):
         if cur_doc_id == doc_id:
             return i + 1, score
 
-    return len(sorted_by_score) + 1, 0
+    return len(dict_of_results) + 1, 0
 
 
 def calculate_pmrr(
@@ -690,7 +679,8 @@ def classification_scores(
 
     The class of a query is its relevant document. If the top-ranked document is relevant, the query counts as
     predicted correctly (so queries with several relevant documents are supported), otherwise the first relevant
-    document is the true class. Queries without results are always wrong.
+    document is the true class. Queries without results are always wrong. For binary AP, a missing positive
+    class ranks below retrieved scores, including zero and negative similarities.
 
     Args:
         qrels: Relevant documents of each query.
@@ -707,12 +697,8 @@ def classification_scores(
         if not relevant_ids:
             continue
         retrieved = results.get(query_id, {})
-        # break ties by descending document id, like trec_eval does for `accuracy` (Recall@1)
-        top = (
-            max(retrieved, key=lambda doc_id: (retrieved[doc_id], doc_id))
-            if retrieved
-            else None
-        )
+        ranked = rank_documents(retrieved.items(), 1)
+        top = ranked[0][0] if ranked else None
         true_labels.append(
             top if top is not None and top in relevant_ids else relevant_ids[0]
         )
@@ -746,8 +732,9 @@ def classification_scores(
     classes = sorted(set(true_labels))
     if len(classes) == 2:
         positive_class = classes[1]
+        missing_score = float(np.finfo(np.float64).min)
         positive_scores = [
-            results.get(query_id, {}).get(positive_class, 0.0)
+            results.get(query_id, {}).get(positive_class, missing_score)
             for query_id, relevant in qrels.items()
             if any(score > 0 for score in relevant.values())
         ]

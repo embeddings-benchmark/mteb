@@ -349,6 +349,7 @@ from .macs import (
     MACST2ARetrievalV2,
 )
 from .mars_vl_pairs import MarsVLPairsI2TRetrieval, MarsVLPairsT2IRetrieval
+from .mathlib_qr_retrieval import MathlibQRRetrieval
 from .medical_qa_retrieval import MedicalQARetrieval
 from .memotion_i2t_retrieval import MemotionI2TRetrieval
 from .memotion_t2i_retrieval import MemotionT2IRetrieval
@@ -448,10 +449,15 @@ from .ravenea import RAVENEAI2TRetrieval
 from .re_mu_q_it2t_retrieval import ReMuQIT2TRetrieval
 from .real_mm_rag_retrieval import (
     RealMMRAGFinReportRetrieval,
+    RealMMRAGFinReportRetrievalV2,
     RealMMRAGFinSlidesRetrieval,
+    RealMMRAGFinSlidesRetrievalV2,
     RealMMRAGTechReportRetrieval,
+    RealMMRAGTechReportRetrievalV2,
     RealMMRAGTechSlidesRetrieval,
+    RealMMRAGTechSlidesRetrievalV2,
 )
+from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
 from .rt1_retrieval import RT1T2VRetrieval, RT1V2TRetrieval
 from .sci_fact_retrieval import SciFact
@@ -601,6 +607,7 @@ __all__ = [
     "PIQA",
     "QASPER",
     "REALTALK",
+    "RELEVER",
     "SCIDOCS",
     "SIQA",
     "TMD",
@@ -909,6 +916,7 @@ __all__ = [
     "MSVDV2TRetrieval",
     "MarsVLPairsI2TRetrieval",
     "MarsVLPairsT2IRetrieval",
+    "MathlibQRRetrieval",
     "MedicalQARetrieval",
     "MemBench",
     "MemGovern",
@@ -982,9 +990,13 @@ __all__ = [
     "ReMe",
     "ReMuQIT2TRetrieval",
     "RealMMRAGFinReportRetrieval",
+    "RealMMRAGFinReportRetrievalV2",
     "RealMMRAGFinSlidesRetrieval",
+    "RealMMRAGFinSlidesRetrievalV2",
     "RealMMRAGTechReportRetrieval",
+    "RealMMRAGTechReportRetrievalV2",
     "RealMMRAGTechSlidesRetrieval",
+    "RealMMRAGTechSlidesRetrievalV2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",

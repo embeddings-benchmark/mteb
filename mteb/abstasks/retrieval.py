@@ -11,6 +11,7 @@ from datasets import Dataset, DatasetDict, concatenate_datasets
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -52,24 +53,36 @@ if TYPE_CHECKING:
         RelevantDocumentsType,
         RetrievalOutputType,
         ScoresDict,
+        TopRankedDocumentsType,
     )
 
 logger = logging.getLogger(__name__)
 
 
 def _filter_queries_without_positives(
-    relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
+    relevant_docs: RelevantDocumentsType,
+    queries: QueryDatasetType,
+    top_ranked: TopRankedDocumentsType | None = None,
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
-    """Drop qrels with no relevant document, and qrels for query ids not in this split's queries."""
+    """Keep split queries with judgments and, for reranking, nonempty candidates."""
     query_ids = set(queries["id"])
     _relevant_docs = {}
+    missing_candidates = 0
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
             continue
         if idx not in query_ids:  # not one of this split's queries
             continue
+        if top_ranked is not None and not top_ranked.get(idx):
+            missing_candidates += 1
+            continue
         _relevant_docs[idx] = relevant_docs[idx]
 
+    if missing_candidates:
+        logger.warning(
+            "Queries excluded from scoring due to missing reranking candidates: %d",
+            missing_candidates,
+        )
     ids_to_keep = set(_relevant_docs.keys())
     indices = [i for i, id_ in enumerate(queries["id"]) if id_ in ids_to_keep]
     queries = queries.select(indices)
@@ -345,12 +358,20 @@ class AbsTaskRetrieval(AbsTask):
         Returns:
             Dictionary of evaluation scores
         """
-        # ensure queries format (see #3030)
+        # Keep the original split intact for evaluations with different candidates.
+        data_split = data_split.copy()
         data_split["relevant_docs"], data_split["queries"] = (
             _filter_queries_without_positives(
-                data_split["relevant_docs"], data_split["queries"]
+                data_split["relevant_docs"],
+                data_split["queries"],
+                data_split["top_ranked"],
             )
         )
+        if not data_split["relevant_docs"]:
+            raise ValueError(
+                f"No queries remain for {self.metadata.name} ({hf_subset=}, {hf_split=}) "
+                "after filtering empty judgments and missing reranking candidates."
+            )
         retriever = RetrievalEvaluator(
             corpus=data_split["corpus"],
             queries=data_split["queries"],
@@ -396,6 +417,7 @@ class AbsTaskRetrieval(AbsTask):
                 results,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -488,7 +510,7 @@ class AbsTaskRetrieval(AbsTask):
             queries = None
             corpus = None
             relevant_docs = {}
-            top_ranked = {}
+            top_ranked = None
             query_ids = set()
             corpus_id_list = []
             corpus_ids = set()
@@ -520,10 +542,14 @@ class AbsTaskRetrieval(AbsTask):
                 )
 
                 if "top_ranked" in split_data and split_data["top_ranked"] is not None:
+                    if top_ranked is None:
+                        top_ranked = {}
                     top_ranked.update(
                         {
-                            f"{split}_{hf_subset}_{k}": v
-                            for k, v in split_data["top_ranked"].items()
+                            f"{split}_{hf_subset}_{qid}": [
+                                f"{split}_{hf_subset}_{doc_id}" for doc_id in candidates
+                            ]
+                            for qid, candidates in split_data["top_ranked"].items()
                         }
                     )
             if queries is None or corpus is None:
@@ -621,8 +647,8 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs, query_ids, corpus_ids, black_or_white_doc_ids
         )
         top_ranked_statistics = (
-            calculate_top_ranked_statistics(top_ranked, num_queries)
-            if top_ranked is not None and num_queries and len(top_ranked) > 0
+            calculate_top_ranked_statistics(top_ranked, query_ids, relevant_docs)
+            if top_ranked is not None and query_ids
             else None
         )
 
@@ -739,7 +765,7 @@ class AbsTaskRetrieval(AbsTask):
         """Converts a reranking task to re-ranking by loading predictions from previous model run where the `prediction_folder` was specified.
 
         Args:
-            top_ranked_path: Path to file or folder with the top ranked predictions.
+            top_ranked_path: Path to a prediction file or a folder containing exactly one matching file for this task, including subfolders.
             top_k: Number of results to load.
 
         Returns:
@@ -768,6 +794,8 @@ class AbsTaskRetrieval(AbsTask):
 
         self._previous_results_model_meta = previous_results["mteb_model_meta"]
 
+        # The first result is dropped after reranking, when the order may change.
+        candidate_limit = top_k + int(self.skip_first_result)
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 top_ranked: RetrievalOutputType = previous_results[subset][split]
@@ -776,8 +804,16 @@ class AbsTaskRetrieval(AbsTask):
 
                 top_k_sorted = defaultdict(list)
                 for query_id, values in top_ranked.items():
-                    sorted_keys = sorted(values, key=lambda k: values[k], reverse=True)
-                    top_k_sorted[query_id] = sorted_keys[: self._top_k]
+                    # scoring drops a query's own id, so it must not take a slot here
+                    candidates = values
+                    if self.ignore_identical_ids:
+                        candidates = {k: v for k, v in values.items() if k != query_id}
+                    top_k_sorted[query_id] = [
+                        doc_id
+                        for doc_id, _ in rank_documents(
+                            candidates.items(), candidate_limit
+                        )
+                    ]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self

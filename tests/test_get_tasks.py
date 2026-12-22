@@ -45,6 +45,11 @@ def test_get_task_eval_splits_keeps_only_task_splits():
         get_task("NFCorpus", eval_splits=["dev"])
 
 
+def test_get_tasks_empty_selection():
+    assert len(get_tasks(tasks=[])) == 0
+    assert len(get_tasks(tasks=None)) > 0
+
+
 def test_get_tasks_eval_splits_skips_tasks_without_the_split():
     """Tasks without any of the requested splits are skipped, like tasks without the requested languages."""
     tasks = get_tasks(languages=["eng"], task_types=["Retrieval"], eval_splits=["dev"])
@@ -160,6 +165,23 @@ def test_mteb_mteb_tasks(
     assert len(tasks.to_markdown().split("\n")) - 3 == n_langs
 
 
+def test_empty_tasks_to_dataframe_preserves_columns():
+    properties = ["name", "type", "domains"]
+    df = mteb.get_tasks(tasks=[]).to_dataframe(properties)
+
+    assert df.empty
+    assert df.columns.tolist() == properties
+
+
+@pytest.mark.parametrize("include_citation_in_name", [True, False])
+def test_empty_tasks_to_latex(include_citation_in_name: bool):
+    tasks = mteb.get_tasks(tasks=[])
+
+    latex = tasks.to_latex(include_citation_in_name=include_citation_in_name)
+
+    assert "\\begin{tabular}" in latex
+
+
 @pytest.mark.parametrize("include_citation_in_name", [True, False])
 def test_mteb_tasks_to_latex(include_citation_in_name: bool):
     tasks = mteb.get_tasks(tasks=["STS12", "Banking77Classification"])
@@ -171,6 +193,72 @@ def test_mteb_tasks_to_latex(include_citation_in_name: bool):
         assert task.metadata.name in latex
         # the in-text citation is added to the name of the task
         assert (task.metadata.intext_citation() in latex) is include_citation_in_name
+
+
+def test_mteb_tasks_to_latex_escapes_metadata_but_keeps_citations():
+    tasks = mteb.get_tasks(tasks=["STS12"])
+    tasks[0].metadata = tasks[0].metadata.model_copy(
+        update={"name": "task_1", "description": "Q&A at 50% #1"}
+    )
+
+    latex = tasks.to_latex(properties=["type", "name", "description", "eval_splits"])
+
+    assert r"eval\_splits" in latex
+    assert r"task\_1 " + tasks[0].metadata.intext_citation() in latex
+    assert r"Q\&A at 50\% \#1" in latex
+
+
+def test_mteb_tasks_to_dataframe_uses_filtered_task():
+    tasks = mteb.get_tasks(
+        tasks=["MassiveIntentClassification"], languages=["dan"], eval_splits=["test"]
+    )
+
+    df = tasks.to_dataframe(["languages", "bcp47_codes", "eval_splits", "hf_subsets"])
+
+    assert df.iloc[0].to_dict() == {
+        "languages": ["dan"],
+        "bcp47_codes": ["dan-Latn"],
+        "eval_splits": ["test"],
+        "hf_subsets": ["da"],
+    }
+
+
+def test_mteb_tasks_to_latex_mixed_none_and_list_cells():
+    tasks = mteb.get_tasks(tasks=["CQADupstackRetrieval-Fa", "STS12"])
+
+    # First row is a list, second row is None
+    latex = tasks.to_latex(
+        properties=("name", "type", "adapted_from"),
+        include_citation_in_name=False,
+    )
+    assert "CQADupstackRetrieval-Fa" in latex
+    assert "STS12" in latex
+
+    # First row is None, second row is a list with more entries than limit_n_entries
+    reversed_tasks = mteb.get_tasks(tasks=["STS12", "CQADupstackRetrieval-Fa"])
+    reversed_tasks[1].metadata = reversed_tasks[1].metadata.model_copy(
+        update={"adapted_from": ["TaskA", "TaskB", "TaskC", "TaskD"]}
+    )
+    latex_reversed = reversed_tasks.to_latex(
+        properties=("name", "type", "adapted_from"),
+        include_citation_in_name=False,
+        limit_n_entries=2,
+    )
+    assert "['TaskA', 'TaskB', ...]" in latex_reversed
+    assert "TaskC" not in latex_reversed
+
+
+def test_mteb_tasks_tables_keep_set_brackets_when_limiting_entries():
+    # `scripts` is a set, and MassiveIntentClassification has more than three of them
+    tasks = mteb.get_tasks(tasks=["MassiveIntentClassification"])
+
+    markdown = tasks.to_markdown(properties=["scripts"])
+    latex = tasks.to_latex(
+        properties=["type", "name", "scripts"], include_citation_in_name=False
+    )
+
+    assert "{'Arab', 'Armn', 'Beng', ...}" in markdown
+    assert "\\{'Arab', 'Armn', 'Beng', ...\\}" in latex
 
 
 @pytest.mark.parametrize("group_indices", ["name", ["type", "name"], None])
@@ -317,3 +405,18 @@ def test_get_tasks_exclusive_language_filter_without_languages_warns():
 
     assert tasks
     assert [t.metadata.name for t in tasks] == [t.metadata.name for t in get_tasks()]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [{"languages": ["eng"]}, {"script": ["Latn"]}, {"eval_splits": ["test"]}],
+)
+def test_get_tasks_reads_iterators_once(filters: dict[str, list[str]]):
+    """A generator was used up by the first task, so the others saw an empty filter."""
+
+    def describe(tasks):
+        return [(t.metadata.name, t.hf_subsets, t.eval_splits) for t in tasks]
+
+    iterators = {name: (value for value in values) for name, values in filters.items()}
+
+    assert describe(mteb.get_tasks(**iterators)) == describe(mteb.get_tasks(**filters))

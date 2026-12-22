@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from datasets import Dataset, Image
 
+from mteb._fast_column import fast_column_to_list
 from mteb.types import (
     ConversationTurn,
     PromptType,
@@ -57,11 +58,12 @@ def _create_dataloader_from_texts(
 
 
 def _corpus_to_dict(
-    row: dict[str, str],
+    row: dict[str, Any],
 ) -> dict[str, str]:
+    title = row.get("title")
     text = (
-        (row["title"] + " " + row["text"]).strip()
-        if "title" in row and len(row["title"]) > 0
+        (title + " " + row["text"]).strip()
+        if title is not None and len(title) > 0
         else row["text"].strip()
     )
     new_row = {
@@ -70,13 +72,13 @@ def _corpus_to_dict(
         "body": row["text"],
     }
     # dataloaders can't handle None
-    if "title" in row and row["title"] is not None and len(row["title"]) > 0:
-        new_row["title"] = row["title"]
+    if "title" in row:
+        new_row["title"] = title if title is not None else ""
     return new_row
 
 
 def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
-    texts = dataset["text"]
+    texts = fast_column_to_list(dataset, "text")
     if "query" in dataset.column_names:
         dataset = dataset.remove_columns(["query"])
     dataset = dataset.add_column("query", texts)
@@ -180,6 +182,23 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     elif "instruction" in dataset.column_names:
         dataset = _combine_queries_with_instruction_text(dataset)
     return cast("list[str]", dataset["text"])
+
+
+def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
+    """Find the first row of each distinct text, so that each text can be encoded once.
+
+    Args:
+        dataset: A dataset with a `text` column of strings.
+
+    Returns:
+        The first row of each distinct text, in order, and each row's position among those rows.
+    """
+    texts = fast_column_to_list(dataset, "text")
+    first_rows: dict[str, int] = {}
+    for row, text in enumerate(texts):
+        first_rows.setdefault(text, row)
+    positions = {text: i for i, text in enumerate(first_rows)}
+    return list(first_rows.values()), [positions[text] for text in texts]
 
 
 # Duck-typed: accepts a PIL image or a tensor (narrowed via `hasattr`), and the
@@ -298,6 +317,11 @@ def _prepare_dataset(
     """
     modalities = task_metadata.get_modalities(prompt_type)
 
+    if prompt_type is None and modalities == ["text"] and input_column is not None:
+        return dataset.select_columns([input_column]).rename_columns(
+            {input_column: "text"}
+        )
+
     if "text" in modalities:
         if prompt_type == PromptType.document:
             dataset = dataset.map(
@@ -373,17 +397,6 @@ def create_dataloader(
 
     # Sequence means columns already match modality names, no renaming needed
     _input_column = input_column if isinstance(input_column, str) else None
-
-    if (
-        prompt_type is None
-        and task_metadata.modalities == ["text"]
-        and _input_column is not None
-    ):
-        return _create_dataloader_from_texts(
-            dataset[_input_column],
-            batch_size=batch_size,
-            num_proc=num_proc,
-        )
 
     prepared = _prepare_dataset(
         dataset,

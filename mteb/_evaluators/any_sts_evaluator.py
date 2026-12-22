@@ -9,8 +9,8 @@ from sklearn.metrics.pairwise import (
     paired_manhattan_distances,
 )
 
-from mteb._create_dataloaders import create_dataloader
-from mteb.similarity_functions import compute_pairwise_similarity
+from mteb._create_dataloaders import _unique_text_rows, create_dataloader
+from mteb.similarity_functions import _to_numpy_compatible, compute_pairwise_similarity
 
 from .evaluator import Evaluator
 
@@ -69,7 +69,26 @@ class AnySTSEvaluator(Evaluator):
         self.input2_prompt_type = input2_prompt_type
         self.timer = timer
 
-    def __call__(
+    def _select_unique_texts(
+        self, dataset: Dataset, column_name: str | Mapping[str, str]
+    ) -> tuple[Dataset, list[int] | None]:
+        """Keep the first row of each distinct text, so that each text is encoded once.
+
+        Each column is deduplicated on its own because the columns can have different prompt types.
+
+        Returns:
+            The reduced dataset and each row's position in it, or `dataset` and `None` if the column
+            is not a single text column or has no repeated text.
+        """
+        modalities = self.task_metadata.modalities
+        if not isinstance(column_name, str) or modalities != ["text"]:
+            return dataset, None
+        first_rows, positions = _unique_text_rows(dataset)
+        if len(first_rows) == len(positions):
+            return dataset, None
+        return dataset.select(first_rows), positions
+
+    def __call__(  # noqa: PLR0914
         self,
         model: EncoderProtocol,
         *,
@@ -95,9 +114,13 @@ class AnySTSEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running semantic similarity - Encoding samples (1/2)",
         ):
+            dataset1, inverse1 = self._select_unique_texts(
+                self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                self.input_columns[0],
+            )
             embeddings1 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols1).rename_columns(ds1_col_names),
+                    dataset1,
                     task_metadata=self.task_metadata,
                     num_proc=num_proc,
                     **encode_kwargs,
@@ -108,6 +131,8 @@ class AnySTSEvaluator(Evaluator):
                 prompt_type=self.input1_prompt_type,
                 **encode_kwargs,
             )
+            if inverse1 is not None:
+                embeddings1 = embeddings1[inverse1]
 
         if (
             isinstance(self.input_columns[1], str)
@@ -128,9 +153,13 @@ class AnySTSEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running semantic similarity - Encoding samples (2/2)...",
         ):
+            dataset2, inverse2 = self._select_unique_texts(
+                self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                self.input_columns[1],
+            )
             embeddings2 = model.encode(
                 create_dataloader(
-                    self.dataset.select_columns(cols2).rename_columns(ds2_col_names),
+                    dataset2,
                     task_metadata=self.task_metadata,
                     num_proc=num_proc,
                     **encode_kwargs,
@@ -141,6 +170,8 @@ class AnySTSEvaluator(Evaluator):
                 prompt_type=self.input2_prompt_type,
                 **encode_kwargs,
             )
+            if inverse2 is not None:
+                embeddings2 = embeddings2[inverse2]
 
         with self.timer(
             "Scoring",
@@ -148,9 +179,17 @@ class AnySTSEvaluator(Evaluator):
             subset=self.hf_subset,
             log_message="Running semantic similarity - Evaluating similarity...",
         ):
-            cosine_scores = 1 - (paired_cosine_distances(embeddings1, embeddings2))
-            manhattan_distances = -paired_manhattan_distances(embeddings1, embeddings2)
-            euclidean_distances = -paired_euclidean_distances(embeddings1, embeddings2)
+            embeddings1_np = _to_numpy_compatible(embeddings1)
+            embeddings2_np = _to_numpy_compatible(embeddings2)
+            cosine_scores = 1 - (
+                paired_cosine_distances(embeddings1_np, embeddings2_np)
+            )
+            manhattan_distances = -paired_manhattan_distances(
+                embeddings1_np, embeddings2_np
+            )
+            euclidean_distances = -paired_euclidean_distances(
+                embeddings1_np, embeddings2_np
+            )
             similarity_scores = compute_pairwise_similarity(
                 model, embeddings1, embeddings2
             )

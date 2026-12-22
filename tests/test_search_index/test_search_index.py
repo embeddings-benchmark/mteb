@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 import mteb
 from mteb.abstasks import AbsTaskRetrieval
@@ -77,6 +78,26 @@ def test_retrieval_backends(
         )
 
 
+@pytest.mark.parametrize(
+    "dtype_name",
+    [
+        name
+        for name in ("bfloat16", "float8_e4m3fn", "float8_e5m2")
+        if hasattr(torch, name)
+    ],
+)
+def test_faiss_low_precision_embeddings(dtype_name: str) -> None:
+    pytest.importorskip("faiss")
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    assert isinstance(model, mteb.EncoderProtocol)
+    backend = FaissSearchIndex(model)
+    vectors = torch.eye(2).to(getattr(torch, dtype_name))
+    backend.add_documents(vectors, ["a", "b"])
+    scores, indices = backend.search(vectors, top_k=1, similarity_fn=model.similarity)
+    assert indices == [[0], [1]]
+    assert scores == [[1.0], [1.0]]
+
+
 @pytest.mark.parametrize("second_candidates", [["d2"], []], ids=["unequal", "empty"])
 def test_faiss_euclidean_reranking_candidate_lengths(
     second_candidates: list[str],
@@ -107,21 +128,43 @@ def test_faiss_euclidean_reranking_candidate_lengths(
     assert scores[1] == pytest.approx([-1] if second_candidates else [])
 
 
-def test_faiss_reranking_missing_query_in_top_ranked(tmp_path: Path) -> None:
-    """Evaluation preserves empty results for queries without reranking candidates."""
-    pytest.importorskip("faiss", reason="faiss is not installed")
+@pytest.mark.parametrize("candidates", ["missing", "empty"])
+@pytest.mark.parametrize("backend", ["colbert", "faiss"])
+def test_reranking_missing_query_in_top_ranked(
+    tmp_path: Path, candidates: str, backend: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Exclude queries without candidates for this evaluation only."""
+    if backend == "faiss":
+        pytest.importorskip("faiss", reason="faiss is not installed")
+        encoder = mteb.get_model("mteb/baseline-random-encoder")
+        model = SearchEncoderWrapper(encoder, index_backend=FaissSearchIndex(encoder))
+    else:
+        model = mteb.get_model("mteb/baseline-random-colbert")
     task = MockRerankingTask()
     task.load_data()
-    del task.dataset["default"]["test"]["top_ranked"]["q2"]
-    model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = SearchEncoderWrapper(model, index_backend=FaissSearchIndex(model))
-
-    with pytest.warns(UserWarning, match="No top-ranked documents for query q2"):
-        mteb.evaluate(wrapper, task, prediction_folder=tmp_path, cache=None)
+    top_ranked = task.dataset["default"]["test"]["top_ranked"]
+    if candidates == "missing":
+        del top_ranked["q2"]
+    else:
+        top_ranked["q2"] = []
+    mteb.evaluate(model, task, prediction_folder=tmp_path, cache=None)
 
     with task._predictions_path(tmp_path).open(encoding="utf-8") as f:
         predictions = json.load(f)["default"]["test"]
 
-    assert set(predictions) == {"q1", "q2"}
+    assert set(predictions) == {"q1"}
     assert set(predictions["q1"]) == {"d1", "d2"}
-    assert predictions["q2"] == {}
+    assert "missing reranking candidates: 1" in caplog.text
+    assert set(task.dataset["default"]["test"]["queries"]["id"]) == {"q1", "q2"}
+    assert set(task.dataset["default"]["test"]["relevant_docs"]) == {"q1", "q2"}
+
+
+def test_reranking_without_any_candidates() -> None:
+    """Fail before encoding when no query can be scored."""
+    task = MockRerankingTask()
+    task.load_data()
+    task.dataset["default"]["test"]["top_ranked"] = {"q1": []}
+    model = mteb.get_model("mteb/baseline-random-colbert")
+
+    with pytest.raises(ValueError, match="No queries remain for MockRerankingTask"):
+        task.evaluate(model, encode_kwargs={})

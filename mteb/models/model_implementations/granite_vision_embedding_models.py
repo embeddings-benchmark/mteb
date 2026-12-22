@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta
 from mteb.types import OutputDType
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class GraniteVisionEmbeddingWrapper:
+class GraniteVisionEmbeddingWrapper(AbsEncoder):
     def __init__(
         self,
         model_name: str,
@@ -142,12 +143,13 @@ class GraniteVisionEmbeddingWrapper:
             )
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -168,6 +170,8 @@ granite_vision_embedding = ModelMeta(
     languages=["eng-Latn"],
     revision="cee615db64d89d1552a4ee39c50f25c0fc5c66ca",
     release_date="2025-06-11",
+    # the remote code does not load its weights with transformers>=4.52
+    extra_requirements_groups=["transformers>=4.49.0,<4.52.0"],
     modalities=["image", "text"],
     n_parameters=2_980_000_000,
     n_embedding_parameters=100671488,
