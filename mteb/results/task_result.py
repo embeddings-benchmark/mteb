@@ -1079,10 +1079,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             if splits not in self.scores:  # split it fully missing
                 missing_splits[splits] = task.hf_subsets
             if splits in self.scores:
+                # validate_and_filter_scores fills missing subsets with NaN.
                 hf_subsets = {
                     score["hf_subset"]
                     for score in self.scores[splits]
-                    if score.get("main_score") is not None
+                    if (value := score.get("main_score")) is not None
+                    and not (isinstance(value, float) and np.isnan(value))
                 }
                 missing_subsets = list(set(task.hf_subsets) - hf_subsets)
                 if missing_subsets:
