@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+import mteb
 from mteb.cli.build_cli import (
     _available_benchmarks,
     _available_tasks,
@@ -46,6 +47,17 @@ def test_available_benchmarks(capsys: pytest.CaptureFixture[str]):
     assert "MTEB(eng, v1)" in captured.out, (
         "Sample benchmark MTEB(eng, v1) task not found in available benchmarks"
     )
+
+
+def test_available_benchmarks_preserves_task_order(capsys: pytest.CaptureFixture[str]):
+    benchmark = mteb.get_benchmark("BEIR")
+    tasks = benchmark.tasks
+
+    _available_benchmarks(Namespace(benchmarks=["BEIR"]))
+
+    output = capsys.readouterr().out
+    assert output.index("ArguAna") < output.index("TRECCOVID")
+    assert benchmark.tasks is tasks
 
 
 run_task_fixures = [
@@ -141,6 +153,16 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
         create_pr=expected["create_pr"],
         message=expected["message"],
         load_experiments=expected["load_experiments"],
+    )
+
+
+def test_create_meta_requires_model_name(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args(["create-model-results", "--results-folder", "results"])
+
+    assert exc.value.code == 2
+    assert (
+        "the following arguments are required: --model-name" in capsys.readouterr().err
     )
 
 

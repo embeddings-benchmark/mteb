@@ -45,9 +45,14 @@
         },
         "top_ranked_statistics": {
             "num_top_ranked": 90600,
+            "num_queries_without_candidates": 0,
+            "num_relevant_docs_not_in_top_ranked": 9077,
             "min_top_ranked_per_query": 50,
             "average_top_ranked_per_query": 50.0,
-            "max_top_ranked_per_query": 50
+            "max_top_ranked_per_query": 50,
+            "min_relevant_docs_in_top_ranked_per_query": 0,
+            "average_relevant_docs_in_top_ranked_per_query": 2.2025386313465782,
+            "max_relevant_docs_in_top_ranked_per_query": 20
         },
         "hf_subset_descriptive_stats": {
             "french": {
@@ -96,9 +101,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 939,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 4.102649006622516,
+                    "max_relevant_docs_in_top_ranked_per_query": 20
                 }
             },
             "spanish": {
@@ -147,9 +157,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 1692,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 1.609271523178808,
+                    "max_relevant_docs_in_top_ranked_per_query": 13
                 }
             },
             "english": {
@@ -198,9 +213,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 1531,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 2.142384105960265,
+                    "max_relevant_docs_in_top_ranked_per_query": 16
                 }
             },
             "german": {
@@ -249,9 +269,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 1630,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 1.814569536423841,
+                    "max_relevant_docs_in_top_ranked_per_query": 16
                 }
             },
             "italian": {
@@ -300,9 +325,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 1611,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 1.8774834437086092,
+                    "max_relevant_docs_in_top_ranked_per_query": 14
                 }
             },
             "portuguese": {
@@ -351,9 +381,14 @@
                 },
                 "top_ranked_statistics": {
                     "num_top_ranked": 15100,
+                    "num_queries_without_candidates": 0,
+                    "num_relevant_docs_not_in_top_ranked": 1674,
                     "min_top_ranked_per_query": 50,
                     "average_top_ranked_per_query": 50.0,
-                    "max_top_ranked_per_query": 50
+                    "max_top_ranked_per_query": 50,
+                    "min_relevant_docs_in_top_ranked_per_query": 0,
+                    "average_relevant_docs_in_top_ranked_per_query": 1.6688741721854305,
+                    "max_relevant_docs_in_top_ranked_per_query": 15
                 }
             }
         }

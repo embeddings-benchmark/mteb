@@ -26,6 +26,15 @@ from .opensearch_neural_embed_models import (
     opensearch_neural_embed_v1_training_data,
     opensearch_task_prompts,
 )
+from .qwen3_models import (
+    multilingual_langs as qwen3_multilingual_langs,
+)
+from .qwen3_models import (
+    q3e_instruct_loader,
+)
+from .qwen3_models import (
+    training_data as qwen3_training_data,
+)
 
 AXIOMORPH_QUERY_PROMPTS = {
     "query": "Represent this sentence for searching relevant passages: ",
@@ -183,6 +192,34 @@ axiomorph_opensearch_embed_499m_v1 = ModelMeta(
     use_instructions=True,
     training_datasets=opensearch_neural_embed_v1_training_data,
     adapted_from="opensearch-project/opensearch-neural-embed-v1",
+    superseded_by=None,
+    modalities=["text"],
+    output_dtypes=OutputDType.FLOAT32,
+    citation=None,
+    contacts=["dmelcher5151"],
+)
+axiomorph_qwen3_embedding_8b_v1 = ModelMeta(
+    loader=q3e_instruct_loader,
+    name="axiomorph-research/Axiomorph-Qwen3-Embedding-8B-v1",
+    model_type=["dense"],
+    revision="a46e582f2db12f71818717684b4e8f75533aff08",
+    release_date="2026-12-20",
+    languages=qwen3_multilingual_langs,
+    n_parameters=7_567_295_488,
+    n_embedding_parameters=621_219_840,
+    memory_usage_mb=14433,
+    max_tokens=32768,
+    embed_dim=4096,
+    license="apache-2.0",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    reference="https://huggingface.co/axiomorph-research/Axiomorph-Qwen3-Embedding-8B-v1",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=True,
+    training_datasets=qwen3_training_data,
+    adapted_from="Qwen/Qwen3-Embedding-8B",
     superseded_by=None,
     modalities=["text"],
     output_dtypes=OutputDType.FLOAT32,

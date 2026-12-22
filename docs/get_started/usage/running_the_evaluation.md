@@ -181,7 +181,6 @@ model = SearchEncoderWrapper(model, corpus_chunk_size=512)
 mteb.evaluate(model, task)
 ```
 
-
 ### Speeding up Data Loading
 
 By default, datasets are loaded and transformed in a single process. On larger machines, you can use more processes by setting `num_proc`:

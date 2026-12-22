@@ -158,18 +158,23 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             model_results=[res for res in model_results if res.task_results]
         )
 
-    def select_tasks(self, tasks: Iterable[AbsTask]) -> BenchmarkResults:
+    def select_tasks(self, tasks: Iterable[AbsTask | str]) -> BenchmarkResults:
         """Select tasks from the benchmark results.
 
         Args:
-            tasks: List of tasks to select. Can be a list of AbsTask objects or task names.
+            tasks: An iterable of task names or AbsTask objects.
 
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
-        tasks = list(tasks)
+        from mteb.get_tasks import get_task
+
+        _reject_str(tasks=tasks)
+        resolved_tasks = [
+            get_task(task) if isinstance(task, str) else task for task in tasks
+        ]
         new_model_results = [
-            model_res.select_tasks(tasks) for model_res in self.model_results
+            model_res.select_tasks(resolved_tasks) for model_res in self.model_results
         ]
         return type(self).model_construct(model_results=new_model_results)
 
@@ -188,7 +193,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
-        _reject_str(names=names)
+        _reject_str(names=names, revisions=revisions)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
@@ -283,7 +288,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         mteb_version=task_result.mteb_version,
                         task_result=task_result,
                         model_meta=model_result.model_meta,
-                        has_scores=bool(task_result.scores),
+                        has_scores=any(task_result.scores.values()),
                     )
                 )
         if not records:
@@ -746,9 +751,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def to_disk(self, path: Path | str) -> None:
         """Save the BenchmarkResults to a JSON file."""
         path = Path(path)
+        # The benchmark holds task objects that can't be written to JSON. Serialize before
+        # opening the file, so that an error doesn't leave it empty.
+        json_str = self.model_dump_json(indent=2, exclude={"benchmark"})
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as out_file:
-            out_file.write(self.model_dump_json(indent=2))
+            out_file.write(json_str)
 
     @classmethod
     def from_validated(cls, **data: Any) -> BenchmarkResults:

@@ -60,6 +60,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 log_once = LogOnce(logger)
+_UNKNOWN_DATASET_REVISION = "dataset revision not available"
+
+_LEGACY_UNKNOWN_VERSION = "mteb version not available"
 
 
 def _parse_mteb_version_min(version_str: str | None) -> Version | None:
@@ -167,6 +170,7 @@ class _SubsetMainScore(TypedDict):
 class _MainScoreResult(TypedDict):
     """`TaskResult` fields with `scores` reduced to the main scores; other keys are dropped while parsing."""
 
+    dataset_id: NotRequired[str | None]
     dataset_revision: str | None
     task_name: str
     mteb_version: str | None
@@ -185,7 +189,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
     Attributes:
         task_name: The name of the MTEB task.
-        dataset_revision: The revision dataset for the task on HuggingFace dataset hub.
+        dataset_id: Hugging Face dataset repository at evaluation time, if recorded.
+        dataset_revision: Revision of the dataset used for evaluation.
         mteb_version: The version of the MTEB used to evaluate the model.
         scores: The scores of the model on the dataset. The scores is a dictionary with the following structure; dict[SplitName, list[Scores]].
             Where Scores is a dictionary with the following structure; dict[str, Any]. Where the keys and values are scores. Split is the split of
@@ -220,6 +225,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         }
     """
 
+    dataset_id: str | None = None
     dataset_revision: str
     task_name: str
     mteb_version: str | None
@@ -278,7 +284,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                 flat_scores[split].append(_scores)
 
         return TaskResult(
-            dataset_revision=task.metadata.revision,
+            dataset_id=task_meta.dataset["path"],
+            dataset_revision=task_meta.revision,
             task_name=task.metadata.name,
             mteb_version=cls._compute_top_level_mteb_version(flat_scores) or mteb_ver,
             scores=flat_scores,
@@ -303,11 +310,16 @@ class TaskResult(BaseModel):  # noqa: PLR0904
     @model_validator(mode="after")
     def _backfill_per_subset_mteb_version(self) -> Self:
         """Backfill mteb_version from top-level into subsets that lack it."""
-        if self.mteb_version is None:
-            return self
+        legacy_unknown = self.mteb_version == _LEGACY_UNKNOWN_VERSION
+        if legacy_unknown:
+            self.mteb_version = None
         for split_scores in self.scores.values():
             for i, subset_scores in enumerate(split_scores):
-                if "mteb_version" not in subset_scores:
+                if subset_scores.get("mteb_version") == _LEGACY_UNKNOWN_VERSION:
+                    split_scores[i] = {**subset_scores, "mteb_version": None}
+                elif (
+                    legacy_unknown or self.mteb_version is not None
+                ) and "mteb_version" not in subset_scores:
                     split_scores[i] = {
                         **subset_scores,
                         "mteb_version": self.mteb_version,
@@ -439,8 +451,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         json_obj["date"] = self.date.timestamp() if self.date else None
         self._round_scores(json_obj["scores"], 6)
 
-        with path.open("w", encoding="utf-8") as f:
-            json.dump(json_obj, f, indent=2)
+        path.write_text(json.dumps(json_obj, indent=2), encoding="utf-8")
 
     @classmethod
     def from_disk(
@@ -537,11 +548,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         scores = {**data}
 
-        dataset_revision = scores.pop(
-            "dataset_revision", "dataset revision not available"
+        # some old files store the revision as null
+        dataset_revision = (
+            scores.pop("dataset_revision", None) or _UNKNOWN_DATASET_REVISION
         )
         task_name = scores.pop("mteb_dataset_name")
-        mteb_version = scores.pop("mteb_version", "mteb version not available")
+        mteb_version = scores.pop("mteb_version", None)
 
         # calculate evaluation time across all splits (move to top level)
         evaluation_time = 0
@@ -577,6 +589,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         main_score = task.metadata.main_score
         for split_score in scores.values():
             for hf_subset_scores in split_score.values():
+                hf_subset_scores["mteb_version"] = mteb_version
                 for name, prev_name in [
                     (ScoringFunction.COSINE.value, "cos_sim"),
                     (ScoringFunction.MANHATTAN.value, "manhattan"),
@@ -619,6 +632,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             kg_co2_emissions=None,
             evaluation_phases=data.get("evaluation_phases"),
         )
+        result.dataset_id = None
         result.dataset_revision = dataset_revision
         result.mteb_version = mteb_version
         return result
@@ -659,7 +673,10 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                     if lang_scripts.contains_langscript(lang) and (
                         not scripts or lang_scripts.contains_langscript_script(lang)
                     ):
-                        values.append(getter(scores))
+                        score = getter(scores)
+                        # A result from before v1.11.0 has no main score when the task's main
+                        # metric was renamed since; it is missing, like the NaN of a missing subset
+                        values.append(np.nan if score is None else score)
                         break
 
         return aggregation(values)
@@ -721,6 +738,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         Returns:
             The created TaskResult object.
         """
+        if data.get("mteb_version") == _LEGACY_UNKNOWN_VERSION:
+            data["mteb_version"] = None
         return cls.model_construct(**data)
 
     def _long_columns(self, *, trained_on: bool) -> dict[str, list[Any]]:
@@ -1000,6 +1019,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         mteb_ver = self._compute_top_level_mteb_version(merged_scores)
 
         merged_results = TaskResult(
+            dataset_id=new_results.dataset_id,
             dataset_revision=new_results.dataset_revision,
             task_name=new_results.task_name,
             mteb_version=mteb_ver,
@@ -1059,16 +1079,28 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             if splits not in self.scores:  # split it fully missing
                 missing_splits[splits] = task.hf_subsets
             if splits in self.scores:
+                # validate_and_filter_scores fills missing subsets with NaN.
                 hf_subsets = {
                     score["hf_subset"]
                     for score in self.scores[splits]
-                    if score.get("main_score") is not None
+                    if (value := score.get("main_score")) is not None
+                    and not (isinstance(value, float) and np.isnan(value))
                 }
                 missing_subsets = list(set(task.hf_subsets) - hf_subsets)
                 if missing_subsets:
                     missing_splits[splits] = missing_subsets
 
         return missing_splits
+
+    def _hf_dataset(self, metadata: TaskMetadata) -> tuple[str, str | None]:
+        """Keep the evaluated revision paired with its repository."""
+        revision: str | None = self.dataset_revision
+        # Older results lack the repository ID, and the task may have moved.
+        if revision == _UNKNOWN_DATASET_REVISION or (
+            self.dataset_id is None and revision != metadata.revision
+        ):
+            revision = None
+        return self.dataset_id or metadata.dataset["path"], revision
 
     @deprecated(
         "HF deprecated `EvalResults` in favor of `Benchmarks` and it's results. "
@@ -1081,6 +1113,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             List of EvalResult objects for each split and subset.
         """
         task_metadata = self.task.metadata
+        dataset_id, dataset_revision = self._hf_dataset(task_metadata)
         task_type = task_metadata._hf_task_type()[0]
         results = []
         for split, scores in self.scores.items():
@@ -1090,11 +1123,11 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                     EvalResult(
                         task_type=task_type,
                         task_name=task_metadata.type,
-                        dataset_type=task_metadata.dataset["path"],
+                        dataset_type=dataset_id,
                         dataset_name=f"{task_metadata.name} ({subset})",
                         dataset_config=subset,
                         dataset_split=split,
-                        dataset_revision=task_metadata.dataset["revision"],
+                        dataset_revision=dataset_revision,
                         metric_type=task_metadata.main_score,
                         metric_name=task_metadata.main_score,
                         metric_value=subset_results["main_score"],
@@ -1108,10 +1141,10 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         from mteb.get_tasks import get_task
 
         task_metadata = get_task(self.task_name).metadata
-        dataset_id = task_metadata.dataset["path"]
-        dataset_revision = task_metadata.dataset["revision"]
+        dataset_id, dataset_revision = self._hf_dataset(task_metadata)
         eval_results = []
         evaluated_pairs = set()
+        skipped_score = False
 
         notes = f"Obtained using MTEB v{self.mteb_version}"
         source = HFEvalResultSource(
@@ -1122,6 +1155,10 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
         for split, split_results in self.scores.items():
             for subset_results in split_results:
+                score = subset_results.get("main_score")
+                if score is None or not np.isfinite(score):
+                    skipped_score = True
+                    continue
                 subset_name = subset_results.get("hf_subset", "default")
                 task_id = f"{self.task_name}_{subset_name}_{split}"
                 eval_results.append(
@@ -1131,7 +1168,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                             task_id=task_id,
                             revision=dataset_revision,
                         ),
-                        value=round(subset_results["main_score"] * 100, 5),
+                        value=round(score * 100, 5),
                         source=source,
                         date=self.date,
                         notes=notes,
@@ -1144,7 +1181,8 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             for split in task_metadata.eval_splits
             for subset in task_metadata.hf_subsets
         }
-        if evaluated_pairs == expected_pairs:
+        # get_score() also reads additional splits in older result files.
+        if not skipped_score and evaluated_pairs == expected_pairs:
             eval_results.append(
                 HFEvalResult(
                     dataset=HFEvalResultDataset(

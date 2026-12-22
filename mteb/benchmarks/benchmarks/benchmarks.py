@@ -3967,6 +3967,39 @@ VISRAG_RETRIEVAL = Benchmark(
 """,
 )
 
+REAL_MM_RAG = Benchmark(
+    name="REAL-MM-RAG(v1)",
+    version="v1",
+    aliases=["REAL-MM-RAG", "RealMMRAG"],
+    display_name="REAL-MM-RAG",
+    tasks=get_tasks(
+        tasks=[
+            "RealMMRAGFinReportRetrieval.v2",
+            "RealMMRAGFinSlidesRetrieval.v2",
+            "RealMMRAGTechReportRetrieval.v2",
+            "RealMMRAGTechSlidesRetrieval.v2",
+        ],
+    ),
+    description="Real-world multi-modal document retrieval over long financial and technical reports and slide decks rich in tables, charts and figures. Uses the original queries of the benchmark (no rephrasing).",
+    reference="https://aclanthology.org/2025.acl-long.1528/",
+    citation=r"""
+@inproceedings{wasserman_real-mm-rag_2025,
+  address = {Vienna, Austria},
+  author = {Wasserman, Navve and Pony, Roi and Naparstek, Oshri and Goldfarb, Adi Raz and Schwartz, Eli and Barzelay, Udi and Karlinsky, Leonid},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.acl-long.1528},
+  editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  isbn = {979-8-89176-251-0},
+  month = jul,
+  pages = {31660--31683},
+  publisher = {Association for Computational Linguistics},
+  title = {{REAL}-{MM}-{RAG}: A Real-World Multi-Modal Retrieval Benchmark},
+  url = {https://aclanthology.org/2025.acl-long.1528/},
+  year = {2025},
+}
+""",
+)
+
 _MAEB_CITATION = """@misc{assadi_maeb_2026,
   archiveprefix = {arXiv},
   author = {Adnan El Assadi and Isaac Chung and Chenghao Xiao and Roman Solomatin and Animesh Jha and Rahul Chand and Silky Singh and Kaitlyn Wang and Ali Sartaz Khan and Marc Moussa Nasser and Sufen Fong and Pengfei He and Alan Xiao and Ayush Sunil Munot and Aditya Shrivastava and Artem Gazizov and Niklas Muennighoff and Kenneth Enevoldsen},

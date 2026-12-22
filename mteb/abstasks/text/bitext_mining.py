@@ -189,6 +189,7 @@ class AbsTaskBitextMining(AbsTask):
                 neighbours,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -332,7 +333,7 @@ class AbsTaskBitextMining(AbsTask):
             dataset_dict = DatasetDict(
                 {split: Dataset.from_dict(dataset[split]) for split in dataset}
             )
-            dataset_dict.push_to_hub(repo_name, num_proc=num_proc)
+            dataset_dict.push_to_hub(repo_name, num_proc=num_proc, **kwargs)
         else:
             sentences = DatasetDict()
             for split in self.dataset:

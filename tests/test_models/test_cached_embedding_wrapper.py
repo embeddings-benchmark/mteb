@@ -548,6 +548,31 @@ class TestCachedEmbeddingWrapper:
         ).exists()
 
 
+@pytest.mark.parametrize("vectors", [np.array([[0.3, 0.4]]), np.array([[0.3], [0.4]])])
+def test_numpy_cache_rejects_invalid_batches_without_writing(
+    tmp_path: Path, vectors: Array
+) -> None:
+    cache = NumpyCache(tmp_path, initial_vectors=2)
+    existing = {"text": "existing"}
+    new = {"text": "new"}
+    original = np.array([[0.1, 0.2]], dtype=np.float32)
+    cache.add([existing], original)
+
+    with pytest.raises(ValueError, match="vectors"):
+        cache.add([existing, new], vectors)
+
+    assert new not in cache
+    np.testing.assert_array_equal(cache.get_vector(existing), original[0])
+    cache.add([new], np.array([0.5, 0.6], dtype=np.float32))
+    cache.save()
+    cache.close()
+
+    reopened = NumpyCache(tmp_path)
+    reopened.load()
+    np.testing.assert_array_equal(reopened.get_vector(existing), original[0])
+    np.testing.assert_allclose(reopened.get_vector(new), [0.5, 0.6])
+
+
 @pytest.mark.parametrize("n_first", [1, 3])
 @pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache])
 def test_cache_reload_and_grow(

@@ -4,6 +4,7 @@ from .commons_species_retrieval import (
     CommonsSpeciesI2VARetrieval,
     CommonsSpeciesVA2IRetrieval,
 )
+from .epic_kitchens_action_va2va_retrieval import EPICKitchensActionVA2VARetrieval
 from .evve_retrieval import EVVERetrieval
 from .libero_retrieval import LIBEROI2VRetrieval, LIBEROV2IRetrieval
 from .lp_music_caps import LPMusicCapsMTTA2TRetrieval, LPMusicCapsMTTT2ARetrieval
@@ -30,6 +31,7 @@ __all__ = [
     "BridgeV2VRetrieval",
     "CommonsSpeciesI2VARetrieval",
     "CommonsSpeciesVA2IRetrieval",
+    "EPICKitchensActionVA2VARetrieval",
     "EVVERetrieval",
     "LIBEROI2VRetrieval",
     "LIBEROV2IRetrieval",

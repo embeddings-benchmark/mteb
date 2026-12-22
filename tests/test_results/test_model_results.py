@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from pydantic_core import PydanticSerializationError
 
 import mteb
 from mteb.models import ModelMeta
@@ -40,6 +41,23 @@ def model_result() -> ModelResult:
         model_meta=ModelMeta.create_empty({"name": "mock/model", "revision": "dummy"}),
         task_results=[task_result],
     )
+
+
+@pytest.mark.parametrize("save_model", [True, False])
+def test_serialization_error_preserves_existing_result(
+    model_result: ModelResult, tmp_path: Path, save_model: bool
+) -> None:
+    task = model_result.task_results[0]
+    result = model_result if save_model else task
+    path = tmp_path / "result.json"
+    result.to_disk(path)
+    original = path.read_bytes()
+
+    task.scores["train"][0]["custom_metric"] = object()
+    with pytest.raises(PydanticSerializationError if save_model else TypeError):
+        result.to_disk(path)
+
+    assert path.read_bytes() == original
 
 
 def test_model_result_identity_round_trip(

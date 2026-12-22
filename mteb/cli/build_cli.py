@@ -426,6 +426,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
     parser.add_argument(
         "--model-name",
         type=str,
+        required=True,
         help="Name of the model",
     )
     parser.add_argument(

@@ -100,7 +100,8 @@ def _zero_shot_pct_cached(model_name: str, task_names: tuple[str, ...]) -> int |
     if training_datasets is None:
         return None
     overlap = training_datasets & set(task_names)
-    return int(100 - 100 * (len(overlap) / len(task_names)))
+    # integer division, as float division can round e.g. 45% down to 44%
+    return 100 * (len(task_names) - len(overlap)) // len(task_names)
 
 
 def _is_zero_shot_cached(
@@ -157,6 +158,11 @@ def _mean_or_null(cols: list[str], alias: str) -> pl.Expr:
     return pl.lit(None).cast(pl.Float64).alias(alias)
 
 
+# Scores are rounded before models are ranked or compared, as means of the same scores summed
+# in another order can differ in the last digits (0.455 and 0.45499999999999996)
+_RANK_DECIMALS = 10
+
+
 def _get_borda_rank(score_cols: list[str]) -> pl.Expr:
     """Borda rank for each row across ``score_cols``, as a polars expression.
 
@@ -174,7 +180,13 @@ def _get_borda_rank(score_cols: list[str]) -> pl.Expr:
     n = pl.len()
     return (
         pl.sum_horizontal(
-            [n - pl.col(c).rank(method="average", descending=True) for c in score_cols]
+            [
+                n
+                - pl.col(c)
+                .round(_RANK_DECIMALS)
+                .rank(method="average", descending=True)
+                for c in score_cols
+            ]
         )
         .rank(method="min", descending=True)
         .cast(pl.Int64)
@@ -223,6 +235,7 @@ def _borda_rank_from_long(
         .agg(pl.col(score_col).mean())
         .with_columns(
             pl.col(score_col)
+            .round(_RANK_DECIMALS)
             .rank(method="average", descending=True)
             .over(partition_col)
             .alias("_r")
@@ -243,10 +256,13 @@ def _borda_rank_from_long(
 def _split_on_capital(s: str) -> str:
     """Splits on capital letters and joins with spaces
 
+    Only spaces are inserted, so digits and brackets are kept, e.g. `Any2AnyRetrieval` becomes `Any2Any Retrieval`
+    and `VisualSTS(eng)` becomes `Visual STS (eng)`.
+
     Returns:
         The input string split on capital letters and joined with spaces as a string.
     """
-    return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=\w)(?=\()", " ", s)
 
 
 def _format_n_parameters(n_parameters: float | None) -> float | None:
@@ -706,7 +722,7 @@ def _bt_score_frame(per_task: pl.DataFrame, task_cols: list[str]) -> pl.DataFram
     keys = ("model_name", _EXPERIMENT_ID_COL)
     scores = {
         (row[keys[0]], row[keys[1]]): {
-            t: v for t in task_cols if (v := row[t]) is not None
+            t: round(v, _RANK_DECIMALS) for t in task_cols if (v := row[t]) is not None
         }
         for row in per_task.iter_rows(named=True)
     }

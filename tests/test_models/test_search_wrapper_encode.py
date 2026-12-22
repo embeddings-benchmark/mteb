@@ -185,7 +185,7 @@ def test_repeated_queries_with_variable_length_embeddings(task, use_encoder, tmp
         co2_tracker=False,
         prediction_folder=tmp_path,
     )
-    predictions = json.loads((tmp_path / task.prediction_file_name).read_text())[
-        "default"
-    ]["test"]
+    predictions = json.loads(task._predictions_path(tmp_path).read_text())["default"][
+        "test"
+    ]
     assert predictions["duplicate"] == predictions[first["id"]]

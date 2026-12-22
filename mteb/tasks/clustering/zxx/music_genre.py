@@ -7,7 +7,7 @@ class MusicGenreClustering(AbsTaskClustering):
     metadata = TaskMetadata(
         name="MusicGenreClustering",
         description="Clustering music recordings in 9 different genres.",
-        reference="https://www-ai.cs.tu-dortmund.de/audio.html",
+        reference="https://ismir2005.ismir.net/proceedings/2117.pdf",
         dataset={
             "path": "mteb/music-genre",
             "revision": "eb78950d473b87812357c207bae9c36779383e09",

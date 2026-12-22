@@ -1475,8 +1475,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             tasks = cast("Sequence[AbsTask]", tasks)
             benchmark_datasets = {task.metadata.name for task in tasks}
         overlap = training_datasets & benchmark_datasets
-        perc_overlap = 100 * (len(overlap) / len(benchmark_datasets))
-        return int(100 - perc_overlap)
+        # integer division, as float division can round e.g. 45% down to 44%
+        n_datasets = len(benchmark_datasets)
+        return 100 * (n_datasets - len(overlap)) // n_datasets
 
     @staticmethod
     def _calculate_num_parameters_from_hub(model_name: str | None = None) -> int | None:
@@ -1837,7 +1838,9 @@ def _add_table_to_model_card(
         )
         mteb_content += df_results.to_markdown(index=True) + "\n\n"
 
-    model_card.content = original_content + "\n\n" + mteb_content
+    # Re-running on the same card should not append an identical results block.
+    if not original_content.rstrip().endswith("\n" + mteb_content.rstrip()):
+        model_card.content = original_content + "\n\n" + mteb_content
     return model_card
 
 

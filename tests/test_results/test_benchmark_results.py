@@ -47,6 +47,8 @@ def test_select_models_rejects_single_string(
 ) -> None:
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         benchmark_results.select_models("sentence-transformers/all-MiniLM-L6-v2")
+    with pytest.raises(TypeError, match="`revisions` must be a list of strings"):
+        benchmark_results.select_models(["a", "b"], revisions="ab")
 
 
 @pytest.mark.core
@@ -79,13 +81,22 @@ def test_select_models(benchmark_results: BenchmarkResults) -> None:
 
 
 @pytest.mark.core
-def test_select_tasks(benchmark_results: BenchmarkResults) -> None:
-    tasks = [mteb.get_task("STS12")]
+@pytest.mark.parametrize("by_name", [True, False])
+def test_select_tasks(benchmark_results: BenchmarkResults, by_name: bool) -> None:
+    tasks = ["STS12"] if by_name else [mteb.get_task("STS12")]
     bench_res = benchmark_results.select_tasks(tasks=tasks)
     task_names = bench_res.task_names
     assert isinstance(task_names, list)
     assert len(task_names) == 1
     assert task_names[0] == "STS12"
+
+
+@pytest.mark.core
+def test_select_tasks_rejects_single_string(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    with pytest.raises(TypeError, match="`tasks` must be a list of strings"):
+        benchmark_results.select_tasks("STS12")
 
 
 def test_select_tasks_preserves_model_meta(tmp_path: Path) -> None:
@@ -341,6 +352,19 @@ def test_join_revisions_keeps_missing_revision(
     joined = results_with_missing_revision.join_revisions()
 
     assert joined.model_results == results_with_missing_revision.model_results
+
+
+@pytest.mark.core
+def test_join_revisions_ignores_results_with_only_empty_splits() -> None:
+    model = "org/model-not-in-registry"
+    scored = _scored_model_result(model, "older", 0.0, mteb_version="2.24.0")
+    scored.task_results[0].scores["validation"] = []
+    empty = _scored_model_result(model, "newer", 0.75)
+    empty.task_results[0].scores = {"test": []}
+
+    joined = BenchmarkResults(model_results=[empty, scored]).join_revisions()
+
+    assert joined.model_results == [scored]
 
 
 @pytest.mark.core
@@ -684,6 +708,31 @@ def test_join_revisions_keeps_benchmark(cache_path: Path) -> None:
 
 
 @pytest.mark.skipif(_POLARS_TOO_OLD, reason="requires polars >= 1.40.0")
+def test_regenerate_model_card_keeps_one_unchanged_results_table(
+    cache_path: Path, tmp_path: Path
+) -> None:
+    path = tmp_path / "README.md"
+    path.write_text("---\ntags: [mteb]\n---\n# My model\n", encoding="utf-8")
+    cache = ResultCache(cache_path)
+    tasks = mteb.get_tasks(["Banking77Classification"])
+    for name in ("Classification", "Classification", "Other"):
+        generate_model_card(
+            model_name="sentence-transformers/all-MiniLM-L6-v2",
+            benchmarks=[Benchmark(name=name, tasks=tasks)],
+            results_cache=cache,
+            existing_model_card_id_or_path=path,
+            output_path=path,
+            add_table_to_model_card=True,
+        )
+
+    content = path.read_text(encoding="utf-8")
+    assert "# My model" in content
+    assert "Mean (Task)" in content
+    assert content.count("## Benchmark: Classification") == 1
+    assert content.count("## Benchmark: Other") == 1
+
+
+@pytest.mark.skipif(_POLARS_TOO_OLD, reason="requires polars >= 1.40.0")
 def test_generate_model_card_with_table_and_benchmarks(
     cache_path: Path, tmp_path: Path
 ) -> None:
@@ -910,6 +959,21 @@ def test_to_dataframe_wide_keeps_partly_evaluated_models(
 
     assert len(df) > 0
     assert df[partial].isna().all()
+
+
+def test_to_disk_with_benchmark(cache_path: Path, tmp_path: Path) -> None:
+    """Results loaded for a benchmark hold its tasks, which can't be written to JSON."""
+    bench = Benchmark(
+        name="MockBenchmark", tasks=mteb.get_tasks(["Banking77Classification"])
+    )
+    results = ResultCache(cache_path).load_results(tasks=bench)
+    assert results.benchmark is bench
+    path = tmp_path / "results.json"
+
+    results.to_disk(path)
+
+    loaded = BenchmarkResults.from_disk(path)
+    assert loaded.model_names == results.model_names
 
 
 @pytest.mark.parametrize("cls", [ModelResult, BenchmarkResults])
