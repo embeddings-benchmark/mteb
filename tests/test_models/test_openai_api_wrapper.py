@@ -3,17 +3,25 @@
 All tests are fully mocked and do not require a running vLLM server.
 """
 
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
 import requests
 
+if TYPE_CHECKING:
+    from torch.utils.data import DataLoader
+
+    from mteb.types import BatchedInput
+
 from mteb.models.openai_wrappers import (
     OpenAIAPIEncodeWrapper,
     OpenAIAPIRerankWrapper,
     OpenAIAPITokenEmbedWrapper,
+    _collect_multimodal_items,
 )
 
 
@@ -546,4 +554,177 @@ class TestOpenAIAPIEncodeWrapper:
                 endpoint_url="http://localhost:8000/v1",
                 model_name="test",
                 prompt_dict={"NotARealTask": "p"},
+            )
+
+
+class TestOpenAIAPIModalityFiltering:
+    """Ensure OpenAI-compatible wrappers ignore dataset modalities not in model metadata."""
+
+    @staticmethod
+    def _mock_models_response() -> MagicMock:
+        return MagicMock(
+            status_code=200, json=MagicMock(return_value={"data": [{"id": "test"}]})
+        )
+
+    @staticmethod
+    def _loader(data: dict[str, Any]) -> DataLoader[BatchedInput]:
+        from datasets import Dataset
+        from torch.utils.data import DataLoader
+
+        from mteb._create_dataloaders import _custom_collate_fn
+
+        return DataLoader(Dataset.from_dict(data), collate_fn=_custom_collate_fn)
+
+    @pytest.mark.parametrize("extra_col", ["audio", "image"])
+    @patch("requests.get")
+    def test_encode_ignores_unsupported_modality(
+        self, mock_get: MagicMock, extra_col: str
+    ):
+        from mteb.mocks.mock_tasks import MockRetrievalTask
+
+        mock_get.return_value = self._mock_models_response()
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            modalities=["text"],
+            use_chat_template=False,
+        )
+        with patch.object(
+            wrapper,
+            "_make_request",
+            return_value={"data": [{"index": 0, "embedding": [0.1, 0.2]}]},
+        ) as mock_req:
+            wrapper.encode(
+                self._loader({"text": ["hello"], extra_col: ["unused"]}),
+                task_metadata=MockRetrievalTask.metadata,
+                hf_split="test",
+                hf_subset="default",
+                show_progress_bar=False,
+            )
+
+        _, payload = mock_req.call_args.args
+        assert payload["input"] == ["hello"]
+        assert "messages" not in payload
+
+    @patch("requests.get")
+    def test_encode_video_skips_unsupported_audio(self, mock_get: MagicMock):
+        pytest.importorskip("torchcodec")
+        from datasets import Dataset, Video
+        from torch.utils.data import DataLoader
+
+        from mteb._create_dataloaders import _custom_collate_fn
+        from mteb.mocks.mock_tasks import MockRetrievalTask
+        from mteb.mocks.mock_tasks.create_mock_samples import create_mock_video_bytes
+
+        mock_get.return_value = self._mock_models_response()
+        wrapper = OpenAIAPIEncodeWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            modalities=["video"],
+            num_frames=2,
+        )
+        clips = create_mock_video_bytes(np.random.default_rng(0), n=1, fps=4)
+        dataset = Dataset.from_dict({"video": clips, "audio": ["unused"]}).cast_column(
+            "video", Video()
+        )
+        loader = DataLoader(dataset, collate_fn=_custom_collate_fn)
+
+        with (
+            patch(
+                "mteb.models.openai_wrappers._video_to_data_url",
+                return_value="data:video/mp4;base64,fake",
+            ),
+            patch.object(
+                wrapper,
+                "_make_request",
+                return_value={"data": [{"index": 0, "embedding": [0.1, 0.2]}]},
+            ) as mock_req,
+        ):
+            wrapper.encode(
+                loader,
+                task_metadata=MockRetrievalTask.metadata,
+                hf_split="test",
+                hf_subset="default",
+                show_progress_bar=False,
+            )
+
+        _, payload = mock_req.call_args.args
+        parts = payload["messages"][0][0]["content"]
+        assert [p["type"] for p in parts] == ["video_url"]
+
+    @pytest.mark.parametrize(
+        ("modalities", "extra_col"),
+        [
+            (None, "audio"),  # default reranker modalities omit audio
+            (["text"], "image"),
+        ],
+    )
+    @patch("requests.get")
+    def test_rerank_ignores_unsupported_modality(
+        self, mock_get: MagicMock, modalities: list[str] | None, extra_col: str
+    ):
+        from mteb.mocks.mock_tasks import MockRetrievalTask
+
+        mock_get.return_value = self._mock_models_response()
+        wrapper = OpenAIAPIRerankWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            modalities=modalities,
+        )
+        with patch.object(
+            wrapper,
+            "_make_request",
+            return_value={"results": [{"index": 0, "relevance_score": 0.9}]},
+        ) as mock_req:
+            scores = wrapper.predict(
+                self._loader({"text": ["query"], extra_col: ["unused"]}),
+                self._loader({"text": ["doc"], extra_col: ["unused"]}),
+                task_metadata=MockRetrievalTask.metadata,
+                hf_split="test",
+                hf_subset="default",
+                show_progress_bar=False,
+            )
+
+        assert scores.tolist() == pytest.approx([0.9])
+        _, payload = mock_req.call_args.args
+        assert payload["query"] == "query"
+        assert payload["documents"] == ["doc"]
+
+    @pytest.mark.parametrize("extra_col", ["audio", "image"])
+    @patch("requests.get")
+    def test_token_embed_ignores_unsupported_modality(
+        self, mock_get: MagicMock, extra_col: str
+    ):
+        from mteb.mocks.mock_tasks import MockRetrievalTask
+
+        mock_get.return_value = self._mock_models_response()
+        wrapper = OpenAIAPITokenEmbedWrapper(
+            endpoint_url="http://localhost:8000/v1",
+            model_name="test",
+            modalities=["text"],
+            use_chat_template=False,
+        )
+        with patch.object(
+            wrapper,
+            "_make_request",
+            return_value={"data": [{"index": 0, "data": [[0.1, 0.2]]}]},
+        ) as mock_req:
+            embeddings = wrapper._encode(
+                self._loader({"text": ["hello"], extra_col: ["unused"]}),
+                task_metadata=MockRetrievalTask.metadata,
+                hf_split="test",
+                hf_subset="default",
+                show_progress_bar=False,
+            )
+
+        assert len(embeddings) == 1
+        _, payload = mock_req.call_args.args
+        assert payload["input"] == ["hello"]
+        assert "messages" not in payload
+
+    def test_collect_multimodal_items_rejects_batch_without_supported_modality(self):
+        with pytest.raises(ValueError, match="supported modalities"):
+            _collect_multimodal_items(
+                [{"image": ["unused"]}],  # type: ignore[arg-type]
+                supported_modalities=["text"],
             )

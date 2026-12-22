@@ -21,7 +21,12 @@ from mteb.models.modality_collators import (
     seconds_to_samples,
     single_clip_dataloader,
 )
-from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+from mteb.models.sentence_transformer_wrapper import (
+    CrossEncoderWrapper,
+    MultiVectorWrapper,
+    SentenceTransformerEncoderWrapper,
+    SparseEncoderWrapper,
+)
 from tests.mock_models import MockSentenceTransformer
 
 
@@ -197,6 +202,113 @@ def test_video_with_unsupported_audio(encoder):
         "video", Video()
     )
     sample = _encode_sample(encoder, dataset, ["video"])
+    assert set(sample) == {"video"}
+    assert sample["video"]["video_metadata"]["frames_indices"] == [0, 3]
+    assert sample["video"]["array"].equal(
+        dataset[0]["video"].get_frames_at([0, 3]).data
+    )
+
+
+def _make_sibling_wrapper(wrapper_cls, modalities):
+    wrapper = wrapper_cls.__new__(wrapper_cls)
+    wrapper.mteb_model_meta = ModelMeta.create_empty({"modalities": modalities})
+    wrapper.fps = None
+    wrapper.max_frames = None
+    wrapper.num_frames = 2
+    wrapper.min_frames = 1
+    wrapper.target_sampling_rate = None
+    wrapper.max_samples = None
+    wrapper.model_prompts = None
+    wrapper.token_pooling = None
+    wrapper.query_prefix = ""
+    wrapper.passage_prefix = ""
+    wrapper.model = _RecordingSentenceTransformer()
+    if wrapper_cls is SparseEncoderWrapper:
+
+        def sparse_encode(inputs, **kwargs: Any):
+            import torch
+
+            wrapper.model.inputs = inputs
+            return torch.zeros((len(inputs), 2))
+
+        wrapper.model.encode = sparse_encode
+    elif wrapper_cls is MultiVectorWrapper:
+
+        def multi_vector_encode(inputs, **kwargs: Any):
+            import torch
+
+            wrapper.model.inputs = inputs
+            return [torch.zeros((1, 2)) for _ in inputs]
+
+        wrapper.model.encode = multi_vector_encode
+    return wrapper
+
+
+def _run_sibling_wrapper(wrapper, dataset):
+    loader = DataLoader(dataset, collate_fn=_custom_collate_fn)
+    if isinstance(wrapper, CrossEncoderWrapper):
+        (batch,) = list(wrapper._iter_inputs(loader, ""))
+        (sample,) = batch
+        return sample
+    if isinstance(wrapper, SparseEncoderWrapper):
+        wrapper.encode(
+            loader,
+            task_metadata=MockRetrievalTask.metadata,
+            hf_split="test",
+            hf_subset="default",
+            show_progress_bar=False,
+        )
+    else:
+        wrapper._encode(
+            loader,
+            task_metadata=MockRetrievalTask.metadata,
+            hf_split="test",
+            hf_subset="default",
+            show_progress_bar=False,
+        )
+    (sample,) = wrapper.model.inputs
+    return sample
+
+
+@pytest.mark.parametrize(
+    "wrapper_cls",
+    [CrossEncoderWrapper, SparseEncoderWrapper, MultiVectorWrapper],
+)
+@pytest.mark.parametrize(
+    ("unsupported_column", "modalities", "expected"),
+    [
+        ("audio", ["text"], "caption"),
+        ("audio", ["text", "image"], {"text": "caption"}),
+        ("image", ["text"], "caption"),
+    ],
+)
+def test_sibling_wrappers_ignore_unsupported_modalities(
+    wrapper_cls, unsupported_column, modalities, expected
+):
+    """Cross-encoder, sparse, and multi-vector wrappers must filter collators by model modalities."""
+    if wrapper_cls is CrossEncoderWrapper and expected == {"text": "caption"}:
+        # CrossEncoderWrapper._iter_inputs yields plain strings on the non-multimodal branch.
+        expected = "caption"
+    dataset = Dataset.from_dict({"text": ["caption"], unsupported_column: ["unused"]})
+    wrapper = _make_sibling_wrapper(wrapper_cls, modalities)
+    assert _run_sibling_wrapper(wrapper, dataset) == expected
+
+
+@pytest.mark.parametrize(
+    "wrapper_cls",
+    [CrossEncoderWrapper, SparseEncoderWrapper, MultiVectorWrapper],
+)
+def test_sibling_wrappers_video_with_unsupported_audio(wrapper_cls):
+    """Skip audio resampling when a video-only wrapper reads an audio+video dataset."""
+    pytest.importorskip("torchcodec")
+    from datasets import Video
+
+    clips = create_mock_video_bytes(np.random.default_rng(0), n=1, fps=4)
+    dataset = Dataset.from_dict({"video": clips, "audio": ["unused"]}).cast_column(
+        "video", Video()
+    )
+    wrapper = _make_sibling_wrapper(wrapper_cls, ["video"])
+    sample = _run_sibling_wrapper(wrapper, dataset)
     assert set(sample) == {"video"}
     assert sample["video"]["video_metadata"]["frames_indices"] == [0, 3]
     assert sample["video"]["array"].equal(

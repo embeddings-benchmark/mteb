@@ -69,6 +69,7 @@ class MistralMultimodalEncoderWrapper(SentenceTransformerEncoderWrapper):
         """Encodes the inputs; the model has no prompts, so none is applied."""
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,

@@ -44,19 +44,17 @@ class WeMMEncoderWrapper(SentenceTransformerEncoderWrapper):
         from torchvision.transforms.functional import to_pil_image
         from tqdm.auto import tqdm
 
-        features = inputs.dataset.features
-        has_video = "video" in features
-        is_multimodal = has_video or "image" in features
+        from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
 
-        if has_video:
-            from mteb.models.modality_collators import VideoCollator
-
-            inputs.collate_fn = VideoCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-            )
+        is_multimodal = _setup_modality_collator(
+            inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
 
         instruction = self.get_task_instruction(task_metadata, prompt_type)
         all_embeddings = []
