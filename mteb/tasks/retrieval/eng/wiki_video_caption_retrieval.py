@@ -14,7 +14,7 @@ class WikiVideoCaptionIT2VRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/mteb/WikiVideoCaptionIT2VRetrieval",
         dataset={
             "path": "mteb/WikiVideoCaptionIT2VRetrieval",
-            "revision": "806c86ee94b2968cd6948361dede68f4f6205367",
+            "revision": "bdf0c3cf440a7f6fbe75d2d1e9802dadb5509575",
         },
         type="Any2AnyRetrieval",
         category="it2v",
@@ -25,9 +25,9 @@ class WikiVideoCaptionIT2VRetrieval(AbsTaskRetrieval):
         date=("1880-01-01", "2026-12-13"),
         domains=["Encyclopaedic", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # Per file (attribution.csv on the Hub), videos / photos: CC BY-SA 1,192 / 1,074,
-        # CC BY 511 / 321, public domain 369 / 334, CC0 129 / 73, FAL 2 / 3,
-        # "Attribution" 0 / 15, "Copyrighted free use" 0 / 1. Captions: CC BY-SA 4.0.
+        # Per file (attribution.csv on the Hub), videos / photos: CC BY-SA 1,076 / 1,059,
+        # CC BY 482 / 312, public domain 338 / 321, CC0 106 / 72, FAL 2 / 3,
+        # "Attribution" 0 / 14, "Copyrighted free use" 0 / 1. Captions: CC BY-SA 4.0.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],

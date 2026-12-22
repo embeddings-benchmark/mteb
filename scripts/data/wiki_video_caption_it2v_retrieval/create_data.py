@@ -985,7 +985,7 @@ def step_finalize():
     counts["same photo and caption, another target"] += len(queries) - len(kept)
     queries = kept
     # One query per photo, then per caption, so that no two queries share an input
-    # and each article gives one query; the other videos stay as distractors.
+    # and each article gives one query.
     rng = random.Random(0)
     for name, group_key in (("photo", photo_of), ("caption", lambda r: r["caption"])):
         groups = collections.defaultdict(list)
@@ -998,7 +998,21 @@ def step_finalize():
     counts["caption gives the running time or file size"] += len(queries) - len(kept)
     queries = kept
 
-    files = sorted(corpus - set(drop_v))
+    # Only the video next to the caption is relevant, so no other video of the same
+    # article may be in the corpus: it could fit the caption as well. Queries whose
+    # article also embeds the target of another query are dropped first, then the
+    # other videos of the remaining articles.
+    embedded = collections.defaultdict(set)  # article -> all videos embedded in it
+    for r in load("candidates.json"):
+        embedded[r["pageid"]].add(r["file"])
+    targets = {r["file"] for r in queries}
+    kept = [r for r in queries if not (embedded[r["pageid"]] & targets) - {r["file"]}]
+    counts["article also embeds another query's target"] += len(queries) - len(kept)
+    queries = kept
+    targets = {r["file"] for r in queries}
+    same_article = set().union(*(embedded[r["pageid"]] for r in queries)) - targets
+
+    files = sorted(corpus - set(drop_v) - same_article)
     save(queries, "final_queries.json")
     save(files, "final_corpus.json")
     for k, n in sorted(counts.items()):
