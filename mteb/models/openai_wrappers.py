@@ -277,14 +277,17 @@ def _collect_multimodal_items(
             )
         n = len(present[0])
         for i in range(n):
-            items.append(
-                (
-                    batch_texts[i] if batch_texts is not None else None,
-                    batch_images[i] if batch_images is not None else None,
-                    batch_audios[i] if batch_audios is not None else None,
-                    batch_videos[i] if batch_videos is not None else None,
-                )
+            item: MultimodalItem = (
+                batch_texts[i] if batch_texts is not None else None,
+                batch_images[i] if batch_images is not None else None,
+                batch_audios[i] if batch_audios is not None else None,
+                batch_videos[i] if batch_videos is not None else None,
             )
+            if all(value is None for value in item):
+                raise ValueError(
+                    f"Row {len(items)} has none of the supported modalities {supported_modalities!r}."
+                )
+            items.append(item)
     return items
 
 
@@ -359,6 +362,14 @@ class OpenAIBaseWrapper:
             }
         )
 
+    @property
+    def _supported_modalities(self) -> list[Modalities] | None:
+        return (
+            self.mteb_model_meta.modalities
+            if self.mteb_model_meta is not None
+            else None
+        )
+
     def _configure_collate_fn(self, inputs: DataLoader[BatchedInput]) -> None:
         """Attach VideoCollator/AudioCollator to `inputs` for supported modalities.
 
@@ -375,11 +386,7 @@ class OpenAIBaseWrapper:
             return
         _setup_modality_collator(
             inputs,
-            supported_modalities=(
-                self.mteb_model_meta.modalities
-                if self.mteb_model_meta is not None
-                else None
-            ),
+            supported_modalities=self._supported_modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -831,12 +838,9 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         # Resolve raw "video"/"audio" dataset columns, then collect
         # (text, image, audio, video) tuples from batches, preserving order.
         self._configure_collate_fn(inputs)
-        modalities = (
-            self.mteb_model_meta.modalities
-            if self.mteb_model_meta is not None
-            else None
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
         )
-        items = _collect_multimodal_items(inputs, supported_modalities=modalities)
 
         if self.use_chat_template or any(
             image is not None or audio is not None or video is not None
@@ -1042,16 +1046,11 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
         # images/video); resolve raw "video" columns first.
         self._configure_collate_fn(inputs1)
         self._configure_collate_fn(inputs2)
-        modalities = (
-            self.mteb_model_meta.modalities
-            if self.mteb_model_meta is not None
-            else None
-        )
         query_items = _collect_multimodal_items(
-            inputs1, supported_modalities=modalities
+            inputs1, supported_modalities=self._supported_modalities
         )
         document_items = _collect_multimodal_items(
-            inputs2, supported_modalities=modalities
+            inputs2, supported_modalities=self._supported_modalities
         )
 
         # Handle empty input
@@ -1337,12 +1336,9 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             )
 
         self._configure_collate_fn(inputs)
-        modalities = (
-            self.mteb_model_meta.modalities
-            if self.mteb_model_meta is not None
-            else None
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
         )
-        items = _collect_multimodal_items(inputs, supported_modalities=modalities)
 
         if self.use_chat_template:
             embeddings = []
