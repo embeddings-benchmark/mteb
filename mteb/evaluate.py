@@ -222,6 +222,14 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
     task.check_if_dataset_is_superseded()
     timer = timer or TimingStack()
+    if existing_results is not None:
+        # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
+        previous_phases = existing_results.evaluation_phases or []
+        offset = evaluation_time or max(
+            (phase["end"] for phase in previous_phases), default=0.0
+        )
+        timer.phases = [*previous_phases, *timer.phases]
+        timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
     if not data_preloaded:
@@ -419,20 +427,6 @@ def _check_model_modalities(
         logger.warning(msg)
 
 
-def _requires_merge(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the existing results require merging with new results."""
-    # If the task has multiple eval splits and existing results cover only a subset, we need to merge
-    required_evals = dict.fromkeys(task.eval_splits, task.hf_subsets)
-    for split, subsets in required_evals.items():
-        res = existing_results.scores.get(split, None)
-        if res is None:
-            return True
-        hf_subsets = [r["hf_subset"] for r in res]
-        if not set(subsets).issubset(set(hf_subsets)):
-            return True
-    return False
-
-
 def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
     """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
     first_stage = getattr(task, "_previous_results_model_meta", None)
@@ -481,20 +475,17 @@ def _check_cache(
         OverwriteStrategy.ONLY_CACHE,
     }
 
-    # Check if the cached results are compatible/mergeable with the current task definition
-    is_mergeable = existing_results is not None and (
-        not _requires_merge(task, existing_results)
-        or existing_results.is_mergeable(task)
+    missing_eval = (
+        existing_results.get_missing_evaluations(task)
+        if existing_results is not None
+        else {}
     )
-
-    # Determine missing splits and subsets
-    if existing_results and (dont_overwrite or is_mergeable):
-        # Cache exists and is compatible, compute missing evaluations to potentially resume
-        missing_eval = existing_results.get_missing_evaluations(task)
-    else:
-        # Cache is missing, incompatible, or we are forcing an overwrite: re-run all splits/subsets
-        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
+    # A null score also requires resuming, even if all subset names are present.
+    if existing_results is None or (
+        missing_eval and not dont_overwrite and not existing_results.is_mergeable(task)
+    ):
         existing_results = None
+        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
 
     # Enforce dont_overwrite constraints (NEVER and ONLY_CACHE strategies)
     if missing_eval and dont_overwrite:
@@ -560,7 +551,7 @@ def evaluate(  # noqa: PLR0913
                 changed.
             - "only-cache": Only load the results from the cache folder and do not run the task. Useful if you just want to load the results from the
                 cache.
-        prediction_folder: Optional folder in which to save model predictions for the task. Predictions of the tasks will be saved in `prediction_folder/{task_name}_predictions.json`
+        prediction_folder: Optional folder in which to save model predictions for the task. Files are grouped by model, revision and optional experiment under this folder.
         show_progress_bar: Whether to show a progress bar when running the evaluation. Default is True. Setting this to False will also set the
             `encode_kwargs['show_progress_bar']` to False if encode_kwargs is unspecified.
         public_only: Run only public tasks. If None, it will attempt to run the private task.

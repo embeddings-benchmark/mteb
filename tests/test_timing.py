@@ -81,3 +81,14 @@ def test_timing_stack():
     assert "2.5s" in plot_output
     assert "3.5s" in plot_output
     assert "2.0s" in plot_output
+
+
+def test_plot_counts_nested_phases_once():
+    timer = TimingStack()
+    timer.add_phase(name="Data loading", start=0.0, end=2.0, split="", subset="")
+    # a nested phase exits, and so is recorded, before the phase around it
+    timer.add_phase(name="Experiment", start=5.0, end=8.0, split="test", subset="")
+    timer.add_phase(name="Scoring", start=4.0, end=10.0, split="test", subset="")
+
+    # nothing ran between 2s and 4s
+    assert timer.plot().endswith("10.0s (untracked: 2.0s)")

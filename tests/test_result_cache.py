@@ -149,6 +149,17 @@ def test_load_results():
     ], "Known revision should be in the results"
 
 
+@pytest.mark.parametrize("benchmark_first", [True, False])
+def test_load_results_rejects_mixed_benchmarks_and_tasks(benchmark_first: bool):
+    cache = ResultCache(cache_path=test_cache_path)
+    tasks = [mteb.get_benchmark("BEIR"), "STS12"]
+    if not benchmark_first:
+        tasks.reverse()
+
+    with pytest.raises(TypeError, match="cannot mix benchmarks"):
+        cache.load_results(tasks=iter(tasks))
+
+
 def test_load_result_specific_model():
     cache = ResultCache(cache_path=test_cache_path)
 
@@ -506,6 +517,21 @@ def test_plain_revision_folder_without_model_meta_derives_from_path(
     assert meta.name == "sentence-transformers/all-MiniLM-L6-v2"
     assert meta.revision == "some_rev"
     assert meta.experiment_name is None
+
+
+def test_plain_run_under_experiments_directory(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path / "experiments" / "cache")
+    meta = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, meta)
+    cache.get_task_result_path("STS12", meta).with_name("model_meta.json").unlink()
+
+    results = cache.load_results(require_model_meta=False)
+
+    assert results.model_names == ["org/model"]
+    experiment_dir = (
+        cache.get_task_result_path("STS12", meta).parent / "experiments" / "a_test"
+    )
+    assert cache._get_model_meta_from_path(experiment_dir) is None
 
 
 def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
@@ -1154,6 +1180,27 @@ def _save_base_and_experiment_results(cache: ResultCache) -> None:
     _save_sts_result(cache, experiment)
 
 
+def test_submit_results_reuses_task_iterator_for_each_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    other = ModelMeta.create_empty({"name": "org/other", "revision": "rev"})
+    _save_sts_result(cache, other)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models=["org/model", "org/other"], tasks=iter([mteb.get_task("STS12")])
+        )
+
+    assert result["result_count"] == 2
+    committed = _committed_files(remote_path)
+    assert "org__model/rev/STS12.json" in committed
+    assert "org__other/rev/STS12.json" in committed
+    assert "1 experiment(s) with results that are not included" in caplog.text
+
+
 @pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))
 @pytest.mark.parametrize("as_model_meta", [False, True])
 def test_submit_results_with_experiments(
@@ -1196,6 +1243,28 @@ def test_submit_results_with_experiments(
         assert result["result_count"] == 1
         assert "experiments/a_test" not in committed
         assert "1 experiment(s) with results that are not included" in caplog.text
+
+
+@pytest.mark.parametrize("models", ["org/model", None])
+def test_submit_results_of_model_run_only_as_experiment(
+    tmp_path: Path, models: str | None
+):
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    experiment = ModelMeta.create_empty(
+        {"name": "org/model", "revision": "rev", "experiment_kwargs": {"a": "test"}}
+    )
+    _save_sts_result(cache, experiment)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models, create_pr=False, load_experiments="match_name"
+        )
+
+    assert result["result_count"] == 1
+    assert "org__model/rev/experiments/a_test/STS12.json" in _committed_files(
+        remote_path
+    )
 
 
 def test_submit_results_no_warning_when_experiments_are_in_remote(

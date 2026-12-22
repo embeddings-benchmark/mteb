@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +113,7 @@ def test_task_results_get_score_scripts():
 def test_task_results_to_dict(task_result: TaskResult):
     mteb_ver = mteb.__version__
     dict_repr = {
+        "dataset_id": "dummy_dataset",
         "dataset_revision": "1.0",
         "task_name": "dummy_task",
         "mteb_version": mteb_ver,
@@ -214,6 +216,7 @@ def test_merge_across_mteb_versions():
     )
 
     new = TaskResult(
+        dataset_id="dummy_dataset",
         dataset_revision="1.0",
         task_name="dummy_task",
         mteb_version="2.20.1",
@@ -233,6 +236,7 @@ def test_merge_across_mteb_versions():
 
     assert existing.is_mergeable(new)
     merged = existing.merge(new)
+    assert merged.dataset_id == "dummy_dataset"
 
     # Both subsets should be present
     assert len(merged.scores["train"]) == 2
@@ -245,6 +249,53 @@ def test_merge_across_mteb_versions():
 
     # Verify that CO2 emissions are summed when both are present
     assert merged.kg_co2_emissions == pytest.approx(0.07)
+
+
+@pytest.mark.parametrize("version", ["1.6.36", None])
+def test_historic_version_round_trip(tmp_path: Path, version: str | None):
+    source = tests_folder / "historic_results" / "ArxivClassification.json"
+    data = json.loads(source.read_bytes())
+    if version is None:
+        del data["mteb_version"]
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    TaskResult.from_disk(path).to_disk(path)
+    loaded = TaskResult.from_disk(path)
+    assert loaded.mteb_version == version
+    assert loaded.scores["test"][0]["mteb_version"] == version
+
+
+def test_historic_null_dataset_revision_round_trip(tmp_path: Path):
+    source = tests_folder / "historic_results" / "ArxivClassification.json"
+    data = json.loads(source.read_bytes())
+    data["dataset_revision"] = None
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    TaskResult.from_disk(path).to_disk(path)
+    loaded = TaskResult.from_disk(path)
+    assert loaded.dataset_revision == "dataset revision not available"
+
+
+@pytest.mark.parametrize("per_subset", [True, False])
+def test_merge_saved_legacy_version_placeholder(tmp_path: Path, per_subset: bool):
+    source = tests_folder / "historic_results" / "Banking77Classification.json"
+    data = json.loads(source.read_bytes())
+    data["mteb_version"] = "mteb version not available"
+    if per_subset:
+        data["scores"]["test"][0]["mteb_version"] = data["mteb_version"]
+    path = tmp_path / source.name
+    path.write_text(json.dumps(data), encoding="utf-8")
+    old = TaskResult.from_disk(path)
+    assert old.mteb_version is None
+    assert TaskResult.from_disk(path, only_main_score=True).mteb_version is None
+    new = TaskResult.from_disk(source)
+    new.scores = {"dev": new.scores["test"]}
+
+    merged = old.merge(new)
+    assert merged.mteb_version == new.mteb_version
+    assert merged.scores["test"][0].get("mteb_version") is None
 
 
 def test_merge_without_per_subset_version():
@@ -324,6 +375,7 @@ def test_from_disk_only_main_score_matches_slow_path_for_current_format(
 ):
     """The fast path in `from_disk(..., only_main_score=True)` must agree with the slow path."""
     result = TaskResult(
+        dataset_id="dummy_dataset",
         dataset_revision="1.0",
         task_name="dummy_task",
         mteb_version="2.27.0",
@@ -406,14 +458,14 @@ def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     assert hf_results[0].dataset == HFEvalResultDataset(
         id=task_metadata.dataset["path"],
         task_id=f"{task_name}_default_test",
-        revision=task_metadata.revision,
+        revision=task_result.dataset_revision,
     )
 
     hf_result = hf_results[-1]
     assert hf_result.dataset == HFEvalResultDataset(
         id=task_metadata.dataset["path"],
         task_id=task_name,
-        revision=task_metadata.revision,
+        revision=task_result.dataset_revision,
     )
     assert hf_result.value == 1.2532
     assert hf_result.source.user == user_name
@@ -450,6 +502,51 @@ def test_to_hf_result(mock_mteb_cache: ResultCache, tmp_path: Path):
     model_result._write_hf_results(tmp_path, user=user_name, benchmark=benchmark)
     benchmark_results = yaml.safe_load((tmp_path / "MockBenchmark.yaml").read_text())
     assert benchmark_results[0]["value"] == hf_result.value
+
+
+@pytest.mark.parametrize(
+    ("revision", "expected"),
+    [("a" * 40, "a" * 40), ("dataset revision not available", None)],
+)
+def test_hf_export_uses_evaluated_revision(
+    mock_mteb_cache: ResultCache, revision: str, expected: str | None
+) -> None:
+    (model,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=["Banking77Classification"]
+    )
+    (result,) = model.task_results
+    cached = result.model_copy(
+        update={"dataset_id": "original/banking77", "dataset_revision": revision}
+    )
+
+    entries = yaml.safe_load(cached._to_hf_benchmark_result().to_yaml())
+
+    assert len(entries) == 2
+    for entry in entries:
+        assert entry["dataset"]["id"] == "original/banking77"
+        assert entry["dataset"].get("revision") == expected
+    with pytest.warns(DeprecationWarning, match="HF deprecated"):
+        (legacy,) = cached.get_hf_eval_results()
+    assert legacy.dataset_type == "original/banking77"
+    assert legacy.dataset_revision == expected
+
+
+def test_hf_export_omits_unverified_revision(mock_mteb_cache: ResultCache) -> None:
+    (model,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=["BelebeleRetrieval"]
+    )
+    (result,) = model.task_results
+    assert result.dataset_id is None
+    assert result.dataset_revision.startswith("75b39939")
+
+    entries = yaml.safe_load(result._to_hf_benchmark_result().to_yaml())
+    assert entries
+    for entry in entries:
+        assert entry["dataset"]["id"] == "mteb/belebele"
+        assert "revision" not in entry["dataset"]
+    with pytest.warns(DeprecationWarning, match="HF deprecated"):
+        legacy = result.get_hf_eval_results()
+    assert all(entry.dataset_revision is None for entry in legacy)
 
 
 @pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
