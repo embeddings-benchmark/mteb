@@ -92,7 +92,7 @@ def remove_duplicates(
 
     Raises:
         NotImplementedError: If `task` aggregates other tasks, which hold the data instead, or if `task` is a
-            retrieval task and `reference_splits` is given (a retrieval task commonly shares its corpus between
+            retrieval task and `reference_splits` is non-empty (a retrieval task commonly shares its corpus between
             splits by design).
         ValueError: If `splits` and `subsets` together match none of the task's splits, which would otherwise
             filter nothing at all.
