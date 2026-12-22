@@ -40,10 +40,6 @@ if TYPE_CHECKING:
 
 Postings = dict[str, list[tuple[int, int]]]
 
-MODEL_NAME = "HarnessApex/deu-german-passage-v1"
-REVISION = "3ea7a76862f5f0e3cc9ffec5e9ea9feef99d36b8"
-
-
 ENDINGS = ("ern", "em", "er", "en", "es", "e", "s")
 DATE = re.compile(
     r"\b(\d{1,2})\.\s*(\d{1,2}|[a-zä]+)\.?\s+(\d{4})\b|\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b"
@@ -130,7 +126,7 @@ class GermanPassageRetriever:
     """MTEB retrieval interface with a corpus index local to each split."""
 
     def __init__(self, model: str, revision: str, *, device: str | None = None) -> None:
-        if model != MODEL_NAME or revision != REVISION:
+        if model != deu_german_passage.name or revision != deu_german_passage.revision:
             raise ValueError("Unexpected model name or revision")
         if device is not None and str(device) != "cpu":
             raise ValueError("This lexical retriever runs on CPU only")
@@ -182,8 +178,8 @@ class GermanPassageRetriever:
 
 
 deu_german_passage = ModelMeta(
-    name=MODEL_NAME,
-    revision=REVISION,
+    name="HarnessApex/deu-german-passage-v1",
+    revision="3ea7a76862f5f0e3cc9ffec5e9ea9feef99d36b8",
     loader=GermanPassageRetriever,
     release_date="2026-12-09",
     languages=["deu-Latn"],
