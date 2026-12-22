@@ -25,6 +25,7 @@ from .audiocaps_av_retrieval import (
     AudioCapsAVVA2TRetrieval,
     AudioCapsAVVT2ARetrieval,
 )
+from .avcaps_open_at2v_retrieval import AVCapsOpenAT2VRetrieval
 from .avcaps_retrieval import (
     AVCapsA2TRetrieval,
     AVCapsT2ARetrieval,
@@ -616,6 +617,7 @@ __all__ = [
     "AILAStatutes",
     "ARCChallenge",
     "AVCapsA2TRetrieval",
+    "AVCapsOpenAT2VRetrieval",
     "AVCapsT2ARetrieval",
     "AVCapsT2VARetrieval",
     "AVCapsT2VRetrieval",
