@@ -787,7 +787,10 @@ class AbsTask(ABC):  # noqa: PLR0904
                         {field: self.dataset[split][field] for field in fields}
                     )
             sentences.push_to_hub(
-                repo_name, commit_message="Add dataset", num_proc=num_proc
+                repo_name,
+                commit_message="Add dataset",
+                num_proc=num_proc,
+                **kwargs,
             )
 
     def _push_dataset_to_hub(
