@@ -337,7 +337,10 @@ def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
 
 
 @pytest.mark.parametrize("same_revision", [True, False])
-def test_resume_null_score_checks_dataset_revision(tmp_path: Path, same_revision: bool):
+@pytest.mark.parametrize("missing_score", [None, float("nan")], ids=["null", "nan"])
+def test_resume_missing_score_checks_dataset_revision(
+    tmp_path: Path, same_revision: bool, missing_score: float | None
+):
     model = MockSentenceTransformer()
     cache = ResultCache(tmp_path)
     task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
@@ -347,7 +350,7 @@ def test_resume_null_score_checks_dataset_revision(tmp_path: Path, same_revision
     if not same_revision:
         cached["dataset_revision"] = "older-revision"
     first, second = cached["scores"]["test"]
-    first["main_score"] = None
+    first["main_score"] = missing_score
     second["main_score"] = 0.0
     path.write_text(json.dumps(cached), encoding="utf-8")
 
