@@ -73,7 +73,7 @@ _LANGUAGES = {
     "amh-eng": ["amh-Ethi", "eng-Latn"],
     "pam-eng": ["pam-Latn", "eng-Latn"],
     "hsb-eng": ["hsb-Latn", "eng-Latn"],
-    "srp-eng": ["srp-Cyrl", "eng-Latn"],
+    "srp-eng": ["srp-Cyrl", "srp-Latn", "eng-Latn"],
     "epo-eng": ["epo-Latn", "eng-Latn"],
     "kzj-eng": ["kzj-Latn", "eng-Latn"],
     "awa-eng": ["awa-Deva", "eng-Latn"],
