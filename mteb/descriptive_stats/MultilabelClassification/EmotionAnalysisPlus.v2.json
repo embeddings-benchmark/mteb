@@ -1,43 +1,43 @@
 {
     "test": {
-        "num_samples": 41075,
+        "num_samples": 43625,
         "samples_in_train": 0,
         "text_statistics": {
-            "total_text_length": 3975633,
+            "total_text_length": 4119861,
             "min_text_length": 9,
-            "average_text_length": 96.78960438222764,
+            "average_text_length": 94.43807449856733,
             "max_text_length": 3779,
-            "unique_texts": 41075
+            "unique_texts": 43625
         },
         "image_statistics": null,
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 0,
-            "average_label_per_text": 1.010444309190505,
+            "average_label_per_text": 1.0127449856733524,
             "max_labels_per_text": 6,
             "unique_labels": 7,
             "labels": {
                 "3": {
-                    "count": 9121
+                    "count": 9621
                 },
                 "None": {
-                    "count": 9937
+                    "count": 10493
                 },
                 "4": {
-                    "count": 8787
+                    "count": 9165
                 },
                 "2": {
-                    "count": 4751
+                    "count": 4824
                 },
                 "0": {
-                    "count": 6513
+                    "count": 7647
                 },
                 "1": {
-                    "count": 6531
+                    "count": 6935
                 },
                 "5": {
-                    "count": 5801
+                    "count": 5989
                 }
             }
         },
@@ -212,44 +212,44 @@
                 }
             },
             "chn": {
-                "num_samples": 92,
+                "num_samples": 2642,
                 "samples_in_train": 0,
                 "text_statistics": {
-                    "total_text_length": 5040,
-                    "min_text_length": 14,
-                    "average_text_length": 54.78260869565217,
-                    "max_text_length": 145,
-                    "unique_texts": 92
+                    "total_text_length": 149268,
+                    "min_text_length": 9,
+                    "average_text_length": 56.49810749432248,
+                    "max_text_length": 156,
+                    "unique_texts": 2642
                 },
                 "image_statistics": null,
                 "audio_statistics": null,
                 "video_statistics": null,
                 "label_statistics": {
                     "min_labels_per_text": 0,
-                    "average_label_per_text": 1.0,
-                    "max_labels_per_text": 3,
+                    "average_label_per_text": 1.0480696442089326,
+                    "max_labels_per_text": 4,
                     "unique_labels": 7,
                     "labels": {
                         "3": {
-                            "count": 37
+                            "count": 537
                         },
                         "4": {
-                            "count": 8
+                            "count": 386
                         },
                         "0": {
-                            "count": 28
+                            "count": 1162
                         },
                         "1": {
-                            "count": 13
+                            "count": 417
                         },
                         "None": {
-                            "count": 20
+                            "count": 576
                         },
                         "5": {
-                            "count": 5
+                            "count": 193
                         },
                         "2": {
-                            "count": 1
+                            "count": 74
                         }
                     }
                 }
@@ -1326,44 +1326,44 @@
         }
     },
     "train": {
-        "num_samples": 9680,
+        "num_samples": 9875,
         "samples_in_train": null,
         "text_statistics": {
-            "total_text_length": 901896,
-            "min_text_length": 10,
-            "average_text_length": 93.1710743801653,
+            "total_text_length": 912511,
+            "min_text_length": 6,
+            "average_text_length": 92.40617721518987,
             "max_text_length": 2022,
-            "unique_texts": 9680
+            "unique_texts": 9875
         },
         "image_statistics": null,
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 0,
-            "average_label_per_text": 0.9118801652892562,
+            "average_label_per_text": 0.9143291139240506,
             "max_labels_per_text": 5,
             "unique_labels": 7,
             "labels": {
                 "3": {
-                    "count": 1912
+                    "count": 1946
                 },
                 "None": {
-                    "count": 2624
+                    "count": 2667
                 },
                 "2": {
-                    "count": 714
+                    "count": 719
                 },
                 "0": {
-                    "count": 1410
+                    "count": 1502
                 },
                 "1": {
-                    "count": 1547
+                    "count": 1579
                 },
                 "4": {
-                    "count": 2068
+                    "count": 2090
                 },
                 "5": {
-                    "count": 1176
+                    "count": 1193
                 }
             }
         },
@@ -1538,29 +1538,44 @@
                 }
             },
             "chn": {
-                "num_samples": 5,
+                "num_samples": 200,
                 "samples_in_train": null,
                 "text_statistics": {
-                    "total_text_length": 195,
-                    "min_text_length": 32,
-                    "average_text_length": 39.0,
-                    "max_text_length": 48,
-                    "unique_texts": 5
+                    "total_text_length": 10810,
+                    "min_text_length": 6,
+                    "average_text_length": 54.05,
+                    "max_text_length": 141,
+                    "unique_texts": 200
                 },
                 "image_statistics": null,
                 "audio_statistics": null,
                 "video_statistics": null,
                 "label_statistics": {
                     "min_labels_per_text": 0,
-                    "average_label_per_text": 0.6,
-                    "max_labels_per_text": 1,
-                    "unique_labels": 2,
+                    "average_label_per_text": 1.025,
+                    "max_labels_per_text": 3,
+                    "unique_labels": 7,
                     "labels": {
                         "3": {
-                            "count": 3
+                            "count": 37
                         },
                         "None": {
-                            "count": 2
+                            "count": 45
+                        },
+                        "0": {
+                            "count": 92
+                        },
+                        "4": {
+                            "count": 22
+                        },
+                        "1": {
+                            "count": 32
+                        },
+                        "5": {
+                            "count": 17
+                        },
+                        "2": {
+                            "count": 5
                         }
                     }
                 }
