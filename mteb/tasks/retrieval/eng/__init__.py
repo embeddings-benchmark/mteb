@@ -225,6 +225,7 @@ from .flickr_audio_image_retrieval import (
     FlickrAudioToImageRetrieval,
     FlickrImageToAudioRetrieval,
 )
+from .flickr_sounds_retrieval import FlickrSoundsT2VARetrieval
 from .foleybench_retrieval import (
     FoleyBenchA2VRetrieval,
     FoleyBenchLongA2VRetrieval,
@@ -809,6 +810,7 @@ __all__ = [
     "Flickr30kT2IRetrieval",
     "FlickrAudioToImageRetrieval",
     "FlickrImageToAudioRetrieval",
+    "FlickrSoundsT2VARetrieval",
     "FoleyBenchA2VRetrieval",
     "FoleyBenchLongA2VRetrieval",
     "FoleyBenchLongV2ARetrieval",
