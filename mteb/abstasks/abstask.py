@@ -745,52 +745,31 @@ class AbsTask(ABC):  # noqa: PLR0904
     ) -> None:
         if self.dataset is None:
             raise ValueError("Dataset not loaded")
-        if self.metadata.is_multilingual:
-            for config in self.metadata.eval_langs:
+
+        columns = list(fields)
+        configs = self.metadata.eval_langs if self.metadata.is_multilingual else [None]
+        for config in configs:
+            splits = self.dataset
+            message = "Add dataset"
+            if config is not None:
                 logger.info(f"Converting {config} of {self.metadata.name}")
-                sentences = {}
-                for split in self.dataset[config]:
-                    if isinstance(fields, dict):
-                        sentences[split] = Dataset.from_dict(
-                            {
-                                mapped_name: self.dataset[config][split][original_name]
-                                for original_name, mapped_name in fields.items()
-                            }
-                        )
-                    else:
-                        sentences[split] = Dataset.from_dict(
-                            {
-                                field: self.dataset[config][split][field]
-                                for field in fields
-                            }
-                        )
-                sentences = DatasetDict(sentences)
-                sentences.push_to_hub(
-                    repo_name,
-                    config,
-                    commit_message=f"Add {config} dataset",
-                    num_proc=num_proc,
-                    **kwargs,
-                )
-        else:
-            sentences = DatasetDict()
-            for split in self.dataset:
-                if isinstance(fields, dict):
-                    sentences[split] = Dataset.from_dict(
-                        {
-                            mapped_name: self.dataset[split][original_name]
-                            for original_name, mapped_name in fields.items()
-                        }
-                    )
+                splits = self.dataset[config]
+                kwargs["config_name"] = config
+                message = f"Add {config} dataset"
+
+            upload = DatasetDict()
+            for split, data in splits.items():
+                if isinstance(data, Dataset):
+                    # Selecting columns preserves media features without decoding them.
+                    upload[split] = data.select_columns(columns)
                 else:
-                    sentences[split] = Dataset.from_dict(
-                        {field: self.dataset[split][field] for field in fields}
+                    upload[split] = Dataset.from_dict(
+                        {col: data[col] for col in columns}
                     )
-            sentences.push_to_hub(
-                repo_name,
-                commit_message="Add dataset",
-                num_proc=num_proc,
-                **kwargs,
+            if isinstance(fields, dict):
+                upload = upload.rename_columns(fields)
+            upload.push_to_hub(
+                repo_name, commit_message=message, num_proc=num_proc, **kwargs
             )
 
     def _push_dataset_to_hub(
