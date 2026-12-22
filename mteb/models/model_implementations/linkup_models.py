@@ -117,7 +117,7 @@ linkup_sparseup_embed_v2_pretrain = ModelMeta(
 )
 
 
-racine_citation = r"""@misc{erbacher-design-debt_2026,
+racine_citation = r"""@misc{erbacher_design-debt_2026,
       title={Design Debt in Neural Retrieval: Encoders Should Read Like BM25},
       author={Pierre Erbacher and Thibault Formal and Paulo Roberto Moura Junior and Cosimo Rulli and Sebastian Bruch},
       year={2026},
