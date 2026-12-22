@@ -5,7 +5,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any, ClassVar, TypedDict, cast
 
 import numpy as np
-from datasets import Dataset, DatasetDict
+from datasets import Dataset, DatasetDict, concatenate_datasets
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 from mteb._evaluators import BitextMiningEvaluator
@@ -314,8 +314,19 @@ class AbsTaskBitextMining(AbsTask):
         if self.dataset is None:
             raise ValueError("Dataset is not loaded.")
 
-        if self.metadata.is_multilingual and not self.parallel_subsets:
-            # The same language can have other sentences in each pair, so every pair keeps its own config.
+        if self.fast_loading:
+            # AbsTask.fast_load groups the default config by language pair.
+            splits: dict[str, list[Dataset]] = defaultdict(list)
+            for subset, subset_data in self.dataset.items():
+                for split, rows in subset_data.items():
+                    splits[str(split)].append(
+                        rows.add_column("lang", [subset] * len(rows))
+                    )
+            merged = DatasetDict(
+                {split: concatenate_datasets(parts) for split, parts in splits.items()}
+            )
+            merged.push_to_hub(repo_name, num_proc=num_proc, **kwargs)
+        elif self.metadata.is_multilingual and not self.parallel_subsets:
             self._upload_dataset_to_hub(
                 repo_name, list(self._DEFAULT_PAIR[0]), num_proc=num_proc, **kwargs
             )
