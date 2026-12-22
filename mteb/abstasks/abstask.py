@@ -126,6 +126,17 @@ def _input_column_modalities(
     return {column: modalities[0]}
 
 
+def _select_fields(
+    data: Dataset | Mapping[Any, Any], fields: list[str] | dict[str, str]
+) -> Dataset:
+    """Keep only `fields` of a split, renamed if `fields` maps the old names to new ones."""
+    names = fields if isinstance(fields, dict) else {field: field for field in fields}
+    if isinstance(data, Dataset):
+        # Selecting keeps the features. They can't be inferred back from decoded audio and video.
+        return data.select_columns(list(names)).rename_columns(names)
+    return Dataset.from_dict({new: data[old] for old, new in names.items()})
+
+
 class AbsTask(ABC):  # noqa: PLR0904
     """The abstract class for the tasks. All tasks in `mteb` inherit from this class.
 
@@ -750,20 +761,9 @@ class AbsTask(ABC):  # noqa: PLR0904
                 logger.info(f"Converting {config} of {self.metadata.name}")
                 sentences = {}
                 for split in self.dataset[config]:
-                    if isinstance(fields, dict):
-                        sentences[split] = Dataset.from_dict(
-                            {
-                                mapped_name: self.dataset[config][split][original_name]
-                                for original_name, mapped_name in fields.items()
-                            }
-                        )
-                    else:
-                        sentences[split] = Dataset.from_dict(
-                            {
-                                field: self.dataset[config][split][field]
-                                for field in fields
-                            }
-                        )
+                    sentences[split] = _select_fields(
+                        self.dataset[config][split], fields
+                    )
                 sentences = DatasetDict(sentences)
                 sentences.push_to_hub(
                     repo_name,
@@ -775,17 +775,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         else:
             sentences = DatasetDict()
             for split in self.dataset:
-                if isinstance(fields, dict):
-                    sentences[split] = Dataset.from_dict(
-                        {
-                            mapped_name: self.dataset[split][original_name]
-                            for original_name, mapped_name in fields.items()
-                        }
-                    )
-                else:
-                    sentences[split] = Dataset.from_dict(
-                        {field: self.dataset[split][field] for field in fields}
-                    )
+                sentences[split] = _select_fields(self.dataset[split], fields)
             sentences.push_to_hub(
                 repo_name,
                 commit_message="Add dataset",
