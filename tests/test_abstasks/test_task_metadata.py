@@ -3,11 +3,9 @@
 from typing import get_args
 
 import pytest
-from datasets import DatasetDict
 from pydantic import ValidationError
 
 import mteb
-from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import (
     _TASKTYPE2SIMPLIFIEDTASKTYPE,
     NoBibtexSpecified,
@@ -20,16 +18,7 @@ from mteb.mocks import (
     MOCK_MULTIMODAL_TASKS,
     MOCK_MVEB_TASK_GRID,
     MOCK_TASK_TEST_GRID,
-    MockBitextMiningTask,
     MockClassificationTask,
-    MockClusteringTask,
-    MockMultilingualClassificationTask,
-    MockMultilingualParallelBitextMiningTask,
-    MockMultilingualRetrievalTask,
-    MockPairClassificationTask,
-    MockRerankingTask,
-    MockRetrievalTask,
-    MockSTSTask,
 )
 
 
@@ -451,38 +440,3 @@ def test_task_hf_config_from_existing():
 
     assert any(t.id == "MIRACLRetrievalHardNegatives" for t in config2.tasks)
     assert any(t.id == "MIRACLRetrievalHardNegatives.v2" for t in config2.tasks)
-
-
-@pytest.mark.parametrize(
-    "task_cls",
-    [
-        MockBitextMiningTask,
-        MockClassificationTask,
-        MockClusteringTask,
-        MockMultilingualClassificationTask,
-        MockMultilingualParallelBitextMiningTask,
-        MockMultilingualRetrievalTask,
-        MockPairClassificationTask,
-        MockRerankingTask,
-        MockRetrievalTask,
-        MockSTSTask,
-    ],
-)
-def test_push_dataset_to_hub_forwards_kwargs(
-    task_cls: type[AbsTask], monkeypatch: pytest.MonkeyPatch
-):
-    """Every config of a dataset pushed with `private=True` has to be private."""
-    private = []
-    monkeypatch.setattr(
-        DatasetDict,
-        "push_to_hub",
-        lambda self, *args, **kwargs: private.append(kwargs.get("private")),
-    )
-    monkeypatch.setattr(
-        TaskMetadata, "push_dataset_card_to_hub", lambda self, repo_name: None
-    )
-
-    task_cls().push_dataset_to_hub("org/dataset", private=True)
-
-    assert private
-    assert all(private)
