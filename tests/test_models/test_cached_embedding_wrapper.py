@@ -676,7 +676,7 @@ def test_sparse_cache_empty_batch_and_1d_sparse_single_item(tmp_path: Path) -> N
         vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
         cache.add([{"text": "a"}], vec)
         with pytest.raises(ValueError, match="vectors"):
-            cache.add([{"text": "a"}, {"text": "b"}], vec[None, :])
+            cache.add([{"text": "a"}, {"text": "b"}], vec)
         assert {"text": "b"} not in cache
         cached = cache.get_vector({"text": "a"})
         assert cached is not None
