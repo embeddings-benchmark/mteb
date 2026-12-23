@@ -1228,6 +1228,7 @@ def get_leaderboard_app(  # noqa: PLR0914
 
             t_filter0 = time.time()
             bm_pl_df = all_benchmark_results[benchmark_name]
+            language_matches = None
             if not filtered_task_names or bm_pl_df.is_empty():
                 filtered_df = bm_pl_df.clear()
             else:
@@ -1240,6 +1241,10 @@ def get_leaderboard_app(  # noqa: PLR0914
                     _benchmark_full_languages(benchmark_name)
                 ):
                     lang_set = set(languages)
+
+                    def language_matches(code: str) -> bool:
+                        return code.split("-", maxsplit=1)[0] in lang_set
+
                     mask &= (
                         pl.col("language")
                         .list.eval(
@@ -1252,7 +1257,11 @@ def get_leaderboard_app(  # noqa: PLR0914
                 filtered_df = bm_pl_df.lazy().filter(mask).collect(engine="streaming")
             t_filter1 = time.time()
             summary, summary_raw = apply_summary_styling_from_benchmark(
-                benchmark, filtered_df
+                benchmark,
+                filtered_df,
+                selected_cells=benchmark._custom_group_cells(
+                    task_names=tasks_set, language_matches=language_matches
+                ),
             )
             t_summary = time.time()
             per_task = apply_per_task_styling_from_benchmark(benchmark, filtered_df)
