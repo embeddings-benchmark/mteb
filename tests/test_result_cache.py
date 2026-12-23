@@ -598,6 +598,50 @@ def _setup_fake_remote(tmp_path: Path) -> tuple[Path, Path]:
     return cache_path, remote_path
 
 
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+@pytest.fixture
+def results_source(tmp_path: Path) -> tuple[Path, str]:
+    """A results repository with two commits, and the revision of the older one."""
+    _, source = _setup_fake_remote(tmp_path)
+    old_revision = _git(source, "rev-parse", "HEAD")
+    (source / "README.md").write_text("latest", encoding="utf-8")
+    _commit_all(source, "Update results")
+    return source, old_revision
+
+
+def test_download_from_remote_switches_to_older_revision(
+    tmp_path: Path, results_source: tuple[Path, str]
+):
+    source, old_revision = results_source
+    cache = ResultCache(tmp_path / "download")
+    readme = cache.remote_repo_path / "README.md"
+
+    for revision in (None, old_revision, None, old_revision):
+        # a file URL, as git ignores `--depth` when cloning from a path
+        cache.download_from_remote(remote=source.as_uri(), revision=revision)
+        expected = "# MTEB Results\n" if revision else "latest"
+        assert readme.read_text(encoding="utf-8") == expected
+
+
+def test_download_from_remote_keeps_full_clone_and_branch(
+    tmp_path: Path, results_source: tuple[Path, str]
+):
+    source, old_revision = results_source
+    cache = ResultCache(tmp_path / "download")
+    repo = cache.remote_repo_path
+    _git(tmp_path, "clone", source.as_uri(), str(repo))
+
+    cache.download_from_remote(remote=source.as_uri(), revision=old_revision)
+    assert _git(repo, "rev-parse", "--is-shallow-repository") == "false"
+    cache.download_from_remote(remote=source.as_uri(), revision="main")
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+
+
 def _setup_test_model_results(cache_path: Path) -> tuple[ModelMeta, list[str]]:
     """Generate test results by evaluating the baseline random encoder on a mock task."""
     cache = ResultCache(cache_path=cache_path)

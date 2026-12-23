@@ -83,6 +83,28 @@ def _get_package_versions() -> dict[str, str | None]:
     return versions
 
 
+def _git(repo: Path, *args: str, check: bool = True) -> str:
+    cmd = ["git", *args]
+    result = subprocess.run(
+        cmd, cwd=repo, check=check, stdout=subprocess.PIPE, text=True
+    )
+    return result.stdout.strip()
+
+
+def _checkout_revision(repo: Path, revision: str) -> None:
+    """Check out a revision, fetching it by name if the clone does not have it."""
+    try:
+        _git(repo, "checkout", revision)
+    except subprocess.CalledProcessError:
+        commit = f"{revision}^{{commit}}"
+        if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
+            raise  # the revision is there, but e.g. local edits conflict with it
+        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+        depth = ["--depth", "1"] if shallow else []
+        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "checkout", "FETCH_HEAD")
+
+
 class CopyResultsAction:
     """Copy selected result files and optional model metadata files to the remote repo."""
 
@@ -525,12 +547,7 @@ class ResultCache:
 
             if revision:
                 logger.info(f"Checking out revision '{revision}'")
-                subprocess.run(
-                    ["git", "checkout", revision],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                _checkout_revision(results_directory, revision)
             elif download_latest:
                 # `git fetch` alone leaves the working tree on the old commit, so a
                 # fresh clone here would silently use stale result files. Move HEAD to
