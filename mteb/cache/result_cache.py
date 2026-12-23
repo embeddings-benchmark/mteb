@@ -72,6 +72,7 @@ def _get_package_versions() -> dict[str, str | None]:
         "sentence-transformers",
         "flash-attn",
         "transformers",
+        "scikit-learn",
     ]
     versions: dict[str, str | None] = {}
 
