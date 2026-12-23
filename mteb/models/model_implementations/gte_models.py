@@ -115,7 +115,7 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
-    revision="c6c1b92f4a3e1b92b326ad29dd3c8433457df8dd",
+    revision="a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
     release_date="2024-07-29",  # initial commit of hf model.
     n_parameters=1543268864,
     n_embedding_parameters=232_928_256,
@@ -125,6 +125,8 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     max_tokens=32_768,
     reference="https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct",
     similarity_fn_name=ScoringFunction.COSINE,
+    # config.json sets is_causal=False, which transformers <5.2 ignores for Qwen2.
+    extra_requirements_groups=["transformers>=5.2.0"],
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     public_training_code=None,
