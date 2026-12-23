@@ -660,3 +660,29 @@ def test_custom_group_score_invariant_to_removing_other_models():
 def test_custom_group_rejects_empty_tasks():
     with pytest.raises(ValueError, match="has no tasks"):
         CustomGrouping(name="Empty", groups=(CustomGroup(label="G", tasks=[]),))
+
+
+def test_custom_group_distinguishes_filtered_tasks_from_missing_scores():
+    banking = mteb.get_task(BANKING77)
+    catalan = mteb.get_task(CATALONIA, hf_subsets=["catalan"], eval_splits=["test"])
+    grouping = CustomGrouping(
+        name="Coverage",
+        groups=(CustomGroup(label="Both", tasks=[mteb.get_task(CATALONIA), banking]),),
+    )
+    bench = mteb.Benchmark(
+        name="filtered", tasks=[catalan, banking], aggregations=(grouping,)
+    )
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL],
+            "task_name": [CATALONIA],
+            "subset": ["catalan"],
+            "split": ["test"],
+            "score": [0.7],
+        }
+    )
+    col = "__cg__Coverage::Both"
+    assert bench._create_summary_table(frame).df[col].item() is None
+    selected = bench._custom_group_cells(task_names={CATALONIA})
+    summary = bench._create_summary_table(frame, selected_cells=selected)
+    assert summary.df[col].item() == pytest.approx(0.7)

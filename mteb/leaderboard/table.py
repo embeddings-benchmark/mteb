@@ -74,13 +74,17 @@ def _format_zero_shot(zero_shot_percentage: int) -> str:
 
 
 def apply_summary_styling_from_benchmark(
-    benchmark_instance: Benchmark, pl_df: pl.DataFrame
+    benchmark_instance: Benchmark,
+    pl_df: pl.DataFrame,
+    *,
+    selected_cells: set[tuple[str, str, str]] | None = None,
 ) -> tuple[gr.DataFrame, pd.DataFrame]:
     """Apply styling to summary table created by the benchmark instance's _create_summary_table method.
 
     This supports polymorphism - different benchmark classes can have different table generation logic.
 
     Args:
+        selected_cells: Task, subset and split combinations selected by the user.
         benchmark_instance: The benchmark instance
         pl_df: Polars pre-aggregation DataFrame containing model results (may be pre-filtered)
 
@@ -90,7 +94,9 @@ def apply_summary_styling_from_benchmark(
     from mteb.benchmarks._create_table import _BT_SCORE_COLS
 
     t0 = time.time()
-    summary = benchmark_instance._create_summary_table(pl_df)
+    summary = benchmark_instance._create_summary_table(
+        pl_df, selected_cells=selected_cells
+    )
     t1 = time.time()
 
     if summary.is_empty:
