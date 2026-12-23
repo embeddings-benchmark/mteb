@@ -1,5 +1,6 @@
 import json
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -8,6 +9,7 @@ import mteb
 from mteb._requires_package import _unmet_requirement
 from mteb.benchmarks._create_table import _zero_shot_pct_cached
 from mteb.get_tasks import _TASKS_REGISTRY
+from mteb.models.model_implementations import get_all_model_meta_objects
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -273,6 +275,13 @@ def test_model_memory_usage(model_name: str, expected_memory: int | None):
 def test_model_memory_usage_api_model():
     meta = mteb.get_model_meta("openai/text-embedding-3-large")
     assert meta.memory_usage_mb is None
+
+
+def test_model_names_are_registered_once():
+    """The registry keeps one entry per name, and the order of the files decides which."""
+    metas = {id(meta): meta for meta in get_all_model_meta_objects()}
+    counts = Counter(meta.name for meta in metas.values())
+    assert [name for name, count in counts.items() if count > 1] == []
 
 
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
