@@ -3,10 +3,16 @@ from typing import Any
 
 import pytest
 
+import mteb
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.models.abs_encoder import AbsEncoder, PromptSource, _get_prompt_prefix
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
+from mteb.models.model_implementations.qwen3_models import (
+    QWEN3_TASK_PROMPTS,
+    Qwen3EmbeddingWrapper,
+    instruction_template,
+)
 from mteb.types import PromptType
 
 
@@ -135,3 +141,28 @@ def test_instruct_wrapper_invalid_prompt_priority():
         InstructSentenceTransformerModel(
             "unused", revision="unused", prompt_priority=["custom_task"]
         )
+
+
+@pytest.mark.parametrize(
+    ("task_name", "prompt_type", "expected"),
+    [
+        # one instruction for all STS and pair classification tasks
+        ("TERRa", None, "Retrieve semantically similar text"),
+        # the documents of a few tasks get the instruction as well
+        (
+            "ArguAna",
+            PromptType.document,
+            "Given a claim, find documents that refute the claim",
+        ),
+        ("SciFact", PromptType.document, ""),
+    ],
+)
+def test_qwen3_embedding_uses_the_instructions_of_the_authors(
+    task_name, prompt_type, expected
+):
+    enc = object.__new__(Qwen3EmbeddingWrapper)
+    enc.instruction_template = instruction_template
+    enc.prompts_dict = QWEN3_TASK_PROMPTS
+    metadata = mteb.get_task(task_name).metadata
+    prompt = f"Instruct: {expected}\nQuery:" if expected else ""
+    assert enc.get_task_instruction(metadata, prompt_type) == prompt
