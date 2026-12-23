@@ -334,7 +334,12 @@ mist_embed_vl_1_0 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     # Fine-tuned on MIRACL and WebFAQ training data among other sources; ViDoRe pages were removed before training.
-    training_datasets={"MIRACLRetrieval", "MIRACLRetrievalHardNegatives", "MIRACLReranking", "WebFAQRetrieval"},
+    training_datasets={
+        "MIRACLRetrieval",
+        "MIRACLRetrievalHardNegatives",
+        "MIRACLReranking",
+        "WebFAQRetrieval",
+    },
     extra_requirements_groups=[
         "qwen-vl-utils>=0.0.14",
         "sentence-transformers>=5.4.0",
