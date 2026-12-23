@@ -77,7 +77,16 @@ class SparseCache(_RaggedCacheBase):
         import torch
 
         if vectors.ndim == 1 and len(item) == 1:
-            vectors = vectors[None, :]
+            if isinstance(vectors, torch.Tensor) and vectors.is_sparse:
+                coalesced = vectors.coalesce()
+                indices = coalesced.indices()
+                vectors = torch.sparse_coo_tensor(
+                    torch.cat((torch.zeros_like(indices), indices), dim=0),
+                    coalesced.values(),
+                    (1, vectors.shape[0]),
+                )
+            else:
+                vectors = vectors[None, :]
         if vectors.ndim != 2 or len(vectors) != len(item):
             msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
             raise ValueError(msg)
