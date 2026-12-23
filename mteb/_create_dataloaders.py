@@ -83,25 +83,23 @@ def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
         dataset = dataset.remove_columns(["query"])
     dataset = dataset.add_column("query", texts)
     if "instruction" in dataset.column_names:
-        instructions = dataset["instruction"]
+        instructions = [
+            instr or "" for instr in fast_column_to_list(dataset, "instruction")
+        ]
         new_texts = [
             t + " " + instr if instr else t
             for t, instr in zip(texts, instructions, strict=True)
         ]
-        # dataloaders can't handle None
-        new_instructions = [
-            instr if instr is not None else "" for instr in instructions
-        ]
         dataset = (
             dataset.remove_columns(["text", "instruction"])
             .add_column("text", new_texts)
-            .add_column("instruction", new_instructions)
+            .add_column("instruction", instructions)
         )
     return dataset
 
 
 def _convert_conv_history_to_query(
-    row: dict[str, Any],
+    row: dict[str, str | list[str] | Conversation | None],
 ) -> dict[str, str | Conversation]:
     """Convert a conversation history to a single query string.
 
@@ -112,12 +110,10 @@ def _convert_conv_history_to_query(
         The updated row with the "query" and "text" fields set to the conversation string, and the "conversation" field set to the list of ConversationTurn.
     """
     conversation = row["text"]
-    # if it's a list of strings, just join them
-    if (
-        isinstance(conversation, list)
-        and conversation
-        and isinstance(conversation[0], str)
-    ):
+    if not isinstance(conversation, list) or not conversation:
+        raise ValueError("Conversations must be a list with at least one turn")
+
+    if isinstance(conversation[0], str):
         messages: list[str] = []
         for i, message in enumerate(conversation):
             if not isinstance(message, str):
@@ -134,12 +130,7 @@ def _convert_conv_history_to_query(
             category=UserWarning,
             stacklevel=2,
         )
-    # otherwise, it's a list of dictionaries, which we need to convert to strings
-    elif (
-        isinstance(conversation, list)
-        and conversation
-        and isinstance(conversation[0], dict)
-    ):
+    elif isinstance(conversation[0], dict):
         conv = []
         current_conversation = []
         for i, turn in enumerate(conversation):
@@ -167,7 +158,7 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    instruction = row.get("instruction")
+    instruction = cast("str | None", row.get("instruction")) or ""
     text = f"{instruction} {conv_str}" if instruction else conv_str
     result: dict[str, str | Conversation] = {
         "query": conv_str,
@@ -175,8 +166,7 @@ def _convert_conv_history_to_query(
         "conversation": current_conversation,
     }
     if "instruction" in row:
-        # dataloaders can't handle None
-        result["instruction"] = instruction if instruction is not None else ""
+        result["instruction"] = instruction
     return result
 
 
@@ -223,31 +213,15 @@ def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     return list(first_rows.values()), [positions[text] for text in texts]
 
 
-# Duck-typed: accepts a PIL image or a tensor (narrowed via `hasattr`), and the
-# caller-supplied `transform` decides the output type.
 def _transform_image_to_rgb(
     image: Any,  # noqa: ANN401
     transform: Callable[[Any], Any] | None = None,
 ) -> Any:  # noqa: ANN401
-    """Convert image to RGB and apply a transformation (e.g. PILToTensor).
+    """Convert PIL images to RGB and apply the optional transform to any input."""
+    from PIL import Image as PILImage
 
-    Args:
-        image: The input image, either a PIL image or a tensor.
-        transform: An optional transformation function to apply to the image.
-
-    Returns:
-        The transformed image in RGB format.
-    """
-    import torch
-
-    # Check tensors first: torch.Tensor.mode is a method, not a PIL mode string.
-    if isinstance(image, torch.Tensor):
-        if image.shape[0] == 1:
-            image = image.repeat(3, 1, 1)
-    # For PIL images: ensure RGB format.
-    elif hasattr(image, "mode") and image.mode != "RGB":
+    if isinstance(image, PILImage.Image) and image.mode != "RGB":
         image = image.convert("RGB")
-    # Apply the additional transformation (e.g., conversion to tensor) if provided.
     if transform is not None:
         return transform(image)
     return image
