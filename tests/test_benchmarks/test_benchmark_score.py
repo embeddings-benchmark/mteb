@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -17,7 +20,8 @@ from mteb.benchmarks.benchmark import (
     CustomGroup,
     CustomGrouping,
 )
-from mteb.results import BenchmarkResults, ModelResult
+from mteb.models import ModelMeta
+from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from tests.conftest import _skip_if_datasets_too_old
 
 pytestmark = pytest.mark.core
@@ -156,13 +160,15 @@ def test_benchmark_get_score_results_kept_from_two_revisions(
     results = BenchmarkResults(
         model_results=[
             ModelResult(
-                model_name=model_name,
-                model_revision="first",
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "first"}
+                ),
                 task_results=task_results[:1],
             ),
             ModelResult(
-                model_name=model_name,
-                model_revision="second",
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "second"}
+                ),
                 task_results=task_results[1:],
             ),
         ]
@@ -195,9 +201,6 @@ def _results_with_experiment(
         model_results=[
             by_name[model_name],
             ModelResult(
-                model_name=model_name,
-                model_revision=by_name[model_name].model_revision,
-                experiment_name=experiment_meta.experiment_name,
                 model_meta=experiment_meta,
                 task_results=by_name[random_name].task_results,
             ),
@@ -241,9 +244,9 @@ def test_benchmark_get_score_leaves_experiment_without_complete_scores_unranked(
     default_run = by_name[model_name]
     partial_run = by_name["sentence-transformers/all-MiniLM-L6-v2"]
     experiment = ModelResult(
-        model_name=model_name,
-        model_revision=default_run.model_revision,
-        experiment_name="normalize_False",
+        model_meta=default_run.model_meta.model_copy(
+            update={"experiment_kwargs": {"normalize": False}}
+        ),
         task_results=partial_run.task_results,
     )
 
@@ -252,19 +255,14 @@ def test_benchmark_get_score_leaves_experiment_without_complete_scores_unranked(
     )
 
     assert scores[model_name]["Rank"] == 1
-    assert scores[f"{model_name} (normalize_False)"]["Rank"] is None
+    assert scores[f"{model_name} (normalize=False)"]["Rank"] is None
 
 
 @_skip_if_datasets_too_old
-@pytest.mark.parametrize("with_metadata", [True, False])
-def test_tables_rank_experiments_apart(
-    mock_mteb_cache: ResultCache, with_metadata: bool
-):
+def test_tables_rank_experiments_apart(mock_mteb_cache: ResultCache):
     """The summary and per-task tables rank an experiment apart from the default run."""
     mock_benchmark = _make_benchmark()
     results = _results_with_experiment(mock_mteb_cache, mock_benchmark)
-    if not with_metadata:
-        results.model_results[1].model_meta = None
     pl_df = results.select_tasks(mock_benchmark.tasks)._to_results_df(
         mock_benchmark.tasks
     )
@@ -465,6 +463,66 @@ def test_benchmark_get_score_nulls_partial_split_and_subset_coverage(
     assert partial_scores["Classification"] is None
     assert partial_scores["Mean(Subset)"] is None
     assert partial_scores["Rank"] is not None
+
+
+def test_benchmark_get_score_result_without_main_score(tmp_path: Path):
+    """A result from before v1.11.0 that only has an old metric name (`map` for
+    AskUbuntuDupQuestions, whose main score is now `map_at_1000`) has no main score.
+    It counts as a missing score, as in the summary table, instead of raising.
+    """
+    legacy_path = tmp_path / "AskUbuntuDupQuestions.json"
+    legacy_path.write_text(
+        json.dumps({"mteb_dataset_name": "AskUbuntuDupQuestions", "test": {"map": 0.6}})
+    )
+    legacy = TaskResult.from_disk(legacy_path)
+    assert np.isnan(legacy.get_score())
+
+    def _result(task_name: str, score: float) -> TaskResult:
+        return TaskResult.from_validated(
+            task_name=task_name,
+            dataset_revision="1.0",
+            mteb_version="2.0.0",
+            evaluation_time=1.0,
+            scores={
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": score,
+                    }
+                ]
+            },
+        )
+
+    results = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/complete", "revision": "1"}
+                ),
+                task_results=[
+                    _result("AskUbuntuDupQuestions", 0.5),
+                    _result("Banking77Classification", 0.7),
+                ],
+            ),
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/legacy", "revision": "1"}
+                ),
+                task_results=[legacy, _result("Banking77Classification", 0.8)],
+            ),
+        ]
+    )
+    bench = Benchmark(
+        name="mock_legacy",
+        tasks=mteb.get_tasks(["AskUbuntuDupQuestions", "Banking77Classification"]),
+    )
+
+    scores = bench.get_score(results)
+
+    assert scores["org/complete"]["Mean(Task)"] == pytest.approx(0.6)
+    assert scores["org/legacy"]["Mean(Task)"] is None
+    assert scores["org/legacy"]["Mean(TaskType)"] is None
 
 
 def test_compute_mean_public_private(mock_mteb_cache: ResultCache):

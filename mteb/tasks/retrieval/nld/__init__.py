@@ -23,6 +23,7 @@ from .mmarconl_retrieval import MMMARCONL
 from .nf_corpus_nl_retrieval import NFCorpusNL, NFCorpusNLv2
 from .nqnl_retrieval import NQNL
 from .open_tender_retrieval import OpenTenderRetrieval
+from .quala_nl_retrieval import QuALANLRetrieval
 from .quora_nl_retrieval import QuoraNLRetrieval
 from .sci_fact_nl_retrieval import SciFactNL, SciFactNLv2
 from .scidocsnl_retrieval import SCIDOCSNL, SCIDOCSNLv2
@@ -61,6 +62,7 @@ __all__ = [
     "NFCorpusNL",
     "NFCorpusNLv2",
     "OpenTenderRetrieval",
+    "QuALANLRetrieval",
     "QuoraNLRetrieval",
     "SCIDOCSNLv2",
     "SciFactNL",

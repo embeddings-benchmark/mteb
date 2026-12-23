@@ -83,7 +83,7 @@ def test_sanitize_model(
             return 10
 
     model = MockEncoder()
-    wrapped, meta, _, _ = _sanitize_model(model)
+    wrapped, meta = _sanitize_model(model)
 
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
@@ -316,6 +316,50 @@ def test_evaluate_w_missing_subset(
     assert updated.get_score() == expected_score, (
         "main score should match the expected value"
     )
+
+
+def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    first_subset, *other_subsets = task.hf_subsets
+    task.hf_subsets = [first_subset]
+    first = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    task.hf_subsets = [first_subset, *other_subsets]
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+
+    first_phases = first.evaluation_phases
+    assert first_phases
+    assert resumed.evaluation_phases[: len(first_phases)] == first_phases
+    new_phases = resumed.evaluation_phases[len(first_phases) :]
+    assert {phase["subset"] for phase in new_phases} - {""} == set(other_subsets)
+    assert min(phase["start"] for phase in new_phases) >= first.evaluation_time
+
+
+@pytest.mark.parametrize("same_revision", [True, False])
+@pytest.mark.parametrize("missing_score", [None, float("nan")], ids=["null", "nan"])
+def test_resume_missing_score_checks_dataset_revision(
+    tmp_path: Path, same_revision: bool, missing_score: float | None
+):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    original = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    path = next(tmp_path.rglob(f"{task.metadata.name}.json"))
+    cached = json.loads(path.read_text(encoding="utf-8"))
+    if not same_revision:
+        cached["dataset_revision"] = "older-revision"
+    first, second = cached["scores"]["test"]
+    first["main_score"] = missing_score
+    second["main_score"] = 0.0
+    path.write_text(json.dumps(cached), encoding="utf-8")
+
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    scores = {s["hf_subset"]: s["main_score"] for s in resumed.scores["test"]}
+    expected = {s["hf_subset"]: s["main_score"] for s in original.scores["test"]}
+    if same_revision:
+        expected[second["hf_subset"]] = 0.0
+    assert scores == expected
 
 
 def test_evaluate_cached_results_filtered_to_task(tmp_path: Path):
@@ -821,7 +865,11 @@ def test_precision_arg(tmp_path: Path):
     cache = ResultCache(tmp_path)
 
     result = mteb.evaluate(
-        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+        model,
+        task,
+        cache=cache,
+        encode_kwargs={"precision": "int8"},
+        prediction_folder=tmp_path / "predictions",
     )
     assert result.experiment_name == "output_dtypes_int8"
     assert result.model_meta is not None
@@ -840,6 +888,15 @@ def test_precision_arg(tmp_path: Path):
     assert not default_path.exists()
     assert experiment_path.exists()
 
+    prediction_path = (
+        tmp_path
+        / "predictions"
+        / experiment_path.parent.relative_to(tmp_path / "results")
+        / task.prediction_file_name
+    )
+    predictions = json.loads(prediction_path.read_text())
+    assert predictions["mteb_model_meta"]["experiment_name"] == result.experiment_name
+
     saved_meta = json.loads(
         (experiment_path.parent / "model_meta.json").read_text(encoding="utf-8")
     )
@@ -848,6 +905,13 @@ def test_precision_arg(tmp_path: Path):
     # a later default evaluation must not reuse the quantized result
     mteb.evaluate(model, task, cache=cache)
     assert default_path.exists()
+
+
+def test_encode_kwargs_recorded_as_experiment():
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    assert meta._with_encode_kwargs({"batch_size": 8}) is meta
+    experiment_meta = meta._with_encode_kwargs({"batch_size": 8, "truncate_dim": 4})
+    assert experiment_meta.experiment_kwargs == {"truncate_dim": 4}
 
 
 @pytest.mark.parametrize(

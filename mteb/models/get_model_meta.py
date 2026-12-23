@@ -240,6 +240,8 @@ def get_model_meta(
             f"Model not found in model registry. Attempting to extract metadata by loading the model ({model_name}) using HuggingFace."
         )
         meta = ModelMeta.from_hub(model_name, revision)
+        if experiment_kwargs is not None:
+            meta = meta.model_copy(update={"experiment_kwargs": experiment_kwargs})
         return meta
 
     not_found_msg = f"Model '{model_name}' not found in MTEB registry"

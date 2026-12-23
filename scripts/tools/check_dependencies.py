@@ -3,7 +3,7 @@
 `uv.lock` contains neither the versions in the models' `extra_requirements_groups` nor the legacy extras, so this runs:
 
 - `uv pip compile --universal` for every combination of extras and versions that a model uses.
-- `uv lock` on the published `pyproject.toml` (`legacy_extras.py`), with the legacy extras declared as conflicting.
+- `uv lock` on the published `pyproject.toml` (`legacy_extras.py`), with the legacy extras and leaderboard resolved separately.
   That lock is ~100 MB, which is why it isn't committed.
 
 It also fails if a model uses an extra instead of listing its packages.
@@ -41,7 +41,9 @@ def _extras_usage() -> list[str]:
 
 def _lock_published(pyproject: str) -> str | None:
     """Return uv's error if the published pyproject.toml cannot be locked, else None."""
-    members = ", ".join(f'{{ extra = "{name}" }}' for name in LEGACY_EXTRAS)
+    # Gradio requires huggingface-hub >=1, while legacy Transformers 4 models require <1.
+    conflicts = [*LEGACY_EXTRAS, "leaderboard"]
+    members = ", ".join(f'{{ extra = "{name}" }}' for name in conflicts)
     published = filled_pyproject(pyproject).replace(
         "\n[tool.uv]\n", f"\n[tool.uv]\nconflicts = [[{members}]]\n"
     )

@@ -612,7 +612,8 @@ def build_task_scores(  # noqa: PLR0914
         # Same lookup as the benchmark scores and the zero-shot %: also counts the
         # source model's data and tasks adapted from a listed dataset.
         training = _training_datasets_cached(model_name)
-        trained_on: bool | None = name in training if training else None
+        # An empty set declares that the model was not trained on any task.
+        trained_on: bool | None = name in training if training is not None else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(

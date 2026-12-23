@@ -62,10 +62,11 @@ from mteb._create_dataloaders import create_dataloader
 from mteb._ranking import rank_documents
 from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     import torch
     from numpy.typing import NDArray
@@ -240,33 +241,53 @@ def _build_content_parts(
 
 def _collect_multimodal_items(
     inputs: DataLoader[BatchedInput],
+    supported_modalities: Sequence[Modalities] | None = None,
 ) -> list[MultimodalItem]:
     """Collect (text, image, audio, video) tuples from a batch, preserving order.
 
     `inputs`' collate function must already resolve raw "audio"/"video"
     dataset columns into usable arrays/tensors (see
-    `OpenAIBaseWrapper._configure_collate_fn`) before this is called.
+    `OpenAIBaseWrapper._configure_collate_fn`) before this is called. When
+    `supported_modalities` is provided, columns outside it are omitted.
     """
+    allowed = set(supported_modalities) if supported_modalities is not None else None
     items: list[MultimodalItem] = []
     for batch in inputs:
-        batch_texts = batch.get("text")
-        batch_images = batch.get("image")
-        batch_audios = batch.get("audio")
-        batch_videos = batch.get("video")
-        n = next(
-            len(values)
+        batch_texts = (
+            batch.get("text") if allowed is None or "text" in allowed else None
+        )
+        batch_images = (
+            batch.get("image") if allowed is None or "image" in allowed else None
+        )
+        batch_audios = (
+            batch.get("audio") if allowed is None or "audio" in allowed else None
+        )
+        batch_videos = (
+            batch.get("video") if allowed is None or "video" in allowed else None
+        )
+        present = [
+            values
             for values in (batch_videos, batch_audios, batch_images, batch_texts)
             if values is not None
-        )
-        for i in range(n):
-            items.append(
-                (
-                    batch_texts[i] if batch_texts is not None else None,
-                    batch_images[i] if batch_images is not None else None,
-                    batch_audios[i] if batch_audios is not None else None,
-                    batch_videos[i] if batch_videos is not None else None,
-                )
+        ]
+        if not present:
+            raise ValueError(
+                f"Batch has none of the supported modalities {supported_modalities!r}; "
+                f"got columns {list(batch.keys())!r}."
             )
+        n = len(present[0])
+        for i in range(n):
+            item: MultimodalItem = (
+                batch_texts[i] if batch_texts is not None else None,
+                batch_images[i] if batch_images is not None else None,
+                batch_audios[i] if batch_audios is not None else None,
+                batch_videos[i] if batch_videos is not None else None,
+            )
+            if all(value is None for value in item):
+                raise ValueError(
+                    f"Row {len(items)} has none of the supported modalities {supported_modalities!r}."
+                )
+            items.append(item)
     return items
 
 
@@ -341,8 +362,16 @@ class OpenAIBaseWrapper:
             }
         )
 
+    @property
+    def _supported_modalities(self) -> list[Modalities] | None:
+        return (
+            self.mteb_model_meta.modalities
+            if self.mteb_model_meta is not None
+            else None
+        )
+
     def _configure_collate_fn(self, inputs: DataLoader[BatchedInput]) -> None:
-        """Attach VideoCollator/AudioCollator to `inputs` if applicable.
+        """Attach VideoCollator/AudioCollator to `inputs` for supported modalities.
 
         Raw "video"/"audio" dataset columns need decoding/resampling into
         usable tensors/arrays before batching (`create_dataloader` does not
@@ -355,26 +384,15 @@ class OpenAIBaseWrapper:
         features = getattr(getattr(inputs, "dataset", None), "features", None)
         if features is None:
             return
-        has_video = "video" in features
-        has_audio = "audio" in features
-
-        if has_video:
-            from mteb.models.modality_collators import VideoCollator
-
-            inputs.collate_fn = VideoCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-                max_samples=self.max_samples,
-            )
-        elif has_audio:
-            from mteb.models.modality_collators import AudioCollator
-
-            inputs.collate_fn = AudioCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                max_samples=self.max_samples,
-            )
+        _setup_modality_collator(
+            inputs,
+            supported_modalities=self._supported_modalities,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
 
     def _get_auth_headers(self) -> dict[str, str]:
         """Return Authorization headers when an API key is configured."""
@@ -820,7 +838,9 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         # Resolve raw "video"/"audio" dataset columns, then collect
         # (text, image, audio, video) tuples from batches, preserving order.
         self._configure_collate_fn(inputs)
-        items = _collect_multimodal_items(inputs)
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
+        )
 
         if self.use_chat_template or any(
             image is not None or audio is not None or video is not None
@@ -1026,8 +1046,12 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
         # images/video); resolve raw "video" columns first.
         self._configure_collate_fn(inputs1)
         self._configure_collate_fn(inputs2)
-        query_items = _collect_multimodal_items(inputs1)
-        document_items = _collect_multimodal_items(inputs2)
+        query_items = _collect_multimodal_items(
+            inputs1, supported_modalities=self._supported_modalities
+        )
+        document_items = _collect_multimodal_items(
+            inputs2, supported_modalities=self._supported_modalities
+        )
 
         # Handle empty input
         if not query_items and not document_items:
@@ -1312,7 +1336,9 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             )
 
         self._configure_collate_fn(inputs)
-        items = _collect_multimodal_items(inputs)
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
+        )
 
         if self.use_chat_template:
             embeddings = []

@@ -58,11 +58,12 @@ def _create_dataloader_from_texts(
 
 
 def _corpus_to_dict(
-    row: dict[str, str],
+    row: dict[str, Any],
 ) -> dict[str, str]:
+    title = row.get("title")
     text = (
-        (row["title"] + " " + row["text"]).strip()
-        if "title" in row and len(row["title"]) > 0
+        (title + " " + row["text"]).strip()
+        if title is not None and len(title) > 0
         else row["text"].strip()
     )
     new_row = {
@@ -71,8 +72,8 @@ def _corpus_to_dict(
         "body": row["text"],
     }
     # dataloaders can't handle None
-    if "title" in row and row["title"] is not None and len(row["title"]) > 0:
-        new_row["title"] = row["title"]
+    if "title" in row:
+        new_row["title"] = title if title is not None else ""
     return new_row
 
 

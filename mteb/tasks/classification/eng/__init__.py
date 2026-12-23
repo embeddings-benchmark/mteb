@@ -338,6 +338,7 @@ from .yelp_review_full_classification import (
     YelpReviewFullClassification,
     YelpReviewFullClassificationV2,
 )
+from .yli_med_av_classification import YLIMEDAVClassification
 
 __all__ = [
     "CREMAD",
@@ -597,6 +598,7 @@ __all__ = [
     "WorldSenseAudioVideoClassificationV2",
     "WorldSenseVideoClassification",
     "WorldSenseVideoClassificationV2",
+    "YLIMEDAVClassification",
     "YahooAnswersTopicsClassification",
     "YahooAnswersTopicsClassificationV2",
     "YelpReviewFullClassification",

@@ -30,13 +30,15 @@ class MenuEntry:
     size: str = "sm"
 
 
+DEFAULT_BENCHMARK_NAME = "MTEB(Multilingual, v2.2)"
+
 GP_BENCHMARK_ENTRIES = [
     MenuEntry(
         name="General Purpose",
         description="",
         open=False,
         benchmarks=mteb.get_benchmarks(
-            ["MTEB(Multilingual, v2.2)", "MTEB(eng, v2)", "HUME(v1)"]
+            [DEFAULT_BENCHMARK_NAME, "MTEB(eng, v2)", "HUME(v1)"]
         )
         + [
             MenuEntry(
@@ -146,6 +148,7 @@ R_BENCHMARK_ENTRIES = [
                 benchmarks=[
                     mteb.get_benchmark("ViDoRe(v3)"),
                     mteb.get_benchmark("JinaVDR"),
+                    mteb.get_benchmark("REAL-MM-RAG(v1)"),
                     MenuEntry("Other", [mteb.get_benchmark("ViDoRe(v1&v2)")]),
                 ],
             ),
@@ -250,6 +253,7 @@ HOME_BENCHMARK_ENTRIES = [
                 "BEIR",
                 "BEIR-NL",
                 "JinaVDR",
+                "REAL-MM-RAG(v1)",
             ]
         ),
     ),

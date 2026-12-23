@@ -551,6 +551,16 @@
                 "note": ""
             }
         },
+        "baldrati_zero-shot_2023|||zero-shot composed image retrieval with textual inversion|2023": {
+            "stored_at": 1797641991.3686328,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-Shot Composed Image Retrieval with Textual Inversion",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "banar_blleqa_2026|10.18653/v1/2026.knowfm-1.4||b{ll}e{qa}: benchmarking {llm}s for grounded legal question-answering in {f}rench and {d}utch|2026": {
             "stored_at": 1797511833.3943949,
             "value": {
@@ -696,6 +706,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Birdsnap: Large-Scale Fine-Grained Visual Categorization of Birds",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "bernd_yli-med_2015||1503.04250|the yli-med corpus: characteristics, procedures, and plans|2015": {
+            "stored_at": 1797654611.5535793,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The YLI-MED Corpus: Characteristics, Procedures, and Plans",
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
@@ -1561,6 +1581,16 @@
                 "note": ""
             }
         },
+        "damen_rescaling_2022|10.1007/s11263-021-01531-2||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
+            "stored_at": 1797671679.9303668,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Rescaling Egocentric Vision: Collection, Pipeline and Challenges for EPIC-KITCHENS-100",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "damen_rescaling_2022|||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
             "stored_at": 1796920751.3934643,
             "value": {
@@ -1579,6 +1609,16 @@
                 "source": "crossref:title",
                 "similarity": 0.95,
                 "note": "bib=datacanary vs agarwal"
+            }
+        },
+        "datologyai_luxical-two_2026||2612.17639|luxical 2.0: upgraded lexical-dense embeddings|2026": {
+            "stored_at": 1797631263.614768,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical 2.0: Upgraded Lexical-Dense Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "david_swahili_2020|10.5281/zenodo.5514203||swahili : news classification dataset|2020": {
@@ -4361,6 +4401,16 @@
                 "note": ""
             }
         },
+        "ma_drama_2025||2502.18460|drama: diverse augmentation from large language models to smaller dense retrievers|2025": {
+            "stored_at": 1797601442.6189983,
+            "value": {
+                "verdict": "OK",
+                "found_title": "DRAMA: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ma_fine-tuning_2024|10.1145/3626772.3657951||fine-tuning llama for multi-stage text retrieval|2024": {
             "stored_at": 1796921522.684784,
             "value": {
@@ -4676,6 +4726,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Embedding And Clustering Your Data Can Improve Contrastive Pretraining",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "merrick_luxical_2025||2512.09015|luxical: high-speed lexical-dense text embeddings|2025": {
+            "stored_at": 1797631270.7977817,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical: High-Speed Lexical-Dense Text Embeddings",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -6901,6 +6961,16 @@
                 "note": ""
             }
         },
+        "thomee_yfcc100m_2016|||{yfcc100m}: the new data in multimedia research|2016": {
+            "stored_at": 1797977111.0686944,
+            "value": {
+                "verdict": "OK",
+                "found_title": "YFCC100M: the new data in multimedia research",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "thorne_fever_2018|10.18653/v1/N18-1074||{fever}: a large-scale dataset for fact extraction and {ver}ification|2018": {
             "stored_at": 1796920854.7953432,
             "value": {
@@ -7091,6 +7161,16 @@
                 "note": "identifier resolves to a different title"
             }
         },
+        "tzachor_vidvec_2026|||vidvec: unlocking video mllm embeddings for video-text retrieval|2026": {
+            "stored_at": 1797598461.7256079,
+            "value": {
+                "verdict": "OK",
+                "found_title": "VidVec: Unlocking Video MLLM Embeddings for Video-Text Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tzanetakis_musical_2002|10.1109/TSA.2002.800560||musical genre classification of audio signals|2002": {
             "stored_at": 1796920744.345312,
             "value": {
@@ -7148,6 +7228,16 @@
                 "found_title": "The merits of Universal Language Model Fine-tuning for Small Datasets -- a case with Dutch book reviews",
                 "source": "arxiv:id",
                 "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "vandrie_quala-nl_2026|10.63317/5i9bqybga69e||{q}u{ala}-{nl}: question {\\&} answer with legal attribution in {d}utch|2026": {
+            "stored_at": 1797866605.989414,
+            "value": {
+                "verdict": "OK",
+                "found_title": "QuALA-NL: Question &amp; Answer with Legal Attribution in Dutch",
+                "source": "crossref:doi",
+                "similarity": 0.9655172413793104,
                 "note": ""
             }
         },
@@ -8687,6 +8777,16 @@
                 "verdict": "OK",
                 "found_title": "VISTA: Visualized Text Embedding For Universal Multi-Modal Retrieval",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhou_wemm-embedding-omni_2026||2612.15097|wemm-embedding-omni: pushing the embedding frontier across modalities, tasks, and scales|2026": {
+            "stored_at": 1797668541.128803,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }

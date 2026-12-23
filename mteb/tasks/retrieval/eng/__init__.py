@@ -25,6 +25,7 @@ from .audiocaps_av_retrieval import (
     AudioCapsAVVA2TRetrieval,
     AudioCapsAVVT2ARetrieval,
 )
+from .avcaps_open_at2v_retrieval import AVCapsOpenAT2VRetrieval
 from .avcaps_retrieval import (
     AVCapsA2TRetrieval,
     AVCapsT2ARetrieval,
@@ -93,6 +94,7 @@ from .chat_doctor_retrieval import ChatDoctorRetrieval
 from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
+from .circo_it2i_retrieval import CIRCOIT2IRetrieval
 from .cirr_it2i_retrieval import CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
@@ -225,6 +227,7 @@ from .flickr_audio_image_retrieval import (
     FlickrAudioToImageRetrieval,
     FlickrImageToAudioRetrieval,
 )
+from .flickr_sounds_retrieval import FlickrSoundsT2VARetrieval
 from .foleybench_retrieval import (
     FoleyBenchA2VRetrieval,
     FoleyBenchLongA2VRetrieval,
@@ -445,9 +448,13 @@ from .ravenea import RAVENEAI2TRetrieval
 from .re_mu_q_it2t_retrieval import ReMuQIT2TRetrieval
 from .real_mm_rag_retrieval import (
     RealMMRAGFinReportRetrieval,
+    RealMMRAGFinReportRetrievalV2,
     RealMMRAGFinSlidesRetrieval,
+    RealMMRAGFinSlidesRetrievalV2,
     RealMMRAGTechReportRetrieval,
+    RealMMRAGTechReportRetrievalV2,
     RealMMRAGTechSlidesRetrieval,
+    RealMMRAGTechSlidesRetrievalV2,
 )
 from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
@@ -611,6 +618,7 @@ __all__ = [
     "AILAStatutes",
     "ARCChallenge",
     "AVCapsA2TRetrieval",
+    "AVCapsOpenAT2VRetrieval",
     "AVCapsT2ARetrieval",
     "AVCapsT2VARetrieval",
     "AVCapsT2VRetrieval",
@@ -684,6 +692,7 @@ __all__ = [
     "BuiltBenchRetrieval",
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
+    "CIRCOIT2IRetrieval",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
@@ -805,6 +814,7 @@ __all__ = [
     "Flickr30kT2IRetrieval",
     "FlickrAudioToImageRetrieval",
     "FlickrImageToAudioRetrieval",
+    "FlickrSoundsT2VARetrieval",
     "FoleyBenchA2VRetrieval",
     "FoleyBenchLongA2VRetrieval",
     "FoleyBenchLongV2ARetrieval",
@@ -976,9 +986,13 @@ __all__ = [
     "ReMe",
     "ReMuQIT2TRetrieval",
     "RealMMRAGFinReportRetrieval",
+    "RealMMRAGFinReportRetrievalV2",
     "RealMMRAGFinSlidesRetrieval",
+    "RealMMRAGFinSlidesRetrievalV2",
     "RealMMRAGTechReportRetrieval",
+    "RealMMRAGTechReportRetrievalV2",
     "RealMMRAGTechSlidesRetrieval",
+    "RealMMRAGTechSlidesRetrievalV2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",

@@ -130,6 +130,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ESCIReranking",
         "EcomRetrieval",
         "EmitClassification",
+        "EnglishFinance4Retrieval",
         "FEVER",
         "FEVER-NL",
         "FEVER-VN",
@@ -407,6 +408,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3FinanceFrRetrieval.v2",
         "Vidore3HrRetrieval.v2",
         "Vidore3IndustrialRetrieval.v2",
+        "Vidore3TelecomRetrieval.v2",
         # Vidore3*Reranking.v2: some pages have no extracted text (as Vidore3*Retrieval.v2)
         "Vidore3ComputerScienceBGEm3Reranking.v2",
         "Vidore3ComputerScienceBM25sReranking.v2",
@@ -426,12 +428,16 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "VisualNewsI2TRetrieval",
         "VisualNewsT2IRetrieval",
         "VizWizIT2TRetrieval",
@@ -759,20 +765,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "VizWizIT2TRetrieval",
         "VoyageMMarcoReranking",
         "WebFAQRetrieval",
@@ -987,6 +1001,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "RParisMediumI2IRetrieval",
         "ReMuQIT2TRetrieval",
         "RealMMRAGFinSlidesRetrieval",
+        "RealMMRAGFinSlidesRetrieval.v2",
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
@@ -1010,20 +1025,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "WebQAT2ITRetrieval",
         "WebVidCoVRIT2VRetrieval",
         "WITI2TRetrieval",  # images can recur across WIT records and languages
@@ -1119,6 +1142,33 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XModBenchVT2AReranking",
         "XModBenchVT2TReranking",
     ],
+    # ViDoRe reranks the retriever's top 50 pages, which can miss some or all relevant pages.
+    "zero_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBGEm3Reranking.v2",
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+        "Vidore3FinanceEnBM25sReranking.v2",
+        "Vidore3FinanceFrBM25sReranking.v2",
+        "Vidore3HrBM25sReranking.v2",
+        "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3PharmaceuticalsBM25sReranking.v2",
+        "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+    ],
+    "missing_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBGEm3Reranking.v2",
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+        "Vidore3FinanceEnBM25sReranking.v2",
+        "Vidore3FinanceFrBM25sReranking.v2",
+        "Vidore3HrBM25sReranking.v2",
+        "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3PharmaceuticalsBM25sReranking.v2",
+        "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+    ],
     "missing_qrel_corpus_ids": [
         "ArguAna",  # 5 missing qrel document IDs
         "ArguAnaDecontaminated",  # 5 missing qrel document IDs (inherited from ArguAna)
@@ -1147,20 +1197,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
     ],
     "relevant_docs_exceed_corpus": [
         "MSMARCO-FaHardNegatives",
@@ -1489,13 +1547,31 @@ def _label_or_score_field_quality(
 
     elif "min_top_ranked_per_query" in stats:
         top_ranked_stats = cast("TopRankedStatistics", stats)
-        if top_ranked_stats["min_top_ranked_per_query"] == 0:
-            return [
+        errors = []
+        missing = top_ranked_stats.get("num_queries_without_candidates")
+        if missing or top_ranked_stats["min_top_ranked_per_query"] == 0:
+            message = (
+                f"{name} ({split}) excludes {missing} judged queries from reranking because their candidate lists are missing or empty."
+                if missing
+                else f"{name} ({split}) has queries with zero top-ranked candidates in {field}"
+            )
+            errors.append((f"zero_top_ranked:{field}", message))
+        if top_ranked_stats.get("min_relevant_docs_in_top_ranked_per_query") == 0:
+            errors.append(
                 (
-                    f"zero_top_ranked:{field}",
-                    f"{name} ({split}) has queries with zero top-ranked candidates in {field}",
+                    f"zero_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has queries with no positively judged documents in their top-ranked candidates.",
                 )
-            ]
+            )
+        missing_docs = top_ranked_stats.get("num_relevant_docs_not_in_top_ranked")
+        if missing_docs:
+            errors.append(
+                (
+                    f"missing_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has {missing_docs} relevant query-document pairs missing from nonempty candidate lists.",
+                )
+            )
+        return errors
 
     return []
 
@@ -1718,7 +1794,7 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
     name = task.metadata.name
 
     if desc_stats is None:
-        return []
+        return [("missing_stats", f"{name} has no descriptive statistics.")]
 
     candidate_columns = (
         Counter(
@@ -1763,7 +1839,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
 
 def test_dataset_quality() -> None:
     tasks = get_tasks(
-        exclude_superseded=False, exclude_aggregate=True, exclude_beta=False
+        exclude_superseded=False,
+        exclude_aggregate=True,
+        exclude_beta=False,
+        exclude_private=False,
     )
     task_known_issues = _task_known_issues()
 
@@ -1823,6 +1902,69 @@ def test_image_text_candidate_counts(
         "task", "test", split_stats, candidate_columns={"text_statistics": 2}
     )
     assert [check_id for check_id, _ in findings] == expected_check_ids
+
+
+@pytest.mark.parametrize(
+    ("stats", "expected"),
+    [
+        (
+            {"min_top_ranked_per_query": 0, "num_queries_without_candidates": 2},
+            "2 judged queries",
+        ),
+        ({"min_top_ranked_per_query": 0}, "zero top-ranked candidates"),
+        ({"min_top_ranked_per_query": 1, "num_queries_without_candidates": 0}, None),
+    ],
+)
+def test_reranking_candidate_quality(
+    stats: dict[str, int], expected: str | None
+) -> None:
+    split_stats = cast("SplitDescriptiveStatistics", {"top_ranked_statistics": stats})
+    findings = _split_quality("task", "test", split_stats)
+    if expected is None:
+        assert findings == []
+    else:
+        [(check_id, message)] = findings
+        assert check_id == "zero_top_ranked:top_ranked_statistics"
+        assert expected in message
+
+
+@pytest.mark.parametrize("minimum", [0, 1])
+def test_relevant_candidates_per_query(minimum: int) -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": minimum,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    expected = (
+        ["zero_relevant_docs_in_top_ranked:top_ranked_statistics"]
+        if minimum == 0
+        else []
+    )
+    assert [check_id for check_id, _ in findings] == expected
+
+
+def test_missing_relevant_docs_in_top_ranked() -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 0,
+                "num_queries_without_candidates": 1,
+                "num_relevant_docs_not_in_top_ranked": 2,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    assert [check_id for check_id, _ in findings] == [
+        "zero_top_ranked:top_ranked_statistics",
+        "missing_relevant_docs_in_top_ranked:top_ranked_statistics",
+    ]
+    assert "2 relevant query-document pairs" in findings[1][1]
 
 
 def test_black_or_white_checks_are_warnings() -> None:
