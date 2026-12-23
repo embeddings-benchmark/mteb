@@ -94,6 +94,7 @@ from .chat_doctor_retrieval import ChatDoctorRetrieval
 from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
+from .circo_it2i_retrieval import CIRCOIT2IRetrieval
 from .cirr_it2i_retrieval import CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
@@ -691,6 +692,7 @@ __all__ = [
     "BuiltBenchRetrieval",
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
+    "CIRCOIT2IRetrieval",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
