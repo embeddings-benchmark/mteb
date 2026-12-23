@@ -35,18 +35,13 @@ gte_qwen2_7b_instruct = ModelMeta(
         instruction_template=instruction_template,
         apply_instruction_to_passages=False,
         model_kwargs={"dtype": OutputDType.BF16},
-        # The remote modeling_qwen.py calls DynamicCache.get_usable_length(),
-        # removed in transformers>=4.56; encoding never needs the KV cache,
-        # and use_cache=False skips that code path.
-        config_kwargs={"use_cache": False},
         add_eos_token=True,
-        trust_remote_code=True,
     ),
     name="Alibaba-NLP/gte-Qwen2-7B-instruct",
     model_type=["dense"],
     languages=None,
     open_weights=True,
-    revision="e26182b2122f4435e8b3ebecbf363990f409b45b",
+    revision="a8d08b36ada9cacfe34c4d6f80957772a025daf2",
     release_date="2024-06-15",  # initial commit of hf model.
     n_parameters=7069121024,
     n_embedding_parameters=543_499_264,
@@ -55,6 +50,8 @@ gte_qwen2_7b_instruct = ModelMeta(
     license="apache-2.0",
     reference="https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct",
     similarity_fn_name=ScoringFunction.COSINE,
+    # config.json sets is_causal=False, which transformers <5.2 ignores for Qwen2.
+    extra_requirements_groups=["transformers>=5.2.0"],
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     citation=GTE_CITATION,
