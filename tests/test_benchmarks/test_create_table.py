@@ -584,21 +584,22 @@ def test_custom_group_missing_scope_cell_for_all_models(
 @pytest.mark.parametrize(
     "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
 )
-def test_custom_group_missing_whole_task_for_all_models(aggregation):
+@pytest.mark.parametrize("splits", [[], ["test"], ["test", "validation"]])
+def test_custom_group_whole_task_coverage(aggregation, splits):
     frame = pl.DataFrame(
-        {
-            "model_name": [FULL_MODEL, FULL_MODEL],
-            "task_name": [BANKING77, CATALONIA],
-            "subset": ["default", "catalan"],
-            "split": ["test", "test"],
-            "score": [0.5, 0.7],
-        }
+        [
+            (FULL_MODEL, BANKING77, "default", "test", 0.5),
+            (FULL_MODEL, CATALONIA, "catalan", "test", 0.7),
+            *((FULL_MODEL, POEM, "default", split, 0.9) for split in splits),
+        ],
+        schema=["model_name", "task_name", "subset", "split", "score"],
+        orient="row",
     )
     grouping = CustomGrouping(
         name="Coverage",
         groups=(
             CustomGroup(
-                label="Incomplete",
+                label="Mixed",
                 tasks=[mteb.get_task(BANKING77), mteb.get_task(POEM)],
             ),
             CustomGroup(label="Absent", tasks=[mteb.get_task(BORNHOLM)]),
@@ -614,7 +615,10 @@ def test_custom_group_missing_whole_task_for_all_models(aggregation):
     )
     summary = _create_summary_table(frame, aggregations=(aggregation, grouping))
     row = summary.df.row(0, named=True)
-    assert row["__cg__Coverage::Incomplete"] is None
+    if "validation" in splits:
+        assert row["__cg__Coverage::Mixed"] == pytest.approx(0.7)
+    else:
+        assert row["__cg__Coverage::Mixed"] is None
     assert row["__cg__Coverage::Control"] == pytest.approx(0.7)
     assert row["__cg__Coverage::Absent"] is None
 
