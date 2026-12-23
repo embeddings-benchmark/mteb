@@ -591,3 +591,49 @@ def test_build_task_scores_trained_on_without_training_data():
     (row,) = build_task_scores(task, all_df=unified).rows
 
     assert row.trained_on is False
+
+
+def test_build_summary_rows_omits_absent_group_scores():
+    """The summary may declare a group whose score is null for every model."""
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_summary_rows
+    from mteb.benchmarks._create_table import _create_summary_table
+
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL],
+            "task_name": ["Banking77Classification"],
+            "split": ["test"],
+            "subset": ["default"],
+            "score": [0.5],
+        }
+    )
+    grouping = CustomGrouping(
+        name="Coverage",
+        groups=(
+            CustomGroup(
+                label="Present", tasks=[mteb.get_task("Banking77Classification")]
+            ),
+            CustomGroup(
+                label="Absent", tasks=[mteb.get_task("CataloniaTweetClassification")]
+            ),
+        ),
+    )
+    summary = _create_summary_table(frame, aggregations=(grouping,))
+    assert summary.custom_group_cols["Coverage"] == (
+        "__cg__Coverage::Present",
+        "__cg__Coverage::Absent",
+    )
+    assert summary.df["__cg__Coverage::Absent"].null_count() == 1
+    rows = _build_summary_rows(
+        summary.df,
+        summary,
+        type_cols=[],
+        per_task_rows={},
+        trained_on_by_model={},
+        task_to_type={},
+        language_filtered=True,
+        custom_group_cols_by_dim=summary.custom_group_cols,
+    )
+    assert rows[0].scores_by_custom_group == {"Coverage": {"Present": 0.5}}
+    assert rows[0].model_dump_json()

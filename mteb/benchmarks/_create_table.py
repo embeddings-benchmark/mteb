@@ -627,21 +627,24 @@ def _get_means_per_custom_group(
         for task_ref in group.tasks:
             name = task_ref.metadata.name
             if _is_whole_task_ref(task_ref):
-                if name in task_col_set:
-                    component_exprs.append(pl.col(name))
+                component_exprs.append(
+                    pl.col(name)
+                    if name in task_col_set
+                    else pl.lit(None, dtype=pl.Float64)
+                )
                 continue
             cell_cols = [
                 f"{name}::{subset}::{split}"
                 for subset in task_ref.hf_subsets
                 for split in task_ref.eval_splits
-                if f"{name}::{subset}::{split}" in scope_cols
             ]
-            if cell_cols:
+            if cell_cols and all(col in scope_cols for col in cell_cols):
                 component_exprs.append(
                     pl.mean_horizontal(cell_cols, ignore_nulls=False)
                 )
-        if not component_exprs:
-            continue
+            else:
+                # A missing cell across every model has no pivot column.
+                component_exprs.append(pl.lit(None, dtype=pl.Float64))
         col = f"{_CUSTOM_GROUP_COL_PREFIX}{grouping.name}::{group.label}"
         cols.append(col)
         exprs.append(pl.mean_horizontal(component_exprs, ignore_nulls=False).alias(col))

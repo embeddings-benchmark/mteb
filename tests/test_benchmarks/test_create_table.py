@@ -544,3 +544,115 @@ def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
         assert set(incomplete(partial_only)["model_name"]) == {PARTIAL_MODEL}
         assert incomplete(pl_df.filter(pl.col("model_name") == FULL_MODEL)).is_empty()
     assert _build_per_task_pivot(partial_only) is None
+
+
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+@pytest.mark.parametrize("include_missing_null_row", [False, True])
+def test_custom_group_missing_scope_cell_for_all_models(
+    include_missing_null_row, aggregation
+):
+    """An absent pivot column must null the scoped score, not shorten its mean."""
+    rows = [
+        (FULL_MODEL, CATALONIA, "catalan", "test", 0.7),
+        (FULL_MODEL, BANKING77, "default", "test", 0.5),
+    ]
+    if include_missing_null_row:
+        rows.append((FULL_MODEL, CATALONIA, "catalan", "validation", None))
+    frame = pl.DataFrame(
+        rows,
+        schema=["model_name", "task_name", "subset", "split", "score"],
+        orient="row",
+    )
+    grouping = CustomGrouping(
+        name="Language",
+        groups=(
+            CustomGroup(
+                label="Catalan",
+                tasks=[mteb.get_task(CATALONIA, hf_subsets=["catalan"])],
+            ),
+            CustomGroup(label="Control", tasks=[mteb.get_task(BANKING77)]),
+        ),
+    )
+    summary = _create_summary_table(frame, aggregations=(aggregation, grouping))
+    row = summary.df.row(0, named=True)
+    assert row["__cg__Language::Catalan"] is None
+    assert row["__cg__Language::Control"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+def test_custom_group_missing_whole_task_for_all_models(aggregation):
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL, FULL_MODEL],
+            "task_name": [BANKING77, CATALONIA],
+            "subset": ["default", "catalan"],
+            "split": ["test", "test"],
+            "score": [0.5, 0.7],
+        }
+    )
+    grouping = CustomGrouping(
+        name="Coverage",
+        groups=(
+            CustomGroup(
+                label="Incomplete",
+                tasks=[mteb.get_task(BANKING77), mteb.get_task(POEM)],
+            ),
+            CustomGroup(label="Absent", tasks=[mteb.get_task(BORNHOLM)]),
+            CustomGroup(
+                label="Control",
+                tasks=[
+                    mteb.get_task(
+                        CATALONIA, hf_subsets=["catalan"], eval_splits=["test"]
+                    )
+                ],
+            ),
+        ),
+    )
+    summary = _create_summary_table(frame, aggregations=(aggregation, grouping))
+    row = summary.df.row(0, named=True)
+    assert row["__cg__Coverage::Incomplete"] is None
+    assert row["__cg__Coverage::Control"] == pytest.approx(0.7)
+    assert row["__cg__Coverage::Absent"] is None
+
+
+def test_custom_group_score_invariant_to_removing_other_models():
+    """Removing another model cannot turn incomplete coverage into a score."""
+    scoped = mteb.get_task(CATALONIA, hf_subsets=["catalan"])
+    grouping = CustomGrouping(
+        name="Scope",
+        groups=(
+            CustomGroup(label="Catalan", tasks=[scoped]),
+            CustomGroup(label="Control", tasks=[mteb.get_task(BANKING77)]),
+        ),
+    )
+    frame = pl.DataFrame(
+        [
+            (FULL_MODEL, CATALONIA, "catalan", "test", 0.7),
+            (FULL_MODEL, BANKING77, "default", "test", 0.5),
+            (PARTIAL_MODEL, CATALONIA, "catalan", "validation", 0.1),
+            (PARTIAL_MODEL, CATALONIA, "catalan", "test", 0.3),
+            (PARTIAL_MODEL, BANKING77, "default", "test", 0.4),
+        ],
+        schema=["model_name", "task_name", "subset", "split", "score"],
+        orient="row",
+    )
+    for subset_frame in (
+        frame,
+        frame.reverse(),
+        frame.filter(pl.col("model_name") == FULL_MODEL),
+    ):
+        summary = _create_summary_table(
+            subset_frame, aggregations=(BenchmarkAggregation.MEAN_TASK, grouping)
+        )
+        row = summary.df.filter(pl.col("Model") == FULL_MODEL).row(0, named=True)
+        assert row["__cg__Scope::Catalan"] is None
+        assert row["__cg__Scope::Control"] == pytest.approx(0.5)
+
+
+def test_custom_group_rejects_empty_tasks():
+    with pytest.raises(ValueError, match="has no tasks"):
+        CustomGrouping(name="Empty", groups=(CustomGroup(label="G", tasks=[]),))
