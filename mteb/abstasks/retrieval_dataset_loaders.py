@@ -75,6 +75,14 @@ class RetrievalDatasetLoader:
         self.split = split
         self.config = config if config != "default" else None
         self.dataset_configs = get_dataset_config_names(self.hf_repo, self.revision)
+        # `datasets` lists only "default" for a cached dataset if it cannot reach the Hub
+        # (https://github.com/huggingface/datasets/issues/7947). A retrieval dataset
+        # always has a corpus config as well, so that list is incomplete.
+        if self.dataset_configs == ["default"]:
+            raise ConnectionError(
+                f"Could not list the configs of {self.hf_repo}, because the Hugging Face Hub is unavailable or offline mode is on. "
+                "The candidates (top_ranked) or instructions of the task could be missing, which would give wrong scores."
+            )
 
     def load(
         self,
@@ -101,13 +109,13 @@ class RetrievalDatasetLoader:
         top_ranked_config = (
             f"{self.config}-top_ranked" if self.config is not None else "top_ranked"
         )
-        if self._has_config(top_ranked_config):
+        if top_ranked_config in self.dataset_configs:
             top_ranked = self._load_top_ranked(num_proc)
 
         instruction_config = (
             f"{self.config}-instruction" if self.config is not None else "instruction"
         )
-        if self._has_config(instruction_config):
+        if instruction_config in self.dataset_configs:
             instructions = self._load_instructions(num_proc)
             queries = _combine_queries_with_instructions_datasets(
                 queries, instructions, num_proc
@@ -119,25 +127,6 @@ class RetrievalDatasetLoader:
             relevant_docs=qrels,
             top_ranked=top_ranked,
         )
-
-    def _has_config(self, config: str) -> bool:
-        corpus_config = f"{self.config}-corpus" if self.config is not None else "corpus"
-        if corpus_config in self.dataset_configs:
-            return config in self.dataset_configs
-        # If the Hub does not answer, `datasets` lists only "default" for a cached dataset,
-        # so look for the config itself in the cache.
-        try:
-            get_dataset_split_names(
-                self.hf_repo, revision=self.revision, config_name=config
-            )
-        except ValueError:
-            logger.warning(
-                "Could not list the configs of %s, and '%s' is not cached. If the dataset has it, the scores will be wrong.",
-                self.hf_repo,
-                config,
-            )
-            return False
-        return True
 
     def _get_split(self, config: str) -> str:
         splits = get_dataset_split_names(
