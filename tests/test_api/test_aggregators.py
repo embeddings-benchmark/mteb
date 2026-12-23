@@ -14,6 +14,7 @@ import pytest
 import mteb
 from mteb.benchmarks._create_table import SummaryTable
 from mteb.benchmarks.benchmark import Benchmark, CustomGroup, CustomGrouping
+from tests.conftest import _skip_if_datasets_too_old
 
 FULL_MODEL = "mteb/baseline-random-encoder"
 
@@ -593,55 +594,13 @@ def test_build_task_scores_trained_on_without_training_data():
     assert row.trained_on is False
 
 
-def test_build_summary_rows_omits_absent_group_scores():
-    """The summary may declare a group whose score is null for every model."""
-    pytest.importorskip("fastapi")
-    from mteb.api.aggregators import _build_summary_rows
-    from mteb.benchmarks._create_table import _create_summary_table
-
-    frame = pl.DataFrame(
-        {
-            "model_name": [FULL_MODEL],
-            "task_name": ["Banking77Classification"],
-            "split": ["test"],
-            "subset": ["default"],
-            "score": [0.5],
-        }
-    )
-    grouping = CustomGrouping(
-        name="Coverage",
-        groups=(
-            CustomGroup(
-                label="Present", tasks=[mteb.get_task("Banking77Classification")]
-            ),
-            CustomGroup(
-                label="Absent", tasks=[mteb.get_task("CataloniaTweetClassification")]
-            ),
-        ),
-    )
-    summary = _create_summary_table(frame, aggregations=(grouping,))
-    assert summary.custom_group_cols["Coverage"] == (
-        "__cg__Coverage::Present",
-        "__cg__Coverage::Absent",
-    )
-    assert summary.df["__cg__Coverage::Absent"].null_count() == 1
-    rows = _build_summary_rows(
-        summary.df,
-        summary,
-        type_cols=[],
-        per_task_rows={},
-        trained_on_by_model={},
-        task_to_type={},
-        language_filtered=True,
-        custom_group_cols_by_dim=summary.custom_group_cols,
-    )
-    assert rows[0].scores_by_custom_group == {"Coverage": {"Present": 0.5}}
-    assert rows[0].model_dump_json()
-
-
-@pytest.mark.parametrize("languages", [("Catalan",), ("cat-Latn",)])
+@_skip_if_datasets_too_old
+@pytest.mark.parametrize("language", ["Catalan", "cat-Latn"])
+@pytest.mark.parametrize(
+    ("validation", "expected"), [(0.8, {"Whole": pytest.approx(0.6)}), (None, {})]
+)
 def test_language_filter_requires_only_selected_custom_group_cells(
-    monkeypatch, languages, mock_mteb_cache
+    monkeypatch, mock_mteb_cache, language, validation, expected
 ):
     import asyncio
 
@@ -672,23 +631,19 @@ def test_language_filter_requires_only_selected_custom_group_cells(
             "subset": ["catalan", "catalan", "spanish", "default"],
             "split": ["test", "validation", "test", "test"],
             "language": [["cat-Latn"], ["cat-Latn"], ["spa-Latn"], ["eng-Latn"]],
-            "score": [0.4, 0.8, 0.2, 0.1],
+            "score": [0.4, validation, 0.2, 0.1],
         }
-    )
+    ).drop_nulls()
     monkeypatch.setattr(mteb, "get_benchmark", lambda name: bench)
     monkeypatch.setattr(
         frames, "_load_per_benchmark_frames", lambda: ({bench.name: frame}, frame)
     )
 
-    def scores():
-        summary = asyncio.run(
-            aggregators.build_benchmark_summary(bench.name, mock_mteb_cache, languages)
-        )
-        return summary.rows[0].scores_by_custom_group
-
-    assert scores() == {
-        "Coverage": {"Whole": pytest.approx(0.6)},
+    summary = asyncio.run(
+        aggregators.build_benchmark_summary(bench.name, mock_mteb_cache, (language,))
+    )
+    assert summary.custom_groupings[0].groups[0].label == "Whole"
+    assert summary.rows[0].scores_by_custom_group == {
+        "Coverage": expected,
         "Split": {"Test": 0.4},
     }
-    frame = frame.filter(pl.col("split") != "validation")
-    assert scores() == {"Coverage": {}, "Split": {"Test": 0.4}}

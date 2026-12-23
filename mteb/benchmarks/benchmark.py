@@ -346,6 +346,7 @@ class Benchmark:
 
     def __post_init__(self) -> None:
         seen_names: set[str] = set()
+        task_names = {task.metadata.name for task in self.tasks}
         for aggregation in self.aggregations:
             if not isinstance(aggregation, CustomGrouping):
                 continue
@@ -355,6 +356,13 @@ class Benchmark:
                     "Custom grouping names must be unique within a benchmark."
                 )
             seen_names.add(aggregation.name)
+            for group in aggregation.groups:
+                for task in group.tasks:
+                    if task.metadata.name not in task_names:
+                        raise ValueError(
+                            f"Custom group {aggregation.name}::{group.label} references "
+                            f"task {task.metadata.name!r} outside benchmark {self.name!r}."
+                        )
 
     @property
     def display_on_leaderboard(self) -> bool:
