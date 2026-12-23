@@ -728,3 +728,143 @@ def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:
     )
     assert "title" not in batch_no_title
     assert batch_no_title["text"] == ["body one"]
+
+
+def test_query_dataloader_handles_none_and_empty_instructions() -> None:
+    """Query rows with None or empty instructions must not emit 'None' or fail collation."""
+    from mteb._create_dataloaders import _retrieval_texts, create_dataloader
+    from mteb.types import PromptType
+
+    plain_queries = Dataset.from_dict(
+        {
+            "id": ["q1", "q2", "q3"],
+            "text": ["query one", "query two", "query three"],
+            "instruction": ["Find doc", None, ""],
+        }
+    )
+    assert _retrieval_texts(plain_queries, PromptType.query) == [
+        "query one Find doc",
+        "query two",
+        "query three",
+    ]
+    (batch,) = list(
+        create_dataloader(
+            plain_queries,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.query,
+            batch_size=3,
+        )
+    )
+    assert batch["instruction"] == ["Find doc", "", ""]
+    assert batch["text"] == ["query one Find doc", "query two", "query three"]
+
+    conv_queries = Dataset.from_dict(
+        {
+            "id": ["q1", "q2", "q3"],
+            "text": [
+                [{"role": "user", "content": "hi"}],
+                [{"role": "user", "content": "bye"}],
+                [{"role": "user", "content": "hey"}],
+            ],
+            "instruction": ["Find doc", None, ""],
+        }
+    )
+    assert _retrieval_texts(conv_queries, PromptType.query) == [
+        "Find doc user: hi",
+        "user: bye",
+        "user: hey",
+    ]
+    (conv_batch,) = list(
+        create_dataloader(
+            conv_queries,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.query,
+            batch_size=3,
+        )
+    )
+    assert conv_batch["instruction"] == ["Find doc", "", ""]
+    assert conv_batch["text"] == ["Find doc user: hi", "user: bye", "user: hey"]
+
+
+def test_convert_conv_history_handles_none_instruction_and_empty_turns() -> None:
+    """Empty conversations raise ValueError; None/empty string-turn instructions stay clean."""
+    from mteb._create_dataloaders import _convert_conv_history_to_query
+
+    with pytest.warns(UserWarning, match="list of strings"):
+        row = _convert_conv_history_to_query({"text": ["hi"], "instruction": None})
+    assert row["text"] == "hi"
+    assert isinstance(row["instruction"], str)
+    assert not row["instruction"]
+
+    with pytest.warns(UserWarning, match="list of strings"):
+        row_empty_instr = _convert_conv_history_to_query(
+            {"text": ["hi"], "instruction": ""}
+        )
+    assert row_empty_instr["text"] == "hi"
+
+    with pytest.raises(ValueError, match="Conversations must be a list"):
+        _convert_conv_history_to_query({"text": []})
+
+
+def test_prepare_dataset_handles_empty_and_dict_queries() -> None:
+    """Empty query datasets must not IndexError; dict queries route like _retrieval_texts."""
+    from mteb._create_dataloaders import _prepare_dataset
+    from mteb.types import PromptType
+
+    empty_queries = Dataset.from_dict({"id": [], "text": [], "instruction": []})
+    prepared = _prepare_dataset(
+        empty_queries,
+        TestRetrievalEvaluator.metadata,
+        prompt_type=PromptType.query,
+    )
+    assert len(prepared) == 0
+    assert set(prepared.column_names) == {"id", "instruction", "query", "text"}
+
+    dict_queries = Dataset.from_dict(
+        {
+            "id": ["q1"],
+            "text": [{"role": "user", "content": "hi"}],
+            "instruction": ["Find doc"],
+        }
+    )
+    with pytest.raises(ValueError, match="Conversations must be a list"):
+        _prepare_dataset(
+            dict_queries,
+            TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.query,
+        )
+
+
+def test_prepare_dataset_prepares_image_column_when_input_column_is_none() -> None:
+    """Omitting input_column must still run _prepare_image_dataset for the default 'image' column."""
+    from unittest.mock import patch
+
+    from mteb._create_dataloaders import _prepare_dataset
+    from mteb.mocks.mock_tasks import MockImageClassificationTask
+
+    dataset = Dataset.from_dict({"image": [[[0.5, 0.2], [0.1, 0.9]]]})
+    calls: list[dict[str, object]] = []
+    with patch(
+        "mteb._create_dataloaders._prepare_image_dataset",
+        side_effect=lambda ds, **kw: (calls.append(kw), ds)[1],
+    ):
+        _prepare_dataset(dataset, MockImageClassificationTask.metadata)
+    assert len(calls) == 1
+    assert calls[0]["image_column_name"] == "image"
+
+
+def test_transform_image_to_rgb_handles_tensors_and_pil_images() -> None:
+    """1-channel tensors repeat to 3 channels instead of calling tensor.convert('RGB')."""
+    from PIL import Image as PILImage
+
+    from mteb._create_dataloaders import _transform_image_to_rgb
+
+    gray_tensor = torch.zeros(1, 2, 2)
+    rgb_tensor = _transform_image_to_rgb(gray_tensor)
+    assert rgb_tensor.shape == (3, 2, 2)
+
+    existing_rgb = torch.ones(3, 2, 2)
+    assert _transform_image_to_rgb(existing_rgb).shape == (3, 2, 2)
+
+    pil_gray = PILImage.new("L", (2, 2))
+    assert _transform_image_to_rgb(pil_gray).mode == "RGB"

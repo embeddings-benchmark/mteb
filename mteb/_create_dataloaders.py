@@ -85,15 +85,23 @@ def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
     if "instruction" in dataset.column_names:
         instructions = dataset["instruction"]
         new_texts = [
-            t + " " + instr if instr is not None else t
+            t + " " + instr if instr else t
             for t, instr in zip(texts, instructions, strict=True)
         ]
-        dataset = dataset.remove_columns(["text"]).add_column("text", new_texts)
+        # dataloaders can't handle None
+        new_instructions = [
+            instr if instr is not None else "" for instr in instructions
+        ]
+        dataset = (
+            dataset.remove_columns(["text", "instruction"])
+            .add_column("text", new_texts)
+            .add_column("instruction", new_instructions)
+        )
     return dataset
 
 
 def _convert_conv_history_to_query(
-    row: dict[str, str | list[str] | Conversation],
+    row: dict[str, Any],
 ) -> dict[str, str | Conversation]:
     """Convert a conversation history to a single query string.
 
@@ -105,7 +113,11 @@ def _convert_conv_history_to_query(
     """
     conversation = row["text"]
     # if it's a list of strings, just join them
-    if isinstance(conversation, list) and isinstance(conversation[0], str):
+    if (
+        isinstance(conversation, list)
+        and conversation
+        and isinstance(conversation[0], str)
+    ):
         messages: list[str] = []
         for i, message in enumerate(conversation):
             if not isinstance(message, str):
@@ -123,7 +135,11 @@ def _convert_conv_history_to_query(
             stacklevel=2,
         )
     # otherwise, it's a list of dictionaries, which we need to convert to strings
-    elif isinstance(conversation, list) and isinstance(conversation[0], dict):
+    elif (
+        isinstance(conversation, list)
+        and conversation
+        and isinstance(conversation[0], dict)
+    ):
         conv = []
         current_conversation = []
         for i, turn in enumerate(conversation):
@@ -151,11 +167,17 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    text = conv_str
+    instruction = row.get("instruction")
+    text = f"{instruction} {conv_str}" if instruction else conv_str
+    result: dict[str, str | Conversation] = {
+        "query": conv_str,
+        "text": text,
+        "conversation": current_conversation,
+    }
     if "instruction" in row:
-        text = f"{row['instruction']} {conv_str}"
-
-    return {"query": conv_str, "text": text, "conversation": current_conversation}
+        # dataloaders can't handle None
+        result["instruction"] = instruction if instruction is not None else ""
+    return result
 
 
 def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
@@ -218,12 +240,13 @@ def _transform_image_to_rgb(
     """
     import torch
 
+    # Check tensors first: torch.Tensor.mode is a method, not a PIL mode string.
+    if isinstance(image, torch.Tensor):
+        if image.shape[0] == 1:
+            image = image.repeat(3, 1, 1)
     # For PIL images: ensure RGB format.
-    if hasattr(image, "mode") and image.mode != "RGB":
+    elif hasattr(image, "mode") and image.mode != "RGB":
         image = image.convert("RGB")
-    # For tensor images with 1 channel: repeat channels.
-    elif isinstance(image, torch.Tensor) and image.shape[0] == 1:
-        image = image.repeat(3, 1, 1)
     # Apply the additional transformation (e.g., conversion to tensor) if provided.
     if transform is not None:
         return transform(image)
@@ -330,7 +353,7 @@ def _prepare_dataset(
                 num_proc=num_proc,
             )
         elif prompt_type == PromptType.query:
-            if isinstance(dataset["text"][0], list):
+            if len(dataset) > 0 and isinstance(dataset["text"][0], dict | list):
                 dataset = dataset.map(
                     _convert_conv_history_to_query,
                     desc="Converting conversations to queries",
@@ -341,7 +364,7 @@ def _prepare_dataset(
 
     if "image" in modalities:
         image_column_name = "image" if input_column is None else input_column
-        if input_column in dataset.column_names:
+        if image_column_name in dataset.column_names:
             dataset = _prepare_image_dataset(
                 dataset,
                 image_column_name=image_column_name,
