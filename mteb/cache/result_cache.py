@@ -26,6 +26,7 @@ from mteb._reversible_workflow.git_actions import (
     CreateBranchAction,
 )
 from mteb._reversible_workflow.git_utils import (
+    _git,
     check_detached_head,
     check_pr_requirements,
     check_uncommitted_changes,
@@ -81,6 +82,20 @@ def _get_package_versions() -> dict[str, str | None]:
             versions[pkg_name] = None
 
     return versions
+
+
+def _checkout_revision(repo: Path, revision: str) -> None:
+    """Check out a revision, fetching it by name if the clone does not have it."""
+    try:
+        _git(repo, "checkout", revision)
+    except subprocess.CalledProcessError:
+        commit = f"{revision}^{{commit}}"
+        if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
+            raise  # the revision is there, but e.g. local edits conflict with it
+        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+        depth = ["--depth", "1"] if shallow else []
+        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "checkout", "FETCH_HEAD")
 
 
 class CopyResultsAction:
@@ -479,6 +494,12 @@ class ResultCache:
         Returns:
             The path to the local cache directory.
         """
+        # Git must not interpret the revision as an option or a fetch refspec.
+        if revision and (
+            revision.startswith(("-", "+", "^")) or ":" in revision or "*" in revision
+        ):
+            raise ValueError(f"Invalid revision: {revision!r}")
+
         # Validate cache_path is a directory (or doesn't exist yet)
         if self.cache_path.exists() and not self.cache_path.is_dir():
             raise ValueError(
@@ -525,12 +546,7 @@ class ResultCache:
 
             if revision:
                 logger.info(f"Checking out revision '{revision}'")
-                subprocess.run(
-                    ["git", "checkout", revision],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                _checkout_revision(results_directory, revision)
             elif download_latest:
                 # `git fetch` alone leaves the working tree on the old commit, so a
                 # fresh clone here would silently use stale result files. Move HEAD to
