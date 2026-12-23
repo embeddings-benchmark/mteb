@@ -2781,6 +2781,16 @@
                 "note": ""
             }
         },
+        "honicke_jina-embeddings-v5-omni_2026||2605.08384|jina-embeddings-v5-omni: geometry-preserving embeddings via locked aligned towers|2026": {
+            "stored_at": 1798027175.8939416,
+            "value": {
+                "verdict": "OK",
+                "found_title": "jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "hoogeveen_cqadupstack_2015|10.1145/2838931.2838934||cqadupstack: a benchmark data set for community question-answering research|2015": {
             "stored_at": 1794303995.44079,
             "value": {
