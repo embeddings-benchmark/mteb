@@ -48,6 +48,12 @@ class MultiVectorCache(_RaggedCacheBase):
         """Add one `(num_tokens, dim)` array of token embeddings per item."""
         import torch
 
+        if len(vectors) != len(item):
+            raise ValueError(
+                f"Expected one token embedding array per item, got {len(vectors)} for {len(item)} items."
+            )
+        if not item:
+            return
         positions, hashes = self._new_items(item)
         if not positions:
             return
@@ -58,9 +64,19 @@ class MultiVectorCache(_RaggedCacheBase):
                 vector = vector.detach().cpu().float().numpy()
             new_vectors.append(np.asarray(vector, dtype=np.float32))
         # Validate before storing anything, as rows of another size would be silently reshaped
-        dim = self.vector_dim or int(new_vectors[0].shape[-1])
         for vector in new_vectors:
-            if vector.ndim != 2 or vector.shape[1] != dim:
+            if vector.ndim != 2 or not vector.shape[1]:
+                raise ValueError(
+                    f"MultiVectorCache in {self.directory} expects 2D token embeddings with "
+                    f"non-zero width, got shape {vector.shape}."
+                )
+        dim = (
+            self.vector_dim
+            if self.vector_dim is not None
+            else int(new_vectors[0].shape[1])
+        )
+        for vector in new_vectors:
+            if vector.shape[1] != dim:
                 raise ValueError(
                     f"MultiVectorCache in {self.directory} stores token embeddings of shape "
                     f"(num_tokens, {dim}), but an embedding of shape {vector.shape} was added."

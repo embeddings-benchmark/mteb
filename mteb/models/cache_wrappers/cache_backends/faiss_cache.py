@@ -41,30 +41,40 @@ class FaissCache:
         self.load()
 
     def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
-        """Add vector to FAISS index."""
+        """Add one vector per item to the FAISS index."""
         import faiss
 
-        if vectors.ndim == 1:
+        if vectors.ndim == 1 and len(item) == 1:
             vectors = vectors[None, :]
-        if self.vector_dim is None:
-            self.vector_dim = vectors.shape[1]
-            self.index = faiss.IndexFlatL2(self.vector_dim)
-        elif self.index is None:
-            self.index = faiss.IndexFlatL2(self.vector_dim)
+        if vectors.ndim != 2 or len(vectors) != len(item):
+            msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
+            raise ValueError(msg)
+        if not item:
+            return
+        width = int(vectors.shape[1])
+        if not width or (self.vector_dim is not None and width != self.vector_dim):
+            msg = f"Cannot add vectors of width {width} to a cache with dimension {self.vector_dim}."
+            raise ValueError(msg)
 
         start_id = len(self.hash_to_index)
+        pending: dict[str, int] = {}
         vectors_to_add: list[Array] = []
         for entry, vector in zip(item, vectors, strict=True):
             item_hash = hash_item(entry)
-            if item_hash in self.hash_to_index:
+            if item_hash in self.hash_to_index or item_hash in pending:
                 continue
             # IDs must follow the order of the vectors actually appended to the
             # index, so skipped duplicates must not advance the ID.
-            self.hash_to_index[item_hash] = start_id + len(vectors_to_add)
+            pending[item_hash] = start_id + len(vectors_to_add)
             vectors_to_add.append(vector)
-        if len(vectors_to_add) > 0:
-            vectors_array = np.vstack(vectors_to_add).astype(np.float32)
-            self.index.add(vectors_array)
+        if not vectors_to_add:
+            return
+        vectors_array = np.vstack(vectors_to_add).astype(np.float32)
+        if self.index is None:
+            self.vector_dim = width
+            self.index = faiss.IndexFlatL2(self.vector_dim)
+        self.index.add(vectors_array)
+        self.hash_to_index.update(pending)
 
     def get_vector(self, item: dict[str, Any]) -> Array | None:
         """Retrieve vector from index by hash."""

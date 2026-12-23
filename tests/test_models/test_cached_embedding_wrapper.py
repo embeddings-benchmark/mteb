@@ -573,6 +573,166 @@ def test_numpy_cache_rejects_invalid_batches_without_writing(
     np.testing.assert_allclose(reopened.get_vector(new), [0.5, 0.6])
 
 
+@pytest.mark.parametrize(
+    ("items", "vectors"),
+    [
+        ([{"text": "a"}], np.ones((2, 4), dtype=np.float32)),
+        ([{"text": "a"}, {"text": "b"}], np.ones((4,), dtype=np.float32)),
+        ([{"text": "a"}], np.ones((1, 2, 4), dtype=np.float32)),
+        ([{"text": "a"}], np.zeros((1, 0), dtype=np.float32)),
+    ],
+    ids=["count-mismatch", "1d-multi-item", "3d", "zero-width"],
+)
+def test_faiss_cache_rejects_invalid_initial_batch(
+    tmp_path: Path, items: list[dict[str, Any]], vectors: Array
+) -> None:
+    pytest.importorskip("faiss")
+    cache = FaissCache(tmp_path)
+    try:
+        with pytest.raises(ValueError, match="vectors|width"):
+            cache.add(items, vectors)
+        assert cache.vector_dim is None
+        assert cache.index is None
+        assert cache.hash_to_index == {}
+    finally:
+        cache.close()
+
+
+def test_faiss_cache_preserves_state_on_invalid_followup_and_empty_batch(
+    tmp_path: Path,
+) -> None:
+    pytest.importorskip("faiss")
+    cache = FaissCache(tmp_path)
+    existing = {"text": "existing"}
+    new = {"text": "new"}
+    original = np.array([[0.1, 0.2]], dtype=np.float32)
+    try:
+        cache.add([], np.zeros((0, 4), dtype=np.float32))
+        assert cache.vector_dim is None
+        assert cache.index is None
+
+        cache.add([existing], original)
+        for bad_items, bad_vectors in [
+            ([existing, new], np.array([[0.3, 0.4]], dtype=np.float32)),
+            ([new], np.array([[0.3, 0.4, 0.5]], dtype=np.float32)),
+        ]:
+            with pytest.raises(ValueError, match="vectors|width"):
+                cache.add(bad_items, bad_vectors)
+            assert new not in cache
+            assert cache.index is not None
+            assert cache.index.ntotal == 1
+            np.testing.assert_array_equal(cache.get_vector(existing), original[0])
+
+        cache.add([new], np.array([0.5, 0.6], dtype=np.float32))
+        cache.save()
+    finally:
+        cache.close()
+
+    reopened = FaissCache(tmp_path)
+    try:
+        assert reopened.index is not None
+        assert reopened.index.ntotal == 2
+        np.testing.assert_array_equal(reopened.get_vector(existing), original[0])
+        np.testing.assert_allclose(reopened.get_vector(new), [0.5, 0.6])
+    finally:
+        reopened.close()
+
+
+@pytest.mark.parametrize(
+    ("items", "vectors"),
+    [
+        ([{"text": "a"}], np.ones((2, 4), dtype=np.float32)),
+        ([{"text": "a"}, {"text": "b"}], np.ones((4,), dtype=np.float32)),
+        ([{"text": "a"}], np.ones((1, 2, 4), dtype=np.float32)),
+        ([{"text": "a"}], np.zeros((1, 0), dtype=np.float32)),
+        (
+            [{"text": "a"}, {"text": "b"}],
+            torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,)),
+        ),
+    ],
+    ids=["count-mismatch", "1d-multi-item", "3d", "zero-width", "1d-sparse-multi"],
+)
+def test_sparse_cache_rejects_invalid_initial_batch(
+    tmp_path: Path, items: list[dict[str, Any]], vectors: Array
+) -> None:
+    cache = SparseCache(tmp_path)
+    try:
+        with pytest.raises(ValueError, match="vectors|width"):
+            cache.add(items, vectors)
+        assert cache.vector_dim is None
+        assert cache.is_sparse is None
+        assert cache.hash_to_range == {}
+    finally:
+        cache.close()
+
+
+def test_sparse_cache_empty_batch_and_1d_sparse_single_item(tmp_path: Path) -> None:
+    cache = SparseCache(tmp_path)
+    try:
+        cache.add([], np.zeros((0, 4), dtype=np.float32))
+        assert cache.vector_dim is None
+        assert cache.is_sparse is None
+
+        vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
+        cache.add([{"text": "a"}], vec)
+        with pytest.raises(ValueError, match="vectors"):
+            cache.add([{"text": "a"}, {"text": "b"}], vec[None, :])
+        assert {"text": "b"} not in cache
+        cached = cache.get_vector({"text": "a"})
+        assert cached is not None
+        assert cached.shape == (5,)
+    finally:
+        cache.close()
+
+
+@pytest.mark.parametrize(
+    ("items", "vectors"),
+    [
+        (
+            [{"text": "a"}],
+            [np.ones((2, 4), dtype=np.float32), np.ones((2, 6), dtype=np.float32)],
+        ),
+        ([{"text": "a"}, {"text": "b"}], [np.ones((2, 4), dtype=np.float32)]),
+        ([{"text": "a"}], [np.zeros((2, 0), dtype=np.float32)]),
+        ([{"text": "a"}], [np.ones((4,), dtype=np.float32)]),
+        ([{"text": "a"}], [np.ones((1, 2, 4), dtype=np.float32)]),
+    ],
+    ids=["extra-vector", "too-few-vectors", "zero-width", "1d", "3d"],
+)
+def test_multi_vector_cache_rejects_invalid_initial_batch(
+    tmp_path: Path, items: list[dict[str, Any]], vectors: list[Array]
+) -> None:
+    cache = MultiVectorCache(tmp_path)
+    try:
+        with pytest.raises(ValueError, match="item|2D token embeddings|shape"):
+            cache.add(items, vectors)
+        assert cache.vector_dim is None
+        assert cache.torch_dtype is None
+        assert cache.hash_to_range == {}
+    finally:
+        cache.close()
+
+
+def test_multi_vector_cache_checks_all_cached_mismatch_and_allows_empty_tokens(
+    tmp_path: Path,
+) -> None:
+    cache = MultiVectorCache(tmp_path)
+    existing = {"text": "a"}
+    try:
+        cache.add([], [])
+        assert cache.vector_dim is None
+
+        cache.add([existing], [np.zeros((0, 4), dtype=np.float32)])
+        cached = cache.get_vector(existing)
+        assert cached is not None
+        assert cached.shape == (0, 4)
+
+        with pytest.raises(ValueError, match="item"):
+            cache.add([existing], [])
+    finally:
+        cache.close()
+
+
 @pytest.mark.parametrize("n_first", [1, 3])
 @pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache])
 def test_cache_reload_and_grow(
