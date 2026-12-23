@@ -1,3 +1,5 @@
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -26,6 +28,7 @@ class CosQARetrieval(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
+        superseded_by="CosQA.v2",
         bibtex_citation=r"""
 @inproceedings{huang_cosqa_2021,
   address = {Online},
@@ -42,3 +45,37 @@ class CosQARetrieval(AbsTaskRetrieval):
 }
 """,
     )
+
+
+class CosQARetrievalV2(AbsTaskRetrieval):
+    metadata = CosQARetrieval.metadata.model_copy(
+        update={
+            "name": "CosQA.v2",
+            "description": (
+                f"{CosQARetrieval.metadata.description} "
+                "Version 2 has each distinct code once, which gives the 6,267 codes that the authors retrieve from. "
+                "Version 1 has one document per labeled pair of query and code (20,604), so the relevant code of 426 "
+                "of the 500 queries also occurs as a document that is not marked relevant."
+            ),
+            "license": "https://github.com/microsoft/Computational-Use-of-Data-Agreement/blob/master/C-UDA-1.0.md",
+            "annotations_creators": "human-annotated",
+            "adapted_from": ["CosQA"],
+            "superseded_by": None,
+        }
+    )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        data = self.dataset["default"]["test"]
+        corpus = data["corpus"]
+        first_ids: dict[str, str] = {}
+        kept_ids = {
+            doc_id: first_ids.setdefault(text.strip(), doc_id)
+            for doc_id, text in zip(corpus["id"], corpus["text"], strict=True)
+        }
+        data["corpus"] = corpus.select(
+            [i for i, doc_id in enumerate(corpus["id"]) if kept_ids[doc_id] == doc_id]
+        )
+        data["relevant_docs"] = {
+            query_id: {kept_ids[doc_id]: score for doc_id, score in docs.items()}
+            for query_id, docs in data["relevant_docs"].items()
+        }

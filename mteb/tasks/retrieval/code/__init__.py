@@ -19,7 +19,7 @@ from .coreb_retrieval import (
     CorebC2TRetrieval,
     CorebT2CRetrieval,
 )
-from .cos_qa_retrieval import CosQARetrieval
+from .cos_qa_retrieval import CosQARetrieval, CosQARetrievalV2
 from .ds1000_retrieval import DS1000Retrieval
 from .fresh_stack_retrieval import FreshStackRetrieval
 from .human_eval_retrieval import HumanEvalRetrieval
@@ -31,7 +31,10 @@ from .swebench_code_retrieval import SWEbenchCodeRetrieval
 from .swebench_live_retrieval import SWEBenchLiveRetrieval
 from .swebench_plus_plus_retrieval import SWEBenchPlusPlusRetrieval
 from .swing_bench_retrieval import SwingBenchRetrieval
-from .synthetic_text2_sql_retrieval import SyntheticText2SQLRetrieval
+from .synthetic_text2_sql_retrieval import (
+    SyntheticText2SQLRetrieval,
+    SyntheticText2SQLRetrievalV2,
+)
 from .wiki_sql_retrieval import WikiSQLRetrieval
 
 __all__ = [
@@ -53,6 +56,7 @@ __all__ = [
     "CorebC2TRetrieval",
     "CorebT2CRetrieval",
     "CosQARetrieval",
+    "CosQARetrievalV2",
     "DS1000Retrieval",
     "FreshStackRetrieval",
     "HumanEvalRetrieval",
@@ -65,5 +69,6 @@ __all__ = [
     "StackOverflowQARetrieval",
     "SwingBenchRetrieval",
     "SyntheticText2SQLRetrieval",
+    "SyntheticText2SQLRetrievalV2",
     "WikiSQLRetrieval",
 ]
