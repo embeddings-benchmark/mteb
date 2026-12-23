@@ -728,3 +728,53 @@ def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:
     )
     assert "title" not in batch_no_title
     assert batch_no_title["text"] == ["body one"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("hi", ["hi Find", "hi", "hi"]),
+        (
+            [{"role": "user", "content": "hi"}],
+            ["Find user: hi", "user: hi", "user: hi"],
+        ),
+    ],
+)
+def test_query_instructions(text, expected) -> None:
+    from mteb._create_dataloaders import _retrieval_texts, create_dataloader
+    from mteb.types import PromptType
+
+    queries = Dataset.from_dict({"text": [text] * 3, "instruction": ["Find", None, ""]})
+    (batch,) = create_dataloader(
+        queries,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        prompt_type=PromptType.query,
+    )
+    assert batch["instruction"] == ["Find", "", ""]
+    assert batch["text"] == _retrieval_texts(queries, PromptType.query) == expected
+
+
+def test_empty_queries_and_invalid_conversations() -> None:
+    from mteb._create_dataloaders import _prepare_dataset
+    from mteb.types import PromptType
+
+    metadata = TestRetrievalEvaluator.metadata
+    empty = Dataset.from_dict({"text": []})
+    assert len(_prepare_dataset(empty, metadata, PromptType.query)) == 0
+
+    for text in ([], {"role": "user", "content": "hi"}):
+        queries = Dataset.from_dict({"text": [text]})
+        with pytest.raises(ValueError, match="Conversations must be a list"):
+            _prepare_dataset(queries, metadata, PromptType.query)
+
+
+def test_image_conversion() -> None:
+    import numpy as np
+
+    from mteb._create_dataloaders import _transform_image_to_rgb
+    from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
+
+    (image,) = create_mock_images(np.random.default_rng(42), n=1)
+    assert _transform_image_to_rgb(image).mode == "RGB"
+    tensor = torch.zeros(1, 2, 2)
+    assert _transform_image_to_rgb(tensor) is tensor
