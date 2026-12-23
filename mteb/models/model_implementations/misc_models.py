@@ -164,6 +164,19 @@ Hum_Works__lodestone_base_4096_v1 = ModelMeta(
     release_date="2023-08-25",
     languages=["eng-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(
+        trust_remote_code=True,
+        # non-zero selects the PyTorch attention instead of the CUDA-only kernel; dropout is off in eval mode
+        config_kwargs={"attention_probs_dropout_prob": 0.1},
+    ),
+    # Limits of the remote code: transformers<4.49 rejects its config class, transformers 5 leaves its
+    # buffers on the meta device, and sentence-transformers 5.4 no longer accepts its tuple output
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "triton>=3.0.0",
+        "transformers>=4.49,<5",
+        "sentence-transformers<5.4",
+    ],
     n_parameters=137368320,
     n_embedding_parameters=23445504,
     memory_usage_mb=None,
