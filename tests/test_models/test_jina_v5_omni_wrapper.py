@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import typing
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -45,6 +46,19 @@ class CapturingModel(MockSentenceTransformer):
             }
         )
         return super().encode(inputs, **kwargs)
+
+    truncate_dim = None
+
+    def __getitem__(self, idx: int) -> SimpleNamespace:
+        """Module 0 of the real model: text-only batches use its text encode."""
+
+        def text_encode(texts, task, prompt_name, **kwargs: Any):
+            prompt = "Query: " if prompt_name == "query" else "Document: "
+            return self.encode(texts, task=task, prompt=prompt)
+
+        return SimpleNamespace(
+            max_seq_length=8192, model=SimpleNamespace(encode=text_encode)
+        )
 
 
 def _make_wrapper(model_prompts=_VARIANT_MAP) -> JinaV5OmniWrapper:
