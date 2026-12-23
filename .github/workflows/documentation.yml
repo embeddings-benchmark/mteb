@@ -54,6 +54,9 @@ jobs:
   deploy:
     if: github.event_name == 'push'
     needs: build
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       pages: write
