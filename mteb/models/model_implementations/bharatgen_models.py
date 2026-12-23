@@ -1,18 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from tqdm.auto import tqdm
-
-from mteb.models.abs_encoder import AbsEncoder
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType, PromptType
+from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from torch.utils.data import DataLoader
-
-    from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.types import Array, BatchedInput
+    from mteb.types import PromptType
 
 param2_embedding_languages = [
     "eng-Latn",
@@ -70,95 +65,33 @@ PARAM2_EMBEDDING_PROMPTS = {
 }
 
 
-class Param2EmbeddingWrapper(AbsEncoder):
-    """Wrapper for Param2-Embedding, which formats and pools its inputs in the `encode` method of its remote code."""
-
-    def __init__(
-        self,
-        model_name: str,
-        revision: str,
-        device: str | None = None,
-        max_length: int = 2048,
-        apply_instruction_to_passages: bool = True,
-        prompts_dict: dict[str, str] | None = None,
-        torch_dtype: str = OutputDType.BF16,
-        **kwargs: Any,
-    ) -> None:
-        import torch
-        from transformers import AutoModel, AutoTokenizer
-
-        if device is None:
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-
-        self.max_length = max_length
-        self.apply_instruction_to_passages = apply_instruction_to_passages
-        self.prompts_dict = prompts_dict
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            model_name, revision=revision, trust_remote_code=True
-        )
-        self.model = (
-            AutoModel.from_pretrained(
-                model_name,
-                revision=revision,
-                trust_remote_code=True,
-                dtype=OutputDType(torch_dtype).get_dtype(),
-                **kwargs,
-            )
-            .to(device)
-            .eval()
-        )
-
-    def encode(
-        self,
-        inputs: DataLoader[BatchedInput],
-        *,
-        task_metadata: TaskMetadata,
-        hf_split: str,
-        hf_subset: str,
-        prompt_type: PromptType | None = None,
-        **kwargs: Any,
-    ) -> Array:
-        import torch
-
-        instruction: str | None = self.get_instruction(task_metadata, prompt_type)
-        if (
-            prompt_type == PromptType.document
-            and not self.apply_instruction_to_passages
-        ):
-            instruction = None
-
-        embeddings = []
-        for batch in tqdm(
-            inputs,
-            desc="Encoding",
-            disable=not kwargs.get("show_progress_bar", True),
-        ):
-            texts = batch["text"]
-            # The model's own `encode` builds BOS + "<instruction>: " + text and pools only the text tokens.
-            embeddings.append(
-                self.model.encode(
-                    texts,
-                    self.tokenizer,
-                    instruction=instruction or None,
-                    batch_size=len(texts),
-                    max_length=self.max_length,
-                )
-            )
-        return torch.cat(embeddings).numpy()
+def _instruction_template(
+    instruction: str, prompt_type: PromptType | None = None
+) -> str:
+    # Mirrors `_format_instruction` in the model's modeling_param2_embedding.py: a trailing "." becomes ":".
+    instruction = instruction.strip()
+    if not instruction:
+        return ""
+    if not instruction.endswith(":"):
+        instruction = instruction.strip(".") + ":"
+    return instruction + " "
 
 
 param2_embedding_1_4b = ModelMeta(
-    loader=Param2EmbeddingWrapper,
+    loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        prompts_dict=PARAM2_EMBEDDING_PROMPTS,
+        instruction_template=_instruction_template,
         apply_instruction_to_passages=True,
-        torch_dtype=OutputDType.BF16,
+        max_seq_length=2048,
+        prompts_dict=PARAM2_EMBEDDING_PROMPTS,
+        trust_remote_code=True,
+        model_kwargs={"dtype": OutputDType.BF16},
     ),
     name="bharatgenai/Param2-Embedding-1.4B",
     model_type=["dense"],
     languages=param2_embedding_languages,
     open_weights=True,
-    revision="f7d69d03ab057285bdf9dade1be696744984f754",
+    revision="cba1c07aa46a054f97e8a9292e73f54c6a769f16",
     release_date="2026-12-15",
     n_parameters=1_420_918_784,
     n_embedding_parameters=262_144_000,
@@ -168,10 +101,10 @@ param2_embedding_1_4b = ModelMeta(
     max_tokens=2048,
     reference="https://huggingface.co/bharatgenai/Param2-Embedding-1.4B",
     similarity_fn_name="cosine",
-    framework=["PyTorch", "Transformers", "safetensors"],
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     use_instructions=True,
     public_training_code=None,
     public_training_data=None,
     training_datasets=param2_embedding_training_datasets,
-    extra_requirements_groups=["transformers>=4.57.0"],
+    extra_requirements_groups=["sentence-transformers>=6.3.0", "transformers>=4.57.0"],
 )
