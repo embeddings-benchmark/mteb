@@ -1342,6 +1342,7 @@ jina_reranker_v3 = ModelMeta(
       url={https://arxiv.org/abs/2509.25085},}
 """,
     superseded_by="jinaai/jina-reranker-v3.5",
+    extra_requirements_groups=["transformers<5"],
 )
 
 
@@ -1580,6 +1581,7 @@ jina_embeddings_v2_base_en = ModelMeta(
       archivePrefix={arXiv},
       primaryClass={cs.CL}
 }""",
+    extra_requirements_groups=["transformers<5"],
 )
 
 jina_embeddings_v2_small_en = ModelMeta(
@@ -1645,6 +1647,7 @@ jina_embeddings_v2_small_en = ModelMeta(
       archivePrefix={arXiv},
       primaryClass={cs.CL}
 }""",
+    extra_requirements_groups=["transformers<5"],
 )
 
 jina_embedding_b_en_v1 = ModelMeta(

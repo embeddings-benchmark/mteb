@@ -61,6 +61,7 @@ sante_embed = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 
 

@@ -377,6 +377,7 @@ gte_multilingual_base = ModelMeta(
   year = {2024},
 }""",
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 
 gte_modernbert_base = ModelMeta(

@@ -331,6 +331,7 @@ Lajavaness__bilingual_embedding_base = ModelMeta(
 }
 """,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 Lajavaness__bilingual_embedding_large = ModelMeta(
     name="Lajavaness/bilingual-embedding-large",
@@ -392,6 +393,7 @@ Lajavaness__bilingual_embedding_large = ModelMeta(
 }
 """,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 Lajavaness__bilingual_embedding_small = ModelMeta(
     name="Lajavaness/bilingual-embedding-small",
@@ -452,6 +454,7 @@ Lajavaness__bilingual_embedding_small = ModelMeta(
   year={2020}
 }
 """,
+    extra_requirements_groups=["transformers<5"],
 )
 Mihaiii__Bulbasaur = ModelMeta(
     name="Mihaiii/Bulbasaur",
@@ -1998,6 +2001,7 @@ openbmb__minicpm_embedding = ModelMeta(
     adapted_from=None,
     superseded_by=None,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<4.54"],
 )
 
 silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(

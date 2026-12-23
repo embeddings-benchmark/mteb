@@ -28,4 +28,5 @@ solon_embeddings_1_1 = ModelMeta(
         trust_remote_code=True,
     ),
     training_datasets=set(),  # No mteb dataset
+    extra_requirements_groups=["transformers<5"],
 )

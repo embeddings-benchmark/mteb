@@ -334,7 +334,7 @@ jasper_en_v1 = ModelMeta(
       url={https://arxiv.org/abs/2412.19048},
 }
 """,
-    extra_requirements_groups=["pillow>=10.0.1"],
+    extra_requirements_groups=["pillow>=10.0.1", "transformers<4.54"],
 )
 
 
