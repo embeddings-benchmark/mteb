@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 import mteb
+from mteb._reversible_workflow.git_utils import _git
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
@@ -543,102 +544,78 @@ def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     assert meta.revision == "some_rev"
 
 
+def _commit_all(repo: Path, message: str) -> None:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", message)
+
+
 def _setup_fake_remote(tmp_path: Path) -> tuple[Path, Path]:
     """Set up a fake remote git repository with initial commit."""
     cache_path = tmp_path / "cache"
-    remote_path = cache_path / "remote"
-    remote_path.mkdir(parents=True)
-
-    # Initialize with explicit default branch to 'main' to avoids issues with git configurations that default to 'main' already
-    subprocess.run(
-        ["git", "init", "-b", "main"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
+    repo = cache_path / "remote"
+    repo.mkdir(parents=True)
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.email", "test@mteb.com")
+    _git(repo, "config", "user.name", "MTEB Test")
+    _git(
+        repo,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/embeddings-benchmark/results",
     )
-    subprocess.run(
-        ["git", "config", "user.email", "test@mteb.com"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "config", "user.name", "MTEB Test"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "git",
-            "remote",
-            "add",
-            "origin",
-            "https://github.com/embeddings-benchmark/results",
-        ],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-
-    (remote_path / "README.md").write_text("# MTEB Results\n", encoding="utf-8")
-    subprocess.run(
-        ["git", "add", "README.md"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "commit", "-m", "Initial commit"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-
-    return cache_path, remote_path
-
-
-def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", *args], cwd=repo, check=True, capture_output=True, text=True
-    ).stdout.strip()
+    (repo / "README.md").write_text("# MTEB Results\n", encoding="utf-8")
+    _commit_all(repo, "Initial commit")
+    return cache_path, repo
 
 
 @pytest.fixture
-def results_source(tmp_path: Path) -> tuple[Path, str]:
-    """A results repository with two commits, and the revision of the older one."""
+def results_source(tmp_path: Path) -> tuple[ResultCache, str, str]:
+    """An empty cache, a two-commit remote and its older revision."""
     _, source = _setup_fake_remote(tmp_path)
     old_revision = _git(source, "rev-parse", "HEAD")
     (source / "README.md").write_text("latest", encoding="utf-8")
     _commit_all(source, "Update results")
-    return source, old_revision
+    # Git ignores --depth for local paths, so use a file URL.
+    return ResultCache(tmp_path / "download"), source.as_uri(), old_revision
 
 
-def test_download_from_remote_switches_to_older_revision(
-    tmp_path: Path, results_source: tuple[Path, str]
-):
-    source, old_revision = results_source
-    cache = ResultCache(tmp_path / "download")
+def test_download_from_remote_switches_to_older_revision(results_source):
+    cache, remote, old_revision = results_source
     readme = cache.remote_repo_path / "README.md"
 
-    for revision in (None, old_revision, None, old_revision):
-        # a file URL, as git ignores `--depth` when cloning from a path
-        cache.download_from_remote(remote=source.as_uri(), revision=revision)
-        expected = "# MTEB Results\n" if revision else "latest"
-        assert readme.read_text(encoding="utf-8") == expected
+    for _ in range(2):
+        cache.download_from_remote(remote)
+        assert readme.read_text(encoding="utf-8") == "latest"
+        cache.download_from_remote(remote, revision=old_revision)
+        assert readme.read_text(encoding="utf-8") == "# MTEB Results\n"
 
 
-def test_download_from_remote_keeps_full_clone_and_branch(
-    tmp_path: Path, results_source: tuple[Path, str]
+@pytest.mark.parametrize(
+    "revision",
+    ["+HEAD:refs/heads/local-work", "HEAD:refs/heads/local-work", "--detach"],
+)
+def test_download_from_remote_rejects_refspecs_and_options(
+    results_source, revision: str
 ):
-    source, old_revision = results_source
-    cache = ResultCache(tmp_path / "download")
+    cache, remote, old_revision = results_source
     repo = cache.remote_repo_path
-    _git(tmp_path, "clone", source.as_uri(), str(repo))
+    _git(cache.cache_path, "clone", remote, str(repo))
+    _git(repo, "branch", "local-work", old_revision)
 
-    cache.download_from_remote(remote=source.as_uri(), revision=old_revision)
+    with pytest.raises(ValueError, match="Invalid revision"):
+        cache.download_from_remote(remote, revision=revision)
+    assert _git(repo, "rev-parse", "local-work") == old_revision
+
+
+def test_download_from_remote_keeps_full_clone_and_branch(results_source):
+    cache, remote, old_revision = results_source
+    repo = cache.remote_repo_path
+    _git(cache.cache_path, "clone", remote, str(repo))
+
+    cache.download_from_remote(remote, revision=old_revision)
     assert _git(repo, "rev-parse", "--is-shallow-repository") == "false"
-    cache.download_from_remote(remote=source.as_uri(), revision="main")
+    cache.download_from_remote(remote, revision="main")
     assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
 
 
@@ -784,16 +761,6 @@ def test_submit_results_only_given_tasks(tmp_path: Path):
     committed = _committed_files(remote_path)
     assert f"{MockRetrievalTask.metadata.name}.json" in committed
     assert f"{other_task.metadata.name}.json" not in committed
-
-
-def _commit_all(remote_path: Path, message: str) -> None:
-    subprocess.run(["git", "add", "-A"], cwd=remote_path, check=True)
-    subprocess.run(
-        ["git", "commit", "-m", message],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
 
 
 def test_submit_results_skips_submitted_results(tmp_path: Path):

@@ -26,6 +26,7 @@ from mteb._reversible_workflow.git_actions import (
     CreateBranchAction,
 )
 from mteb._reversible_workflow.git_utils import (
+    _git,
     check_detached_head,
     check_pr_requirements,
     check_uncommitted_changes,
@@ -81,14 +82,6 @@ def _get_package_versions() -> dict[str, str | None]:
             versions[pkg_name] = None
 
     return versions
-
-
-def _git(repo: Path, *args: str, check: bool = True) -> str:
-    cmd = ["git", *args]
-    result = subprocess.run(
-        cmd, cwd=repo, check=check, stdout=subprocess.PIPE, text=True
-    )
-    return result.stdout.strip()
 
 
 def _checkout_revision(repo: Path, revision: str) -> None:
@@ -501,6 +494,12 @@ class ResultCache:
         Returns:
             The path to the local cache directory.
         """
+        # Git must not interpret the revision as an option or a fetch refspec.
+        if revision and (
+            revision.startswith(("-", "+", "^")) or ":" in revision or "*" in revision
+        ):
+            raise ValueError(f"Invalid revision: {revision!r}")
+
         # Validate cache_path is a directory (or doesn't exist yet)
         if self.cache_path.exists() and not self.cache_path.is_dir():
             raise ValueError(
