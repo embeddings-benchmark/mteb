@@ -793,7 +793,11 @@ class AbsTaskRetrieval(AbsTask):
         if not self.data_loaded:
             self.load_data()
 
-        self._previous_results_model_meta = previous_results["mteb_model_meta"]
+        # `top_k` is included so that the cache can tell reranking depths apart
+        self._previous_results_model_meta = {
+            **previous_results["mteb_model_meta"],
+            "top_k": top_k,
+        }
 
         # The first result is dropped after reranking, when the order may change.
         candidate_limit = top_k + int(self.skip_first_result)
