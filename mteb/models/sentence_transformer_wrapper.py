@@ -773,6 +773,7 @@ class CrossEncoderWrapper:
         """
         is_multimodal = _setup_modality_collator(
             loader,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -853,7 +854,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
     Supports both text-only and multimodal (text + image + audio + video) inputs, following the
     same auto-detection pattern as `SentenceTransformerEncoderWrapper`: when the input dataset
-    exposes image/audio/video features, the encode method attaches the matching collator and feeds
+    exposes supported image/audio/video features, the encode method attaches the matching collator and feeds
     the model per-sample modality dicts; otherwise it uses the text-only fast path.
 
     Args:
@@ -965,6 +966,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -1380,6 +1382,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
