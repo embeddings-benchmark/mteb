@@ -17,11 +17,12 @@ from mteb.cache.result_cache import (
     _model_results_dir,
     _prepare_pr_body,
 )
-from mteb.mocks.mock_tasks import MockRetrievalTask
+from mteb.mocks.mock_tasks import MockMultilingualRetrievalTask, MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
 from tests.conftest import _skip_if_datasets_too_old
+from tests.mock_models import MockSentenceTransformer
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -867,6 +868,32 @@ def test_copy_results_action_reverts_partial_copy_on_failure(tmp_path: Path):
 
     assert not (dest_dir / "A.json").exists()
     assert (dest_dir / "B.json").read_text(encoding="utf-8") == "not a task result"
+
+
+def test_copy_results_action_counts_resumed_results_once(tmp_path: Path):
+    """Submitting a resumed run should preserve its totals and phases."""
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    subsets = task.hf_subsets
+    task.hf_subsets = subsets[:1]
+    first = mteb.evaluate(model, task, cache=None, co2_tracker=False)
+    remote = cache.get_task_result_path(
+        task.metadata.name, first.model_meta, remote=True
+    )
+    remote.parent.mkdir(parents=True)
+    first.task_results[0].kg_co2_emissions = 0.05
+    first.task_results[0].to_disk(remote)
+
+    task.hf_subsets = subsets
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    local = cache.get_task_result_path(task.metadata.name, first.model_meta)
+    CopyResultsAction({first.model_meta: [local]}, cache.remote_results_path).do()
+
+    submitted = TaskResult.from_disk(remote)
+    assert submitted.kg_co2_emissions == 0.05
+    assert submitted.evaluation_time == resumed.task_results[0].evaluation_time
+    assert submitted.evaluation_phases == resumed.task_results[0].evaluation_phases
 
 
 def test_submit_results(tmp_path: Path):
