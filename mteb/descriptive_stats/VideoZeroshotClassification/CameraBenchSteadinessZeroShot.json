@@ -1,0 +1,78 @@
+{
+  "test": {
+    "num_samples": 623,
+    "num_queries": 611,
+    "num_documents": 12,
+    "number_of_characters": 623,
+    "documents_text_statistics": {
+      "total_text_length": 623,
+      "min_text_length": 32,
+      "average_text_length": 51.916666666666664,
+      "max_text_length": 66,
+      "unique_texts": 12
+    },
+    "documents_image_statistics": null,
+    "documents_audio_statistics": null,
+    "documents_video_statistics": null,
+    "queries_text_statistics": null,
+    "queries_image_statistics": null,
+    "queries_audio_statistics": null,
+    "queries_video_statistics": {
+      "total_duration_seconds": 3356.26,
+      "total_frames": 46999,
+      "min_width": 480,
+      "average_width": 480.0,
+      "max_width": 480,
+      "min_height": 200,
+      "average_height": 263.67921440261864,
+      "max_height": 854,
+      "min_duration_seconds": 0.5,
+      "average_duration_seconds": 5.493060556464812,
+      "max_duration_seconds": 48.5,
+      "unique_videos": 611,
+      "average_fps": 14.0,
+      "fps": {
+        "14": 611
+      },
+      "min_resolution": [
+        480,
+        200
+      ],
+      "average_resolution": [
+        480.0,
+        263.67921440261864
+      ],
+      "max_resolution": [
+        480,
+        854
+      ],
+      "resolutions": {
+        "480x270": 442,
+        "480x331": 1,
+        "480x205": 38,
+        "480x203": 7,
+        "480x240": 95,
+        "480x360": 4,
+        "480x334": 4,
+        "480x854": 2,
+        "480x200": 5,
+        "480x201": 2,
+        "480x352": 8,
+        "480x206": 1,
+        "480x253": 1,
+        "480x265": 1
+      }
+    },
+    "relevant_docs_statistics": {
+      "num_relevant_docs": 1833,
+      "min_relevant_docs_per_query": 3,
+      "average_relevant_docs_per_query": 3.0,
+      "max_relevant_docs_per_query": 3,
+      "unique_relevant_docs": 12,
+      "num_missing_query_ids": 0,
+      "num_missing_corpus_ids": 0,
+      "queries_with_all_gold_black_or_white": 0
+    },
+    "top_ranked_statistics": null
+  }
+}

@@ -9,6 +9,12 @@ from .avmeme_exam_classification import (
 from .birdsnap import BirdsnapZeroShotClassification
 from .breakfast_classification import BreakfastZeroShotClassification
 from .caltech101 import Caltech101ZeroShotClassification
+from .camerabench_zeroshot import (
+    CameraBenchRotationZeroShot,
+    CameraBenchSpeedZeroShot,
+    CameraBenchSteadinessZeroShot,
+    CameraBenchTranslationZeroShot,
+)
 from .cifar import CIFAR10ZeroShotClassification, CIFAR100ZeroShotClassification
 from .clevr import CLEVR, CLEVRCount
 from .country211 import Country211ZeroShotClassification
@@ -89,6 +95,10 @@ __all__ = [
     "CIFAR100ZeroShotClassification",
     "CLEVRCount",
     "Caltech101ZeroShotClassification",
+    "CameraBenchRotationZeroShot",
+    "CameraBenchSpeedZeroShot",
+    "CameraBenchSteadinessZeroShot",
+    "CameraBenchTranslationZeroShot",
     "Country211ZeroShotClassification",
     "DTDZeroShotClassification",
     "EuroSATZeroShotClassification",
