@@ -51,9 +51,9 @@ class FaissCache:
             raise ValueError(msg)
         if not item:
             return
-        width = int(vectors.shape[1])
-        if not width or (self.vector_dim is not None and width != self.vector_dim):
-            msg = f"Cannot add vectors of width {width} to a cache with dimension {self.vector_dim}."
+        dim = int(vectors.shape[1])
+        if not dim or (self.vector_dim is not None and dim != self.vector_dim):
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
             raise ValueError(msg)
 
         start_id = len(self.hash_to_index)
@@ -70,10 +70,10 @@ class FaissCache:
         if not vectors_to_add:
             return
         vectors_array = np.vstack(vectors_to_add).astype(np.float32)
-        if self.index is None:
-            self.vector_dim = width
-            self.index = faiss.IndexFlatL2(self.vector_dim)
-        self.index.add(vectors_array)
+        index = self.index if self.index is not None else faiss.IndexFlatL2(dim)
+        index.add(vectors_array)
+        self.index = index
+        self.vector_dim = dim
         self.hash_to_index.update(pending)
 
     def get_vector(self, item: dict[str, Any]) -> Array | None:

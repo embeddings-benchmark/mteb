@@ -77,24 +77,19 @@ class SparseCache(_RaggedCacheBase):
         import torch
 
         if vectors.ndim == 1 and len(item) == 1:
-            if isinstance(vectors, torch.Tensor) and vectors.is_sparse:
-                coalesced = vectors.coalesce()
-                indices = coalesced.indices()
-                vectors = torch.sparse_coo_tensor(
-                    torch.cat((torch.zeros_like(indices), indices), dim=0),
-                    coalesced.values(),
-                    (1, vectors.shape[0]),
-                )
-            else:
-                vectors = vectors[None, :]
+            vectors = (
+                vectors.unsqueeze(0)
+                if isinstance(vectors, torch.Tensor)
+                else vectors[None, :]
+            )
         if vectors.ndim != 2 or len(vectors) != len(item):
             msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
             raise ValueError(msg)
         if not item:
             return
-        width = int(vectors.shape[1])
-        if not width:
-            msg = f"Cannot add vectors of width {width} to a cache with dimension {self.vector_dim}."
+        dim = int(vectors.shape[1])
+        if not dim:
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
             raise ValueError(msg)
         is_sparse = isinstance(vectors, torch.Tensor) and vectors.is_sparse
         if self.vector_dim is not None:
@@ -103,17 +98,17 @@ class SparseCache(_RaggedCacheBase):
                     f"SparseCache in {self.directory} stores {'sparse' if self.is_sparse else 'dense'} "
                     f"vectors, but {'sparse' if is_sparse else 'dense'} vectors were added."
                 )
-            if width != self.vector_dim:
+            if dim != self.vector_dim:
                 raise ValueError(
                     f"SparseCache in {self.directory} stores vectors of dimension {self.vector_dim}, "
-                    f"but vectors of dimension {width} were added."
+                    f"but vectors of dimension {dim} were added."
                 )
 
         positions, hashes = self._new_items(item)
         if positions:
             entries, lengths = self._nonzero_entries(vectors, positions)
             if self.vector_dim is None:
-                self.vector_dim = width
+                self.vector_dim = dim
                 self.is_sparse = is_sparse
             self._append_items(hashes, entries, lengths)
 

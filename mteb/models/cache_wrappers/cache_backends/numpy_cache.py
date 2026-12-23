@@ -41,14 +41,14 @@ class NumpyCache:
             raise ValueError(msg)
         if not item:
             return
-        width = vectors.shape[1]
-        if not width or (self.vector_dim is not None and width != self.vector_dim):
-            msg = f"Cannot add vectors of width {width} to a cache with dimension {self.vector_dim}."
+        dim = vectors.shape[1]
+        if not dim or (self.vector_dim is not None and dim != self.vector_dim):
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
             raise ValueError(msg)
 
         try:
             if self.vector_dim is None:
-                self.vector_dim = width
+                self.vector_dim = dim
                 self._initialize_vectors_file()
                 self._save_dimension()
                 logger.info(f"Initialized vector dimension to {self.vector_dim}")
