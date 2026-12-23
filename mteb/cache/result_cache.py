@@ -1745,13 +1745,4 @@ def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
             f"results repository has results for revision {remote_result.dataset_revision}. Rerun the task to submit it."
         )
         return False
-    remote_scores = {
-        (split, score["hf_subset"])
-        for split, scores in remote_result.scores.items()
-        for score in scores
-    }
-    return any(
-        (split, score["hf_subset"]) not in remote_scores
-        for split, scores in local_result.scores.items()
-        for score in scores
-    )
+    return not local_result._split_subsets().issubset(remote_result._split_subsets())

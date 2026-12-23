@@ -871,30 +871,29 @@ def test_copy_results_action_reverts_partial_copy_on_failure(tmp_path: Path):
 
 
 def test_copy_results_action_counts_resumed_results_once(tmp_path: Path):
-    """A run resumed from the repository's results already includes their time and phases"""
+    """Submitting a resumed run should preserve its totals and phases."""
     model = MockSentenceTransformer()
     cache = ResultCache(tmp_path)
     task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
-    first_subset, *other_subsets = task.hf_subsets
-    task.hf_subsets = [first_subset]
-    mteb.evaluate(model, task, cache=cache, co2_tracker=False)
-    # the results repository already holds the first subset
-    cache.remote_repo_path.mkdir()
-    shutil.move(tmp_path / "results", cache.remote_results_path)
-
-    task.hf_subsets = [first_subset, *other_subsets]
-    model_result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
-    local_file = next((tmp_path / "results").rglob(f"{task.metadata.name}.json"))
-    local = TaskResult.from_disk(local_file)
-    CopyResultsAction(
-        {model_result.model_meta: [local_file]}, cache.remote_results_path
-    ).do()
-
-    submitted = TaskResult.from_disk(
-        next(cache.remote_results_path.rglob(f"{task.metadata.name}.json"))
+    subsets = task.hf_subsets
+    task.hf_subsets = subsets[:1]
+    first = mteb.evaluate(model, task, cache=None, co2_tracker=False)
+    remote = cache.get_task_result_path(
+        task.metadata.name, first.model_meta, remote=True
     )
-    assert submitted.evaluation_time == local.evaluation_time
-    assert submitted.evaluation_phases == local.evaluation_phases
+    remote.parent.mkdir(parents=True)
+    first.task_results[0].kg_co2_emissions = 0.05
+    first.task_results[0].to_disk(remote)
+
+    task.hf_subsets = subsets
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    local = cache.get_task_result_path(task.metadata.name, first.model_meta)
+    CopyResultsAction({first.model_meta: [local]}, cache.remote_results_path).do()
+
+    submitted = TaskResult.from_disk(remote)
+    assert submitted.kg_co2_emissions == 0.05
+    assert submitted.evaluation_time == resumed.task_results[0].evaluation_time
+    assert submitted.evaluation_phases == resumed.task_results[0].evaluation_phases
 
 
 def test_submit_results(tmp_path: Path):
