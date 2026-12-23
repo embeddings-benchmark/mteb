@@ -163,7 +163,12 @@ def _resolve_model_prompts(
     # stores non-None values in it.
     built_in_prompts = cast("dict[str, str] | None", getattr(model, "prompts", None))
     if built_in_prompts and not model_prompts:
-        model_prompts = built_in_prompts
+        model_prompts = dict(built_in_prompts)
+        # sentence-transformers also accepts these names for the document prompt
+        for name in ("passage", "corpus"):
+            document_prompt = model_prompts.pop(name, None)
+            if document_prompt and not model_prompts.get(PromptType.document.value):
+                model_prompts[PromptType.document.value] = document_prompt
     elif model_prompts and built_in_prompts:
         msg = f"Model prompts specified, these will overwrite the default model prompts. Current prompts will be:\n {model_prompts}"
         logger.warning(msg)
