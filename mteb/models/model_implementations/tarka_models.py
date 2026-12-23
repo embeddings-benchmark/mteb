@@ -376,4 +376,5 @@ tarka_embedding_350m_v1 = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=Tarka_Embedding_350M_V1_CITATION,
+    extra_requirements_groups=["transformers<5.2"],
 )

@@ -141,4 +141,6 @@ Youtu_Embedding_V1 = ModelMeta(
   archivePrefix={arXiv},
   url={https://arxiv.org/abs/2508.11442},
 }""",
+    # sentence-transformers 5.4 leaves the first token of the text out of the mean when the prompt ends in a space
+    extra_requirements_groups=["sentence-transformers<5.4", "transformers<4.54"],
 )

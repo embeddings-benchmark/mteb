@@ -58,6 +58,8 @@ zeroentropy_zembed_1 = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
+    # sentence-transformers 5.4 no longer calls the model's own tokenize(), which appends its suffix
+    extra_requirements_groups=["sentence-transformers<5.4"],
 )
 
 
