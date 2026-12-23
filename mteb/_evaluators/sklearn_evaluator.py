@@ -3,6 +3,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, Protocol
 
+from sklearn.base import clone
+from sklearn.linear_model import LogisticRegression
+
 from mteb._fast_column import fast_column_to_list
 
 from .evaluator import Evaluator
@@ -54,5 +57,19 @@ class SklearnEvaluator(Evaluator):
     ) -> NDArray[np.integer | np.floating]:
         y_train = fast_column_to_list(self.train_dataset, self.label_column_name)
         logger.info("Running - Fitting classifier...")
-        self.evaluator_model.fit(train_embeddings, y_train)
-        return self.evaluator_model.predict(test_embeddings)
+        evaluator_model = self.evaluator_model
+        evaluator_model.fit(train_embeddings, y_train)
+        if (
+            isinstance(evaluator_model, LogisticRegression)
+            and evaluator_model.n_iter_.max() == 0
+        ):
+            # With many balanced classes the initial gradient can already be below `tol`, which leaves all weights at
+            # zero. Only refit in this case, so that scores of other fits do not change.
+            # https://github.com/embeddings-benchmark/mteb/issues/6511
+            tol = evaluator_model.tol * 1e-2
+            logger.warning(
+                f"LogisticRegression stopped before the first iteration, refitting with tol={tol:g}."
+            )
+            evaluator_model = clone(evaluator_model).set_params(tol=tol)
+            evaluator_model.fit(train_embeddings, y_train)
+        return evaluator_model.predict(test_embeddings)
