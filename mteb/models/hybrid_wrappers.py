@@ -140,6 +140,12 @@ class HybridSearch:
             experiment_kwargs["sub_model_top_k"] = sub_model_top_k
         if fusion_strategy == "rrf" and rrf_k != 60:
             experiment_kwargs["rrf_k"] = rrf_k
+        sub_model_kwargs = [
+            m.mteb_model_meta.experiment_kwargs if m.mteb_model_meta else None
+            for m in self.wrapped_models
+        ]
+        if any(sub_model_kwargs):
+            experiment_kwargs["sub_model_kwargs"] = sub_model_kwargs
 
         self.mteb_model_meta = ModelMeta.create_empty(
             overwrites={
