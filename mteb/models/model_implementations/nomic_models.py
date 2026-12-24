@@ -28,10 +28,15 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
         model_prompts: dict[str, str] | None = None,
         **kwargs: Any,
     ):
+        from sentence_transformers.models import Normalize
+
         self.model_name = model_name
         super().__init__(
             model_name, revision, device=device, model_prompts=model_prompts, **kwargs
         )
+        # all checkpoints but v1.5 end with a Normalize module, encode normalizes instead
+        if isinstance(self.model[-1], Normalize):
+            del self.model[-1]
 
     def to(self, device: torch.device) -> None:
         self.model.to(device)
@@ -62,10 +67,6 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
         normalize = task_metadata.type not in (  # noqa: PLR6201
             "Classification",
             "MultilabelClassification",
-            "PairClassification",
-            "Reranking",
-            "STS",
-            "Summarization",
         )
         emb = self.model.encode(
             sentences,
@@ -73,18 +74,16 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
             batch_size=batch_size,
             **kwargs,
         )
+        if not isinstance(emb, torch.Tensor):
+            emb = torch.tensor(emb)
         # v1.5 has a non-trainable layer norm to unit normalize the embeddings for binary quantization
         # the outputs are similar to if we just normalized but keeping the same for consistency
         if self.model_name == "nomic-ai/nomic-embed-text-v1.5":
-            if not isinstance(emb, torch.Tensor):
-                emb = torch.tensor(emb)
             emb = F.layer_norm(emb, normalized_shape=(emb.shape[1],))
-            if normalize:
-                emb = F.normalize(emb, p=2, dim=1)
+        if normalize:
+            emb = F.normalize(emb, p=2, dim=1)
 
-        if isinstance(emb, torch.Tensor):
-            emb = emb.cpu().detach().float().numpy()
-        return emb
+        return emb.cpu().detach().float().numpy()
 
 
 nomic_training_data = {
