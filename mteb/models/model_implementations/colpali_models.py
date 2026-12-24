@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
@@ -11,6 +11,8 @@ from mteb.similarity_functions import _is_ragged, max_sim
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import torch
     from PIL import Image
     from torch.utils.data import DataLoader
@@ -47,18 +49,18 @@ def _unpack_batch(outs: torch.Tensor, inputs: dict[str, Any]) -> list[torch.Tens
     return list(outs_cpu)
 
 
-def _pack_embeddings(all_embeds: list[torch.Tensor]) -> Array:
+def _pack_embeddings(
+    all_embeds: list[torch.Tensor],
+) -> torch.Tensor | list[torch.Tensor]:
     """Keep variable-length multi-vector token tensors unpadded; stack single-vector ones."""
     import torch
 
     if all_embeds and all_embeds[0].ndim == 2:
-        return cast("Array", all_embeds)
-    return torch.nn.utils.rnn.pad_sequence(
-        all_embeds, batch_first=True, padding_value=0
-    )
+        return all_embeds
+    return torch.stack(all_embeds)
 
 
-def _is_multi_vector(a: Array, b: Array) -> bool:
+def _is_multi_vector(a: Array | Sequence[Array], b: Array | Sequence[Array]) -> bool:
     return (
         _is_ragged(a)
         or _is_ragged(b)
@@ -110,7 +112,7 @@ class ColPaliEngineWrapper(AbsEncoder):
         hf_subset: str,
         prompt_type: PromptType | None = None,
         **kwargs: Any,
-    ) -> Array:
+    ) -> torch.Tensor | list[torch.Tensor]:
         import torch
 
         text_embeddings = None
@@ -126,15 +128,11 @@ class ColPaliEngineWrapper(AbsEncoder):
                     "The number of texts and images must have the same length"
                 )
             if isinstance(text_embeddings, list) or isinstance(image_embeddings, list):
-                return cast(
-                    "Array",
-                    [
-                        torch.cat([t, im], dim=0)
-                        for t, im in zip(text_embeddings, image_embeddings, strict=True)
-                    ],
-                )
-            fused_embeddings = torch.cat([text_embeddings, image_embeddings], dim=1)
-            return fused_embeddings
+                return [
+                    torch.cat([t, im], dim=0)
+                    for t, im in zip(text_embeddings, image_embeddings, strict=True)
+                ]
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -149,7 +147,7 @@ class ColPaliEngineWrapper(AbsEncoder):
         images: DataLoader[BatchedInput],
         batch_size: int = 32,
         **kwargs: Any,
-    ) -> Array:
+    ) -> torch.Tensor | list[torch.Tensor]:
         import torch
         import torchvision.transforms.functional as F
         from PIL import Image
@@ -177,7 +175,7 @@ class ColPaliEngineWrapper(AbsEncoder):
         texts: DataLoader[BatchedInput],
         batch_size: int = 32,
         **kwargs: Any,
-    ) -> Array:
+    ) -> torch.Tensor | list[torch.Tensor]:
         import torch
 
         all_embeds = []
@@ -211,7 +209,9 @@ class ColPaliEngineWrapper(AbsEncoder):
             "Fused embeddings are not supported yet. Please use get_text_embeddings or get_image_embeddings."
         )
 
-    def similarity(self, a: Array, b: Array) -> Array:
+    def similarity(
+        self, a: Array | Sequence[Array], b: Array | Sequence[Array]
+    ) -> torch.Tensor:
         if _is_multi_vector(a, b):
             return max_sim(a, b)
         return self.processor.score(a, b, device=self.device)
