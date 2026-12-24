@@ -471,6 +471,10 @@ from .real_mm_rag_retrieval import (
 from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
 from .rt1_retrieval import RT1T2VRetrieval, RT1V2TRetrieval
+from .scholar_catalyst_retrieval import (
+    ScholarCatalystCoreRetrieval,
+    ScholarCatalystSubfieldRetrieval,
+)
 from .sci_fact_retrieval import SciFact
 from .sci_mmir_i2t_retrieval import SciMMIRI2TRetrieval
 from .sci_mmir_t2i_retrieval import SciMMIRT2IRetrieval
@@ -1018,6 +1022,8 @@ __all__ = [
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",
     "SSW60I2ARetrieval",
+    "ScholarCatalystCoreRetrieval",
+    "ScholarCatalystSubfieldRetrieval",
     "SciDocsDecontaminated",
     "SciFact",
     "SciFactDecontaminated",
