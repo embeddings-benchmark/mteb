@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.similarity_functions import _is_ragged, max_sim
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
@@ -24,6 +25,46 @@ _REQUIREMENT_GROUPS = (
     "image",
     "colpali_engine>=0.3.12; python_version < '3.15'",
 )
+
+
+def _unpack_batch(outs: torch.Tensor, inputs: dict[str, Any]) -> list[torch.Tensor]:
+    """Move batch outputs to CPU float32, dropping intra-batch padding for multi-vector outputs."""
+    import torch
+
+    outs_cpu = outs.cpu().to(torch.float32)
+    if outs_cpu.ndim == 3:
+        mask = inputs.get("attention_mask")
+        if (
+            isinstance(mask, torch.Tensor)
+            and mask.ndim == 2
+            and mask.shape == outs_cpu.shape[:2]
+        ):
+            mask_bool = mask.cpu().bool()
+            return [
+                row[m] if m.any() else row[:1]
+                for row, m in zip(outs_cpu, mask_bool, strict=True)
+            ]
+    return list(outs_cpu)
+
+
+def _pack_embeddings(all_embeds: list[torch.Tensor]) -> Array:
+    """Keep variable-length multi-vector token tensors unpadded; stack single-vector ones."""
+    import torch
+
+    if all_embeds and all_embeds[0].ndim == 2:
+        return cast("Array", all_embeds)
+    return torch.nn.utils.rnn.pad_sequence(
+        all_embeds, batch_first=True, padding_value=0
+    )
+
+
+def _is_multi_vector(a: Array, b: Array) -> bool:
+    return (
+        _is_ragged(a)
+        or _is_ragged(b)
+        or getattr(a, "ndim", None) == 3
+        or getattr(b, "ndim", None) == 3
+    )
 
 
 class ColPaliEngineWrapper(AbsEncoder):
@@ -84,6 +125,14 @@ class ColPaliEngineWrapper(AbsEncoder):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
+            if isinstance(text_embeddings, list) or isinstance(image_embeddings, list):
+                return cast(
+                    "Array",
+                    [
+                        torch.cat([t, im], dim=0)
+                        for t, im in zip(text_embeddings, image_embeddings, strict=True)
+                    ],
+                )
             fused_embeddings = torch.cat([text_embeddings, image_embeddings], dim=1)
             return fused_embeddings
         if text_embeddings is not None:
@@ -119,12 +168,9 @@ class ColPaliEngineWrapper(AbsEncoder):
                 inputs = self.processor.process_images(imgs)
                 inputs = {k: v.to(self.device) for k, v in inputs.items()}
                 outs = self.encode_input(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
+                all_embeds.extend(_unpack_batch(outs, inputs))
 
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return _pack_embeddings(all_embeds)
 
     def get_text_embeddings(
         self,
@@ -146,12 +192,9 @@ class ColPaliEngineWrapper(AbsEncoder):
                 inputs = self.processor.process_texts(batch)
                 inputs = {k: v.to(self.device) for k, v in inputs.items()}
                 outs = self.encode_input(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
+                all_embeds.extend(_unpack_batch(outs, inputs))
 
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return _pack_embeddings(all_embeds)
 
     def get_fused_embeddings(
         self,
@@ -169,6 +212,8 @@ class ColPaliEngineWrapper(AbsEncoder):
         )
 
     def similarity(self, a: Array, b: Array) -> Array:
+        if _is_multi_vector(a, b):
+            return max_sim(a, b)
         return self.processor.score(a, b, device=self.device)
 
 
