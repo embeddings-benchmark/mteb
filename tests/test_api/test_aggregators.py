@@ -14,6 +14,7 @@ import pytest
 import mteb
 from mteb.benchmarks._create_table import SummaryTable
 from mteb.benchmarks.benchmark import Benchmark, CustomGroup, CustomGrouping
+from tests.conftest import _skip_if_datasets_too_old
 
 FULL_MODEL = "mteb/baseline-random-encoder"
 
@@ -591,3 +592,58 @@ def test_build_task_scores_trained_on_without_training_data():
     (row,) = build_task_scores(task, all_df=unified).rows
 
     assert row.trained_on is False
+
+
+@_skip_if_datasets_too_old
+@pytest.mark.parametrize("language", ["Catalan", "cat-Latn"])
+@pytest.mark.parametrize(
+    ("validation", "expected"), [(0.8, {"Whole": pytest.approx(0.6)}), (None, {})]
+)
+def test_language_filter_requires_only_selected_custom_group_cells(
+    monkeypatch, mock_mteb_cache, language, validation, expected
+):
+    import asyncio
+
+    pytest.importorskip("fastapi")
+    from mteb.api import aggregators, frames
+
+    task = mteb.get_task("CataloniaTweetClassification")
+    banking = mteb.get_task("Banking77Classification")
+    scoped = mteb.get_task(task.metadata.name, eval_splits=["test"])
+    bench = Benchmark(
+        name="filtered-custom-groups",
+        tasks=[task, banking],
+        aggregations=(
+            CustomGrouping(
+                name="Coverage",
+                groups=(CustomGroup(label="Whole", tasks=[task, banking]),),
+            ),
+            CustomGrouping(
+                name="Split",
+                groups=(CustomGroup(label="Test", tasks=[scoped]),),
+            ),
+        ),
+    )
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 4,
+            "task_name": [task.metadata.name] * 3 + [banking.metadata.name],
+            "subset": ["catalan", "catalan", "spanish", "default"],
+            "split": ["test", "validation", "test", "test"],
+            "language": [["cat-Latn"], ["cat-Latn"], ["spa-Latn"], ["eng-Latn"]],
+            "score": [0.4, validation, 0.2, 0.1],
+        }
+    ).drop_nulls()
+    monkeypatch.setattr(mteb, "get_benchmark", lambda name: bench)
+    monkeypatch.setattr(
+        frames, "_load_per_benchmark_frames", lambda: ({bench.name: frame}, frame)
+    )
+
+    summary = asyncio.run(
+        aggregators.build_benchmark_summary(bench.name, mock_mteb_cache, (language,))
+    )
+    assert summary.custom_groupings[0].groups[0].label == "Whole"
+    assert summary.rows[0].scores_by_custom_group == {
+        "Coverage": expected,
+        "Split": {"Test": 0.4},
+    }

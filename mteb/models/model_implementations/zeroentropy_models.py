@@ -58,6 +58,8 @@ zeroentropy_zembed_1 = ModelMeta(
       url={https://arxiv.org/abs/2509.12541},
 }""",
     contacts=None,
+    # sentence-transformers 5.4 no longer calls the model's own tokenize(), which appends its suffix
+    extra_requirements_groups=["sentence-transformers<5.4"],
 )
 
 
@@ -112,7 +114,7 @@ zeroentropy_zerank_1_small = ModelMeta(
     memory_usage_mb=3282,
     max_tokens=40960,
     embed_dim=2048,
-    license="cc-by-nc-4.0",
+    license="apache-2.0",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,

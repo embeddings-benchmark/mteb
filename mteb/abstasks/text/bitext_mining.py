@@ -5,7 +5,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any, ClassVar, TypedDict, cast
 
 import numpy as np
-from datasets import Dataset, DatasetDict
+from datasets import Dataset, DatasetDict, concatenate_datasets
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 from mteb._evaluators import BitextMiningEvaluator
@@ -314,22 +314,31 @@ class AbsTaskBitextMining(AbsTask):
         if self.dataset is None:
             raise ValueError("Dataset is not loaded.")
 
-        if self.metadata.is_multilingual:
+        if self.fast_loading:
+            # AbsTask.fast_load groups the default config by language pair.
+            splits: dict[str, list[Dataset]] = defaultdict(list)
+            for subset, subset_data in self.dataset.items():
+                for split, rows in subset_data.items():
+                    splits[str(split)].append(
+                        rows.add_column("lang", [subset] * len(rows))
+                    )
+            merged = DatasetDict(
+                {split: concatenate_datasets(parts) for split, parts in splits.items()}
+            )
+            merged.push_to_hub(repo_name, num_proc=num_proc, **kwargs)
+        elif self.metadata.is_multilingual and not self.parallel_subsets:
+            self._upload_dataset_to_hub(
+                repo_name, list(self._DEFAULT_PAIR[0]), num_proc=num_proc, **kwargs
+            )
+        elif self.metadata.is_multilingual:
             dataset: dict[str, dict[str, list[str]]] = defaultdict(dict)
             for config in self.metadata.eval_langs:
                 logger.info(f"Converting {config} of {self.metadata.name}")
 
-                if self.parallel_subsets:
-                    for split in self.dataset:
-                        sent_1, sent_2 = config.split("-")
-                        dataset[split][sent_1] = self.dataset[split][sent_1]  # ty: ignore[invalid-assignment]
-                        dataset[split][sent_2] = self.dataset[split][sent_2]  # ty: ignore[invalid-assignment]
-                else:
-                    sent_1, sent_2 = self._get_pairs(self.parallel_subsets)[0]
-                    lang_1, lang_2 = config.split("-")
-                    for split in self.dataset[config]:
-                        dataset[split][lang_1] = self.dataset[config][split][sent_1]  # ty: ignore[invalid-argument-type]
-                        dataset[split][lang_2] = self.dataset[config][split][sent_2]  # ty: ignore[invalid-argument-type]
+                for split in self.dataset:
+                    sent_1, sent_2 = config.split("-")
+                    dataset[split][sent_1] = self.dataset[split][sent_1]  # ty: ignore[invalid-assignment]
+                    dataset[split][sent_2] = self.dataset[split][sent_2]  # ty: ignore[invalid-assignment]
             dataset_dict = DatasetDict(
                 {split: Dataset.from_dict(dataset[split]) for split in dataset}
             )

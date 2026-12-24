@@ -15,6 +15,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _git(repo: Path, *args: str, check: bool = True) -> str:
+    """Run Git in the given directory and return stripped stdout."""
+    result = subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        check=check,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
 def check_uncommitted_changes(repo_path: Path) -> None:
     """Detect staged/uncommitted changes that would corrupt result submission."""
     try:

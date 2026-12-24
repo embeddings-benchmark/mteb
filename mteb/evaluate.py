@@ -428,7 +428,7 @@ def _check_model_modalities(
 
 
 def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    """Check if the cached scores were reranked from another first stage or `top_k` than the task's (see `convert_to_reranking`)."""
     first_stage = getattr(task, "_previous_results_model_meta", None)
     return any(
         score.get("previous_results_model_meta") != first_stage
@@ -466,7 +466,7 @@ def _check_cache(
             task, existing_results
         ):
             logger.info(
-                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+                f"Cached results for {task.metadata.name} come from another first stage or `top_k`, ignoring them."
             )
             existing_results = None
 

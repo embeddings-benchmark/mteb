@@ -82,6 +82,8 @@ text2vec_base_multilingual = ModelMeta(
     name="shibing624/text2vec-base-multilingual",
     languages=text2vec_multi_langs,
     open_weights=True,
+    # transformers 5 builds a WordPiece tokenizer, but the vocabulary is a Unigram one
+    extra_requirements_groups=["transformers<5"],
     revision="6633dc49e554de7105458f8f2e96445c6598e9d1",
     release_date="2023-06-22",
     # While it can be loaded with SBERT, it has one suspicious file according to huggingface

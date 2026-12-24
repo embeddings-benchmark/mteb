@@ -163,7 +163,12 @@ def _resolve_model_prompts(
     # stores non-None values in it.
     built_in_prompts = cast("dict[str, str] | None", getattr(model, "prompts", None))
     if built_in_prompts and not model_prompts:
-        model_prompts = built_in_prompts
+        model_prompts = dict(built_in_prompts)
+        # sentence-transformers also accepts these names for the document prompt
+        for name in ("passage", "corpus"):
+            document_prompt = model_prompts.pop(name, None)
+            if document_prompt and not model_prompts.get(PromptType.document.value):
+                model_prompts[PromptType.document.value] = document_prompt
     elif model_prompts and built_in_prompts:
         msg = f"Model prompts specified, these will overwrite the default model prompts. Current prompts will be:\n {model_prompts}"
         logger.warning(msg)
@@ -773,6 +778,7 @@ class CrossEncoderWrapper:
         """
         is_multimodal = _setup_modality_collator(
             loader,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -853,7 +859,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
     Supports both text-only and multimodal (text + image + audio + video) inputs, following the
     same auto-detection pattern as `SentenceTransformerEncoderWrapper`: when the input dataset
-    exposes image/audio/video features, the encode method attaches the matching collator and feeds
+    exposes supported image/audio/video features, the encode method attaches the matching collator and feeds
     the model per-sample modality dicts; otherwise it uses the text-only fast path.
 
     Args:
@@ -965,6 +971,7 @@ class SparseEncoderWrapper(AbsEncoder):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -1380,6 +1387,7 @@ class MultiVectorWrapper(MultiVectorSearchEncoderWrapper):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,

@@ -1,8 +1,28 @@
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import (
     ModelMeta,
     ScoringFunction,
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+_INF_PRO_QUERY_INSTRUCTION = (
+    "Given a web search query, retrieve relevant passages that answer the query"
+)
+
+_inf_pro_prompts = {
+    "AppsRetrieval": _INF_PRO_QUERY_INSTRUCTION,
+    "COIRCodeSearchNetRetrieval": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeFeedbackMT": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeFeedbackST": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeSearchNetCCRetrieval": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeSearchNetRetrieval": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeTransOceanContest": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeTransOceanDL": _INF_PRO_QUERY_INSTRUCTION,
+    "CosQA": _INF_PRO_QUERY_INSTRUCTION,
+    "StackOverflowQA": _INF_PRO_QUERY_INSTRUCTION,
+    "SyntheticText2SQL": _INF_PRO_QUERY_INSTRUCTION,
+    "CodeEditSearchRetrieval": _INF_PRO_QUERY_INSTRUCTION,
+}
 
 inf_retriever_v1_training_data = {
     # eng_Latn
@@ -47,6 +67,10 @@ INF_RETRIEVER_CITATION = """@misc{yang_inf-retriever-v1_2025,
 inf_retriever_v1 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
+        # The remote modeling_qwen.py calls DynamicCache.get_usable_length(),
+        # which newer transformers 4.x releases no longer have; encoding never
+        # needs the KV cache. It also reads config.rope_theta, gone in transformers 5.
+        config_kwargs={"use_cache": False},
         trust_remote_code=True,
     ),
     name="infly/inf-retriever-v1",
@@ -69,14 +93,12 @@ inf_retriever_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=inf_retriever_v1_training_data,
+    extra_requirements_groups=["transformers<5"],
     citation=INF_RETRIEVER_CITATION,
 )
 
 inf_retriever_v1_1_5b = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
-    loader_kwargs=dict(
-        trust_remote_code=True,
-    ),
     name="infly/inf-retriever-v1-1.5b",
     model_type=["dense"],
     languages=["eng-Latn", "zho-Hans"],
@@ -97,14 +119,18 @@ inf_retriever_v1_1_5b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=inf_retriever_v1_training_data,
+    # the config sets is_causal=False, which older versions ignore
+    extra_requirements_groups=["transformers>=5.2.0"],
     citation=INF_RETRIEVER_CITATION,
 )
 
 inf_retriever_v1_1_5b_pro = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        trust_remote_code=True,
-        processor_kwargs={"model_max_length": 8192},
+        instruction_template="Instruct: {instruction}\nQuery: ",
+        apply_instruction_to_passages=False,
+        prompts_dict=_inf_pro_prompts,
+        max_seq_length=8192,
     ),
     name="infly/inf-retriever-v1-1.5b-pro",
     model_type=["dense"],
@@ -140,4 +166,6 @@ inf_retriever_v1_1_5b_pro = ModelMeta(
         "SyntheticText2SQL",
     },
     citation=None,
+    # the config sets is_causal=False, which older versions ignore
+    extra_requirements_groups=["transformers>=5.2.0"],
 )

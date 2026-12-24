@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mteb"
-version = "2.28.14"
+version = "2.28.15"
 description = "Massive Text Embedding Benchmark"
 readme = "README.md"
 authors = [
@@ -501,18 +501,18 @@ max-args = 9
 addopts = """
     -ra
     --reruns 3
-    --only-rerun requests.exceptions.ReadTimeout
-    --only-rerun huggingface_hub.errors.HfHubHTTPError
-    --only-rerun huggingface_hub.errors.LocalEntryNotFoundError
+    --only-rerun ReadTimeout
+    --only-rerun HfHubHTTPError
+    --only-rerun LocalEntryNotFoundError
     --only-rerun FileNotFoundError
     --durations=5
     --reruns-delay 10
 """
 # -ra -> # show extra test summary info for skipped, failed, etc.
 # --reruns 3 -> # Retry failed tests 3 times
-# requests.exceptions.ReadTimeout -> # HF Read timed out -> https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
-# huggingface_hub.errors.HfHubHTTPError -> # HF is unavailable, e.g. seen here: https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
-# huggingface_hub.errors.LocalEntryNotFoundError -> # Gateway Time-out from HF, e.g. seen here: https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
+# ReadTimeout -> # HF Read timed out -> https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
+# HfHubHTTPError -> # HF is unavailable, e.g. seen here: https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
+# LocalEntryNotFoundError -> # Gateway Time-out from HF, e.g. seen here: https://github.com/embeddings-benchmark/mteb/actions/runs/13275350693/job/37093688544
 # FileNotFoundError -> HF Cache is broken:  https://github.com/embeddings-benchmark/mteb/actions/runs/13302915091/job/37147507251?pr=2029
 # --durations=5 -> Show the 5 slowest tests
 # --reruns-delay 10 -> Delay between reruns in seconds to avoid running into the same issue again

@@ -121,6 +121,8 @@ sbintuitions_sarashina_embedding_v2_1b = ModelMeta(
     model_type=["dense"],
     languages=["jpn-Jpan"],
     open_weights=True,
+    # transformers 5 builds a BPE tokenizer, but the vocabulary is a Unigram one
+    extra_requirements_groups=["transformers<5"],
     revision="1f3408afaa7b617e3445d891310a9c26dd0c68a5",
     release_date="2025-07-30",
     n_parameters=1_224_038_144,
@@ -148,6 +150,8 @@ sbintuitions_sarashina_embedding_v1_1b = ModelMeta(
     model_type=["dense"],
     languages=["jpn-Jpan"],
     open_weights=True,
+    # transformers 5 builds a BPE tokenizer, but the vocabulary is a Unigram one
+    extra_requirements_groups=["transformers<5"],
     revision="d060fcd8984075071e7fad81baff035cbb3b6c7e",
     release_date="2024-11-22",
     n_parameters=1_224_038_144,

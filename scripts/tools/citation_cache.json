@@ -551,6 +551,16 @@
                 "note": ""
             }
         },
+        "baldrati_zero-shot_2023|||zero-shot composed image retrieval with textual inversion|2023": {
+            "stored_at": 1797641991.3686328,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-Shot Composed Image Retrieval with Textual Inversion",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "banar_blleqa_2026|10.18653/v1/2026.knowfm-1.4||b{ll}e{qa}: benchmarking {llm}s for grounded legal question-answering in {f}rench and {d}utch|2026": {
             "stored_at": 1797511833.3943949,
             "value": {
@@ -2766,6 +2776,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "WorldSense: Evaluating Real-world Omnimodal Understanding for Multimodal LLMs",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "honicke_jina-embeddings-v5-omni_2026||2605.08384|jina-embeddings-v5-omni: geometry-preserving embeddings via locked aligned towers|2026": {
+            "stored_at": 1798027175.8939416,
+            "value": {
+                "verdict": "OK",
+                "found_title": "jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
