@@ -1013,6 +1013,11 @@ def step_finalize():
     same_article = set().union(*(embedded[r["pageid"]] for r in queries)) - targets
 
     files = sorted(corpus - set(drop_v) - same_article)
+    # Two words ("Aerial video", "In Japan") rarely say which footage is meant. The
+    # videos of these queries stay in the corpus.
+    kept = [r for r in queries if len(r["caption"].split()) > 2]
+    counts["caption of at most two words"] += len(queries) - len(kept)
+    queries = kept
     save(queries, "final_queries.json")
     save(files, "final_corpus.json")
     for k, n in sorted(counts.items()):
