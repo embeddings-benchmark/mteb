@@ -20,9 +20,10 @@ action was clearly in view, and any second sounding action; a script then compar
 ran, so 568 of them stand before the last selected clip of their class in the final order. The same model looked at
 the kept clips again as spectrograms, with the label, and removed 16 plainly unusable ones
 (`spectrogram_check_verdicts.csv`: no visible event, masked by a steady noise, or tonal). The two CSVs cover only the
-910 and 611 clips looked at. Its output was checked only by another pass of the same model: shown 4 other frames of
-72 final clips (12 per class) without the label, it named the labelled class for 71. No person looked at or listened
-to the clips.
+910 and 611 clips looked at. The same model, shown 4 other frames of
+72 final clips (12 per class) without the label, named the labelled class for 71. Claude Opus 5.6 then checked
+all 366 final clips with the fixed prompt in `check_prompt.md`, also without the label, and named the labelled class
+for 364. No person looked at or listened to the clips.
 
 Each class is capped at 2 clips per video and 8 per participant, so that no single video or kitchen dominates a class
 (at most 15% of any query's relevant clips come from one participant). 2/8 is the stricter of the two cap settings
