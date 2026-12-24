@@ -68,7 +68,7 @@ Piperidis, Stelios},
     ):
         # convert label to a 0/1 label
         labels = self.dataset["train"]["label"]
-        lab2idx = {lab: idx for idx, lab in enumerate(set(labels))}
+        lab2idx = {lab: idx for idx, lab in enumerate(sorted(set(labels)))}
         self.dataset = self.dataset.map(
             lambda x: {"label": lab2idx[x["label"]]}, remove_columns=["label"]
         )
