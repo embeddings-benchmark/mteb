@@ -1,4 +1,4 @@
-# CommonsSpeciesI2VARetrieval / CommonsSpeciesVA2IRetrieval
+# CommonsSpeciesI2VRetrieval / CommonsSpeciesV2IRetrieval
 
 `create_data.py` builds both datasets from Wikimedia Commons files that Wikidata links to a species; the steps are
 listed at its top. `analyze.py` runs the content checks (OCR, media type, soundtrack, near-duplicates) on a GPU.

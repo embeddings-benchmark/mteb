@@ -1,8 +1,11 @@
-"""Build CommonsSpeciesI2VARetrieval and CommonsSpeciesVA2IRetrieval from Wikimedia Commons.
+"""Build CommonsSpeciesI2VRetrieval and CommonsSpeciesV2IRetrieval from Wikimedia Commons.
 
-Wikidata links a species to a photo (P18) and a video (P10). A photo query is relevant to the videos (with their
-soundtrack) of the same species, and the reverse for VA2I. Photos are only kept when they are by a different author
-than every video of the species.
+Wikidata links a species to a photo (P18) and a video (P10). A photo query is relevant to the videos of the same
+species, and the reverse for V2I. Photos are only kept when they are by a different author than every video of the
+species.
+
+The videos are stored without sound. The soundtrack is only used to select them: videos with speech, music or no
+sound are left out, because the tasks were first built with sound and the selection was kept.
 
     python create_data.py source    --work-dir WORK   # Wikidata: taxa with a video, their taxonomy and names
     python create_data.py meta      --work-dir WORK   # Commons API: author, uploader, licence, sha1, size, duration
@@ -945,15 +948,11 @@ def modifications(role, f, tr, kind):
     src = (
         "the Commons 480p transcode" if kind == "transcode480p" else "the original file"
     )
-    return (
-        f"video: {span}, taken from {src}; scaled to 360 px height at 15 fps and re-encoded as H.264 without sound; "
-        "the soundtrack of the same span downmixed to mono and resampled to 16 kHz (16-bit WAV, used where the task "
-        "has an audio column)"
-    )
+    return f"video: {span}, taken from {src}; scaled to 360 px height at 15 fps and re-encoded as H.264 without sound"
 
 
 def stage_export():
-    from datasets import Audio, Dataset, Features, Image, Value, Video
+    from datasets import Dataset, Features, Image, Value, Video
 
     files = jload(f"{CACHE}/files.json")
     taxa = jload(f"{SRC}/taxa.json")
@@ -1037,10 +1036,7 @@ def stage_export():
 
     def video_item(v):
         sha = files[v]["sha1"]
-        return vid(v), {
-            "video": f"{MEDIA}/video/{sha}.mp4",
-            "audio": f"{MEDIA}/audio/{sha}.wav",
-        }
+        return vid(v), {"video": f"{MEDIA}/video/{sha}.mp4"}
 
     def photo_item(p):
         return pid(p), {"image": f"{MEDIA}/image/{files[p]['sha1']}.jpg"}
@@ -1050,12 +1046,12 @@ def stage_export():
     video_corpus = sorted({v for q in pl for v in av[q]}, key=vid)
     photo_corpus = sorted({p for q in pl for p in photos[q]}, key=pid)
     tasks = {
-        "CommonsSpeciesI2VARetrieval": dict(
+        "CommonsSpeciesI2VRetrieval": dict(
             queries=[photo_item(p) for q in paired for p in photos[q]],
             corpus=[video_item(v) for v in video_corpus],
             qrels=[(pid(p), vid(v)) for q in paired for p in photos[q] for v in av[q]],
         ),
-        "CommonsSpeciesVA2IRetrieval": dict(
+        "CommonsSpeciesV2IRetrieval": dict(
             queries=[video_item(v) for q in paired for v in av[q]],
             corpus=[photo_item(p) for p in photo_corpus],
             qrels=[(vid(v), pid(p)) for q in paired for v in av[q] for p in photos[q]],
@@ -1095,7 +1091,7 @@ def stage_export():
                     ),
                 }
 
-    feature = {"image": Image(), "video": Video(), "audio": Audio(sampling_rate=16000)}
+    feature = {"image": Image(), "video": Video()}
     for name, t in tasks.items():
         root = f"{W}/dataset/{name}"
         shutil.rmtree(root, ignore_errors=True)

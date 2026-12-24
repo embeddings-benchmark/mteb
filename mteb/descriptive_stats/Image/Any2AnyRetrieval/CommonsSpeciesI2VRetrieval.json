@@ -6,17 +6,7 @@
         "number_of_characters": 0,
         "documents_text_statistics": null,
         "documents_image_statistics": null,
-        "documents_audio_statistics": {
-            "total_duration_seconds": 4537.1705625,
-            "min_duration_seconds": 4.5598125,
-            "average_duration_seconds": 25.77937819602273,
-            "max_duration_seconds": 30.015,
-            "unique_audios": 176,
-            "average_sampling_rate": 16000.0,
-            "sampling_rates": {
-                "16000": 176
-            }
-        },
+        "documents_audio_statistics": null,
         "documents_video_statistics": {
             "total_duration_seconds": 4544.066666666667,
             "total_frames": 68161,

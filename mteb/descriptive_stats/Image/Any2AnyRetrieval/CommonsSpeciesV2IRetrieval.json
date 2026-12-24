@@ -19,17 +19,7 @@
         "documents_video_statistics": null,
         "queries_text_statistics": null,
         "queries_image_statistics": null,
-        "queries_audio_statistics": {
-            "total_duration_seconds": 3960.329625,
-            "min_duration_seconds": 4.596,
-            "average_duration_seconds": 26.227348509933773,
-            "max_duration_seconds": 30.015,
-            "unique_audios": 151,
-            "average_sampling_rate": 16000.0,
-            "sampling_rates": {
-                "16000": 151
-            }
-        },
+        "queries_audio_statistics": null,
         "queries_video_statistics": {
             "total_duration_seconds": 3963.266666666667,
             "total_frames": 59449,

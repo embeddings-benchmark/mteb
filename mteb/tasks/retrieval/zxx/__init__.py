@@ -1,8 +1,8 @@
 from .abo_i2v_retrieval import ABOI2VRetrieval, ABOV2IRetrieval
 from .bridge_retrieval import BridgeV2VRetrieval
 from .commons_species_retrieval import (
-    CommonsSpeciesI2VARetrieval,
-    CommonsSpeciesVA2IRetrieval,
+    CommonsSpeciesI2VRetrieval,
+    CommonsSpeciesV2IRetrieval,
 )
 from .epic_kitchens_action_va2va_retrieval import EPICKitchensActionVA2VARetrieval
 from .evve_retrieval import EVVERetrieval
@@ -29,8 +29,8 @@ __all__ = [
     "ABOI2VRetrieval",
     "ABOV2IRetrieval",
     "BridgeV2VRetrieval",
-    "CommonsSpeciesI2VARetrieval",
-    "CommonsSpeciesVA2IRetrieval",
+    "CommonsSpeciesI2VRetrieval",
+    "CommonsSpeciesV2IRetrieval",
     "EPICKitchensActionVA2VARetrieval",
     "EVVERetrieval",
     "LIBEROI2VRetrieval",

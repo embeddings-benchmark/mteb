@@ -4,23 +4,23 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
-class CommonsSpeciesI2VARetrieval(AbsTaskRetrieval):
+class CommonsSpeciesI2VRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="CommonsSpeciesI2VARetrieval",
+        name="CommonsSpeciesI2VRetrieval",
         description=(
             "Species retrieval from Wikimedia Commons. The query is a photograph of a "
-            "species and the relevant documents are field videos of the same species, "
-            "with their original soundtrack. Species are linked to the files by Wikidata, "
-            "and a photo and its videos are always by different authors."
+            "species and the relevant documents are field videos of the same species. "
+            "Species are linked to the files by Wikidata, and a photo and its videos are "
+            "always by different authors."
         ),
-        reference="https://huggingface.co/datasets/mteb/CommonsSpeciesI2VARetrieval",
+        reference="https://huggingface.co/datasets/mteb/CommonsSpeciesI2VRetrieval",
         dataset={
-            "path": "mteb/CommonsSpeciesI2VARetrieval",
-            "revision": "b91bdd280a9e09c73dba1010759ef02e96bfcc61",
+            "path": "mteb/CommonsSpeciesI2VRetrieval",
+            "revision": "703e6dc32a70424c514ad7b0512336e5f74ff30c",
         },
         type="Any2AnyRetrieval",
-        category="i2va",
-        modalities=["image", "video", "audio"],
+        category="i2v",
+        modalities=["image", "video"],
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
@@ -35,28 +35,28 @@ class CommonsSpeciesI2VARetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=None,
         prompt={
-            "query": "Retrieve videos with sound that show the same species as the photograph."
+            "query": "Retrieve videos that show the same species as the photograph."
         },
     )
 
 
-class CommonsSpeciesVA2IRetrieval(AbsTaskRetrieval):
+class CommonsSpeciesV2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
-        name="CommonsSpeciesVA2IRetrieval",
+        name="CommonsSpeciesV2IRetrieval",
         description=(
             "Species retrieval from Wikimedia Commons. The query is a field video of a "
-            "species with its original soundtrack and the relevant documents are "
-            "photographs of the same species. Species are linked to the files by "
-            "Wikidata, and a video and its photos are always by different authors."
+            "species and the relevant documents are photographs of the same species. "
+            "Species are linked to the files by Wikidata, and a video and its photos are "
+            "always by different authors."
         ),
-        reference="https://huggingface.co/datasets/mteb/CommonsSpeciesVA2IRetrieval",
+        reference="https://huggingface.co/datasets/mteb/CommonsSpeciesV2IRetrieval",
         dataset={
-            "path": "mteb/CommonsSpeciesVA2IRetrieval",
-            "revision": "9ce65a7704fb06687565c06e9f2a53a40f2fa691",
+            "path": "mteb/CommonsSpeciesV2IRetrieval",
+            "revision": "3e2e287f91e43d83408ab8e4463aefc906c873a0",
         },
         type="Any2AnyRetrieval",
-        category="va2i",
-        modalities=["video", "audio", "image"],
+        category="v2i",
+        modalities=["video", "image"],
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
