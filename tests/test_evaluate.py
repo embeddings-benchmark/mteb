@@ -1,10 +1,12 @@
 import json
 import logging
 import shutil
+import sys
 from copy import copy
+from importlib.machinery import ModuleSpec
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 import sentence_transformers
@@ -326,7 +328,8 @@ def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
     task.hf_subsets = [first_subset]
     first = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
     task.hf_subsets = [first_subset, *other_subsets]
-    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    timer = TimingStack()
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False, timer=timer)[0]
 
     first_phases = first.evaluation_phases
     assert first_phases
@@ -334,6 +337,43 @@ def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
     new_phases = resumed.evaluation_phases[len(first_phases) :]
     assert {phase["subset"] for phase in new_phases} - {""} == set(other_subsets)
     assert min(phase["start"] for phase in new_phases) >= first.evaluation_time
+    assert len(timer.phases) == len(new_phases), "the timer only tracks this run"
+
+
+@pytest.mark.parametrize(("raise_error", "co2_tracker"), [(True, False), (False, True)])
+def test_evaluate_timer_gets_phases_of_all_tasks(
+    raise_error: bool, co2_tracker: bool, monkeypatch: pytest.MonkeyPatch
+):
+    """Test that the given timer gets the phases of all tasks, while each result only has its own"""
+    # stand-in for CO2 tracking, as the tests run without codecarbon
+    codecarbon = MagicMock(__spec__=ModuleSpec("codecarbon", None))
+    tracker = codecarbon.EmissionsTracker.return_value.__enter__.return_value
+    tracker.final_emissions = 0.0
+    monkeypatch.setitem(sys.modules, "codecarbon", codecarbon)
+
+    untimed_task = MockClassificationTask()
+    evaluate = untimed_task.evaluate
+
+    def evaluate_without_timer(*args: Any, timer: TimingStack, **kwargs: Any):
+        return evaluate(*args, **kwargs)
+
+    untimed_task.evaluate = evaluate_without_timer
+    timer = TimingStack()
+    timed, untimed = mteb.evaluate(
+        MockSentenceTransformer(),
+        [MockRetrievalTask(), untimed_task],
+        cache=None,
+        co2_tracker=co2_tracker,
+        raise_error=raise_error,
+        timer=timer,
+    )
+
+    untimed_names = [phase["name"] for phase in untimed.evaluation_phases]
+    assert untimed_names == ["Data loading", "Evaluation"]
+    timed_names = [phase["name"] for phase in timed.evaluation_phases]
+    assert [phase["name"] for phase in timer.phases] == [*timed_names, *untimed_names]
+    ends = [phase["end"] for phase in timer.phases]
+    assert ends == sorted(ends), "later tasks should be timed after earlier ones"
 
 
 @pytest.mark.parametrize("same_revision", [True, False])
