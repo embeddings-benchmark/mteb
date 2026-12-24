@@ -9,5 +9,6 @@ December 2026; re-running the offline steps (`select` onwards) on those cached r
 
 `decisions.json` lists drops made by Claude Opus 5.5 (Anthropic), a vision-language model, from contact sheets of
 the photos and video frames (44 videos, 42 photos and 57 queries), plus artwork-rule exceptions, files without an
-author statement and authors read from Commons file pages. No person reviewed these decisions; each one is listed
-with its reason so it can be checked.
+author statement and authors read from Commons file pages. Each one is listed with its reason. As a check, Claude
+Opus 5.6 judged 200 random final queries with the fixed prompt in `check_prompt.md` and found one that should have
+been dropped (photo and video probably from the same event). No person reviewed the decisions.
