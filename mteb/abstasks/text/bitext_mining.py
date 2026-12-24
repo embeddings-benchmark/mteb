@@ -192,6 +192,8 @@ class AbsTaskBitextMining(AbsTask):
                 encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
+                # Parallel tasks save all pairs together, and a resumed run only has the missing ones
+                merge=parallel,
             )
 
         if parallel:

@@ -318,6 +318,7 @@ class AbsTask(ABC):  # noqa: PLR0904
         hf_subset: str,
         *,
         encode_kwargs: EncodeKwargs,
+        merge: bool = False,
     ) -> None:
         """Saves the predictions of the model on the task to a json file.
 
@@ -328,6 +329,7 @@ class AbsTask(ABC):  # noqa: PLR0904
             hf_split: The split of the dataset (e.g. "test").
             encode_kwargs: Encoding options used to identify the experiment.
             hf_subset: The subset of the dataset (e.g. "en").
+            merge: Add the predictions to those already saved for the split instead of replacing them.
         """
         meta = model.mteb_model_meta
         experiment_name = meta._with_encode_kwargs(encode_kwargs).experiment_name
@@ -360,6 +362,11 @@ class AbsTask(ABC):  # noqa: PLR0904
         if hf_subset not in existing_results:
             existing_results[hf_subset] = {}
 
+        if merge:
+            predictions = {
+                **existing_results[hf_subset].get(hf_split, {}),
+                **cast("Mapping[str, Any]", predictions),
+            }
         existing_results[hf_subset][hf_split] = predictions
         with predictions_path.open("w", encoding="utf-8") as predictions_file:
             json.dump(existing_results, predictions_file)

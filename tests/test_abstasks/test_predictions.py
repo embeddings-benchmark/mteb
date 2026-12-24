@@ -6,10 +6,12 @@ from datasets import Dataset, DatasetDict
 from sklearn.metrics import v_measure_score
 
 import mteb
+from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import (
     MockBitextMiningTask,
     MockClassificationTask,
     MockImageTextPairClassificationTask,
+    MockMultilingualParallelBitextMiningTask,
     MockPairClassificationTask,
     MockRegressionTask,
     MockRetrievalTask,
@@ -180,6 +182,25 @@ def test_clustering_predictions_keep_skipped_cluster_sets(tmp_path: Path) -> Non
     assert len(predictions) == 2
     assert predictions[0] == [0, 0]
     assert v_measure_score([0, 1, 2], predictions[1]) == 1.0
+
+
+def test_parallel_bitext_predictions_keep_cached_pairs(tmp_path: Path) -> None:
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    pairs = MockMultilingualParallelBitextMiningTask.metadata.hf_subsets
+    for hf_subsets in (pairs[:1], pairs):
+        task = MockMultilingualParallelBitextMiningTask().filter_languages(
+            None, hf_subsets=hf_subsets
+        )
+        mteb.evaluate(
+            model,
+            task,
+            cache=ResultCache(tmp_path / "cache"),
+            prediction_folder=tmp_path / "predictions",
+        )
+
+    path = task._predictions_path(tmp_path / "predictions")
+    predictions = json.loads(path.read_text(encoding="utf-8"))
+    assert predictions["parallel"]["test"].keys() == set(pairs)
 
 
 def test_predictions_separate_runs(tmp_path: Path) -> None:
