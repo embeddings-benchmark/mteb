@@ -335,11 +335,11 @@ class Qwen3EmbeddingWrapper(InstructSentenceTransformerModel):
 def qwen3_embedding_loader(
     model_name_or_path: str, revision: str, **kwargs: Any
 ) -> EncoderProtocol:
-    kwargs.setdefault("prompts_dict", QWEN3_TASK_PROMPTS)
     return q3e_instruct_loader(
         model_name_or_path,
         revision,
         wrapper=Qwen3EmbeddingWrapper,
+        prompts_dict=QWEN3_TASK_PROMPTS,
         # the instruction for documents is empty in most tasks
         apply_instruction_to_passages=True,
         **kwargs,
