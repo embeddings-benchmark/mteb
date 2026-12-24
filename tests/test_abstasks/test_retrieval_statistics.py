@@ -119,3 +119,12 @@ def test_repeated_missing_ids_are_counted_once() -> None:
     )
     assert stats["num_missing_query_ids"] == 2  # q_missing, q_missing_2
     assert stats["num_missing_corpus_ids"] == 1  # d_missing (deduplicated)
+
+
+def test_unique_relevant_docs_ignores_zero_judgments() -> None:
+    relevant_docs = {"q1": {"d1": 1, "d2": 0}, "q2": {"d1": 1, "d3": 0}}
+    stats = calculate_relevant_docs_statistics(
+        relevant_docs, query_ids={"q1", "q2"}, corpus_ids={"d1", "d2", "d3"}
+    )
+    assert stats["num_relevant_docs"] == 2
+    assert stats["unique_relevant_docs"] == 1

@@ -401,6 +401,9 @@ def calculate_relevant_docs_statistics(
 ) -> RelevantDocsStatistics:
     qrel_query_ids = set(relevant_docs)
     qrel_corpus_ids = {doc for qid in relevant_docs for doc in relevant_docs[qid]}
+    relevant_corpus_ids = {
+        doc for docs in relevant_docs.values() for doc in docs if docs[doc] != 0
+    }
     # number of qrels that are not 0
     qrels_lengths = [
         sum(1 for doc_id in docs if docs[doc_id] != 0)
@@ -413,7 +416,7 @@ def calculate_relevant_docs_statistics(
         min_relevant_docs_per_query=min(qrels_lengths),
         average_relevant_docs_per_query=qrels_per_doc,
         max_relevant_docs_per_query=max(qrels_lengths),
-        unique_relevant_docs=len(qrel_corpus_ids),
+        unique_relevant_docs=len(relevant_corpus_ids),
         num_missing_query_ids=len(qrel_query_ids.difference(query_ids)),
         num_missing_corpus_ids=len(qrel_corpus_ids.difference(corpus_ids)),
         queries_with_all_gold_black_or_white=(
