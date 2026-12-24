@@ -6,6 +6,10 @@ from .commons_species_retrieval import (
 )
 from .epic_kitchens_action_va2va_retrieval import EPICKitchensActionVA2VARetrieval
 from .evve_retrieval import EVVERetrieval
+from .flickr_sound_source_retrieval import (
+    FlickrSoundSourceI2VARetrieval,
+    FlickrSoundSourceVA2IRetrieval,
+)
 from .libero_retrieval import LIBEROI2VRetrieval, LIBEROV2IRetrieval
 from .lp_music_caps import LPMusicCapsMTTA2TRetrieval, LPMusicCapsMTTT2ARetrieval
 from .maniskill_retrieval import ManiSkillI2VRetrieval, ManiSkillV2IRetrieval
@@ -33,6 +37,8 @@ __all__ = [
     "CommonsSpeciesV2IRetrieval",
     "EPICKitchensActionVA2VARetrieval",
     "EVVERetrieval",
+    "FlickrSoundSourceI2VARetrieval",
+    "FlickrSoundSourceVA2IRetrieval",
     "LIBEROI2VRetrieval",
     "LIBEROV2IRetrieval",
     "LPMusicCapsMTTA2TRetrieval",
