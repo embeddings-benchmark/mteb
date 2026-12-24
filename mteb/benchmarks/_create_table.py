@@ -290,6 +290,16 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
 
 _EXPERIMENT_ID_COL = "_experiment_id"
 
+# Codes that name the same language, for example "zho" (Chinese) and "cmn" (Mandarin).
+# The per-language tables count them as one.
+_LANGUAGE_ALIASES = {
+    "arb-Arab": "ara-Arab",
+    "cmn-Hans": "zho-Hans",
+    "cmo-Hans": "zho-Hans",  # MASSIVE results from before #6347
+    "kor-Kore": "kor-Hang",
+    "swh-Latn": "swa-Latn",
+}
+
 
 def _parse_experiment_kwargs(
     exp: str | dict[str, Any] | None,
@@ -1327,6 +1337,15 @@ def _create_per_task_table_from_benchmark_results(
     )
 
 
+def _unique_languages() -> pl.Expr:
+    """The ``language`` list with ``_LANGUAGE_ALIASES`` applied and each code once."""
+    return (
+        pl.col("language")
+        .list.eval(pl.element().replace(_LANGUAGE_ALIASES))
+        .list.unique()
+    )
+
+
 def _create_per_language_table_from_benchmark_results(
     pl_df: pl.DataFrame,
     language_view: list[str] | Literal["all"],
@@ -1364,16 +1383,16 @@ def _create_per_language_table_from_benchmark_results(
     pl_df = _null_incomplete_scores(
         pl_df, _incomplete_task_pairs(pl_df), keys=(*keys, "task_name")
     )
-    lazy = pl_df.lazy().select(*keys, "task_name", "language", "score")
+    lazy = (
+        pl_df.lazy()
+        .select(*keys, "task_name", "language", "score")
+        .with_columns(_unique_languages())
+    )
     if language_view != "all":
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
         )
-    lazy = (
-        lazy.with_columns(pl.col("language").list.unique())
-        .explode("language")
-        .drop_nulls("language")
-    )
+    lazy = lazy.explode("language").drop_nulls("language")
     if language_view != "all":
         lazy = lazy.filter(pl.col("language").is_in(language_view))
     # Streaming engine handles the explode → group_by chain on tens of millions of

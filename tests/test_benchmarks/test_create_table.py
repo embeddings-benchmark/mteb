@@ -501,6 +501,23 @@ def test_per_language_table_counts_repeated_language_once():
     assert table["eng"].to_list() == pytest.approx([0.6])
 
 
+@pytest.mark.parametrize("language_view", [["zho-Hans"], "all"])
+def test_per_language_table_joins_codes_of_one_language(language_view):
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 3,
+            "task_name": ["XNLI", "T2Reranking", "MassiveIntentClassification"],
+            "split": ["test"] * 3,
+            "subset": ["default"] * 3,
+            "language": [["zho-Hans"], ["cmn-Hans"], ["cmo-Hans"]],
+            "score": [0.9, 0.6, 0.3],
+        }
+    )
+    table = _create_per_language_table_from_benchmark_results(frame, language_view)
+    assert table.columns == ["Model", _EXPERIMENT_ID_COL, "zho-Hans"]
+    assert table["zho-Hans"].to_list() == pytest.approx([0.6])
+
+
 @_skip_if_datasets_too_old
 def test_per_language_table_leaves_out_partly_evaluated_tasks(
     mock_mteb_cache: ResultCache,

@@ -510,6 +510,26 @@ def test_per_language_rows_count_repeated_language_once():
     assert row.scores_by_language == pytest.approx({"English": 0.6, "German": 0.3})
 
 
+def test_per_language_rows_join_codes_of_one_language():
+    pytest.importorskip("fastapi")
+    from mteb.api.aggregators import _build_per_language_rows
+
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL] * 2,
+            "task_name": ["XNLI", "SemRel24STS"],
+            "split": ["test"] * 2,
+            "subset": ["ar", "arb"],
+            "language": [["ara-Arab"], ["arb-Arab"]],
+            "score": [0.9, 0.3],
+        }
+    )
+
+    [row] = _build_per_language_rows(frame)
+
+    assert row.scores_by_language == pytest.approx({"Arabic": 0.6})
+
+
 @pytest.mark.parametrize(
     ("splits", "expected_count", "expected_score"),
     [

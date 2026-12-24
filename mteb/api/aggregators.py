@@ -496,6 +496,7 @@ def _build_per_language_rows(
         _ensure_experiment_id,
         _incomplete_task_pairs,
         _null_incomplete_scores,
+        _unique_languages,
     )
 
     # One row per (model, experiment variant), matching Summary/Per-task.
@@ -511,7 +512,7 @@ def _build_per_language_rows(
     )
     grouped = (
         long_df.lazy()
-        .with_columns(pl.col("language").list.unique())
+        .with_columns(_unique_languages())
         .explode("language")
         # Average within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.
