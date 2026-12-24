@@ -50,6 +50,7 @@ Licenses = (
         "gemma",
         "eupl-1.2",
         "openmdw-1.1",
+        "bilge-community-1.0",
     ]
 )
 """The different licenses that a dataset or model can have. This list can be extended as needed."""
