@@ -16,7 +16,7 @@ class CommonsSpeciesI2VRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/mteb/CommonsSpeciesI2VRetrieval",
         dataset={
             "path": "mteb/CommonsSpeciesI2VRetrieval",
-            "revision": "703e6dc32a70424c514ad7b0512336e5f74ff30c",
+            "revision": "129a5f5aef2962700cbd7ac0c8828bbd45b1e821",
         },
         type="Any2AnyRetrieval",
         category="i2v",
@@ -24,11 +24,11 @@ class CommonsSpeciesI2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
-        date=("1992-01-01", "2026-11-18"),
+        date=("1983-04-01", "2026-11-18"),
         domains=["Nature", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # per file, from its Commons page (both tasks, 739 unique files): CC BY-SA 499, CC BY 179,
-        # public domain 43, CC0 18; listed per item in attribution.csv on the Hub
+        # per file, from its Commons page (both tasks, 1000 unique files): CC BY-SA 674, CC BY 240,
+        # public domain 57, CC0 29; listed per item in attribution.csv on the Hub
         license="multiple",
         annotations_creators="derived",
         dialect=[],
@@ -52,7 +52,7 @@ class CommonsSpeciesV2IRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/mteb/CommonsSpeciesV2IRetrieval",
         dataset={
             "path": "mteb/CommonsSpeciesV2IRetrieval",
-            "revision": "3e2e287f91e43d83408ab8e4463aefc906c873a0",
+            "revision": "66e4db585eb36e1eae9b83bffa78556695a84ea6",
         },
         type="Any2AnyRetrieval",
         category="v2i",
@@ -63,8 +63,8 @@ class CommonsSpeciesV2IRetrieval(AbsTaskRetrieval):
         date=("1983-04-01", "2026-11-18"),
         domains=["Nature", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # per file, from its Commons page (both tasks, 739 unique files): CC BY-SA 499, CC BY 179,
-        # public domain 43, CC0 18; listed per item in attribution.csv on the Hub
+        # per file, from its Commons page (both tasks, 1000 unique files): CC BY-SA 674, CC BY 240,
+        # public domain 57, CC0 29; listed per item in attribution.csv on the Hub
         license="multiple",
         annotations_creators="derived",
         dialect=[],

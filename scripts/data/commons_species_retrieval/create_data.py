@@ -4,21 +4,21 @@ Wikidata links a species to a photo (P18) and a video (P10). A photo query is re
 species, and the reverse for V2I. Photos are only kept when they are by a different author than every video of the
 species.
 
-The videos are stored without sound. The soundtrack is only used to select them: videos with speech, music or no
-sound are left out, because the tasks were first built with sound and the selection was kept.
+The videos are stored without sound. Only videos with an audio track were collected, because the tasks were first
+planned with sound; the soundtrack is not used otherwise.
 
     python create_data.py source    --work-dir WORK   # Wikidata: taxa with a video, their taxonomy and names
     python create_data.py meta      --work-dir WORK   # Commons API: author, uploader, licence, sha1, size, duration
     python create_data.py select    --work-dir WORK   # metadata filters and caps -> list of files to download
     python create_data.py download  --work-dir WORK
-    python create_data.py transcode --work-dir WORK   # 30 s of video at 360p/15 fps + 16 kHz mono WAV; photos to JPEG
-    python analyze.py --work-dir WORK frames decode audio asr ocr embed   # on a GPU
+    python create_data.py transcode --work-dir WORK   # 30 s of video at 360p/15 fps; photos to JPEG
+    python analyze.py --work-dir WORK frames decode ocr embed   # on a GPU
     python create_data.py export    --work-dir WORK   # content filters and review decisions -> WORK/dataset/<task>
 
-`decisions.csv` holds the keep/remove decisions a vision-language model made for the files and near-duplicate pairs
-that the automatic checks flagged, and `attribution_overrides.json` authors read from file pages whose author field is
-unusable. The script reads the live Wikidata and Commons, so a rebuild will not give exactly the same files; the
-`metadata` config of each Hub dataset (file page and sha1 of every item) is the frozen file list.
+`decisions.csv` holds the keep/remove decisions of a model review (see README.md), and `attribution_overrides.json`
+authors read from file pages whose author field is unusable. The script reads the live Wikidata and Commons, so a
+rebuild will not give exactly the same files; the `metadata` config of each Hub dataset (file page and sha1 of every
+item) is the frozen file list.
 """
 
 import argparse
@@ -625,7 +625,6 @@ def probe(path):
     return {
         "dur": dur,
         "video": any(s.get("codec_type") == "video" for s in st),
-        "audio": any(s.get("codec_type") == "audio" for s in st),
     }
 
 
@@ -642,10 +641,8 @@ def ffmpeg(args, out, min_bytes):
 def stage_transcode():
     files = jload(f"{CACHE}/files.json")
     info = jload(f"{CACHE}/transcode.json", {})
-    for d in ("video", "audio", "image"):
+    for d in ("video", "image"):
         os.makedirs(f"{MEDIA}/{d}", exist_ok=True)
-    # 16 kHz mono is the input format of most audio encoders
-    to_wav = "-vn -ac 1 -ar 16000 -c:a pcm_s16le".split()
     for title, role in jload(f"{CACHE}/download_list.json"):
         f = files[title]
         src = raw_path(f, role)
@@ -683,14 +680,6 @@ def stage_transcode():
             scale = "scale='trunc(iw*sar*360/ih/2)*2':360,setsar=1,fps=15"
             args = "-map 0:v:0 -an -c:v libx264 -preset medium -crf 23 -pix_fmt yuv420p -movflags +faststart"
             rec["ok"] = ffmpeg([*seek, "-vf", scale, *args.split()], out, 2000)
-            wav = f"{MEDIA}/audio/{f['sha1']}.wav"
-            # an audio stream without samples in the window counts as no audio track
-            if (
-                p["audio"]
-                and not ffmpeg([*seek, "-map", "0:a:0", *to_wav], wav, 2000)
-                and os.path.exists(wav)
-            ):
-                os.remove(wav)
             if rec["ok"]:
                 rec["dur"] = probe(out)["dur"]
         info[key] = rec
@@ -715,41 +704,10 @@ BAD_TYPES = {
 }
 DUP_FLAG = 0.80  # DINOv2 similarity from which a photo/video pair is reviewed (0.85 for two photos or two videos)
 DUP_AUTO = 0.93  # pairs from here on are removed unless reviewed
-NEAR_SILENT_DB = -50.0
-
-
-def audio_class(r):
-    """Coarse content of a soundtrack from loudness, AudioSet tags (AST) and voice activity."""
-    s = r["ast_sel"]
-    if r["rms_db"] < -90:
-        return "digital silence"
-    if r["p95_db"] < NEAR_SILENT_DB:
-        return "near-silent"
-    if (
-        s["Speech"][1] >= 0.5
-        or r["vad_sec"] >= 2.0
-        or s["Narration, monologue"][1] >= 0.3
-        or s["Conversation"][1] >= 0.3
-    ):
-        return "speech"
-    if s["Music"][1] >= 0.4 or s["Singing"][1] >= 0.4:
-        return "music"
-    animal = (
-        "Animal",
-        "Bird",
-        "Bird vocalization, bird call, bird song",
-        "Insect",
-        "Frog",
-    )
-    if max(s[k][1] for k in animal) >= 0.3:
-        return "natural: animal sound tagged"
-    if max(s["Wind"][1], s["Wind noise (microphone)"][1]) >= 0.3:
-        return "natural: wind or microphone noise only"
-    return "natural: other ambient sound"
 
 
 def name_tokens(t):
-    """Normalised names whose appearance in OCR text or a transcript names the species."""
+    """Normalised names whose appearance in OCR text names the species."""
     words = [w for w in (t.get("name") or "").split()]
     names = [t.get("name"), t.get("en"), *(t.get("names") or [])]
     return {norm(n) for n in words + names if n and len(norm(n)) >= 5}
@@ -773,14 +731,12 @@ def names_in(texts, tokens):
 
 
 def content_flags(pl, files):
-    """Automatic findings per "<role>:<sha1>": reasons to reject, reasons to review, and the soundtrack class."""
+    """Automatic findings per "<role>:<sha1>": reasons to reject and reasons to review."""
     import numpy as np
 
     taxa = jload(f"{SRC}/taxa.json")
     tr = jload(f"{CACHE}/transcode.json", {})
     dec = jload(f"{CACHE}/an_decode.json", {})
-    au = jload(f"{CACHE}/an_audio.json", {})
-    asr = jload(f"{CACHE}/an_asr.json", {})
     ocr = jload(f"{CACHE}/an_ocr.json", {})
     zs = jload(f"{CACHE}/an_zeroshot.json", {"probs": {}})["probs"]
     out = {}
@@ -790,7 +746,7 @@ def content_flags(pl, files):
             for title in t[role]:
                 f = files[title]
                 key = f"{role}:{f['sha1']}"
-                reject, review, audio = [], [], None
+                reject, review = [], []
                 if not os.path.exists(raw_path(f, role)):
                     reject.append("not downloaded")
                 elif not tr.get(key, {}).get("ok"):
@@ -827,24 +783,9 @@ def content_flags(pl, files):
                     }
                     if probs:
                         review.append("media type: " + max(probs, key=probs.get))
-                akey = f"audio:{f['sha1']}" if role == "video" else None
-                if akey in au:
-                    a = au[akey]
-                    audio = audio_class(a)
-                    text = asr.get(akey, {}).get("text", "")[:200]
-                    if text and names_in([text], tokens):
-                        review.append("transcript contains the species name")
-                    speech, music = a["ast_sel"]["Speech"][1], a["ast_sel"]["Music"][1]
-                    if audio.startswith("natural") and (
-                        speech >= 0.2 or a["vad_sec"] >= 0.5 or music >= 0.2
-                    ):
-                        review.append("borderline speech/music")
-                elif role == "video":
-                    audio = "no audio track"
                 out[key] = {
                     "reject": reject,
                     "review": review,
-                    "audio": audio,
                     "title": title,
                 }
     return out
@@ -966,44 +907,25 @@ def stage_export():
     key_of = lambda role, title: f"{role}:{files[title]['sha1']}"  # noqa: E731
 
     # 1. per-file content checks and review decisions
-    usable, natural_audio = {}, {}
+    usable = {}
     for t in pl.values():
         for role in ("video", "image"):
             for x in t[role]:
                 k = key_of(role, x)
                 fl, d = flags[k], decisions.get(k)
-                pending = [
-                    r
-                    for r in fl["review"]
-                    if not r.startswith(("borderline", "transcript"))
-                ]
                 if fl["reject"]:
                     why = fl["reject"][0]
                 elif d and d["decision"] == "remove":
-                    why = "removed by VLM review: " + d["reason"]
-                elif pending and not d:
-                    why = "flagged (%s) and not reviewed" % pending[0].split(":")[0]
+                    why = "removed by review: " + d["code"]
+                elif fl["review"] and not d:
+                    why = (
+                        "flagged (%s) and not reviewed" % fl["review"][0].split(":")[0]
+                    )
                 else:
                     why = None
                 usable[k] = why is None
                 if why:
                     drops[f"{role}: {why}"] += 1
-                    continue
-                if role == "video":
-                    # soundtracks with speech or music are not used; borderline cases only after a keep decision
-                    ad = decisions.get("audio:" + k)
-                    if ad:
-                        natural = ad["decision"] == "keep"
-                    else:
-                        doubtful = {
-                            "borderline speech/music",
-                            "transcript contains the species name",
-                        }
-                        audio = fl["audio"] or "no audio track"
-                        natural = audio.startswith("natural") and not doubtful & set(
-                            fl["review"]
-                        )
-                    natural_audio[k] = natural
 
     # 2. near-duplicates: reviewed pairs, and unreviewed pairs above DUP_AUTO
     for sim, a, b in duplicate_pairs():
@@ -1027,10 +949,6 @@ def stage_export():
         q: [p for p in t["image"] if usable.get(key_of("image", p))]
         for q, t in pl.items()
     }
-    av = {
-        q: [v for v in vs if natural_audio.get(key_of("video", v))]
-        for q, vs in videos.items()
-    }
     vid = lambda v: "v_" + files[v]["sha1"][:12]  # noqa: E731
     pid = lambda p: "i_" + files[p]["sha1"][:12]  # noqa: E731
 
@@ -1041,20 +959,24 @@ def stage_export():
     def photo_item(p):
         return pid(p), {"image": f"{MEDIA}/image/{files[p]['sha1']}.jpg"}
 
-    paired = sorted(q for q in pl if av[q] and photos[q])
+    paired = sorted(q for q in pl if videos[q] and photos[q])
     # the video corpus also holds videos of species without a usable photo, as distractors
-    video_corpus = sorted({v for q in pl for v in av[q]}, key=vid)
+    video_corpus = sorted({v for q in pl for v in videos[q]}, key=vid)
     photo_corpus = sorted({p for q in pl for p in photos[q]}, key=pid)
     tasks = {
         "CommonsSpeciesI2VRetrieval": dict(
             queries=[photo_item(p) for q in paired for p in photos[q]],
             corpus=[video_item(v) for v in video_corpus],
-            qrels=[(pid(p), vid(v)) for q in paired for p in photos[q] for v in av[q]],
+            qrels=[
+                (pid(p), vid(v)) for q in paired for p in photos[q] for v in videos[q]
+            ],
         ),
         "CommonsSpeciesV2IRetrieval": dict(
-            queries=[video_item(v) for q in paired for v in av[q]],
+            queries=[video_item(v) for q in paired for v in videos[q]],
             corpus=[photo_item(p) for p in photo_corpus],
-            qrels=[(vid(v), pid(p)) for q in paired for v in av[q] for p in photos[q]],
+            qrels=[
+                (vid(v), pid(p)) for q in paired for v in videos[q] for p in photos[q]
+            ],
         ),
     }
 
