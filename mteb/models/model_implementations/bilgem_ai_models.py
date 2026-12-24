@@ -3,7 +3,7 @@ from __future__ import annotations
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
-BILGE_CITATION = """@techreport{bilge2026,
+BILGE_CITATION = """@techreport{tubitakbilgembilgeteam_bilge_2026,
   title       = {Bilge: A Family of Turkish-First Large Language Models},
   author      = {{TÜBİTAK BİLGEM Bilge Team}},
   institution = {TÜBİTAK BİLGEM},
