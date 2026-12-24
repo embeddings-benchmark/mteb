@@ -603,6 +603,27 @@ def test_cache_preserves_vectors_after_invalid_batch(
         np.testing.assert_array_equal(reopened.get_vector(new), [3, 4])
 
 
+@pytest.mark.parametrize("stopped", ["during the index", "before index.json"])
+def test_faiss_cache_after_interrupted_save(tmp_path: Path, stopped: str) -> None:
+    pytest.importorskip("faiss")
+    index_file, map_file = tmp_path / "vectors.faiss", tmp_path / "index.json"
+    old, lost, new = {"text": "old"}, {"text": "lost"}, {"text": "new"}
+    with closing(FaissCache(tmp_path)) as cache:
+        cache.add([old], np.array([[1.0, 2.0]]))
+        cache.save()
+        saved_map = map_file.read_text()
+        cache.add([lost], np.array([[3.0, 4.0]]))
+    if stopped == "during the index":
+        index_file.write_bytes(index_file.read_bytes()[:20])
+    map_file.write_text(saved_map)
+
+    with closing(FaissCache(tmp_path)) as cache:
+        cache.add([new], np.array([[5.0, 6.0]]))
+        np.testing.assert_array_equal(cache.get_vector(new), [5, 6])
+        vector = cache.get_vector(old)
+        assert vector is None or vector.tolist() == [1, 2]
+
+
 def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
     a, b = {"text": "a"}, {"text": "b"}
     vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
