@@ -33,6 +33,21 @@ model_prompts = {
     PromptType.document.value: "passage: ",
 }
 
+# the authors use "query: " for symmetric tasks and for embeddings used as features
+# https://github.com/microsoft/unilm/blob/master/e5/mteb_except_retrieval_eval.py
+e5_prompts = {
+    **model_prompts,
+    "BitextMining": "query: ",
+    "Classification": "query: ",
+    "Clustering": "query: ",
+    "MultilabelClassification": "query: ",
+    "PairClassification": "query: ",
+    "PairClassification-document": "passage: ",
+    "Regression": "query: ",
+    "STS": "query: ",
+    "Summarization": "query: ",
+}
+
 E5_TRAINING_DATA = {
     # from 4.2 in https://arxiv.org/pdf/2212.03533
     # also pre-training data from a variety of sources (stackexchange, semantic scholar, reddit, CC, ...)
@@ -67,7 +82,7 @@ ME5_TRAINING_DATA = {
 e5_mult_small = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/multilingual-e5-small",
     model_type=["dense"],
@@ -95,7 +110,7 @@ e5_mult_small = ModelMeta(
 e5_mult_base = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/multilingual-e5-base",
     model_type=["dense"],
@@ -123,7 +138,7 @@ e5_mult_base = ModelMeta(
 e5_mult_large = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/multilingual-e5-large",
     model_type=["dense"],
@@ -151,7 +166,7 @@ e5_mult_large = ModelMeta(
 e5_eng_small_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-small-v2",
     model_type=["dense"],
@@ -179,7 +194,7 @@ e5_eng_small_v2 = ModelMeta(
 e5_eng_small = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-small",
     model_type=["dense"],
@@ -207,7 +222,7 @@ e5_eng_small = ModelMeta(
 e5_eng_base_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-base-v2",
     model_type=["dense"],
@@ -236,7 +251,7 @@ e5_eng_base_v2 = ModelMeta(
 e5_eng_large_v2 = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-large-v2",
     model_type=["dense"],
@@ -265,7 +280,7 @@ e5_eng_large_v2 = ModelMeta(
 e5_large = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-large",
     model_type=["dense"],
@@ -294,7 +309,7 @@ e5_large = ModelMeta(
 e5_base = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
-        model_prompts=model_prompts,
+        model_prompts=e5_prompts,
     ),
     name="intfloat/e5-base",
     model_type=["dense"],
