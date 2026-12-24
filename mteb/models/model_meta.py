@@ -147,6 +147,11 @@ class ScoringFunction(HelpfulStrEnum):
     CUSTOM = "custom"
 
 
+# Name and revision of models that do not state one. Unrelated models share both, so they do not identify a model.
+_NO_MODEL_NAME = "no_model_name/available"
+_NO_REVISION = "no_revision_available"
+
+
 def _get_loader_name(
     loader: Callable[..., EncoderProtocol] | None,
 ) -> str | None:
@@ -868,9 +873,9 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         updates: dict[str, Any] = {}
         if empty_model.name is None:
-            updates["name"] = "no_model_name/available"
+            updates["name"] = _NO_MODEL_NAME
         if empty_model.revision is None:
-            updates["revision"] = "no_revision_available"
+            updates["revision"] = _NO_REVISION
         if updates:
             empty_model = empty_model.model_copy(update=updates)
 
@@ -892,14 +897,14 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         for key, value in overwrite_data.items():
             if (
                 key == "name"
-                and value == "no_model_name/available"
-                and self.name != "no_model_name/available"
+                and value == _NO_MODEL_NAME
+                and self.name != _NO_MODEL_NAME
             ):
                 continue  # skip overwriting name if overwrite has no name available
             if (
                 key == "revision"
-                and value == "no_revision_available"
-                and self.revision != "no_revision_available"
+                and value == _NO_REVISION
+                and self.revision != _NO_REVISION
             ):
                 continue  # skip overwriting revision if overwrite has no revision available
             if key in ["framework", "model_type"]:  # noqa: PLR6201

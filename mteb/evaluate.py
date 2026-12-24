@@ -11,13 +11,14 @@ from datasets.exceptions import DatasetNotFoundError
 from tqdm.auto import tqdm
 
 from mteb._helpful_enum import HelpfulStrEnum
+from mteb._log_once import LogOnce
 from mteb._requires_package import _is_package_available, _requires_full_installation
 from mteb.abstasks import AbsTaskBitextMining, AbsTaskRetrieval
 from mteb.abstasks.abstask import AbsTask
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.benchmarks.benchmark import Benchmark
 from mteb.cache import ResultCache
-from mteb.models.model_meta import ModelMeta
+from mteb.models.model_meta import _NO_MODEL_NAME, _NO_REVISION, ModelMeta
 from mteb.models.sentence_transformer_wrapper import (
     CrossEncoderWrapper,
     MultiVectorWrapper,
@@ -458,6 +459,11 @@ def _check_cache(
             - A dictionary mapping evaluation split names to a list of missing subset names.
               Returns an empty dict if no splits or subsets are missing.
     """
+    dont_overwrite = overwrite_strategy in {
+        OverwriteStrategy.NEVER,
+        OverwriteStrategy.ONLY_CACHE,
+    }
+
     # Load results from the cache if the overwrite strategy allows it
     existing_results: TaskResult | None = None
     if cache and overwrite_strategy != OverwriteStrategy.ALWAYS:
@@ -469,11 +475,21 @@ def _check_cache(
                 f"Cached results for {task.metadata.name} come from another first stage or `top_k`, ignoring them."
             )
             existing_results = None
-
-    dont_overwrite = overwrite_strategy in {
-        OverwriteStrategy.NEVER,
-        OverwriteStrategy.ONLY_CACHE,
-    }
+        if (
+            existing_results is not None
+            and meta.name == _NO_MODEL_NAME
+            and meta.revision in {None, _NO_REVISION}
+        ):
+            how_to_name = "To use the cache, set `model.model_card_data.model_name` (Sentence Transformers) or `model.mteb_model_meta`."
+            if dont_overwrite:
+                raise ValueError(
+                    f"overwrite_strategy is set to '{overwrite_strategy.value}', but the model has no name, so the cached results for task "
+                    f"{task.metadata.name} may come from another model. {how_to_name}"
+                )
+            LogOnce(logger).warning(
+                f"The model has no name, so cached results may come from another model and are ignored. {how_to_name}"
+            )
+            existing_results = None
 
     missing_eval = (
         existing_results.get_missing_evaluations(task)

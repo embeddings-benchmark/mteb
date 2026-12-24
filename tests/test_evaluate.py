@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 import sentence_transformers
 from datasets.exceptions import DatasetNotFoundError
@@ -185,6 +186,119 @@ def test_evaluate_with_cache(
     assert cached_result.get_score() == expected_score, (
         "main score should match the expected value"
     )
+
+
+def _unnamed_encoder(vocab: list[str]) -> RandomEncoderBaseline:
+    """An encoder without a name that counts the words in `vocab`."""
+
+    class UnnamedEncoder(RandomEncoderBaseline):
+        def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any) -> Array:
+            texts = [text for batch in inputs for text in batch["text"]]
+            return np.array(
+                [
+                    [text.lower().split().count(word) for word in vocab]
+                    for text in texts
+                ],
+                dtype=np.float32,
+            )
+
+    model = UnnamedEncoder("unnamed", revision=None)
+    model.mteb_model_meta = ModelMeta.create_empty(
+        overwrites=dict(similarity_fn_name=ScoringFunction.COSINE, modalities=["text"])
+    )
+    return model
+
+
+def _saved_sentence_transformer(
+    path: Path, vocab: list[str]
+) -> sentence_transformers.SentenceTransformer:
+    """Save and reload a model, which leaves its model card without a name."""
+    from sentence_transformers.models import BoW
+
+    sentence_transformers.SentenceTransformer(modules=[BoW(vocab)]).save(str(path))
+    return sentence_transformers.SentenceTransformer(str(path))
+
+
+@pytest.mark.parametrize("encode_kwargs", [{}, {"precision": "float32"}])
+@pytest.mark.parametrize("kind", ["sentence_transformer", "encoder"])
+def test_unnamed_models_do_not_share_cached_results(
+    tmp_path: Path, kind: str, encode_kwargs: dict[str, Any]
+):
+    if kind == "encoder":
+        first = _unnamed_encoder(["a", "another"])
+        second = _unnamed_encoder(["sentence"])
+    else:
+        first = _saved_sentence_transformer(tmp_path / "run-A", ["a", "another"])
+        second = _saved_sentence_transformer(tmp_path / "run-B", ["sentence"])
+    task = MockRetrievalTask()
+    cache = ResultCache(tmp_path / "cache")
+
+    def score(
+        model: RandomEncoderBaseline | sentence_transformers.SentenceTransformer,
+        cache: ResultCache | None,
+    ) -> float:
+        return mteb.evaluate(
+            model, task, cache=cache, encode_kwargs=encode_kwargs, co2_tracker=False
+        )[0].get_score()
+
+    expected = score(second, cache=None)
+    assert score(first, cache=cache) != expected
+    assert score(second, cache=cache) == expected
+    # the latest scores are still saved for `ResultCache`
+    saved = cache.load_results(load_experiments="match_name")
+    assert saved[0][0].get_score() == pytest.approx(expected, abs=1e-5)
+
+
+def test_unnamed_model_does_not_resume_cached_splits(tmp_path: Path):
+    cache = ResultCache(tmp_path)
+    val, both = MockRetrievalTask().filter_eval_splits(["val"]), MockRetrievalTask()
+    mteb.evaluate(
+        _unnamed_encoder(["a", "another"]), val, cache=cache, co2_tracker=False
+    )
+
+    model = _unnamed_encoder(["sentence"])
+    expected = mteb.evaluate(model, both, cache=None, co2_tracker=False)[0]
+    result = mteb.evaluate(model, both, cache=cache, co2_tracker=False)[0]
+    assert result.scores == expected.scores
+
+
+@pytest.mark.parametrize("overwrite_strategy", ["only-cache", "never"])
+@pytest.mark.parametrize("task", [MockRetrievalTask(), MockAggregatedTask()])
+def test_unnamed_model_raises_when_cached_results_are_required(
+    tmp_path: Path, task: AbsTask, overwrite_strategy: str
+):
+    model = _unnamed_encoder(["a", "another"])
+    cache = ResultCache(tmp_path)
+    mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    saved = {path: path.read_text() for path in tmp_path.rglob("*.json")}
+
+    with pytest.raises(ValueError, match="the model has no name"):
+        mteb.evaluate(model, task, cache=cache, overwrite_strategy=overwrite_strategy)
+    assert {path: path.read_text() for path in tmp_path.rglob("*.json")} == saved
+
+
+def test_unnamed_model_with_a_revision_uses_the_cache(tmp_path: Path):
+    model = _unnamed_encoder(["a", "another"])
+    model.mteb_model_meta = model.mteb_model_meta.model_copy(
+        update={"revision": "run-A"}
+    )
+    task = MockRetrievalTask()
+    cache = ResultCache(tmp_path)
+
+    result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    cached = mteb.evaluate(model, task, cache=cache, overwrite_strategy="only-cache")[0]
+    assert cached.get_score() == pytest.approx(result.get_score(), abs=1e-5)
+
+
+def test_naming_a_model_enables_the_cache(tmp_path: Path):
+    model = _saved_sentence_transformer(tmp_path / "run", ["sentence"])
+    model.model_card_data.model_name = "my-org/run"
+    task = MockRetrievalTask()
+    cache = ResultCache(tmp_path / "cache")
+
+    result = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    cached = mteb.evaluate(model, task, cache=cache, overwrite_strategy="only-cache")[0]
+    assert cached.get_score() == pytest.approx(result.get_score(), abs=1e-5)
 
 
 def test_evaluate_with_overwrite_strategy_never(tmp_path: Path):

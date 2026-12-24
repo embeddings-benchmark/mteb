@@ -47,6 +47,15 @@ cache.download_from_remote()
 results = mteb.evaluate(model, tasks=tasks, cache=cache)
 ```
 
+Cached results are matched on the name of the model. A Sentence Transformer that you trained and saved locally often has no name, so `mteb` saves its results
+but does not reuse them, as they may come from another model. A new evaluation of the same task replaces them. To reuse them, give each model its own name:
+
+```python
+model = SentenceTransformer("path/to/run-1")
+model.model_card_data.model_name = "my-org/run-1"
+results = mteb.evaluate(model, tasks=tasks)
+```
+
 ### Tracking Carbon Emissions
 
 `mteb` allows for easy tracking of carbon emission eq. using `codecarbon`. You simply need to install `mteb[codecarbon]` and enable co2 tracking:
