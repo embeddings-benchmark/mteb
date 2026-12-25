@@ -11,7 +11,7 @@ from packaging.version import Version
 from sklearn import metrics as sk_metrics
 from sklearn.metrics import auc
 
-from mteb._ranking import rank_documents
+from mteb._ranking import check_scores, rank_documents
 from mteb.types import RetrievalEvaluationResult
 
 if TYPE_CHECKING:
@@ -273,6 +273,7 @@ def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
     if not sim_scores:
         return {"max": 0.0, "std": 0.0, "diff1": 0.0}
 
+    check_scores(sim_scores)
     sim_scores_sorted = sorted(sim_scores)[::-1]
 
     cs_max = sim_scores_sorted[0]
@@ -350,7 +351,12 @@ def nauc(
 
         return abst_curve
 
-    if metrics.size == 0 or np.all(metrics == metrics[0]):
+    if (
+        metrics.size == 0
+        or np.isnan(conf_scores).any()
+        or np.isnan(metrics).any()
+        or np.all(metrics == metrics[0])
+    ):
         return np.nan
 
     abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
@@ -607,6 +613,8 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         qrels,
         {map_string, ndcg_string, recall_string, precision_string, hit_rate_string},
     )
+    # Rank first so NaNs are rejected before trec_eval can silently score them.
+    mrr_scores = mrr(qrels, results, k_values)
     scores: dict[str, dict[str, float]] = evaluator.evaluate(results)
 
     (
@@ -620,7 +628,6 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         all_precisions,
         hit_rate,
     ) = parse_metrics_from_scores(scores, k_values)
-    mrr_scores = mrr(qrels, results, k_values)
 
     naucs = evaluate_abstention(
         results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions}

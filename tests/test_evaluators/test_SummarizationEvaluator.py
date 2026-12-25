@@ -42,7 +42,8 @@ def test_basic_functionality(model, mock_task):
     assert evaluator.gold_scores == test_data["relevance"]
 
 
-def test_numpy_similarity_matrix(mock_task):
+@pytest.mark.parametrize("nan_score", [False, True])
+def test_numpy_similarity_matrix(mock_task, nan_score):
     vectors = {"a": [1.0, 0.0], "b": [0.0, 1.0], "c": [2.0, 1.0]}
 
     class NumpyEncoder(AbsEncoder):
@@ -52,6 +53,8 @@ def test_numpy_similarity_matrix(mock_task):
             )
 
         def similarity(self, embeddings1, embeddings2):
+            if nan_score:
+                return np.array([[np.nan]])
             return np.array([[-np.sum((embeddings1 - embeddings2) ** 2)]])
 
     evaluator = SummarizationEvaluator(
@@ -64,6 +67,11 @@ def test_numpy_similarity_matrix(mock_task):
         hf_subset="default",
         timer=TimingStack(),
     )
+
+    if nan_score:
+        with pytest.raises(ValueError, match="NaN"):
+            evaluator(NumpyEncoder(), encode_kwargs={})
+        return
 
     scores = evaluator(NumpyEncoder(), encode_kwargs={})
     assert scores["similarity_scores"] == [[0.0, -2.0]]

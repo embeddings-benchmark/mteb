@@ -168,3 +168,11 @@ def test_reranking_without_any_candidates() -> None:
 
     with pytest.raises(ValueError, match="No queries remain for MockRerankingTask"):
         task.evaluate(model, encode_kwargs={})
+
+
+def test_faiss_rejects_nan_before_indexing() -> None:
+    pytest.importorskip("faiss")
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    assert isinstance(model, mteb.EncoderProtocol)
+    with pytest.raises(ValueError, match="NaN"):
+        FaissSearchIndex(model).add_documents(np.array([[np.nan]]), ["a"])

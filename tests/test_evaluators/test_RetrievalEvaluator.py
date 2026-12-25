@@ -16,7 +16,11 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.retrieval import general_args
-from mteb.models.search_wrappers import SearchEncoderWrapper, _top_k_documents
+from mteb.models.search_wrappers import (
+    SearchCrossEncoderWrapper,
+    SearchEncoderWrapper,
+    _top_k_documents,
+)
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
 from mteb.timing import TimingStack
@@ -630,6 +634,12 @@ class _FixedResultsSearch:
         return self.output
 
 
+def test_custom_search_rejects_nan_before_saving_predictions():
+    results = {"q0": {"d0": float("nan")}, "q1": {}, "q2": {}}
+    with pytest.raises(ValueError, match="NaN.*q0"):
+        _run_retrieval(_FixedResultsSearch(results))
+
+
 def test_query_left_out_by_the_model_raises() -> None:
     """A query the model leaves out would otherwise drop out of every average."""
     queries = Dataset.from_dict({"id": ["q0", "q1"], "text": ["a", "b"]})
@@ -778,3 +788,34 @@ def test_image_conversion() -> None:
     assert _transform_image_to_rgb(image).mode == "RGB"
     tensor = torch.zeros(1, 2, 2)
     assert _transform_image_to_rgb(tensor) is tensor
+
+
+@pytest.mark.parametrize("top_ranked", [None, TOP_RANKED])
+def test_encoder_rejects_nan_before_top_k(top_ranked):
+    class NanEncoder(_DenseEncoder):
+        def similarity(self, embeddings1, embeddings2):
+            scores = super().similarity(embeddings1, embeddings2)
+            scores[0, -1] = torch.nan
+            return scores
+
+    with pytest.raises(ValueError, match="NaN"):
+        _run_retrieval(SearchEncoderWrapper(NanEncoder()), top_ranked)
+
+
+def test_cross_encoder_rejects_nan_before_top_k():
+    class NanCrossEncoder:
+        mteb_model_meta = None
+
+        def predict(self, **kwargs: Any):
+            return torch.tensor([1.0, 0.5, torch.nan] * len(QUERIES))
+
+    with pytest.raises(ValueError, match="NaN"):
+        _run_retrieval(SearchCrossEncoderWrapper(NanCrossEncoder()), TOP_RANKED)
+
+
+@pytest.mark.parametrize("order", ["abcd", "abdc"])
+def test_retrieval_metrics_reject_nan_regardless_of_order(order):
+    scores = {"a": 3.0, "b": 1.0, "c": float("nan"), "d": 2.0}
+    results = {"q": {doc: scores[doc] for doc in order}}
+    with pytest.raises(ValueError, match="NaN"):
+        calculate_retrieval_scores(results, {"q": {"a": 1}}, [1])

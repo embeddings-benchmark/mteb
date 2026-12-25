@@ -12,7 +12,7 @@ from mteb._create_dataloaders import (
     _unique_text_rows,
     create_dataloader,
 )
-from mteb._ranking import rank_documents
+from mteb._ranking import check_scores, rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
     PromptType,
@@ -91,6 +91,7 @@ def _top_k_documents(
     """
     import torch
 
+    check_scores(scores)
     width = min(top_k + 1, scores.shape[1])
     values, indices = scores.topk(width, dim=1)
     if top_k == 0 or top_k >= width:
@@ -344,12 +345,6 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             scores = torch.as_tensor(
                 similarity_fn(query_embedding, candidate_embeddings)
             )
-
-            is_nan = torch.isnan(scores).sum()
-            if is_nan > 0:
-                raise ValueError(
-                    f"NaN values detected in the similarity scores: {is_nan}"
-                )
 
             values, indices = _top_k_documents(scores, ranked_ids, top_k)
             results[qid] = [
@@ -883,6 +878,7 @@ class SearchCrossEncoderWrapper:
             **encode_kwargs,
         )
 
+        check_scores(predictions)
         results: RetrievalOutputType = {qid: {} for qid in queries["id"]}
         for (query_id, corpus_id), score in zip(
             doc_pairs_ids, predictions, strict=True
