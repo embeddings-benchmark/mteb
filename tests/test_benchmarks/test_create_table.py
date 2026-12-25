@@ -108,6 +108,23 @@ def test_summary_ignores_unregistered_models(aggregation: BenchmarkAggregation):
 
 
 @_skip_if_datasets_too_old
+def test_summary_keeps_order_of_task_types():
+    task_names = [BANKING77, BORNHOLM, "STS12", "SciFact", "SciDocsRR", "SummEval"]
+    frame = pl.DataFrame(
+        {
+            "model_name": FULL_MODEL,
+            "task_name": task_names,
+            "split": "test",
+            "subset": "default",
+            "score": 0.5,
+        }
+    )
+    types = [mteb.get_task(name).metadata.type for name in task_names]
+    columns = _create_summary_table(frame).df.columns
+    assert [c for c in columns if c in types] == types
+
+
+@_skip_if_datasets_too_old
 def test_create_summary_table_nulls_mean_task_on_partial_split_coverage(
     mock_mteb_cache: ResultCache,
 ):

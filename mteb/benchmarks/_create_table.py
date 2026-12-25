@@ -1127,9 +1127,9 @@ def _create_summary_table(  # noqa: PLR0914
     if has_is_public:
         per_task_aggs.append(pl.col("is_public").first())
     pl_df = _ensure_experiment_id(pl_df).with_columns(pl.col("score").fill_nan(None))
-    per_task_long = pl_df.group_by(["model_name", _EXPERIMENT_ID_COL, "task_name"]).agg(
-        *per_task_aggs
-    )
+    per_task_long = pl_df.group_by(
+        ["model_name", _EXPERIMENT_ID_COL, "task_name"], maintain_order=True
+    ).agg(*per_task_aggs)
     per_task_long = _null_incomplete_scores(
         per_task_long,
         _incomplete_task_pairs(pl_df),
