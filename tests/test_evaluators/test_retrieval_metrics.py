@@ -50,3 +50,10 @@ def test_nauc_is_undefined_for_a_grid_that_never_drops_a_query() -> None:
     abstention_rates = np.array([0.0, 0.1])
 
     assert np.isnan(nauc(confidence, metrics, abstention_rates))
+
+
+def test_nauc_is_undefined_for_nan_inputs() -> None:
+    scores = np.array([np.nan, 0.1, 0.2, 0.3])
+    metrics = np.array([1.0, 0.0, 0.0, 1.0])
+    assert np.isnan(nauc(scores, metrics))
+    assert np.isnan(nauc(metrics, scores))

@@ -20,6 +20,7 @@ from mteb.similarity_functions import (
     _convert_to_tensor,
     _max_sim_ragged_core,
     _token_budget_chunks,
+    compute_pairwise_similarity,
     cos_sim,
     dot_score,
     euclidean_sim,
@@ -563,3 +564,17 @@ def test_similarity_accepts_1d_vectors(fn):
     torch.testing.assert_close(fn(a, b), fn(a[None], b))
     torch.testing.assert_close(fn(b, a), fn(b, a[None]))
     torch.testing.assert_close(fn(a, b[0]), fn(a[None], b[:1]))
+
+
+@pytest.mark.parametrize("make_array", [np.asarray, torch.tensor])
+def test_pairwise_similarity_rejects_nan(make_array):
+    class NanEncoder(AbsEncoder):
+        def similarity_pairwise(self, embeddings1, embeddings2):
+            return make_array([0.5, float("nan")])
+
+        def encode(self, inputs, **kwargs: object):
+            raise NotImplementedError
+
+    embeddings = make_array([[1.0], [2.0]])
+    with pytest.raises(ValueError, match="NaN"):
+        compute_pairwise_similarity(NanEncoder(), embeddings, embeddings)

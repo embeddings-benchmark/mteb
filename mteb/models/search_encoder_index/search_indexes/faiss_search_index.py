@@ -75,6 +75,8 @@ class FaissSearchIndex:
             vectors = embeddings.astype(np.float32)
         if self._normalize:
             faiss.normalize_L2(vectors)
+        if np.isnan(vectors).any():
+            raise ValueError("NaN values detected in the embeddings passed to FAISS")
         return cast("NDArray[np.float32]", vectors)
 
     def add_documents(self, embeddings: Array, idxs: list[str]) -> None:

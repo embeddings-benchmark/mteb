@@ -98,3 +98,9 @@ def test_constant_scores_use_the_all_positive_threshold():
     )
     assert metrics["accuracy"] == pytest.approx(0.75)
     assert metrics["f1"] == pytest.approx(6 / 7)
+
+
+def test_image_text_pair_classification_rejects_nan_winner():
+    task = MockImageTextPairClassificationTask()
+    with pytest.raises(ValueError, match="NaN"):
+        task._compute_metrics([torch.tensor([[torch.nan, 0.2], [0.1, 0.8]])], 2, 2)

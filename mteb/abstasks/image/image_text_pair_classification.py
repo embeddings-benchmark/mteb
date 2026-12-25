@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 from datasets import concatenate_datasets
 
 from mteb._evaluators import ImageTextPairClassificationEvaluator
+from mteb._ranking import check_scores
 from mteb.abstasks._statistics_calculation import (
     calculate_image_statistics,
     calculate_text_statistics,
@@ -201,6 +202,7 @@ class AbsTaskImageTextPairClassification(AbsTask):
         caption_ground_truths = torch.arange(num_texts_per_sample)
 
         for score in scores:
+            check_scores(score)
             text_is_correct = score.argmax(dim=1) == img_ground_truths
             image_is_correct = score.argmax(dim=0) == caption_ground_truths
             if self._require_unique_winner:
