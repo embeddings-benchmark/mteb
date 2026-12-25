@@ -95,7 +95,7 @@ text2vec_base_multilingual = ModelMeta(
     embed_dim=384,
     license="apache-2.0",
     max_tokens=256,
-    reference="https://huggingface.co/shibing624/text2vec-base-chinese-paraphrase",
+    reference="https://huggingface.co/shibing624/text2vec-base-multilingual",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=[
         "Sentence Transformers",
