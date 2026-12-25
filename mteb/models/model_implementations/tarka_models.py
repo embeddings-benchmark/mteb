@@ -340,7 +340,7 @@ tarka_embedding_150m_v1 = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=576,
     citation=Tarka_Embedding_150M_V1_CITATION,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
 )
 
 tark_embedding_350_v1_kwargs = dict(
@@ -376,4 +376,5 @@ tarka_embedding_350m_v1 = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=Tarka_Embedding_350M_V1_CITATION,
+    extra_requirements_groups=["transformers<5.2"],
 )

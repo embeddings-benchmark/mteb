@@ -153,30 +153,17 @@ class _NVEmbedWrapper(InstructSentenceTransformerModel):
 
         from sentence_transformers import SentenceTransformer
 
-        if (
-            isinstance(instruction_template, str)
-            and "{instruction}" not in instruction_template
-        ):
-            raise ValueError(
-                "Instruction template must contain the string '{instruction}'."
-            )
-        if instruction_template is None:
-            logger.warning(
-                "No instruction template provided. Instructions will be used as-is."
-            )
-
-        self.instruction_template = instruction_template
-
+        super().__init__(
+            SentenceTransformer(model_name, revision=revision, **kwargs),
+            revision,
+            instruction_template=instruction_template,
+            max_seq_length=max_seq_length,
+            apply_instruction_to_passages=apply_instruction_to_passages,
+            prompts_dict=prompts_dict,
+        )
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name, revision=revision, **kwargs)
         self.model.tokenizer.padding_side = padding_side
         self.model.tokenizer.add_eos_token = add_eos_token
-
-        if max_seq_length:
-            # https://github.com/huggingface/sentence-transformers/issues/3575
-            self.model.max_seq_length = max_seq_length
-        self.apply_instruction_to_passages = apply_instruction_to_passages
-        self.prompts_dict = prompts_dict
 
 
 NV_embed_v2 = ModelMeta(
@@ -209,7 +196,13 @@ NV_embed_v2 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention", "nvembed"],
+    # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
+    # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
+    ],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -243,7 +236,11 @@ NV_embed_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention", "nvembed"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
+    ],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -289,7 +286,7 @@ llama_embed_nemotron_evaluated_languages = [
     "nld-Latn",
     "nob-Latn",
     "nor-Latn",
-    "orm-Ethi",
+    "orm-Latn",
     "pcm-Latn",
     "pol-Latn",
     "por-Latn",
@@ -631,7 +628,7 @@ llama_embed_nemotron_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nvidia/embed-nemotron-dataset-v1",
     contacts=["ybabakhin"],
     citation=LlamaEmbedNemotron_CITATION,
-    extra_requirements_groups=["flash_attention", "llama-embed-nemotron"],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers==4.51.0"],
 )
 
 
@@ -728,7 +725,10 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     model_type=["dense"],
     contacts=["ybabakhin"],
     citation=NEMOTRON_3_RETRIEVAL_CITATION,
-    extra_requirements_groups=["nemotron-3-embed"],
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.1",
+        "transformers[torch]>=5.2.0",
+    ],
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
@@ -759,7 +759,10 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     model_type=["dense"],
     contacts=["ybabakhin"],
     citation=NEMOTRON_3_RETRIEVAL_CITATION,
-    extra_requirements_groups=["nemotron-3-embed"],
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.1",
+        "transformers[torch]>=5.2.0",
+    ],
 )
 
 
@@ -782,7 +785,7 @@ nemotron_rerank_1b_v2 = ModelMeta(
         model_kwargs={"torch_dtype": OutputDType.FLOAT32},
     ),
     name="nvidia/llama-nemotron-rerank-1b-v2",
-    extra_requirements_groups=["nemotron-rerank"],
+    extra_requirements_groups=["transformers==4.47.1"],
     revision="78efcfdc23b53a753f6c73f2d78b18132a34ac4d",
     release_date="2025-10-16",
     languages=["eng-Latn"],

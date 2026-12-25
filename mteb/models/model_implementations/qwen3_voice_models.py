@@ -137,7 +137,13 @@ qwen3_voice_embedding_1_7b = ModelMeta(
   year={2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )
 
 
@@ -170,5 +176,11 @@ qwen3_voice_embedding_0_6b = ModelMeta(
   year={2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )

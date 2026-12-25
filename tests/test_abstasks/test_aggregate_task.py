@@ -6,8 +6,9 @@ import math
 import pytest
 
 import mteb
+from mteb.abstasks.aggregate_task_metadata import AggregateTaskMetadata
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
-from mteb.mocks.mock_tasks import MockAggregatedTask
+from mteb.mocks.mock_tasks import MockAggregatedTask, MockImageClassificationTask
 from mteb.results.task_result import TaskResult
 
 logging.basicConfig(level=logging.INFO)
@@ -18,6 +19,19 @@ def test_is_aggregate_property_correct():
 
     for task in tasks:
         assert task.is_aggregate == isinstance(task, AbsTaskAggregate)
+
+
+def test_modalities_are_computed_from_tasks():
+    metadata = AggregateTaskMetadata(
+        name="MockAggregatedImageTask",
+        description="An aggregate of image tasks.",
+        type="ImageClassification",
+        main_score="accuracy",
+        eval_splits=["test"],
+        tasks=[MockImageClassificationTask()],
+    )
+
+    assert metadata.modalities == ["image"]
 
 
 def test_task_results_to_scores_isolates_splits():

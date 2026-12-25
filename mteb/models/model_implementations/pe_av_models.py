@@ -52,6 +52,9 @@ class PEAudioVisualWrapper(AbsEncoder):
         # https://huggingface.co/facebook/pe-av-large/blob/main/video_preprocessor_config.json
         fps: float | None = 2.0,
         max_frames: int | None = 64,
+        # 2 fps leaves 2 frames of a 1 s clip, and the embeddings of such clips are
+        # almost identical; 16 is the frame count of the pe-av-*-16-frame checkpoints
+        min_frames: int = 16,
         num_frames: int | None = None,
         # full clips, as in Meta's eval, up to the rotary table: 10000 positions
         # (max_position_embeddings) minus CLS, at one per 1920 samples (~400 s);
@@ -75,6 +78,7 @@ class PEAudioVisualWrapper(AbsEncoder):
         self.device = device
         self.fps = fps
         self.max_frames = max_frames
+        self.min_frames = min_frames
         self.num_frames = num_frames
         self.max_samples = max_samples
         config = PeAudioVideoConfig.from_pretrained(model_name, revision=revision)
@@ -321,6 +325,7 @@ class PEAudioVisualWrapper(AbsEncoder):
             target_sampling_rate=self.sampling_rate,
             fps=self.fps,
             max_frames=self.max_frames,
+            min_frames=self.min_frames,
             num_frames=self.num_frames,
             max_samples=self.max_samples,
         )
@@ -475,7 +480,7 @@ _PE_AV_COMMON = dict(
     training_datasets=_PE_AV_TRAINING,
     citation=_PE_AV_CITATION,
     # PeAudioVideoModel ships with transformers 5
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 

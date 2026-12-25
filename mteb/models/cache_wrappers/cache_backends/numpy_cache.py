@@ -33,12 +33,22 @@ class NumpyCache:
         self._initialize_vectors_file()
 
     def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
-        """Add a vector to the cache."""
+        """Add one vector per item to the cache."""
+        if vectors.ndim == 1 and len(item) == 1:
+            vectors = vectors.reshape(1, -1)
+        if vectors.ndim != 2 or len(vectors) != len(item):
+            msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
+            raise ValueError(msg)
+        if not item:
+            return
+        dim = vectors.shape[1]
+        if not dim or (self.vector_dim is not None and dim != self.vector_dim):
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
+            raise ValueError(msg)
+
         try:
             if self.vector_dim is None:
-                self.vector_dim = (
-                    vectors.shape[0] if vectors.ndim == 1 else vectors.shape[1]
-                )
+                self.vector_dim = dim
                 self._initialize_vectors_file()
                 self._save_dimension()
                 logger.info(f"Initialized vector dimension to {self.vector_dim}")

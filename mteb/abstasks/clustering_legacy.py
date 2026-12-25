@@ -136,6 +136,7 @@ class AbsTaskClusteringLegacy(AbsTask):
                     clusters,
                     model,
                     prediction_folder,
+                    encode_kwargs=encode_kwargs,
                     hf_subset=hf_subset,
                     hf_split=hf_split,
                 )
@@ -148,6 +149,7 @@ class AbsTaskClusteringLegacy(AbsTask):
                 evaluate_clusters,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -172,6 +174,8 @@ class AbsTaskClusteringLegacy(AbsTask):
                     "skipping clustering — v_measure is always 1.0."
                 )
                 all_metrics.append(ClusteringMetrics(v_measure=1.0))
+                # keep the predictions aligned with the cluster sets: one cluster, as k-means would find
+                clusters.append([0] * len(labels))
                 continue
             indices = [sentence_to_idx[s] for s in cluster_set[self.input_column_name]]
             clusters_assignment = evaluator(

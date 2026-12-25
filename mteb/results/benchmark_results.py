@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
 import pandas as pd
 import polars as pl
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 from pydantic import BaseModel, ConfigDict
 from tqdm.auto import tqdm
 
@@ -159,18 +158,23 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
             model_results=[res for res in model_results if res.task_results]
         )
 
-    def select_tasks(self, tasks: Iterable[AbsTask]) -> BenchmarkResults:
+    def select_tasks(self, tasks: Iterable[AbsTask | str]) -> BenchmarkResults:
         """Select tasks from the benchmark results.
 
         Args:
-            tasks: List of tasks to select. Can be a list of AbsTask objects or task names.
+            tasks: An iterable of task names or AbsTask objects.
 
         Returns:
             A new BenchmarkResults object with the selected tasks.
         """
-        tasks = list(tasks)
+        from mteb.get_tasks import get_task
+
+        _reject_str(tasks=tasks)
+        resolved_tasks = [
+            get_task(task) if isinstance(task, str) else task for task in tasks
+        ]
         new_model_results = [
-            model_res.select_tasks(tasks) for model_res in self.model_results
+            model_res.select_tasks(resolved_tasks) for model_res in self.model_results
         ]
         return type(self).model_construct(model_results=new_model_results)
 
@@ -189,7 +193,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the filtered models.
         """
-        _reject_str(names=names)
+        _reject_str(names=names, revisions=revisions)
         models_res = []
         _revisions = revisions if revisions is not None else [None] * len(names)
 
@@ -258,10 +262,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         Results without scores are ignored. For each model, experiment, and task,
         conflicting results are selected in the following order of priority:
-        1) Prefer the main revision defined in the model's ModelMeta object.
-        2) Prefer results with a parseable mteb version.
-        3) Prefer an explicit revision over a missing revision or "external".
-        4) Prefer the latest mteb version. Version ranges are compared by their
+        1) Prefer results with at least one main score.
+        2) Prefer the main revision defined in the model's ModelMeta object.
+        3) Prefer results with a parseable mteb version.
+        4) Prefer an explicit revision over a missing revision or "external".
+        5) Prefer the latest mteb version. Version ranges are compared by their
            minimum version, so a partially older run does not outrank a run
            evaluated entirely with a newer version.
 
@@ -284,7 +289,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         mteb_version=task_result.mteb_version,
                         task_result=task_result,
                         model_meta=model_result.model_meta,
-                        has_scores=bool(task_result.scores),
+                        has_scores=any(task_result.scores.values()),
+                        has_main_score=any(
+                            pd.notna(score.get("main_score"))
+                            for scores in task_result.scores.values()
+                            for score in scores
+                        ),
                     )
                 )
         if not records:
@@ -318,8 +328,9 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         # Create a priority column for sorting
         # Higher priority = better to keep
-        # Priority: main_revision (1000), has valid mteb_version (100), has valid revision (10)
+        # Priority: has main score (10000), main_revision (1000), has valid mteb_version (100), has valid revision (10)
         task_df["priority"] = 0
+        task_df.loc[task_df["has_main_score"], "priority"] += 10000
         task_df.loc[task_df["is_main_revision"], "priority"] += 1000
         task_df.loc[task_df["mteb_version"].notna(), "priority"] += 100
         task_df.loc[
@@ -341,19 +352,15 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         # Reconstruct model results
         model_results = []
         # Group by original revision (+ experiment_name) to maintain deterministic behavior.
-        for (model, group_revision, group_experiment_name), group in task_df.groupby(
+        for _, group in task_df.groupby(
             ["model", "revision", "experiment_name"], dropna=False
         ):
-            # dropna=False keeps a missing revision as NaN; restore None.
-            model_revision = group_revision if isinstance(group_revision, str) else None
-            model_result = ModelResult.model_construct(
-                model_name=model,  # type: ignore[arg-type]
-                model_revision=model_revision,
-                task_results=list(group["task_result"]),
-                experiment_name=group_experiment_name or None,  # type: ignore[arg-type]
-                model_meta=group["model_meta"].iloc[0],
+            model_results.append(
+                ModelResult.model_construct(
+                    task_results=list(group["task_result"]),
+                    model_meta=group["model_meta"].iloc[0],
+                )
             )
-            model_results.append(model_result)
         return BenchmarkResults.model_construct(
             model_results=model_results, benchmark=self.benchmark
         )
@@ -751,9 +758,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     def to_disk(self, path: Path | str) -> None:
         """Save the BenchmarkResults to a JSON file."""
         path = Path(path)
+        # The benchmark holds task objects that can't be written to JSON. Serialize before
+        # opening the file, so that an error doesn't leave it empty.
+        json_str = self.model_dump_json(indent=2, exclude={"benchmark"})
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as out_file:
-            out_file.write(self.model_dump_json(indent=2))
+            out_file.write(json_str)
 
     @classmethod
     def from_validated(cls, **data: Any) -> BenchmarkResults:
@@ -780,10 +790,7 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             An instance of BenchmarkResults.
         """
-        path = Path(path)
-        with path.open(encoding="utf-8") as in_file:
-            data = json.loads(in_file.read())
-        return cls.from_dict(data)
+        return cls.model_validate_json(Path(path).read_bytes())
 
     def _to_results_df(self, tasks: Iterable[AbsTask] | None = None) -> pl.DataFrame:
         """Return results as a long polars frame (one row per score).
@@ -848,12 +855,10 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         Args:
             source: Local parquet path, or a HF dataset repo id when ``from_hub=True``.
-            from_hub: Load from the HF Hub via ``datasets`` instead of a local path.
+            from_hub: Read the training shards directly from the HF Hub.
         """
         if from_hub:
-            return cast(
-                "pl.DataFrame", load_dataset(str(source), split="train").to_polars()
-            )
+            return pl.read_parquet(f"hf://datasets/{source}/data/train-*.parquet")
         return pl.read_parquet(source)
 
     @staticmethod
@@ -873,6 +878,13 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
     @staticmethod
     def split_leaderboard_frame(combined: pl.DataFrame) -> dict[str, pl.DataFrame]:
         """Split a combined leaderboard frame into per-benchmark frames."""
+        if _BENCHMARK_COLUMN in combined.columns:
+            return {
+                name: frame
+                for (name,), frame in combined.partition_by(
+                    _BENCHMARK_COLUMN, include_key=False, as_dict=True
+                ).items()
+            }
         return BenchmarkResults._split_by_benchmark_tasks(combined)
 
     @staticmethod

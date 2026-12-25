@@ -1,0 +1,522 @@
+{
+    "test": {
+        "num_samples": 983,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 98,
+            "average_image_width": 429.9847405900305,
+            "max_image_width": 500,
+            "min_image_height": 225,
+            "average_image_height": 438.0824008138352,
+            "max_image_height": 500,
+            "unique_images": 983,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": {
+            "total_duration_seconds": 15682.977125,
+            "min_duration_seconds": 1.1145625,
+            "average_duration_seconds": 15.954198499491353,
+            "max_duration_seconds": 30.00125,
+            "unique_audios": 983,
+            "average_sampling_rate": 32000.0,
+            "sampling_rates": {
+                "32000": 983
+            }
+        },
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 75,
+            "labels": {
+                "Acris blanchardi": {
+                    "count": 14
+                },
+                "Dryophytes cinereus": {
+                    "count": 10
+                },
+                "Lithobates clamitans": {
+                    "count": 27
+                },
+                "Lithobates sphenocephalus": {
+                    "count": 7
+                },
+                "Anaxyrus fowleri": {
+                    "count": 10
+                },
+                "Anaxyrus terrestris": {
+                    "count": 9
+                },
+                "Pelophylax ridibundus": {
+                    "count": 29
+                },
+                "Lithobates catesbeianus": {
+                    "count": 24
+                },
+                "Incilius nebulifer": {
+                    "count": 14
+                },
+                "Bufo bufo": {
+                    "count": 13
+                },
+                "Pelophylax perezi": {
+                    "count": 16
+                },
+                "Hyla arborea": {
+                    "count": 9
+                },
+                "Alytes obstetricans": {
+                    "count": 7
+                },
+                "Limnodynastes peronii": {
+                    "count": 8
+                },
+                "Pseudacris regilla": {
+                    "count": 21
+                },
+                "Lithobates pipiens": {
+                    "count": 9
+                },
+                "Crinia signifera": {
+                    "count": 6
+                },
+                "Pelodryas caerulea": {
+                    "count": 7
+                },
+                "Eleutherodactylus coqui": {
+                    "count": 14
+                },
+                "Dryophytes chrysoscelis": {
+                    "count": 38
+                },
+                "Dryophytes versicolor": {
+                    "count": 37
+                },
+                "Duttaphrynus melanostictus": {
+                    "count": 11
+                },
+                "Bombina bombina": {
+                    "count": 8
+                },
+                "Anaxyrus americanus": {
+                    "count": 39
+                },
+                "Rana temporaria": {
+                    "count": 11
+                },
+                "Bufotes viridis": {
+                    "count": 7
+                },
+                "Lithobates sylvaticus": {
+                    "count": 28
+                },
+                "Pseudacris crucifer": {
+                    "count": 10
+                },
+                "Engystomops pustulosus": {
+                    "count": 10
+                },
+                "Neoconocephalus ensiger": {
+                    "count": 11
+                },
+                "Microcentrum rhombifolium": {
+                    "count": 7
+                },
+                "Orchelimum nigripes": {
+                    "count": 28
+                },
+                "Gryllodes sigillatus": {
+                    "count": 6
+                },
+                "Roeseliana roeselii": {
+                    "count": 24
+                },
+                "Gryllus bimaculatus": {
+                    "count": 11
+                },
+                "Chorthippus biguttulus": {
+                    "count": 18
+                },
+                "Oecanthus fultoni": {
+                    "count": 7
+                },
+                "Neoconocephalus retusus": {
+                    "count": 7
+                },
+                "Gryllus pennsylvanicus": {
+                    "count": 9
+                },
+                "Neoconocephalus nebrascensis": {
+                    "count": 7
+                },
+                "Chorthippus brunneus": {
+                    "count": 15
+                },
+                "Oecanthus pellucens": {
+                    "count": 13
+                },
+                "Chorthippus dorsatus": {
+                    "count": 9
+                },
+                "Eumodicogryllus bordigalensis": {
+                    "count": 10
+                },
+                "Tettigonia cantans": {
+                    "count": 14
+                },
+                "Oecanthus quadripunctatus": {
+                    "count": 7
+                },
+                "Chorthippus mollis": {
+                    "count": 8
+                },
+                "Oecanthus dulcisonans": {
+                    "count": 7
+                },
+                "Conocephalus brevipennis": {
+                    "count": 10
+                },
+                "Orchelimum pulchellum": {
+                    "count": 9
+                },
+                "Gryllus campestris": {
+                    "count": 9
+                },
+                "Tettigonia viridissima": {
+                    "count": 11
+                },
+                "Orchelimum silvaticum": {
+                    "count": 8
+                },
+                "Pseudochorthippus parallelus": {
+                    "count": 11
+                },
+                "Neotibicen pruinosus": {
+                    "count": 7
+                },
+                "Henicopsaltria eydouxii": {
+                    "count": 12
+                },
+                "Psaltoda moerens": {
+                    "count": 12
+                },
+                "Aleeta curvicosta": {
+                    "count": 7
+                },
+                "Psaltoda plaga": {
+                    "count": 8
+                },
+                "Neotibicen tibicen": {
+                    "count": 11
+                },
+                "Magicicada septendecim": {
+                    "count": 25
+                },
+                "Tibicinoides vanduzeei": {
+                    "count": 12
+                },
+                "Lyristes plebejus": {
+                    "count": 15
+                },
+                "Amphipsalta zelandica": {
+                    "count": 9
+                },
+                "Sinfonia opalifera": {
+                    "count": 7
+                },
+                "Magicicada cassinii": {
+                    "count": 22
+                },
+                "Cicada barbara": {
+                    "count": 17
+                },
+                "Quesada gigas": {
+                    "count": 6
+                },
+                "Yoyetta celis": {
+                    "count": 8
+                },
+                "Tettigettalna argentata": {
+                    "count": 9
+                },
+                "Cicada orni": {
+                    "count": 37
+                },
+                "Hyalessa maculaticollis": {
+                    "count": 6
+                },
+                "Graptopsaltria nigrofuscata": {
+                    "count": 8
+                },
+                "Cryptotympana atrata": {
+                    "count": 9
+                },
+                "Magicicada tredecassini": {
+                    "count": 7
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 1976,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 104,
+            "average_image_width": 427.16852226720647,
+            "max_image_width": 500,
+            "min_image_height": 71,
+            "average_image_height": 439.9306680161943,
+            "max_image_height": 500,
+            "unique_images": 1976,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": {
+            "total_duration_seconds": 32223.874125,
+            "min_duration_seconds": 0.99846875,
+            "average_duration_seconds": 16.30762860576923,
+            "max_duration_seconds": 30.001875,
+            "unique_audios": 1976,
+            "average_sampling_rate": 32000.0,
+            "sampling_rates": {
+                "32000": 1976
+            }
+        },
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 75,
+            "labels": {
+                "Acris blanchardi": {
+                    "count": 27
+                },
+                "Pelophylax perezi": {
+                    "count": 33
+                },
+                "Lithobates sphenocephalus": {
+                    "count": 14
+                },
+                "Eleutherodactylus coqui": {
+                    "count": 27
+                },
+                "Lithobates clamitans": {
+                    "count": 54
+                },
+                "Pelodryas caerulea": {
+                    "count": 15
+                },
+                "Anaxyrus fowleri": {
+                    "count": 18
+                },
+                "Lithobates catesbeianus": {
+                    "count": 48
+                },
+                "Anaxyrus terrestris": {
+                    "count": 16
+                },
+                "Bombina bombina": {
+                    "count": 16
+                },
+                "Rana temporaria": {
+                    "count": 24
+                },
+                "Engystomops pustulosus": {
+                    "count": 20
+                },
+                "Bufo bufo": {
+                    "count": 25
+                },
+                "Pelophylax ridibundus": {
+                    "count": 58
+                },
+                "Lithobates pipiens": {
+                    "count": 19
+                },
+                "Dryophytes cinereus": {
+                    "count": 20
+                },
+                "Incilius nebulifer": {
+                    "count": 28
+                },
+                "Pseudacris regilla": {
+                    "count": 46
+                },
+                "Duttaphrynus melanostictus": {
+                    "count": 23
+                },
+                "Hyla arborea": {
+                    "count": 18
+                },
+                "Crinia signifera": {
+                    "count": 14
+                },
+                "Alytes obstetricans": {
+                    "count": 14
+                },
+                "Limnodynastes peronii": {
+                    "count": 16
+                },
+                "Dryophytes chrysoscelis": {
+                    "count": 77
+                },
+                "Dryophytes versicolor": {
+                    "count": 74
+                },
+                "Bufotes viridis": {
+                    "count": 13
+                },
+                "Anaxyrus americanus": {
+                    "count": 79
+                },
+                "Pseudacris crucifer": {
+                    "count": 20
+                },
+                "Lithobates sylvaticus": {
+                    "count": 57
+                },
+                "Conocephalus brevipennis": {
+                    "count": 21
+                },
+                "Orchelimum nigripes": {
+                    "count": 56
+                },
+                "Neoconocephalus retusus": {
+                    "count": 16
+                },
+                "Gryllus campestris": {
+                    "count": 20
+                },
+                "Oecanthus fultoni": {
+                    "count": 15
+                },
+                "Neoconocephalus nebrascensis": {
+                    "count": 14
+                },
+                "Neoconocephalus ensiger": {
+                    "count": 21
+                },
+                "Roeseliana roeselii": {
+                    "count": 46
+                },
+                "Chorthippus dorsatus": {
+                    "count": 17
+                },
+                "Chorthippus brunneus": {
+                    "count": 29
+                },
+                "Tettigonia viridissima": {
+                    "count": 20
+                },
+                "Eumodicogryllus bordigalensis": {
+                    "count": 18
+                },
+                "Tettigonia cantans": {
+                    "count": 29
+                },
+                "Orchelimum pulchellum": {
+                    "count": 20
+                },
+                "Pseudochorthippus parallelus": {
+                    "count": 22
+                },
+                "Chorthippus mollis": {
+                    "count": 15
+                },
+                "Oecanthus pellucens": {
+                    "count": 25
+                },
+                "Gryllodes sigillatus": {
+                    "count": 14
+                },
+                "Orchelimum silvaticum": {
+                    "count": 16
+                },
+                "Chorthippus biguttulus": {
+                    "count": 35
+                },
+                "Gryllus pennsylvanicus": {
+                    "count": 19
+                },
+                "Microcentrum rhombifolium": {
+                    "count": 13
+                },
+                "Oecanthus dulcisonans": {
+                    "count": 13
+                },
+                "Gryllus bimaculatus": {
+                    "count": 22
+                },
+                "Oecanthus quadripunctatus": {
+                    "count": 15
+                },
+                "Amphipsalta zelandica": {
+                    "count": 17
+                },
+                "Quesada gigas": {
+                    "count": 14
+                },
+                "Neotibicen pruinosus": {
+                    "count": 13
+                },
+                "Henicopsaltria eydouxii": {
+                    "count": 25
+                },
+                "Aleeta curvicosta": {
+                    "count": 15
+                },
+                "Cryptotympana atrata": {
+                    "count": 17
+                },
+                "Psaltoda plaga": {
+                    "count": 15
+                },
+                "Tettigettalna argentata": {
+                    "count": 19
+                },
+                "Magicicada tredecassini": {
+                    "count": 16
+                },
+                "Neotibicen tibicen": {
+                    "count": 21
+                },
+                "Lyristes plebejus": {
+                    "count": 31
+                },
+                "Yoyetta celis": {
+                    "count": 16
+                },
+                "Psaltoda moerens": {
+                    "count": 23
+                },
+                "Cicada barbara": {
+                    "count": 33
+                },
+                "Tibicinoides vanduzeei": {
+                    "count": 26
+                },
+                "Hyalessa maculaticollis": {
+                    "count": 14
+                },
+                "Magicicada cassinii": {
+                    "count": 44
+                },
+                "Magicicada septendecim": {
+                    "count": 50
+                },
+                "Graptopsaltria nigrofuscata": {
+                    "count": 15
+                },
+                "Sinfonia opalifera": {
+                    "count": 13
+                },
+                "Cicada orni": {
+                    "count": 75
+                }
+            }
+        }
+    }
+}

@@ -29,12 +29,5 @@ class EstQA(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@mastersthesis{kaver_extractive_2021,
-  author = {Anu Käver},
-  school = {Tallinn University of Technology (TalTech)},
-  title = {Extractive Question Answering for Estonian Language},
-  year = {2021},
-}
-""",
+        bibtex_citation=None,
     )

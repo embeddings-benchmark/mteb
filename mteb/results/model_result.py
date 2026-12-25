@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast, overload
 import huggingface_hub
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ValidationError, field_serializer, field_validator
 
 from mteb._hf_integration.eval_result_model import (
     HFEvalResult,
@@ -141,25 +141,73 @@ def _aggregate_and_pivot(
 
 
 class ModelResult(BaseModel):
-    """Data class to hold the results of a model on a set of tasks.
+    """Task results and errors for one model and experiment."""
 
-    Attributes:
-        model_name: Name of the model.
-        model_revision: Revision of the model.
-        task_results: List of TaskResult objects.
-    """
-
-    model_name: str
-    model_revision: str | None
+    model_meta: ModelMeta
     task_results: list[TaskResult]
-    model_config = (
-        ConfigDict(  # to free up the name model_* which is otherwise protected
-            protected_namespaces=(),
-        )
-    )
     exceptions: list[TaskError] | None = None
-    experiment_name: str | None = None
-    model_meta: ModelMeta | None = None
+
+    @staticmethod
+    def _from_result_dict(data: dict[str, Any]) -> ModelMeta:
+        """Read a metadata snapshot without resolving an executable loader."""
+        # Empty settings in older caches (e.g. model_kwargs={}) are default runs.
+        kwargs = {
+            k: v
+            for k, v in (data.get("experiment_kwargs") or {}).items()
+            if _has_meaningful_value(v)
+        }
+        loader = data.get("loader")
+        data = {
+            **data,
+            "loader": loader if callable(loader) else None,
+            "experiment_kwargs": kwargs or None,
+        }
+        try:
+            return ModelMeta.model_validate(data)
+        except ValidationError as exc:
+            # Historical results predate required fields and current language codes.
+            # Only tolerate errors outside the fields used for grouping runs.
+            if any(
+                error["loc"][0] in {"revision", "embed_dim", "experiment_kwargs"}
+                for error in exc.errors()
+            ) or not isinstance(data.get("name"), str):
+                raise
+            return ModelMeta.model_construct(**data)
+
+    @field_validator("model_meta", mode="before")
+    @classmethod
+    def _load_model_meta(cls, meta: ModelMeta | dict[str, Any]) -> ModelMeta:
+        if isinstance(meta, dict):
+            meta = cls._from_result_dict(
+                {**meta, "loader": ModelMeta._resolve_loader_name(meta.get("loader"))}
+            )
+        if isinstance(meta, ModelMeta) and meta.name is None:
+            return meta.model_copy(update={"name": "no_model_name/available"})
+        return meta
+
+    @field_serializer("model_meta", when_used="json")
+    @staticmethod
+    def _serialize_meta(meta: ModelMeta) -> dict[str, Any]:
+        """Preserve cached loader names and omit executable loaders."""
+        loader = meta.loader if isinstance(meta.loader, str) else None
+        return meta.model_copy(update={"loader": loader}).model_dump(
+            mode="json", fallback=str
+        )
+
+    @property
+    def model_name(self) -> str:
+        """Name of the evaluated model."""
+        return cast("str", self.model_meta.name)
+
+    @property
+    def model_revision(self) -> str | None:
+        """Revision used for this run."""
+        return self.model_meta.revision
+
+    @property
+    def experiment_name(self) -> str | None:
+        """Experiment identifier derived from the run metadata."""
+        return self.model_meta.experiment_name
 
     def __repr__(self) -> str:
         n_entries = len(self.task_results)
@@ -246,7 +294,7 @@ class ModelResult(BaseModel):
         data["task_results"] = [
             TaskResult.from_validated(**res) for res in data["task_results"]
         ]
-        return cls.model_construct(**data)
+        return cls.model_validate(data)
 
     def _filter_tasks(
         self,
@@ -279,13 +327,7 @@ class ModelResult(BaseModel):
             if (is_public is not None) and (task_result.is_public is not is_public):
                 continue
             new_task_results.append(task_result)
-        return type(self).model_construct(
-            model_name=self.model_name,
-            model_revision=self.model_revision,
-            task_results=new_task_results,
-            experiment_name=self.experiment_name,
-            model_meta=self.model_meta,
-        )
+        return self.model_copy(update={"task_results": new_task_results})
 
     def select_tasks(self, tasks: Iterable[AbsTask]) -> ModelResult:
         """Select tasks from the ModelResult based on a list of AbsTask objects.
@@ -299,13 +341,7 @@ class ModelResult(BaseModel):
             for task_res in self.task_results
             if task_res.task_name in task_name_to_task
         ]
-        return type(self).model_construct(
-            model_name=self.model_name,
-            model_revision=self.model_revision,
-            task_results=new_task_results,
-            experiment_name=self.experiment_name,
-            model_meta=self.model_meta,
-        )
+        return self.model_copy(update={"task_results": new_task_results})
 
     @overload
     def _get_scores(
@@ -572,8 +608,7 @@ class ModelResult(BaseModel):
         Args:
             path: The path to the file to save.
         """
-        with path.open("w", encoding="utf-8") as f:
-            f.write(self.model_dump_json(indent=2))
+        path.write_text(self.model_dump_json(indent=2), encoding="utf-8")
 
     @classmethod
     def from_disk(cls, path: Path) -> ModelResult:
@@ -585,8 +620,7 @@ class ModelResult(BaseModel):
         Returns:
             The loaded ModelResult object.
         """
-        with path.open("r", encoding="utf-8") as f:
-            return cls.model_validate_json(f.read())
+        return cls.model_validate_json(path.read_bytes())
 
     def _write_hf_results(
         self,
@@ -640,6 +674,8 @@ class ModelResult(BaseModel):
 
         for task_result in self.task_results:
             task_results = task_result._to_hf_benchmark_result(user)
+            if not task_results:
+                continue
             with (path / f"{task_result.task_name}.yaml").open(
                 "w", encoding="utf-8"
             ) as f:
@@ -672,6 +708,9 @@ class ModelResult(BaseModel):
             self._write_hf_results(
                 path, user=user, benchmark=benchmark, raise_error=raise_error
             )
+            if not any(path.iterdir()):
+                logger.warning("No scores to upload for %s", self.model_name)
+                return
             huggingface_hub.upload_folder(
                 repo_id=self.model_name,
                 repo_type="model",
@@ -713,17 +752,7 @@ def _join_model_parts(model_results: Iterable[ModelResult]) -> dict[str, ModelRe
     for (model_name, experiment_name), result in joined.items():
         if experiment_name is None:
             continue
-        parameters = experiment_name
-        if result.model_meta is not None:
-            parameters = (
-                _serialize_experiment_kwargs_to_name(
-                    result.model_meta.experiment_kwargs,
-                    value_field_separator="=",
-                    kwargs_separator=", ",
-                )
-                or experiment_name
-            )
-        name = f"{model_name} ({parameters})"
+        name = result.model_meta.model_name_with_experiment or model_name
         if name in labeled:
             base = f"{model_name} ({experiment_name})"
             name = base
