@@ -282,6 +282,21 @@ def test_cache_filter_languages():
     assert len(eng_results.model_results[0].task_results[0].scores["test"]) == 1
 
 
+def test_cache_filter_task_shared_between_benchmarks():
+    cache = ResultCache(cache_path=test_cache_path)
+    benchmarks = [
+        mteb.Benchmark(
+            name=lang, tasks=[MockMultilingualClusteringTask().filter_languages([lang])]
+        )
+        for lang in ("eng", "fra")
+    ]
+
+    results = cache.load_results(tasks=benchmarks, validate_and_filter=True)
+
+    scores = results.model_results[0].task_results[0].scores["test"]
+    assert {s["hf_subset"]: s["main_score"] for s in scores} == {"eng": 1.0, "fra": 1.0}
+
+
 def test_cache_load_different_subsets():
     cache = ResultCache(cache_path=test_cache_path)
 
