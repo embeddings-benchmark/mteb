@@ -47,7 +47,8 @@ class NumpyCache:
             raise ValueError(msg)
 
         try:
-            if self.vector_dim is None:
+            # `dimension` can exist without open vectors if a run stopped before its first save
+            if self.vectors is None:
                 self.vector_dim = dim
                 self._initialize_vectors_file()
                 self._save_dimension()
@@ -161,8 +162,11 @@ class NumpyCache:
                 for hash_, index in self.hash_to_index.items()
             }
 
-            with self.index_file.open("w", encoding="utf-8") as f:
+            # Replaced in one step, so a run stopped while saving keeps the previous index
+            tmp_index_file = self.index_file.with_suffix(".json.tmp")
+            with tmp_index_file.open("w", encoding="utf-8") as f:
                 json.dump(serializable_index, f, indent=2)
+            tmp_index_file.replace(self.index_file)
             self._save_dimension()
             logger.info(f"Saved VectorCacheMap to {self.directory}")
         except Exception as e:
