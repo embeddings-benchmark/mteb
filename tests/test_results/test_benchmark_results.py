@@ -368,6 +368,21 @@ def test_join_revisions_ignores_results_with_only_empty_splits() -> None:
 
 
 @pytest.mark.core
+@pytest.mark.parametrize("missing", [None, float("nan")])
+def test_join_revisions_prefers_results_with_a_main_score(
+    missing: float | None,
+) -> None:
+    model = "org/model-not-in-registry"
+    scored = _scored_model_result(model, "older", 0.0, mteb_version="2.24.0")
+    unscored = _scored_model_result(model, "newer", 0.75)
+    unscored.task_results[0].scores["test"][0]["main_score"] = missing
+
+    joined = BenchmarkResults(model_results=[unscored, scored]).join_revisions()
+
+    assert joined.model_results == [scored]
+
+
+@pytest.mark.core
 @pytest.mark.parametrize("winning_revision", [None, "winner"])
 def test_join_revisions_keeps_winning_row(winning_revision: str | None) -> None:
     model = "org/model-not-in-registry"
