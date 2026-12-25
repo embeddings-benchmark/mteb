@@ -128,13 +128,15 @@ def blip2_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 for batch in tqdm(
                     inputs, disable=not show_progress_bar, desc="Multimodal Encoding"
                 ):
-                    # LAVIS's extract_features does not truncate the text to max_txt_len:
+                    # LAVIS's extract_features does not truncate the text to max_txt_len, so
+                    # only texts over the 512 positions of the Q-Former are cut:
                     # https://github.com/salesforce/LAVIS/blob/05cb670f47296522e24e7727e366b4a997d28582/lavis/models/blip2_models/blip2_qformer.py#L476
                     model_inputs = self.processor(
                         images=batch["image"],
                         text=batch["text"],
                         return_tensors="pt",
                         padding=True,
+                        truncation=True,
                     ).to(self.device)
                     multimodal_outputs = self.model(
                         **model_inputs, use_image_text_matching_head=True
