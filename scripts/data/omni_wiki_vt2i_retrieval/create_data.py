@@ -17,14 +17,16 @@ Curation filters (all recorded in output/stats.json):
   5. Purely visual appearance questions (what color/shape/look like) are excluded.
   6. One representative question per unique (video, target_doc) pair is kept (exact evidence
      match preferred; duplicate questions avoided within multi-entity videos).
-  7. Selected queries in EXCLUDED_SAMPLE_IDS are dropped: they can be answered without the video,
-     several pages fit them, or the video or screenshot does not support them. Their pages stay in the corpus.
+  7. The query of each pair is then the one in reviewed_questions.json. Two independent passes of an LLM
+     judge saw 12 video frames, the page screenshot and every upstream question of the pair; a question is
+     used only if both passes approved it. Pairs without one are dropped, as are pairs that only a face
+     identifies and pairs for which another corpus page also answers. Dropped pages stay in the corpus.
 
 Corpus:
   (WikiVideoQA 200k KB INTERSECT Tevatron/wiki-ss-corpus) UNION gold target docs.
   Stays independent of Tevatron/wiki-ss-nq train while preserving WikiVideoQA's InfoSeek +
-  CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 353 queries /
-  332 unique videos / 353 qrels / 328 gold docs / 50,820 corpus pages.
+  CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 289 queries /
+  276 unique videos / 289 qrels / 275 gold docs / 50,820 corpus pages.
 
 Usage:
   python create_data.py                      # writes mapping files under output/
@@ -87,48 +89,18 @@ VISUAL_ONLY_RE = re.compile(
 )
 EVIDENCE_MIN_TOKEN_COV = 0.80
 
-# The first two groups were found by reading all 376 selected questions next to the title of their gold
-# page, the others by comparing video frames with the page for a random 72 of the remaining 362.
-EXCLUDED_SAMPLE_IDS = {
-    # the question does not refer to the video and stands on its own
-    "Q105674:003:qa04",  # Running
-    "Q107617:002:qa01",  # Rotation
-    "Q11642:000:qa04",  # Pottery
-    "Q14685965:000:qa02",  # Innoventions (Epcot)
-    "Q179969:000:qa01",  # Air Force One
-    "Q221488:003:qa01",  # Pedestrian
-    "Q242256:003:qa02",  # Closed-circuit television
-    "Q2537:000:qa04",  # Natural satellite
-    "Q4576564:000:qa01",  # Adapter
-    "Q60407805:000:qa04",  # Yutu-2
-    "Q7168554:000:qa01",  # Perimeter fence
-    "Q7569:004:qa02",  # Child
-    # the question fits every solar eclipse page in the corpus
-    "Q1165834:000:qa01",  # Solar eclipse of May 20, 2012
-    "Q3075590:000:qa01",  # Solar eclipse of October 14, 2023
-    # the answer is below the part of the page shown in the screenshot
-    "Q25327:003:qa01",  # Coccinellidae
-    "Q622493:001:qa04",  # Walkman
-    "Q964781:000:qa02",  # Gatteville Lighthouse
-    # the video does not show which entity is meant
-    "Q1262971:000:qa02",  # Personal flotation device
-    "Q173708:000:qa01",  # Perseids
-    "Q367943:003:qa02",  # Perito Moreno Glacier
-    "Q49073292:000:qa02",  # Sherpa Peak
-    "Q5305455:000:qa01",  # Dragontail Peak
-    # the video shows a different insect
-    "Q575956:000:qa01",  # Xeris spectrum
-}
-
 EXPECTED = {
-    "queries": 353,
-    "unique_videos": 332,
-    "qrels_rows": 353,
-    "gold_docs": 328,
+    "queries": 289,
+    "unique_videos": 276,
+    "qrels_rows": 289,
+    "gold_docs": 275,
+    # A rerun gives 50,798: the published corpus also resolved entities of the train split, which
+    # changes 28 distractors (no gold page).
     "corpus": 50820,
 }
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
+REVIEWED_PATH = os.path.join(_HERE, "reviewed_questions.json")
 CACHE = os.environ.get("OMNI_WIKI_VT2I_CACHE", os.path.join(_HERE, "cache"))
 OUT_DIR = os.environ.get("OMNI_WIKI_VT2I_OUT", os.path.join(_HERE, "output"))
 os.makedirs(CACHE, exist_ok=True)
@@ -860,9 +832,16 @@ def build(
     qrels: dict[str, dict[str, int]] = {}
     gold_row_idxs: set[int] = set()
     selected_row_idxs = {r["_row_idx"] for r in selected}
-    for r in selected:
-        if r["sample_id"] in EXCLUDED_SAMPLE_IDS:
-            continue
+    with open(REVIEWED_PATH, encoding="utf-8") as f:
+        reviewed = set(json.load(f)["selected"])
+    pairs = {(r["split_video_id"], r["_row_idx"]) for r in selected}
+    # taken from s4: the judges read the screenshot itself, so the text-based filters 5-6 don't apply
+    chosen = [
+        r
+        for r in s4
+        if r["sample_id"] in reviewed and (r["split_video_id"], r["_row_idx"]) in pairs
+    ]
+    for r in sorted(chosen, key=lambda x: x["sample_id"]):
         qid_str = r["sample_id"]
         doc_row_str = str(r["_row_idx"])
         gold_row_idxs.add(r["_row_idx"])
@@ -881,7 +860,11 @@ def build(
             "question": r["question"],
             "answer": r["answer"],
             "evidence": r["evidence"],
-            "evidence_exact_in_ss": r["_ev_exact"],
+            "evidence_exact_in_ss": _evidence_match(
+                r["evidence"],
+                norm_texts.get(r["_docid"], ""),
+                token_sets.get(r["_docid"], set()),
+            )[0],
             "qid": r["qid"],
             "target_doc_id": doc_row_str,
             "target_wiki_pageid": r["_docid"],

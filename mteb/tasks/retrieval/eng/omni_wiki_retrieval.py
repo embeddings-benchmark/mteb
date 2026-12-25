@@ -128,12 +128,12 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
             "screenshots from Wiki-SS ([Ma et al., 2024]"
             "(https://aclanthology.org/2024.emnlp-main.373/)). Upstream QA pairs were generated "
             "with Claude Sonnet 4.5, filtered with a multimodal LLM judge (calibrated on 1,000 "
-            "human annotations) and LlavaGuard, and audited on 1,500 pairs by humans; we further "
-            "spot-checked screenshot evidence alignment. We retain 10-180s, <=100 MiB videos not "
-            "embedded on the target page (re-encoding AV1 to VP9), keeping one non-visual-only "
-            "question per (video, entity) pair whose evidence appears in the screenshot's top-500 "
-            "words. We drop 23 flawed questions, found by reading all questions and by comparing the "
-            "video with the page for a random 72 of them. "
+            "human annotations) and LlavaGuard, and audited on 1,500 pairs by humans. We retain 10-180s, <=100 MiB videos not "
+            "embedded on the target page (re-encoding AV1 to VP9), keeping one "
+            "question per (video, entity) pair. Two independent passes of an LLM judge (Claude) compared "
+            "video frames, screenshot and all upstream questions of each pair: a question is used only if "
+            "both found that it needs the video, that the video identifies the entity and that the "
+            "screenshot shows the answer. Pairs that another highly ranked page also answers are dropped. "
             "The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
             "from WikiVideoQA's 200k KB overlapping Wiki-SS. Upstream QA annotations are "
             "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
@@ -142,7 +142,7 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
             "path": "mteb/OmniWikiVT2IRetrieval",
-            "revision": "5f0719e41144173b9aacf349f4375e3f2c97d622",
+            "revision": "486e359c614030f75924a06b11d98a83f01ccc53",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
