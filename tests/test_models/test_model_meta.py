@@ -42,7 +42,6 @@ _MISSING_N_EMBEDDING_MODELS = [
     "laion/CLIP-ViT-B-16-DataComp.XL-s13B-b90K",
     "laion/CLIP-ViT-B-32-DataComp.XL-s13B-b90K",
     "laion/CLIP-ViT-g-14-laion2B-s34B-b88K",
-    "malenia1/ternary-weight-embedding",
     "microsoft/LLM2CLIP-Openai-B-16",
     "microsoft/LLM2CLIP-Openai-L-14-224",
     "microsoft/LLM2CLIP-Openai-L-14-336",
