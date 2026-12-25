@@ -18,10 +18,10 @@
 
 <h4 align="center">
     <p>
-        <a href="https://embeddings-benchmark.github.io/mteb/installation/">Installation</a> |
-        <a href="https://embeddings-benchmark.github.io/mteb/">Usage</a> |
-        <a href="https://huggingface.co/spaces/mteb/leaderboard">Leaderboard</a> |
-        <a href="https://embeddings-benchmark.github.io/mteb/">Documentation</a> |
+        <a href="https://docs.mteb.org/installation/">Installation</a> |
+        <a href="https://docs.mteb.org/">Usage</a> |
+        <a href="https://leaderboard.mteb.org/">Leaderboard</a> |
+        <a href="https://docs.mteb.org/">Documentation</a> |
         <a href="#citing">Citing</a>
     </p>
 </h4>
@@ -34,7 +34,7 @@
 
 ## Installation
 
-You can install mteb simply using pip or uv. For more on installation please see the [documentation](https://embeddings-benchmark.github.io/mteb/installation/).
+You can install mteb simply using pip or uv. For more on installation please see the [documentation](https://docs.mteb.org/installation/).
 
 ```bash
 pip install mteb
@@ -48,7 +48,7 @@ uv add mteb
 
 ## Example Usage
 
-Below we present a simple use-case example. For more information, see the [documentation](https://embeddings-benchmark.github.io/mteb/).
+Below we present a simple use-case example. For more information, see the [documentation](https://docs.mteb.org/).
 
 ```python
 import mteb
@@ -76,7 +76,7 @@ mteb evaluate \
     --output-folder results
 ```
 
-For more on how to use the CLI check out the [related documentation](https://embeddings-benchmark.github.io/mteb/get_started/usage/cli/).
+For more on how to use the CLI check out the [related documentation](https://docs.mteb.org/get_started/usage/cli/).
 
 
 ## Overview
@@ -100,19 +100,19 @@ For more on how to use the CLI check out the [related documentation](https://emb
 | 👩‍💻 [Adding a benchmark]        | How to add a new benchmark to MTEB and to the leaderboard                            |
 | 🤝 [Contributing]              | How to contribute to MTEB and set it up for development                              |
 
-[Get Started]: https://embeddings-benchmark.github.io/mteb/
-[Defining Models]: https://embeddings-benchmark.github.io/mteb/get_started/usage/defining_the_model/
-[Selecting tasks]: https://embeddings-benchmark.github.io/mteb/get_started/usage/selecting_tasks/
-[Running Evaluation]: https://embeddings-benchmark.github.io/mteb/get_started/usage/running_the_evaluation/
-[Loading Results]: https://embeddings-benchmark.github.io/mteb/get_started/usage/loading_results/
-[Tasks]: https://embeddings-benchmark.github.io/mteb/overview/available_tasks/retrieval/
-[Benchmarks]: https://embeddings-benchmark.github.io/mteb/overview/available_benchmarks/
-[Models]: https://embeddings-benchmark.github.io/mteb/overview/available_models/text/
-[Contributing]: https://embeddings-benchmark.github.io/mteb/CONTRIBUTING/
-[Adding a model]: https://embeddings-benchmark.github.io/mteb/contributing/adding_a_model/
-[Adding a dataset]: https://embeddings-benchmark.github.io/mteb/contributing/adding_a_dataset/
-[Adding a benchmark]: https://embeddings-benchmark.github.io/mteb/contributing/adding_a_benchmark/
-[Leaderboard]: https://huggingface.co/spaces/mteb/leaderboard
+[Get Started]: https://docs.mteb.org/
+[Defining Models]: https://docs.mteb.org/get_started/usage/defining_the_model/
+[Selecting tasks]: https://docs.mteb.org/get_started/usage/selecting_tasks/
+[Running Evaluation]: https://docs.mteb.org/get_started/usage/running_the_evaluation/
+[Loading Results]: https://docs.mteb.org/get_started/usage/loading_results/
+[Tasks]: https://docs.mteb.org/overview/available_tasks/retrieval/
+[Benchmarks]: https://docs.mteb.org/overview/available_benchmarks/
+[Models]: https://docs.mteb.org/overview/available_models/text/
+[Contributing]: https://docs.mteb.org/CONTRIBUTING/
+[Adding a model]: https://docs.mteb.org/contributing/adding_a_model/
+[Adding a dataset]: https://docs.mteb.org/contributing/adding_a_dataset/
+[Adding a benchmark]: https://docs.mteb.org/contributing/adding_a_benchmark/
+[Leaderboard]: https://leaderboard.mteb.org/
 
 ## Citing
 

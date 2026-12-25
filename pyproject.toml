@@ -52,7 +52,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/embeddings-benchmark/mteb"
-Documentation = "https://embeddings-benchmark.github.io/mteb/"
+Documentation = "https://docs.mteb.org/"
 Repository = "https://github.com/embeddings-benchmark/mteb"
 "Hugging Face Organization" = "https://huggingface.co/mteb"
 
