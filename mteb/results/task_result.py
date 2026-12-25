@@ -113,7 +113,7 @@ class ScalaNnClassificationDummy(AbsTaskClassification):
         description="A dummy",
         main_score="accuracy",
         type="Classification",
-        eval_langs=["nob-Latn"],
+        eval_langs=["nno-Latn"],
         dataset={"path": "not/exists", "revision": "revision_not_applicable"},
     )
 

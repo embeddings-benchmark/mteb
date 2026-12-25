@@ -278,6 +278,19 @@ def test_historic_null_dataset_revision_round_trip(tmp_path: Path):
     assert loaded.dataset_revision == "dataset revision not available"
 
 
+def test_historic_scala_nynorsk_language(tmp_path: Path):
+    path = tmp_path / "ScalaNnClassification.json"
+    data = {
+        "mteb_dataset_name": "ScalaNnClassification",
+        "mteb_version": "1.1.1",
+        "dataset_revision": None,
+        "test": {"accuracy": 0.5, "evaluation_time": 1.0},
+    }
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert TaskResult.from_disk(path).languages == ["nno"]
+
+
 @pytest.mark.parametrize("per_subset", [True, False])
 def test_merge_saved_legacy_version_placeholder(tmp_path: Path, per_subset: bool):
     source = tests_folder / "historic_results" / "Banking77Classification.json"
