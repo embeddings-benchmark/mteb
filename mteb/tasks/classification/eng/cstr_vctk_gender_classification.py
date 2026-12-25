@@ -12,7 +12,7 @@ class CSTRVCTKGenderClassification(AbsTaskClassification):
             "revision": "8c7429cbb5c01d9327cff77dad5cbf813ecddc13",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["train"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",

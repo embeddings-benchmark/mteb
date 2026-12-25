@@ -52,7 +52,7 @@ class ImageNet10Clustering(AbsTaskClusteringLegacy):
             "revision": "6ee8458695d029cc225d046deb33342dfca9d4ce",
         },
         type="ImageClustering",
-        category="i2t",
+        category="i2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="nmi",
