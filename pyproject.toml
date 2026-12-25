@@ -528,11 +528,6 @@ markers = [
 [tool.uv]
 required-version = ">=0.10.0"
 default-groups = ["test", "docs", "typing", "lint", "citations"]
-override-dependencies = [
-    # salesforce-lavis is not valid with sentence transformers >=3.0.0. The override replaces every requirement on it,
-    # markers included, so it must repeat the blip2 extra's python marker (scikit-image has no cp315 wheels).
-    "salesforce-lavis; python_version < '3.15'",
-]
 
 [tool.uv.extra-build-dependencies]
 flash-attn = [{ requirement = "torch", match-runtime = true }]
