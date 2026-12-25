@@ -6,7 +6,7 @@ class CzechSubjectivityClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="CzechSubjectivityClassification",
         description="An Czech dataset for subjectivity classification.",
-        reference="https://arxiv.org/abs/2009.08712",
+        reference="https://aclanthology.org/2022.lrec-1.148",
         dataset={
             "path": "pauli31/czech-subjectivity-dataset",
             "revision": "e387ddf167f3eba99936cff89909ed6264f17e1f",
