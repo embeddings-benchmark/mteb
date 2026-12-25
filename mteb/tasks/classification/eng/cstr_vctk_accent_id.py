@@ -12,7 +12,7 @@ class CSTRVCTKAccentID(AbsTaskClassification):
             "revision": "ceb854ae5018298bd1b5edb5983b78515ef8ded6",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["train"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",
