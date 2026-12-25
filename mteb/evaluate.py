@@ -148,23 +148,6 @@ def _sanitize_model(
     return wrapped_model, meta
 
 
-def _load_once(model: MTEBModels | ModelMeta) -> Callable[[], MTEBModels]:
-    """Load the model when a task first needs it and share it between all tasks."""
-
-    @functools.cache
-    def load_model() -> MTEBModels:
-        if not isinstance(model, ModelMeta):
-            return model
-        logger.info(
-            f"Loading model {model.name} with revision {model.revision} from ModelMeta."
-        )
-        loaded_model = model.load_model()
-        logger.info("✓ Model loaded")
-        return loaded_model
-
-    return load_model
-
-
 def _evaluate_task(  # noqa: PLR0913, PLR0914
     model: MTEBModels,
     task: AbsTask,
@@ -632,8 +615,15 @@ def evaluate(  # noqa: PLR0913
     _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
+    # Load the model when a task first needs it, and share it between all tasks.
+    load_model: Callable[[], MTEBModels] = (
+        functools.cache(model.load_model)
+        if isinstance(model, ModelMeta)
+        else lambda: model
+    )
+
     return _evaluate_resolved(
-        _load_once(model),
+        load_model,
         run_meta,
         tasks,
         co2_tracker=co2_tracker,

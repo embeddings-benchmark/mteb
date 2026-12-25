@@ -508,6 +508,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         updates["loader_kwargs"] = _kwargs
         _self = _self.model_copy(update=updates)
+        logger.info(f"Loading model {name} with revision {revision}.")
         try:
             model: MTEBModels = loader(
                 name,
@@ -523,6 +524,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
             raise ModuleNotFoundError(
                 _full_installation_message(f"Loading {name}"), name=e.name
             ) from e
+        logger.info("✓ Model loaded")
         model.mteb_model_meta = _self  # type: ignore[misc]  # ty: ignore[invalid-assignment]
         return model
 
