@@ -47,14 +47,7 @@ class SNLClustering(AbsTaskClusteringLegacy):
         dialect=[],
         task_subtypes=["Thematic clustering"],
         sample_creation="found",
-        bibtex_citation=r"""
-@mastersthesis{navjord_extractive_2023,
-  author = {Navjord, J{\o}rgen Johnsen and Korsvik, Jon-Mikkel Ryen},
-  school = {Norwegian University of Life Sciences, {\AA}s},
-  title = {Beyond extractive: advancing abstractive automatic text summarization in Norwegian with transformers},
-  year = {2023},
-}
-""",
+        bibtex_citation=None,
         superseded_by="SNLHierarchicalClusteringP2P",
     )
 
