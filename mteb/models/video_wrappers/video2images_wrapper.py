@@ -140,7 +140,7 @@ def video2images_hint(meta: ModelMeta, task: AbsTask) -> str:
         f" {meta.name} does not run on video and {task.metadata.name} contains video. "
         "If you wish to evaluate it on frames sampled from the videos, wrap it in "
         "`mteb.models.Video2ImagesWrapper` "
-        "(see https://embeddings-benchmark.github.io/mteb/get_started/advanced_usage/image_models_on_video/)."
+        "(see https://docs.mteb.org/get_started/advanced_usage/image_models_on_video/)."
     )
 
 
