@@ -5841,6 +5841,16 @@
                 "note": ""
             }
         },
+        "reunamo_pretraining_2026|10.3384/nejlt.2000-1533.2026.6770||pretraining finnish modernberts|2026": {
+            "stored_at": 1798228759.7702923,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Pretraining Finnish ModernBERTs",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "revaud_event_2013|||event retrieval in large video collections with circulant temporal encoding|2013": {
             "stored_at": 1796921263.363042,
             "value": {
