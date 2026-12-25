@@ -1,0 +1,80 @@
+{
+    "test_matched": {
+        "num_samples": 9815,
+        "unique_pairs": 9811,
+        "number_of_characters": 1533512,
+        "text1_statistics": {
+            "total_text_length": 1008204,
+            "min_text_length": 5,
+            "average_text_length": 102.7207335710647,
+            "max_text_length": 727,
+            "unique_texts": 3332
+        },
+        "image1_statistics": null,
+        "audio1_statistics": null,
+        "video1_statistics": null,
+        "text2_statistics": {
+            "total_text_length": 525308,
+            "min_text_length": 4,
+            "average_text_length": 53.52093734080489,
+            "max_text_length": 265,
+            "unique_texts": 9805
+        },
+        "image2_statistics": null,
+        "audio2_statistics": null,
+        "video2_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 2,
+            "labels": {
+                "0": {
+                    "count": 6336
+                },
+                "1": {
+                    "count": 3479
+                }
+            }
+        }
+    },
+    "test_mismatched": {
+        "num_samples": 9832,
+        "unique_pairs": 9828,
+        "number_of_characters": 1653588,
+        "text1_statistics": {
+            "total_text_length": 1069463,
+            "min_text_length": 7,
+            "average_text_length": 108.7736981285598,
+            "max_text_length": 753,
+            "unique_texts": 3333
+        },
+        "image1_statistics": null,
+        "audio1_statistics": null,
+        "video1_statistics": null,
+        "text2_statistics": {
+            "total_text_length": 584125,
+            "min_text_length": 5,
+            "average_text_length": 59.41059804719284,
+            "max_text_length": 323,
+            "unique_texts": 9824
+        },
+        "image2_statistics": null,
+        "audio2_statistics": null,
+        "video2_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 2,
+            "labels": {
+                "0": {
+                    "count": 6369
+                },
+                "1": {
+                    "count": 3463
+                }
+            }
+        }
+    }
+}

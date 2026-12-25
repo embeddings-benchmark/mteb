@@ -201,6 +201,36 @@
                 "note": ""
             }
         },
+        "amasyal_automatic_2004|10.1109/SIU.2004.1338299||automatic text categorization of news articles|2004": {
+            "stored_at": 1797240965.5202172,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Automatic text categorization of news articles",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "amasyal_automatic_2006|||automatic {t}urkish text categorization in terms of author, genre and gender|2006": {
+            "stored_at": 1797241077.778046,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Automatic Turkish Text Categorization in Terms of Author, Genre and Gender",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "amasyal_measurement_2009|10.1109/SIU.2009.5136317||measurement of {t}urkish word semantic similarity and text categorization application|2009": {
+            "stored_at": 1797244395.911158,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Measurement of turkish word semantic similarity and text categorization application",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "amini_lfm2_2025||2511.23404|lfm2 technical report|2025": {
             "stored_at": 1796921450.510782,
             "value": {
@@ -661,6 +691,16 @@
                 "note": ""
             }
         },
+        "baysan_tr-mteb_2025|10.18653/v1/2025.findings-emnlp.471||{tr}-{mteb}: a comprehensive benchmark and embedding model suite for {t}urkish sentence representations|2025": {
+            "stored_at": 1797241001.9852412,
+            "value": {
+                "verdict": "OK",
+                "found_title": "TR-MTEB: A Comprehensive Benchmark and Embedding Model Suite for Turkish Sentence Representations",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "bazilinskyy_auditory_2018|||an auditory dataset of passing vehicles recorded with a smartphone|2018": {
             "stored_at": 1794304549.593707,
             "value": {
@@ -677,6 +717,16 @@
                 "verdict": "OK",
                 "found_title": "LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "bekenfikri_semantic_2021|10.18653/v1/2021.gem-1.3||semantic similarity based evaluation for abstractive news summarization|2021": {
+            "stored_at": 1797241002.736313,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Semantic Similarity Based Evaluation for Abstractive News Summarization",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -781,6 +831,16 @@
                 "note": ""
             }
         },
+        "bojar_findings_2016|10.18653/v1/W16-2301||findings of the 2016 conference on machine translation|2016": {
+            "stored_at": 1797240965.49903,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Findings of the 2016 Conference on Machine Translation",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "bolya_perception_2025|10.52202/085713-2036||perception encoder: the best visual embeddings are not at the output of the network|2025": {
             "stored_at": 1796670317.397643,
             "value": {
@@ -869,6 +929,26 @@
                 "source": "crossref:title",
                 "similarity": 0.35,
                 "note": "no close title match found"
+            }
+        },
+        "budur_building_2024||2401.03590|building efficient and effective openqa systems for low-resource languages|2024": {
+            "stored_at": 1797241002.3103309,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Building Efficient and Effective OpenQA Systems for Low-Resource Languages",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "budur_data_2020|||data and representation for {t}urkish natural language inference|2020": {
+            "stored_at": 1797241084.64175,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Data and Representation for Turkish Natural Language Inference",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "bugliarello_iglue_2022|||iglue: a benchmark for transfer learning across modalities, tasks, and languages|2022": {
@@ -5317,6 +5397,26 @@
                 "verdict": "OK",
                 "found_title": "Visually Indicated Sounds",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "ozturk_ironytr_2021|||ironytr: irony detection in turkish informal texts|2021": {
+            "stored_at": 1797241005.249234,
+            "value": {
+                "verdict": "OK",
+                "found_title": "IronyTR: Irony Detection in Turkish Informal Texts",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "ozturk_turkish_2014|||turkish labeled text corpus|2014": {
+            "stored_at": 1797241001.5642638,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Turkish labeled text corpus",
+                "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
             }
