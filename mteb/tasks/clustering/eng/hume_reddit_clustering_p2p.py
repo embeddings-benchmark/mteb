@@ -12,7 +12,7 @@ class HUMERedditClusteringP2P(AbsTaskClusteringLegacy):
             "revision": "b38bea0ed72e69047a725a96b8022ff2f036bbde",
         },
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],

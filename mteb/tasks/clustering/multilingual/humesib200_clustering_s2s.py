@@ -21,7 +21,7 @@ class HUMESIB200ClusteringS2S(AbsTaskClusteringLegacy):
             "revision": "d41717b1b94c0155f5ae7f84034e01af61be455e",
         },
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=_LANGUAGES,
