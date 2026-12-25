@@ -332,6 +332,10 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     assert model_meta.name != model_meta.adapted_from, (
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
     )
+    # Training datasets are inherited by model name, so they are silently lost for a URL or a local path.
+    assert not (model_meta.adapted_from or "").startswith(("http", "/")), (
+        f"adapted_from should be a model name. Got {model_meta.adapted_from}"
+    )
     model_meta.get_training_datasets()
 
 

@@ -235,7 +235,7 @@ Hum_Works__lodestone_base_4096_v1 = ModelMeta(
         # "embedding-data/WikiAnswers",
         # "sentence-transformers/embedding-training-data",
     },
-    adapted_from="hum-lodestone-v1",
+    adapted_from="mosaicml/mosaic-bert-base-seqlen-2048",
     superseded_by=None,
 )
 Jaume__gemma_2b_embeddings = ModelMeta(
@@ -478,7 +478,7 @@ Mihaiii__Bulbasaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is GTE-tiny where training data is unknown
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/dwsdwass",
+    adapted_from="TaylorAI/gte-tiny",
     superseded_by=None,
 )
 Mihaiii__Ivysaur = ModelMeta(
@@ -503,7 +503,7 @@ Mihaiii__Ivysaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is GTE-tiny where training data is unknown
     # not MTEB: {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/jhjghjgh",
+    adapted_from="TaylorAI/gte-tiny",
     superseded_by=None,
 )
 Mihaiii__Squirtle = ModelMeta(
@@ -528,7 +528,7 @@ Mihaiii__Squirtle = ModelMeta(
     use_instructions=None,
     training_datasets=bge_training_data,  # source model is bge-base-en-v1.5
     # not MTEB: {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test21",
+    adapted_from="BAAI/bge-base-en-v1.5",
     superseded_by=None,
 )
 Mihaiii__Venusaur = ModelMeta(
@@ -553,7 +553,7 @@ Mihaiii__Venusaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is unknown
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test14",
+    adapted_from="Mihaiii/Bulbasaur",
     superseded_by=None,
 )
 Mihaiii__Wartortle = ModelMeta(
@@ -578,7 +578,7 @@ Mihaiii__Wartortle = ModelMeta(
     use_instructions=None,
     training_datasets=bge_training_data,  # distill from  bge-base-en-v1.5
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test22",
+    adapted_from="BAAI/bge-base-en-v1.5",
     superseded_by=None,
 )
 Mihaiii__gte_micro = ModelMeta(
@@ -650,7 +650,7 @@ OrdalieTech__Solon_embeddings_large_0_1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="solon-large-06-BIG",
+    adapted_from=None,
     superseded_by=None,
 )
 Omartificial_Intelligence_Space__Arabert_all_nli_triplet_Matryoshka = ModelMeta(
@@ -873,7 +873,7 @@ consciousai__cai_lunaris_text_embeddings = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/root/.cache/torch/sentence_transformers/intfloat_e5-large-v2",
+    adapted_from="intfloat/e5-large-v2",
     superseded_by=None,
 )
 consciousai__cai_stellaris_text_embeddings = ModelMeta(
@@ -897,7 +897,7 @@ consciousai__cai_stellaris_text_embeddings = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/root/.cache/torch/sentence_transformers/sentence-transformers_all-mpnet-base-v1/",
+    adapted_from="sentence-transformers/all-mpnet-base-v1",
     superseded_by=None,
 )
 
@@ -1750,7 +1750,7 @@ bigscience__sgpt_bloom_7b1_msmarco = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/gpfsscratch/rech/six/commun/commun/experiments/muennighoff/bloomckpt/6b3/bloom-7b1",
+    adapted_from="bigscience/bloom-7b1",
     superseded_by=None,
     citation="""@article{muennighoff_sgpt_2022,
   title={SGPT: GPT Sentence Embeddings for Semantic Search},
@@ -1781,7 +1781,7 @@ aari1995__german_semantic_sts_v2 = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # couldn't figure out the source model
     # {"stsb_multi_mt"},
-    adapted_from="/content/drive/MyDrive/Stanford_NLU/Project/false_friends/gbert_large_sts_only",
+    adapted_from="deepset/gbert-large",
     superseded_by=None,
 )
 abhinand__medembed_small_v0_1 = ModelMeta(
@@ -1814,7 +1814,7 @@ abhinand__medembed_small_v0_1 = ModelMeta(
         "TRECCOVID-NL",  # translation not trained on
         "ArguAna-NL",  # translation not trained on
     },
-    adapted_from="BAAI/bge-base-en-v1.5",
+    adapted_from="BAAI/bge-small-en-v1.5",
     superseded_by=None,
 )
 brahmairesearch__slx_v0_1 = ModelMeta(
@@ -2003,7 +2003,7 @@ silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/workspace/v3-matryoshka_aubmindlab-bert-base-arabertv02-2024-10-12_13-55-06/checkpoint-26250",
+    adapted_from="aubmindlab/bert-base-arabertv02",
     superseded_by=None,
     citation=None,
 )
