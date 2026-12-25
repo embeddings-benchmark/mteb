@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
 from collections import defaultdict
 from collections.abc import Sequence
@@ -99,7 +100,8 @@ def _zero_shot_pct_cached(model_name: str, task_names: tuple[str, ...]) -> int |
     if training_datasets is None:
         return None
     overlap = training_datasets & set(task_names)
-    return int(100 - 100 * (len(overlap) / len(task_names)))
+    # integer division, as float division can round e.g. 45% down to 44%
+    return 100 * (len(task_names) - len(overlap)) // len(task_names)
 
 
 def _is_zero_shot_cached(
@@ -156,6 +158,11 @@ def _mean_or_null(cols: list[str], alias: str) -> pl.Expr:
     return pl.lit(None).cast(pl.Float64).alias(alias)
 
 
+# Scores are rounded before models are ranked or compared, as means of the same scores summed
+# in another order can differ in the last digits (0.455 and 0.45499999999999996)
+_RANK_DECIMALS = 10
+
+
 def _get_borda_rank(score_cols: list[str]) -> pl.Expr:
     """Borda rank for each row across ``score_cols``, as a polars expression.
 
@@ -173,7 +180,13 @@ def _get_borda_rank(score_cols: list[str]) -> pl.Expr:
     n = pl.len()
     return (
         pl.sum_horizontal(
-            [n - pl.col(c).rank(method="average", descending=True) for c in score_cols]
+            [
+                n
+                - pl.col(c)
+                .round(_RANK_DECIMALS)
+                .rank(method="average", descending=True)
+                for c in score_cols
+            ]
         )
         .rank(method="min", descending=True)
         .cast(pl.Int64)
@@ -222,6 +235,7 @@ def _borda_rank_from_long(
         .agg(pl.col(score_col).mean())
         .with_columns(
             pl.col(score_col)
+            .round(_RANK_DECIMALS)
             .rank(method="average", descending=True)
             .over(partition_col)
             .alias("_r")
@@ -242,10 +256,13 @@ def _borda_rank_from_long(
 def _split_on_capital(s: str) -> str:
     """Splits on capital letters and joins with spaces
 
+    Only spaces are inserted, so digits and brackets are kept, e.g. `Any2AnyRetrieval` becomes `Any2Any Retrieval`
+    and `VisualSTS(eng)` becomes `Visual STS (eng)`.
+
     Returns:
         The input string split on capital letters and joined with spaces as a string.
     """
-    return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=\w)(?=\()", " ", s)
 
 
 def _format_n_parameters(n_parameters: float | None) -> float | None:
@@ -274,6 +291,19 @@ def _get_embedding_size(embed_dim: int | Sequence[int] | None) -> int | None:
 _EXPERIMENT_ID_COL = "_experiment_id"
 
 
+def _parse_experiment_kwargs(
+    exp: str | dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Parse one row's ``experiments`` value.
+
+    A JSON string in current data, or a struct/dict in parquet pushed before the switch to
+    JSON strings.
+    """
+    if not exp:
+        return None
+    return json.loads(exp) if isinstance(exp, str) else dict(exp)
+
+
 def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     """Add a stable ``_experiment_id`` Utf8 column derived from ``experiments``.
 
@@ -291,14 +321,14 @@ def _ensure_experiment_id(pl_df: pl.DataFrame) -> pl.DataFrame:
     if "experiments" not in pl_df.columns:
         return pl_df.with_columns(pl.lit("").alias(_EXPERIMENT_ID_COL))
 
-    def _ser(exp: Any) -> str:  # noqa: ANN401 -- polars map_elements passes raw struct/dict values
-        if not exp:
+    def _ser(exp: str | dict[str, Any] | None) -> str:
+        parsed = _parse_experiment_kwargs(exp)
+        if not parsed:
             return ""
-        if isinstance(exp, dict):
-            exp = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
-            if not exp:
-                return ""
-        return _serialize_experiment_kwargs_to_name(exp) or ""
+        clean = {k: v for k, v in parsed.items() if _has_meaningful_value(v)}
+        if not clean:
+            return ""
+        return _serialize_experiment_kwargs_to_name(clean) or ""
 
     return pl_df.with_columns(
         pl.col("experiments")
@@ -576,8 +606,8 @@ def _build_per_scope_pivot(pl_df: pl.DataFrame) -> _ScopePivot | None:
 
 
 def _get_means_per_custom_group(
-    task_cols: list[str],
-    scope_pivot: _ScopePivot | None,
+    observed_cells: set[tuple[str, str, str]],
+    selected_cells: set[tuple[str, str, str]] | None,
     grouping: CustomGrouping,
 ) -> tuple[list[pl.Expr], list[str]]:
     """Per-custom-group mean expressions for one `CustomGrouping` dimension.
@@ -590,23 +620,24 @@ def _get_means_per_custom_group(
     """
     cols: list[str] = []
     exprs: list[pl.Expr] = []
-    task_col_set = set(task_cols)
-    scope_cols = scope_pivot.cols if scope_pivot is not None else set()
     for group in grouping.groups:
         component_exprs: list[pl.Expr] = []
         for task_ref in group.tasks:
             name = task_ref.metadata.name
-            if _is_whole_task_ref(task_ref):
-                if name in task_col_set:
-                    component_exprs.append(pl.col(name))
-                continue
-            cell_cols = [
-                f"{name}::{subset}::{split}"
+            cells = [
+                (name, subset, split)
                 for subset in task_ref.hf_subsets
                 for split in task_ref.eval_splits
-                if f"{name}::{subset}::{split}" in scope_cols
+                if selected_cells is None or (name, subset, split) in selected_cells
             ]
-            if cell_cols:
+            if not cells:
+                continue
+            if not observed_cells.issuperset(cells):
+                component_exprs.append(pl.lit(None, dtype=pl.Float64))
+            elif _is_whole_task_ref(task_ref):
+                component_exprs.append(pl.col(name))
+            else:
+                cell_cols = ["::".join(cell) for cell in cells]
                 component_exprs.append(
                     pl.mean_horizontal(cell_cols, ignore_nulls=False)
                 )
@@ -692,7 +723,7 @@ def _bt_score_frame(per_task: pl.DataFrame, task_cols: list[str]) -> pl.DataFram
     keys = ("model_name", _EXPERIMENT_ID_COL)
     scores = {
         (row[keys[0]], row[keys[1]]): {
-            t: v for t in task_cols if (v := row[t]) is not None
+            t: round(v, _RANK_DECIMALS) for t in task_cols if (v := row[t]) is not None
         }
         for row in per_task.iter_rows(named=True)
     }
@@ -771,11 +802,11 @@ def _run_embedding_dims(pl_df: pl.DataFrame) -> pl.DataFrame | None:
         .filter(pl.col("experiments").is_not_null())
         .unique(subset=["model_name", _EXPERIMENT_ID_COL])
     )
-    dims = [
-        (mn, eid, _get_embedding_size(exp.get("embed_dim")))
-        for mn, eid, exp in runs.iter_rows()
-        if exp and exp.get("embed_dim") is not None
-    ]
+    dims = []
+    for mn, eid, raw_exp in runs.iter_rows():
+        exp = _parse_experiment_kwargs(raw_exp)
+        if exp and exp.get("embed_dim") is not None:
+            dims.append((mn, eid, _get_embedding_size(exp.get("embed_dim"))))
     return pl.DataFrame(
         dims,
         schema={
@@ -1007,6 +1038,7 @@ def _create_summary_table(  # noqa: PLR0914
     pl_df: pl.DataFrame,
     *,
     aggregations: Sequence[BenchmarkAggregation | CustomGrouping] | None = None,
+    selected_cells: set[tuple[str, str, str]] | None = None,
     sort_by: str | Sequence[str] | None = None,
     rank_column_name: str | None = None,
 ) -> SummaryTable:
@@ -1054,6 +1086,8 @@ def _create_summary_table(  # noqa: PLR0914
             `CustomGrouping` present adds one mean column per group, namespaced
             `__cg__{dimension}::{label}` (see
             [_get_means_per_custom_group][mteb.benchmarks._create_table._get_means_per_custom_group]).
+        selected_cells: Benchmark cells retained by explicit filters. Missing scores
+            inside this selection still invalidate a custom group.
         sort_by: Column(s) to sort rows by. `None` sorts by the default
             (`Mean (Subset)` when `MEAN_SUBSET` is requested, else
             `Rank (Borda)`). A string or sequence of strings sorts by those
@@ -1075,6 +1109,10 @@ def _create_summary_table(  # noqa: PLR0914
             BenchmarkAggregation.TASK_TYPES,
         )
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
+        return _no_results_summary()
+    # Rank, rate and check coverage over only the models _attach_model_metadata keeps.
+    pl_df = pl_df.join(_meta_df_no_zs(), on="model_name", how="semi")
+    if pl_df.is_empty():
         return _no_results_summary()
 
     enum_aggregations = [a for a in aggregations if isinstance(a, BenchmarkAggregation)]
@@ -1147,8 +1185,15 @@ def _create_summary_table(  # noqa: PLR0914
 
     custom_group_exprs: list[pl.Expr] = []
     custom_group_cols_by_dim: dict[str, list[str]] = {}
+    observed_cells: set[tuple[str, str, str]] = set()
+    if custom_groupings:
+        observed_cells.update(
+            _scored(pl_df).select("task_name", "subset", "split").unique().iter_rows()
+        )
     for grouping in custom_groupings:
-        exprs, cols = _get_means_per_custom_group(task_cols, scope_pivot, grouping)
+        exprs, cols = _get_means_per_custom_group(
+            observed_cells, selected_cells, grouping
+        )
         custom_group_exprs.extend(exprs)
         if grouping.name in custom_group_cols_by_dim:
             raise ValueError(
@@ -1217,11 +1262,7 @@ def _create_summary_table(  # noqa: PLR0914
     joint_table = joint_table.join(
         borda_df, on=["model_name", _EXPERIMENT_ID_COL], how="left"
     ).join(
-        # Rate only the models the table keeps (see ``_attach_model_metadata``),
-        # so hidden ones don't move the scores.
-        _bt_score_frame(
-            per_task.join(_meta_df_no_zs(), on="model_name", how="semi"), task_cols
-        ),
+        _bt_score_frame(per_task, task_cols),
         on=["model_name", _EXPERIMENT_ID_COL],
         how="left",
     )
@@ -1328,7 +1369,11 @@ def _create_per_language_table_from_benchmark_results(
         lazy = lazy.filter(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
         )
-    lazy = lazy.explode("language").drop_nulls("language")
+    lazy = (
+        lazy.with_columns(pl.col("language").list.unique())
+        .explode("language")
+        .drop_nulls("language")
+    )
     if language_view != "all":
         lazy = lazy.filter(pl.col("language").is_in(language_view))
     # Streaming engine handles the explode → group_by chain on tens of millions of

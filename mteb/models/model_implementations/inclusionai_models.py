@@ -30,6 +30,6 @@ skill_venus_embedding_0_6b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/inclusionAI/Skill-Venus-Data",
     training_datasets={"SkillRetRetrieval"},
     adapted_from="Qwen/Qwen3-Embedding-0.6B",
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
     citation=SKILL_VENUS_CITATION,
 )

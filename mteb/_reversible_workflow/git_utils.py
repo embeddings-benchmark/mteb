@@ -15,6 +15,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _git(repo: Path, *args: str, check: bool = True) -> str:
+    """Run Git in the given directory and return stripped stdout."""
+    result = subprocess.run(
+        ["git", *args],
+        cwd=repo,
+        check=check,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
 def check_uncommitted_changes(repo_path: Path) -> None:
     """Detect staged/uncommitted changes that would corrupt result submission."""
     try:
@@ -366,7 +378,10 @@ def create_pull_request(
         raise RuntimeError(f"Failed to setup fork: {e}") from e
 
     try:
-        rate_limit = gh.get_rate_limit()
+        if hasattr(gh, "current_rate_limits"):
+            rate_limit = gh.current_rate_limits.update()
+        else:
+            rate_limit = gh.get_rate_limit()  # deprecated
         core_limit = rate_limit.raw_data["resources"]["core"]["limit"]
         core_remaining = rate_limit.raw_data["resources"]["core"]["remaining"]
         logger.info(f"GitHub API rate limit: {core_remaining}/{core_limit} remaining")

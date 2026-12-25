@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, cast
 from datasets import Dataset
 from tqdm.auto import tqdm
 
-from mteb._create_dataloaders import _create_dataloader_from_texts
+from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
 
 if TYPE_CHECKING:
@@ -136,8 +136,15 @@ class BitextMiningEvaluator(Evaluator):
 
         embeddings = {}
         for sub in tqdm(subsets):
-            dataloader = _create_dataloader_from_texts(
-                self.sentences[sub],
+            sentences = (
+                self.sentences
+                if isinstance(self.sentences, Dataset)
+                else Dataset.from_dict({sub: self.sentences[sub]})
+            )
+            dataloader = create_dataloader(
+                sentences,
+                task_metadata=self.task_metadata,
+                input_column=sub,
                 num_proc=num_proc,
                 **encode_kwargs,
             )

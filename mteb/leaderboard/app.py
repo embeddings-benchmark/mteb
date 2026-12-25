@@ -18,6 +18,7 @@ import polars as pl
 import mteb
 from mteb.benchmarks._create_table import _is_zero_shot_cached, _pad_missing_scores
 from mteb.benchmarks._leaderboard_menu import (
+    DEFAULT_BENCHMARK_NAME,
     GP_BENCHMARK_ENTRIES,
     R_BENCHMARK_ENTRIES,
     MenuEntry,
@@ -25,10 +26,7 @@ from mteb.benchmarks._leaderboard_menu import (
 from mteb.benchmarks.benchmark import Benchmark, RtebBenchmark
 from mteb.cache import ResultCache
 from mteb.get_tasks import _TASKS_REGISTRY
-from mteb.leaderboard.benchmark_selector import (
-    DEFAULT_BENCHMARK_NAME,
-    _make_selector,
-)
+from mteb.leaderboard.benchmark_selector import _make_selector
 from mteb.leaderboard.event_logger import EventLogger
 from mteb.leaderboard.figures import (
     _performance_over_time_plot,
@@ -441,8 +439,8 @@ def get_leaderboard_app(  # noqa: PLR0914
                 load + per-benchmark processing); otherwise it builds them and saves the
                 parquet for next time. Use rebuild=True to pick up newly added results.
         cache_repo_id: Optional HF dataset repo id (e.g. "mteb/results"). When set and
-                rebuild/push_cache are False, startup loads the parquet cache from the hub
-                (``hf://datasets/{cache_repo_id}/leaderboard/benchmark_results.parquet``)
+                rebuild is False, startup loads the parquet cache from the hub
+                (``hf://datasets/{cache_repo_id}/data/train-*.parquet``)
                 before falling back to the local parquet cache or a full rebuild.
 
     Returns:
@@ -1230,6 +1228,7 @@ def get_leaderboard_app(  # noqa: PLR0914
 
             t_filter0 = time.time()
             bm_pl_df = all_benchmark_results[benchmark_name]
+            language_matches = None
             if not filtered_task_names or bm_pl_df.is_empty():
                 filtered_df = bm_pl_df.clear()
             else:
@@ -1242,6 +1241,10 @@ def get_leaderboard_app(  # noqa: PLR0914
                     _benchmark_full_languages(benchmark_name)
                 ):
                     lang_set = set(languages)
+
+                    def language_matches(code: str) -> bool:
+                        return code.split("-", maxsplit=1)[0] in lang_set
+
                     mask &= (
                         pl.col("language")
                         .list.eval(
@@ -1254,7 +1257,11 @@ def get_leaderboard_app(  # noqa: PLR0914
                 filtered_df = bm_pl_df.lazy().filter(mask).collect(engine="streaming")
             t_filter1 = time.time()
             summary, summary_raw = apply_summary_styling_from_benchmark(
-                benchmark, filtered_df
+                benchmark,
+                filtered_df,
+                selected_cells=benchmark._custom_group_cells(
+                    task_names=tasks_set, language_matches=language_matches
+                ),
             )
             t_summary = time.time()
             per_task = apply_per_task_styling_from_benchmark(benchmark, filtered_df)

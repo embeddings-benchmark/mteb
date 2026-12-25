@@ -89,6 +89,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
         if text_content is not None and len(text_content) > self._max_tokens:
             text_content = text_content[: self._max_tokens]
 
+        if isinstance(image_base64, str):
+            image_base64 = [image_base64]
+
         if image_base64 is not None and text_content is None:
             inputs = []
             for image in image_base64:
@@ -164,6 +167,7 @@ class Seed16EmbeddingWrapper(AbsEncoder):
             images_base64 = [None for _ in range(batch_len)]
         elif texts is None:
             batch_len = len(images)
+            texts = [""] * batch_len
             images_base64 = [self.pil_to_base64(image) for image in images]
         else:
             raise ValueError("images and texts cannot be None at the same time")
@@ -630,5 +634,4 @@ seed_embedding = ModelMeta(
     training_datasets=doubao_embedding_training_data,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["ark"],
 )

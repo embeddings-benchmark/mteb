@@ -153,30 +153,17 @@ class _NVEmbedWrapper(InstructSentenceTransformerModel):
 
         from sentence_transformers import SentenceTransformer
 
-        if (
-            isinstance(instruction_template, str)
-            and "{instruction}" not in instruction_template
-        ):
-            raise ValueError(
-                "Instruction template must contain the string '{instruction}'."
-            )
-        if instruction_template is None:
-            logger.warning(
-                "No instruction template provided. Instructions will be used as-is."
-            )
-
-        self.instruction_template = instruction_template
-
+        super().__init__(
+            SentenceTransformer(model_name, revision=revision, **kwargs),
+            revision,
+            instruction_template=instruction_template,
+            max_seq_length=max_seq_length,
+            apply_instruction_to_passages=apply_instruction_to_passages,
+            prompts_dict=prompts_dict,
+        )
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name, revision=revision, **kwargs)
         self.model.tokenizer.padding_side = padding_side
         self.model.tokenizer.add_eos_token = add_eos_token
-
-        if max_seq_length:
-            # https://github.com/huggingface/sentence-transformers/issues/3575
-            self.model.max_seq_length = max_seq_length
-        self.apply_instruction_to_passages = apply_instruction_to_passages
-        self.prompts_dict = prompts_dict
 
 
 NV_embed_v2 = ModelMeta(
@@ -209,7 +196,13 @@ NV_embed_v2 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention", "nvembed"],
+    # NV-Embed needs sentence-transformers==2.7.0, which mteb (sentence-transformers>=3.0.0) cannot install;
+    # transformers 4.42.4 needs numpy<2, which has no Python 3.15 wheels
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
+    ],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -243,7 +236,11 @@ NV_embed_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=NV_RETRIEVER_CITATION,
-    extra_requirements_groups=["flash_attention", "nvembed"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "transformers==4.42.4; python_version < '3.15'",
+        "einops>=0.8.0",
+    ],
     output_dtypes=OutputDType.FLOAT16,
 )
 
@@ -289,7 +286,7 @@ llama_embed_nemotron_evaluated_languages = [
     "nld-Latn",
     "nob-Latn",
     "nor-Latn",
-    "orm-Ethi",
+    "orm-Latn",
     "pcm-Latn",
     "pol-Latn",
     "por-Latn",
@@ -631,7 +628,7 @@ llama_embed_nemotron_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nvidia/embed-nemotron-dataset-v1",
     contacts=["ybabakhin"],
     citation=LlamaEmbedNemotron_CITATION,
-    extra_requirements_groups=["flash_attention", "llama-embed-nemotron"],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers==4.51.0"],
 )
 
 
@@ -728,7 +725,10 @@ nemotron_3_embed_1b_bf16 = ModelMeta(
     model_type=["dense"],
     contacts=["ybabakhin"],
     citation=NEMOTRON_3_RETRIEVAL_CITATION,
-    extra_requirements_groups=["nemotron-3-embed"],
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.1",
+        "transformers[torch]>=5.2.0",
+    ],
 )
 
 nemotron_3_embed_8b_bf16 = ModelMeta(
@@ -759,7 +759,10 @@ nemotron_3_embed_8b_bf16 = ModelMeta(
     model_type=["dense"],
     contacts=["ybabakhin"],
     citation=NEMOTRON_3_RETRIEVAL_CITATION,
-    extra_requirements_groups=["nemotron-3-embed"],
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.1",
+        "transformers[torch]>=5.2.0",
+    ],
 )
 
 
@@ -782,7 +785,7 @@ nemotron_rerank_1b_v2 = ModelMeta(
         model_kwargs={"torch_dtype": OutputDType.FLOAT32},
     ),
     name="nvidia/llama-nemotron-rerank-1b-v2",
-    extra_requirements_groups=["nemotron-rerank"],
+    extra_requirements_groups=["transformers==4.47.1"],
     revision="78efcfdc23b53a753f6c73f2d78b18132a34ac4d",
     release_date="2025-10-16",
     languages=["eng-Latn"],
@@ -808,4 +811,78 @@ nemotron_rerank_1b_v2 = ModelMeta(
     model_type=["cross-encoder"],
     citation=None,
     contacts=None,
+)
+
+
+LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES = [
+    "eng-Latn",
+    "ara-Arab",
+    "ben-Beng",
+    "zho-Hans",
+    "ces-Latn",
+    "dan-Latn",
+    "nld-Latn",
+    "fin-Latn",
+    "fra-Latn",
+    "deu-Latn",
+    "heb-Hebr",
+    "hin-Deva",
+    "hun-Latn",
+    "ind-Latn",
+    "ita-Latn",
+    "jpn-Jpan",
+    "kor-Hang",
+    "nor-Latn",
+    "fas-Arab",
+    "pol-Latn",
+    "por-Latn",
+    "rus-Cyrl",
+    "spa-Latn",
+    "swe-Latn",
+    "tha-Thai",
+    "tur-Latn",
+]
+
+LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira_improving_2025,
+  author = {Moreira, Gabriel de Souza P. and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
+  title = {Improving Text Embedding Models with Positive-aware Hard-negative Mining},
+  year = {2025},
+  isbn = {9798400720406},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  url = {https://doi.org/10.1145/3746252.3761254},
+  doi = {10.1145/3746252.3761254},
+  pages = {2169–2178},
+  numpages = {10},
+  keywords = {contrastive learning, distillation, embedding models, hard-negative mining, rag, text retrieval, transformers},
+  location = {Seoul, Republic of Korea},
+  series = {CIKM '25},
+}"""
+
+llama_nemotron_embed_1b_v2 = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(trust_remote_code=True),
+    name="nvidia/llama-nemotron-embed-1b-v2",
+    revision="113abe4acafa848e77ead9c0623205e511932348",
+    release_date="2025-10-16",
+    languages=LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES,
+    n_parameters=1_235_814_400,
+    n_embedding_parameters=262_668_288,
+    memory_usage_mb=2357,
+    max_tokens=8192,
+    embed_dim=[384, 512, 768, 1024, 2048],
+    license="https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
+    reference="https://huggingface.co/nvidia/llama-nemotron-embed-1b-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    training_datasets=None,
+    adapted_from="meta-llama/Llama-3.2-1B",
+    superseded_by=None,
+    modalities=["text"],
+    model_type=["dense"],
+    citation=LLAMA_NEMOTRON_VL_1B_V2_CITATION,
 )

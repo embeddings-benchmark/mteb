@@ -917,6 +917,7 @@ C2LLM_0B5 = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 C2LLM_7B = ModelMeta(
@@ -945,6 +946,7 @@ C2LLM_7B = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 F2LLM_v2_80M = ModelMeta(

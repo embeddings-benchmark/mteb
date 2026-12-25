@@ -20,6 +20,7 @@ from mteb.mocks.mock_tasks import (
     MockRetrievalTask,
 )
 from mteb.models.abs_encoder import AbsEncoder
+from mteb.models.sentence_transformer_wrapper import _resolve_model_prompts
 from tests.mock_models import (
     MockSentenceTransformer,
     MockSentenceTransformerWrapper,
@@ -153,3 +154,18 @@ def test_model_query_passage_prompts_task_type(
         tasks,
         cache=None,
     )
+
+
+@pytest.mark.parametrize(
+    ("built_in", "expected"),
+    [
+        ({"document": "", "passage": "p: "}, {"document": "p: "}),
+        ({"query": "q: ", "corpus": "c: "}, {"query": "q: ", "document": "c: "}),
+        ({"document": "d: ", "passage": "p: "}, {"document": "d: "}),
+        ({"query": "q: ", "document": ""}, {"query": "q: ", "document": ""}),
+    ],
+)
+def test_built_in_document_prompt_names(built_in, expected):
+    model = MockSentenceTransformer()
+    model.prompts = built_in
+    assert _resolve_model_prompts(model, None) == expected

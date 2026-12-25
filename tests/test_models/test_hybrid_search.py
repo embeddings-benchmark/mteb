@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 from datasets import Dataset
@@ -176,6 +178,28 @@ def test_hybrid_search_with_cross_encoder():
     )
     assert list(res.keys()) == ["q1"]
     assert len(res["q1"]) == 2
+
+
+def test_hybrid_search_settings_are_recorded_as_experiment():
+    """Non-default settings must not share cached results with the default model."""
+
+    def experiment_name(**kwargs: Any) -> str | None:
+        models = [mteb.get_model("mteb/baseline-random-encoder") for _ in range(2)]
+        return HybridSearch(models, **kwargs).mteb_model_meta.experiment_name
+
+    assert experiment_name() is None
+    assert experiment_name(weights=[0.5, 0.5], rrf_k=60) is None
+
+    names = [
+        experiment_name(weights=[0.9, 0.1]),
+        experiment_name(weights=[0.1, 0.9]),
+        experiment_name(rrf_k=10),
+        experiment_name(sub_model_top_k=500),
+    ]
+    assert None not in names
+    assert len(set(names)) == len(names)
+    # rrf_k has no effect on the other fusion strategies
+    assert experiment_name(fusion_strategy="dbsf", rrf_k=10) is None
 
 
 def test_registered_hybrid_model_retrieval():

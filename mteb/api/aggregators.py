@@ -41,6 +41,9 @@ from mteb.benchmarks._create_table import (
     _EXPERIMENT_ID_COL,
     _ensure_experiment_id,
     _format_max_tokens,
+    _parse_experiment_kwargs,
+    _scored,
+    _training_datasets_cached,
 )
 from mteb.benchmarks.benchmark import CustomGrouping
 from mteb.get_tasks import _TASKS_REGISTRY
@@ -216,6 +219,12 @@ async def build_benchmark_summary(  # noqa: PLR0914
     if long_df.is_empty() or "model_name" not in long_df.columns:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
 
+    selected_cells = None
+    if languages and "language" in long_df.columns:
+        picks = set(languages)
+        selected_cells = bench._custom_group_cells(
+            language_matches=lambda code: code in picks or language_label(code) in picks
+        )
     filtered = _filter_long_df_by_languages(long_df, languages, bench.name)
     if filtered is None:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
@@ -225,7 +234,11 @@ async def build_benchmark_summary(  # noqa: PLR0914
     # pre-compute the basic pivot only for the per-task table.
     pivot = await asyncio.to_thread(bench._build_per_task_pivot, long_df)
     summary, per_task_pl = await asyncio.gather(
-        asyncio.to_thread(bench._create_summary_table, long_df),
+        asyncio.to_thread(
+            bench._create_summary_table,
+            long_df,
+            selected_cells=selected_cells,
+        ),
         asyncio.to_thread(bench._create_per_task_table, long_df, pivot=pivot),
     )
     if summary.is_empty:
@@ -461,10 +474,10 @@ def _extract_variant_kwargs(
         .collect()
     )
     for vr in _ensure_experiment_id(variant_pl).iter_rows(named=True):
-        exp = vr["experiments"]
+        exp = _parse_experiment_kwargs(vr["experiments"])
         if not exp:
             continue
-        clean = {k: v for k, v in dict(exp).items() if _has_meaningful_value(v)}
+        clean = {k: v for k, v in exp.items() if _has_meaningful_value(v)}
         if not clean:
             continue
         vid = vr[_EXPERIMENT_ID_COL]
@@ -498,6 +511,7 @@ def _build_per_language_rows(
     )
     grouped = (
         long_df.lazy()
+        .with_columns(pl.col("language").list.unique())
         .explode("language")
         # Average within each task first, so tasks with more splits or subsets
         # don't weigh more in a language's score.
@@ -574,7 +588,7 @@ def build_task_scores(  # noqa: PLR0914
     all_splits: set[str] = set()
     if not task_frame.is_empty():
         # Each score belongs to a single run, task, split, and subset.
-        deduped = _ensure_experiment_id(task_frame).drop_nulls("score")
+        deduped = _scored(_ensure_experiment_id(task_frame))
         all_subsets = set(deduped["subset"].unique().to_list())
         all_splits = set(deduped["split"].unique().to_list())
         for mn, eid, subset, split, cell_score in deduped.select(
@@ -605,11 +619,11 @@ def build_task_scores(  # noqa: PLR0914
         else:
             score = None
 
-        trained_on: bool | None
-        if meta.training_datasets:
-            trained_on = name in meta.training_datasets
-        else:
-            trained_on = None
+        # Same lookup as the benchmark scores and the zero-shot %: also counts the
+        # source model's data and tasks adapted from a listed dataset.
+        training = _training_datasets_cached(model_name)
+        # An empty set declares that the model was not trained on any task.
+        trained_on: bool | None = name in training if training is not None else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(

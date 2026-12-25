@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -287,6 +287,7 @@ class Benchmark:
 
     Args:
         name: The name of the benchmark
+        version: The benchmark release label, e.g. `"v2"` or `"beta"`, if available.
         aliases: Alternative names for the benchmark
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
@@ -334,6 +335,7 @@ class Benchmark:
         BenchmarkAggregation.TASK_TYPES,
     )
     show_zero_shot: bool = True
+    version: str | None = None
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
     # columns descending and adds a 1-indexed ``summary_rank_column`` rank.
@@ -344,6 +346,7 @@ class Benchmark:
 
     def __post_init__(self) -> None:
         seen_names: set[str] = set()
+        task_names = {task.metadata.name for task in self.tasks}
         for aggregation in self.aggregations:
             if not isinstance(aggregation, CustomGrouping):
                 continue
@@ -353,6 +356,13 @@ class Benchmark:
                     "Custom grouping names must be unique within a benchmark."
                 )
             seen_names.add(aggregation.name)
+            for group in aggregation.groups:
+                for task in group.tasks:
+                    if task.metadata.name not in task_names:
+                        raise ValueError(
+                            f"Custom group {aggregation.name}::{group.label} references "
+                            f"task {task.metadata.name!r} outside benchmark {self.name!r}."
+                        )
 
     @property
     def display_on_leaderboard(self) -> bool:
@@ -384,12 +394,42 @@ class Benchmark:
 
         return _build_per_task_pivot(pl_df)
 
-    def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
+    def _custom_group_cells(
+        self,
+        *,
+        task_names: set[str] | None = None,
+        language_matches: Callable[[str], bool] | None = None,
+    ) -> set[tuple[str, str, str]]:
+        """Selected benchmark cells, independent of which models have scores."""
+        if not any(isinstance(a, CustomGrouping) for a in self.aggregations):
+            return set()
+        return {
+            (task.metadata.name, subset, split)
+            for task in self.tasks
+            if task_names is None or task.metadata.name in task_names
+            for subset in task.hf_subsets
+            if language_matches is None
+            or any(
+                language_matches(code)
+                for code in task.metadata.hf_subsets_to_langscripts[subset]
+            )
+            for split in task.eval_splits
+        }
+
+    def _create_summary_table(
+        self,
+        pl_df: pl.DataFrame,
+        *,
+        selected_cells: set[tuple[str, str, str]] | None = None,
+    ) -> SummaryTable:
         from mteb.benchmarks._create_table import _create_summary_table
 
         return _create_summary_table(
             pl_df,
             aggregations=self.aggregations,
+            selected_cells=self._custom_group_cells()
+            if selected_cells is None
+            else selected_cells,
             sort_by=self.summary_sort_column,
             rank_column_name=self.summary_rank_column,
         )
@@ -460,7 +500,9 @@ class Benchmark:
                 collection_slug=existing_collection.slug
             )
 
-        existing_items = {item.item_id for item in collection.items}
+        existing_items = {
+            item.item_id for item in collection.items if item.item_type == "dataset"
+        }
 
         for task in self.tasks:
             tasks = (
@@ -751,10 +793,15 @@ class RtebBenchmark(Benchmark):
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
 
-    def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
+    def _create_summary_table(
+        self,
+        pl_df: pl.DataFrame,
+        *,
+        selected_cells: set[tuple[str, str, str]] | None = None,
+    ) -> SummaryTable:
         if "is_public" in pl_df.columns:
             pl_df = pl_df.filter(pl.col("is_public"))
-        return super()._create_summary_table(pl_df)
+        return super()._create_summary_table(pl_df, selected_cells=selected_cells)
 
 
 @dataclass

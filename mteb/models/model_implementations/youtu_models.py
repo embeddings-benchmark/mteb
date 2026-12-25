@@ -120,7 +120,7 @@ Youtu_Embedding_V1 = ModelMeta(
     revision="32e04afc24817c187a8422e7bdbb493b19796d47",
     release_date="2025-09-28",
     open_weights=True,
-    n_parameters=2672957440,
+    n_parameters=2_410_289_152,
     n_embedding_parameters=262668288,
     memory_usage_mb=None,
     embed_dim=2048,
@@ -141,4 +141,6 @@ Youtu_Embedding_V1 = ModelMeta(
   archivePrefix={arXiv},
   url={https://arxiv.org/abs/2508.11442},
 }""",
+    # sentence-transformers 5.4 leaves the first token of the text out of the mean when the prompt ends in a space
+    extra_requirements_groups=["sentence-transformers<5.4", "transformers<4.54"],
 )

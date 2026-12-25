@@ -57,6 +57,7 @@ lfm2_5_embedding_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    extra_requirements_groups=["transformers<5.12"],
 )
 
 lfm2_5_colbert_350m = ModelMeta(
@@ -103,7 +104,8 @@ lfm2_5_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lfm2_colbert_350m = ModelMeta(
@@ -147,6 +149,6 @@ lfm2_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
     citation=LFM2_CITATION,
 )

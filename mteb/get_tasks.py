@@ -93,10 +93,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
 
     @staticmethod
     def _extract_property_from_task(task: AbsTask, property_name: str) -> Any:  # noqa: ANN401 -- returns an arbitrary metadata field
-        if hasattr(task.metadata, property_name):
-            return getattr(task.metadata, property_name)
         if hasattr(task, property_name):
             return getattr(task, property_name)
+        if hasattr(task.metadata, property_name):
+            return getattr(task.metadata, property_name)
         raise KeyError("Property neither in Task attribute or in task metadata.")
 
     @property
@@ -168,6 +168,8 @@ class MTEBTasks(tuple[AbsTask, ...]):
             pandas DataFrame.
         """
         _reject_str(properties=properties)
+        if not self:
+            return pd.DataFrame(columns=list(dict.fromkeys(properties)))
         data = []
         for task in self:
             data.append(
@@ -180,9 +182,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
         cell: list[Any] | set[Any], limit_n_entries: int | None = 3
     ) -> str:
         if limit_n_entries and len(cell) > limit_n_entries:
-            ending = "]" if isinstance(cell, list) else "}"
+            opening, ending = ("[", "]") if isinstance(cell, list) else ("{", "}")
             cell = sorted(cell)
-            return str(cell[:limit_n_entries])[:-1] + ", ..." + ending
+            # the entries are sorted into a list, so its brackets are swapped for those of the cell
+            return opening + str(cell[:limit_n_entries])[1:-1] + ", ..." + ending
         return str(cell)
 
     def to_latex(
@@ -206,25 +209,29 @@ class MTEBTasks(tuple[AbsTask, ...]):
         """
         _reject_str(properties=properties)
         df = self.to_dataframe(properties)
+        escapes = str.maketrans(
+            {char: "\\" + char for char in "&%$#_{}"}
+            | {
+                "\\": r"\textbackslash{}",
+                "~": r"\textasciitilde{}",
+                "^": r"\textasciicircum{}",
+            }
+        )
+
+        def _format_cell(value: object) -> object:
+            if isinstance(value, list | set):
+                value = self._limit_entries_in_cell(value, limit_n_entries)
+            return value.translate(escapes) if isinstance(value, str) else value
+
+        for column in df.columns:
+            df[column] = df[column].map(_format_cell)
+
+        # Append citations after escaping the data so the LaTeX commands stay intact.
         if include_citation_in_name and "name" in properties:
-            # `intext_citation` is a method, so it is called for each task instead of read as a property
             citations = pd.Series(
                 [task.metadata.intext_citation() for task in self], index=df.index
             )
             df["name"] = df["name"] + " " + citations
-
-        if limit_n_entries and df.shape[0]:  # ensure that there are entries
-            for col in df.columns:
-                # check if content is a list or set
-                if isinstance(df[col].iloc[0], list | set):
-                    _col = []
-                    for val in df[col]:
-                        str_col = self._limit_entries_in_cell(val, limit_n_entries)
-
-                        # escape } and { characters
-                        str_col = str_col.replace("{", "\\{").replace("}", "\\}")
-                        _col.append(str_col)
-                    df[col] = _col
 
         if group_indices:
             keys = (
@@ -233,8 +240,10 @@ class MTEBTasks(tuple[AbsTask, ...]):
                 else list(group_indices)
             )
             df = df.set_index(keys)
+            df.index.names = [key.translate(escapes) for key in keys]
 
-        return df.to_latex()
+        df = df.rename(columns=lambda name: name.translate(escapes))
+        return df.to_latex(escape=False)
 
 
 def get_tasks(  # noqa: PLR0913, PLR0917
@@ -299,7 +308,7 @@ def get_tasks(  # noqa: PLR0913, PLR0917
     # validate up front so the error is not swallowed as a skipped task below
     LanguageScripts.from_languages_and_scripts(languages, script)
 
-    if tasks:
+    if tasks is not None:
         if domains or task_types or categories:
             logger.warning(
                 "When `tasks` is provided, other filters like domains, task_types, and categories are ignored. "

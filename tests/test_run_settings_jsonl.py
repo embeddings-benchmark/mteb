@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 import pytest
@@ -49,6 +50,7 @@ def test_save_to_cache_replaces_existing_run_settings_entry(tmp_path: Path):
     assert entries[0]["splits"] == ["test"]
     assert entries[0]["subsets"] == ["en"]
     assert entries[0]["encode_kwargs"]["batch_size"] == 32
+    assert entries[0]["version"]["scikit-learn"] == version("scikit-learn")
 
 
 def test_save_to_cache_combines_subsets_with_same_settings(tmp_path: Path):

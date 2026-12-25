@@ -1,10 +1,73 @@
-"""Tests for qrel-ID membership statistics (see issue #5170).
+"""Tests for retrieval judgments and reranking candidate statistics."""
 
-`calculate_relevant_docs_statistics` reports how many unique qrel query/corpus
-IDs are absent from the loaded query/corpus splits.
-"""
+from mteb.abstasks._statistics_calculation import (
+    calculate_relevant_docs_statistics,
+    calculate_top_ranked_statistics,
+)
+from mteb.mocks import MockRerankingTask
 
-from mteb.abstasks._statistics_calculation import calculate_relevant_docs_statistics
+
+def test_queries_without_candidates() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1", "d2"], "q2": [], "outside": ["d3"]},
+        query_ids={"q1", "q2", "q3", "q4"},
+        relevant_docs={"q1": {"d1": 1}, "q2": {"d2": 1}, "q3": {"d3": 1}, "q4": {}},
+    )
+    assert stats["num_queries_without_candidates"] == 2
+    assert stats["num_top_ranked"] == 2
+    assert stats["min_top_ranked_per_query"] == 0
+    assert stats["average_top_ranked_per_query"] == 0.5
+    assert stats["max_top_ranked_per_query"] == 2
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 1 / 3
+
+
+def test_relevant_candidate_counts_require_positive_judgments() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1"], "q2": ["d2"], "q3": ["d3"]},
+        query_ids={"q1", "q2", "q3"},
+        relevant_docs={"q1": {"d1": 1}, "q3": {"d3": 0}},
+    )
+    assert stats["num_top_ranked"] == 3
+    assert stats["min_relevant_docs_in_top_ranked_per_query"] == 1
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 1.0
+    assert stats["max_relevant_docs_in_top_ranked_per_query"] == 1
+
+
+def test_no_positive_judgments() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1"]}, query_ids={"q1"}, relevant_docs={"q1": {"d1": 0}}
+    )
+    assert stats["min_relevant_docs_in_top_ranked_per_query"] is None
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] is None
+    assert stats["max_relevant_docs_in_top_ranked_per_query"] is None
+
+
+def test_relevant_docs_missing_from_candidates() -> None:
+    stats = calculate_top_ranked_statistics(
+        top_ranked={"q1": ["d1", "d1", "d3", "d4"], "q2": ["d2"], "q3": []},
+        query_ids={"q1", "q2", "q3"},
+        relevant_docs={
+            "q1": {"d1": 1, "d2": 2, "d3": 0, "d4": 2},
+            "q2": {"d1": 1},
+            "q3": {"d3": 1},
+        },
+    )
+    assert stats["min_relevant_docs_in_top_ranked_per_query"] == 0
+    assert stats["average_relevant_docs_in_top_ranked_per_query"] == 2 / 3
+    assert stats["max_relevant_docs_in_top_ranked_per_query"] == 2
+    assert stats["num_relevant_docs_not_in_top_ranked"] == 2
+    assert stats["num_queries_without_candidates"] == 1
+
+
+def test_empty_candidate_mapping() -> None:
+    task = MockRerankingTask()
+    task.load_data()
+    task.dataset["default"]["test"]["top_ranked"] = {}
+    stats = task._calculate_descriptive_statistics_from_split(split="test")
+    candidates = stats["top_ranked_statistics"]
+    assert candidates is not None
+    assert candidates["num_queries_without_candidates"] == 2
+    assert candidates["num_top_ranked"] == 0
 
 
 def test_no_missing_ids() -> None:
@@ -56,3 +119,12 @@ def test_repeated_missing_ids_are_counted_once() -> None:
     )
     assert stats["num_missing_query_ids"] == 2  # q_missing, q_missing_2
     assert stats["num_missing_corpus_ids"] == 1  # d_missing (deduplicated)
+
+
+def test_unique_relevant_docs_ignores_zero_judgments() -> None:
+    relevant_docs = {"q1": {"d1": 1, "d2": 0}, "q2": {"d1": 1, "d3": 0}}
+    stats = calculate_relevant_docs_statistics(
+        relevant_docs, query_ids={"q1", "q2"}, corpus_ids={"d1", "d2", "d3"}
+    )
+    assert stats["num_relevant_docs"] == 2
+    assert stats["unique_relevant_docs"] == 1
