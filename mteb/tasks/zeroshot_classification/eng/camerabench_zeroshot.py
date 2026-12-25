@@ -191,10 +191,11 @@ class _CameraBenchZeroShotBase(AbsTaskRetrieval):
         hf_split: str,
         hf_subset: str,
     ) -> dict[str, float]:
-        # recall_1 = 1 iff the top-ranked phrasing belongs to the gold tag
+        # A query is correct iff the top-ranked phrasing belongs to the gold tag. Every tag has several relevant
+        # phrasings, so recall_1 is 1 / len(phrasings) at best, never 1: test for > 0, not == 1.
         per_class: dict[int, list[float]] = defaultdict(list)
         for qid, s in scores.items():
-            per_class[self._gold[qid]].append(float(s["recall_1"] == 1))
+            per_class[self._gold[qid]].append(float(s["recall_1"] > 0))
         macro = sum(sum(v) / len(v) for v in per_class.values()) / len(per_class)
         n = sum(len(v) for v in per_class.values())
         acc = sum(sum(v) for v in per_class.values()) / n
