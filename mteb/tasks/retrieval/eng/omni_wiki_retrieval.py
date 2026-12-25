@@ -132,15 +132,17 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
             "spot-checked screenshot evidence alignment. We retain 10-180s, <=100 MiB videos not "
             "embedded on the target page (re-encoding AV1 to VP9), keeping one non-visual-only "
             "question per (video, entity) pair whose evidence appears in the screenshot's top-500 "
-            "words. The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
+            "words. We drop 23 flawed questions, found by reading all questions and by comparing the "
+            "video with the page for a random 72 of them. "
+            "The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
             "from WikiVideoQA's 200k KB overlapping Wiki-SS. Upstream QA annotations are "
             "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
             "Wikipedia screenshots CC BY-SA 4.0, and videos retain their Wikimedia Commons licenses."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
-            "path": "whybe-choi/OmniWikiVT2IRetrieval",
-            "revision": "8e962195b5c1861ee2f74b51ca26b3f50429477f",
+            "path": "mteb/OmniWikiVT2IRetrieval",
+            "revision": "5f0719e41144173b9aacf349f4375e3f2c97d622",
         },
         type="Any2AnyRetrieval",
         category="vt2i",

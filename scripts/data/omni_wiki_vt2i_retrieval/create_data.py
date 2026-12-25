@@ -17,17 +17,19 @@ Curation filters (all recorded in output/stats.json):
   5. Purely visual appearance questions (what color/shape/look like) are excluded.
   6. One representative question per unique (video, target_doc) pair is kept (exact evidence
      match preferred; duplicate questions avoided within multi-entity videos).
+  7. Selected queries in EXCLUDED_SAMPLE_IDS are dropped: they can be answered without the video,
+     several pages fit them, or the video or screenshot does not support them. Their pages stay in the corpus.
 
 Corpus:
   (WikiVideoQA 200k KB INTERSECT Tevatron/wiki-ss-corpus) UNION gold target docs.
   Stays independent of Tevatron/wiki-ss-nq train while preserving WikiVideoQA's InfoSeek +
-  CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 376 queries /
-  350 unique videos / 376 qrels / 348 gold docs / 50,820 corpus pages.
+  CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 353 queries /
+  332 unique videos / 353 qrels / 328 gold docs / 50,820 corpus pages.
 
 Usage:
   python create_data.py                      # writes mapping files under output/
   python create_data.py --materialize        # downloads & torchcodec-verifies videos + extracts corpus shards
-  python create_data.py --push-to-hub whybe-choi/OmniWikiVT2IRetrieval
+  python create_data.py --push-to-hub mteb/OmniWikiVT2IRetrieval
                                              # computes MTEB descriptive stats, then calls task.push_dataset_to_hub()
 """
 
@@ -85,11 +87,44 @@ VISUAL_ONLY_RE = re.compile(
 )
 EVIDENCE_MIN_TOKEN_COV = 0.80
 
+# The first two groups were found by reading all 376 selected questions next to the title of their gold
+# page, the others by comparing video frames with the page for a random 72 of the remaining 362.
+EXCLUDED_SAMPLE_IDS = {
+    # the question does not refer to the video and stands on its own
+    "Q105674:003:qa04",  # Running
+    "Q107617:002:qa01",  # Rotation
+    "Q11642:000:qa04",  # Pottery
+    "Q14685965:000:qa02",  # Innoventions (Epcot)
+    "Q179969:000:qa01",  # Air Force One
+    "Q221488:003:qa01",  # Pedestrian
+    "Q242256:003:qa02",  # Closed-circuit television
+    "Q2537:000:qa04",  # Natural satellite
+    "Q4576564:000:qa01",  # Adapter
+    "Q60407805:000:qa04",  # Yutu-2
+    "Q7168554:000:qa01",  # Perimeter fence
+    "Q7569:004:qa02",  # Child
+    # the question fits every solar eclipse page in the corpus
+    "Q1165834:000:qa01",  # Solar eclipse of May 20, 2012
+    "Q3075590:000:qa01",  # Solar eclipse of October 14, 2023
+    # the answer is below the part of the page shown in the screenshot
+    "Q25327:003:qa01",  # Coccinellidae
+    "Q622493:001:qa04",  # Walkman
+    "Q964781:000:qa02",  # Gatteville Lighthouse
+    # the video does not show which entity is meant
+    "Q1262971:000:qa02",  # Personal flotation device
+    "Q173708:000:qa01",  # Perseids
+    "Q367943:003:qa02",  # Perito Moreno Glacier
+    "Q49073292:000:qa02",  # Sherpa Peak
+    "Q5305455:000:qa01",  # Dragontail Peak
+    # the video shows a different insect
+    "Q575956:000:qa01",  # Xeris spectrum
+}
+
 EXPECTED = {
-    "queries": 376,
-    "unique_videos": 350,
-    "qrels_rows": 376,
-    "gold_docs": 348,
+    "queries": 353,
+    "unique_videos": 332,
+    "qrels_rows": 353,
+    "gold_docs": 328,
     "corpus": 50820,
 }
 
@@ -824,7 +859,10 @@ def build(
     queries: dict[str, dict] = {}
     qrels: dict[str, dict[str, int]] = {}
     gold_row_idxs: set[int] = set()
+    selected_row_idxs = {r["_row_idx"] for r in selected}
     for r in selected:
+        if r["sample_id"] in EXCLUDED_SAMPLE_IDS:
+            continue
         qid_str = r["sample_id"]
         doc_row_str = str(r["_row_idx"])
         gold_row_idxs.add(r["_row_idx"])
@@ -863,7 +901,7 @@ def build(
             if row is not None:
                 kb_200k_matched_rows.add(row)
 
-    corpus_row_idxs = sorted(kb_200k_matched_rows | gold_row_idxs)
+    corpus_row_idxs = sorted(kb_200k_matched_rows | selected_row_idxs)
     corpus = {str(i): titles[i] for i in corpus_row_idxs}
 
     me_queries = sum(1 for q in queries.values() if q["is_multi_entity_video"])
