@@ -5591,6 +5591,16 @@
                 "note": "bib=p rib a n vs p\u0159ib\u00e1\u0148"
             }
         },
+        "psomas_instance-level_2025|||instance-level composed image retrieval|2025": {
+            "stored_at": 1798235500.1595151,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Instance-Level Composed Image Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pulikodan_vaani_2026||2603.28714|vaani: capturing the language landscape for an inclusive digital india|2026": {
             "stored_at": 1796921215.0152557,
             "value": {
