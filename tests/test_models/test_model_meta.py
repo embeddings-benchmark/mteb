@@ -471,6 +471,11 @@ def test_get_model_metas_renamed_model(model_names: list[str]):
     assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
 
 
+def test_get_model_metas_keeps_order_of_names():
+    names = [m.name for m in mteb.get_model_metas()[:20]][::-1]
+    assert [m.name for m in mteb.get_model_metas(names)] == names
+
+
 @pytest.mark.parametrize(
     "model_meta",
     [m for m in mteb.get_model_metas(open_weights=True) if "text" in m.modalities],
