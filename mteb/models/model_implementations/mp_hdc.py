@@ -12,9 +12,8 @@ from mteb.models.abs_encoder import AbsEncoder
 from mteb.types import OutputDType, PromptType
 
 if TYPE_CHECKING:
-    from typing_extensions import Unpack
-
     from torch.utils.data import DataLoader
+    from typing_extensions import Unpack
 
     from mteb import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs
@@ -41,7 +40,7 @@ class P1P2Encoder(AbsEncoder):
             raise ValueError(f"Only {MODEL_NAME!r} is supported")
         if revision != MODEL_REVISION:
             raise ValueError(f"Only revision {MODEL_REVISION!r} is supported")
-        if device not in (None, "cpu"):
+        if device not in {None, "cpu"}:
             raise ValueError("MP-HDC's published inference runtime supports CPU only")
 
         from huggingface_hub import hf_hub_download
@@ -69,7 +68,7 @@ class P1P2Encoder(AbsEncoder):
         batch_size = kwargs.get("batch_size")
         show_progress_bar = kwargs.get("show_progress_bar", True)
         precision = kwargs.get("precision")
-        if precision not in (None, "float32"):
+        if precision not in {None, "float32"}:
             raise ValueError("Only float32 output is supported")
         if batch_size is not None and batch_size < 1:
             raise ValueError("batch_size must be positive")
@@ -129,4 +128,3 @@ mp_hdc_p1p2 = ModelMeta(
     output_dtypes=[OutputDType.FLOAT32],
     extra_requirements_groups=["mp-hdc-inference==0.3.0"],
 )
-
