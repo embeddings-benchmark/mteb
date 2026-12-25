@@ -1145,6 +1145,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MomentSeekerTV2VGlobalLevelFullVideoRetrieval",  # MomentSeeker same reference clip reused for different questions
         "MomentSeekerTV2VGlobalLevelReranking",  # MomentSeeker same reference clip reused for different questions
         "MomentSeekerTV2VRetrieval",
+        "OmniCVRVT2VRetrieval",  # multiple rows reuse the same source video with different modification instructions
         "StanfordI2VRetrieval",  # official 3,401-ID manifest contains 3,325 unique video contents
         "StanfordI2VVisualRetrieval",  # same official manifest as StanfordI2VRetrieval
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
