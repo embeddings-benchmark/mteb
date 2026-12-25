@@ -1,0 +1,86 @@
+import numpy as np
+
+from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+# Corpus-level training data exposure across Stage 2 (28 subsets of
+# lightonai/embeddings-pre-training-curated excluding beir_dbpedia and quora,
+# plus PubMedQA, SciQ, MSMARCO, AllNLI) and Stage 3 (squadv2_en, trivia_en,
+# miracl_en, mldr_en, msmarco_en from lightonai/embeddings-fine-tuning-filtered-en).
+# Stage 1 teacher datasets are inherited automatically via adapted_from.
+_HAL_HARRIER_TRAINING_DATA = {
+    "AmazonCounterfactualClassification",
+    "AmazonPolarityClassification",
+    "AmazonReviewsClassification",
+    "ArxivClassification",
+    "ArxivClusteringP2P",
+    "ArxivClusteringS2S",
+    "ArXivHierarchicalClusteringP2P",
+    "ArXivHierarchicalClusteringS2S",
+    "AskUbuntuDupQuestions",
+    "BiorxivClusteringP2P",
+    "BiorxivClusteringP2P.v2",
+    "BiorxivClusteringS2S",
+    "BiorxivClusteringS2S.v2",
+    "CQADupstackGamingRetrieval",
+    "CQADupstackUnixRetrieval",
+    "MIRACLRetrieval",
+    "MIRACLRetrievalHardNegatives",
+    "MSMARCO",
+    "MSMARCOHardNegatives",
+    "MedrxivClusteringP2P",
+    "MedrxivClusteringP2P.v2",
+    "MedrxivClusteringS2S",
+    "MedrxivClusteringS2S.v2",
+    "MultiLongDocRetrieval",
+    "NanoMSMARCORetrieval",
+    "NanoSCIDOCSRetrieval",
+    "RedditClustering",
+    "RedditClustering.v2",
+    "RedditClusteringP2P",
+    "RedditClusteringP2P.v2",
+    "SCIDOCS",
+    "SciDocsRR",
+    "StackExchangeClustering",
+    "StackExchangeClustering.v2",
+    "StackExchangeClusteringP2P",
+    "StackExchangeClusteringP2P.v2",
+    "StackOverflowDupQuestions",
+    "StackOverflowQA",
+    "WikipediaRerankingMultilingual",
+    "WikipediaRetrievalMultilingual",
+    "XNLI",
+    "XNLIV2",
+    "YahooAnswersTopicsClassification",
+}
+
+hal_static_embedding_harrier_v1 = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    name="marcel/hal-static-embedding-harrier-v1",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="dc7b471d3c1642dea619b3da95d678b58ebf673c",
+    release_date="2026-12-23",
+    n_parameters=442_368_448,
+    n_embedding_parameters=442_368_448,
+    memory_usage_mb=426,
+    max_tokens=np.inf,
+    embed_dim=448,
+    license="apache-2.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "NumPy", "safetensors"],
+    reference="https://huggingface.co/marcel/hal-static-embedding-harrier-v1",
+    use_instructions=False,
+    adapted_from="microsoft/harrier-oss-v1-27b",
+    superseded_by=None,
+    training_datasets=_HAL_HARRIER_TRAINING_DATA,
+    public_training_code="https://github.com/marcelbischoff/static-encoder",
+    public_training_data=(
+        "https://huggingface.co/datasets/lightonai/embeddings-pre-training-curated; "
+        "https://huggingface.co/datasets/lightonai/embeddings-fine-tuning-filtered-en"
+    ),
+    modalities=["text"],
+    contacts=["marcelbischoff"],
+)
