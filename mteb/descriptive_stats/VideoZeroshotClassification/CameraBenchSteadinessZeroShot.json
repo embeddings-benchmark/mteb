@@ -1,15 +1,15 @@
 {
   "test": {
-    "num_samples": 623,
+    "num_samples": 647,
     "num_queries": 611,
-    "num_documents": 12,
-    "number_of_characters": 623,
+    "num_documents": 36,
+    "number_of_characters": 1295,
     "documents_text_statistics": {
-      "total_text_length": 623,
-      "min_text_length": 32,
-      "average_text_length": 51.916666666666664,
+      "total_text_length": 1295,
+      "min_text_length": 12,
+      "average_text_length": 35.97222222222222,
       "max_text_length": 66,
-      "unique_texts": 12
+      "unique_texts": 36
     },
     "documents_image_statistics": null,
     "documents_audio_statistics": null,
