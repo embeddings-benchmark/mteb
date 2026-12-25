@@ -2,6 +2,8 @@ from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 
+from .e5_instruct import E5_INSTRUCTION
+from .e5_models import ME5_TRAINING_DATA, XLMR_LANGUAGES
 from .harrier_models import harrier_task_prompts
 from .harrier_models import instruction_template as harrier_instruction_template
 from .qwen3_models import q3e_instruct_loader
@@ -110,6 +112,36 @@ global_saga = ModelMeta(
     adapted_from="microsoft/harrier-oss-v1-27b",
     superseded_by=None,
     training_datasets=set(),
+    public_training_code=None,
+    public_training_data=None,
+    modalities=["text"],
+)
+
+e5_large_global_nordic = ModelMeta(
+    loader=InstructSentenceTransformerModel,
+    loader_kwargs=dict(
+        instruction_template=E5_INSTRUCTION,
+        apply_instruction_to_passages=False,
+    ),
+    name="naiss-se/e5-large-global-nordic",
+    model_type=["dense"],
+    languages=XLMR_LANGUAGES,
+    open_weights=True,
+    revision="b07777735320e7406ccdff4d53f13735b45a9a98",
+    release_date="2026-12-23",
+    n_parameters=560_000_000,
+    n_embedding_parameters=256_002_048,
+    memory_usage_mb=1068,
+    embed_dim=1024,
+    license="mit",
+    max_tokens=512,
+    reference="https://huggingface.co/naiss-se/e5-large-global-nordic",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
+    use_instructions=True,
+    adapted_from="intfloat/multilingual-e5-large-instruct",
+    superseded_by=None,
+    training_datasets=ME5_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
     modalities=["text"],
