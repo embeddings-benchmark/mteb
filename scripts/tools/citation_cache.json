@@ -3041,6 +3041,16 @@
                 "note": "bib=jha vs xiao"
             }
         },
+        "ji_omnicvr_2026|||omnicvr: a benchmark for omni-composed video retrieval with vision, audio, and text|2026": {
+            "stored_at": 1798197319.3054128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniCVR: A Benchmark for Omni-Composed Video Retrieval with Vision, Audio, and Text",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "jian_rzenembed_2025||2510.27350|rzenembed: towards comprehensive multimodal retrieval|2025": {
             "stored_at": 1796921375.4481506,
             "value": {
