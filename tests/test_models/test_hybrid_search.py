@@ -183,8 +183,11 @@ def test_hybrid_search_with_cross_encoder():
 def test_hybrid_search_settings_are_recorded_as_experiment():
     """Non-default settings must not share cached results with the default model."""
 
-    def experiment_name(**kwargs: Any) -> str | None:
-        models = [mteb.get_model("mteb/baseline-random-encoder") for _ in range(2)]
+    def experiment_name(*sub_model_kwargs: dict[str, Any], **kwargs: Any) -> str | None:
+        models = [
+            mteb.get_model("mteb/baseline-random-encoder", **model_kwargs)
+            for model_kwargs in sub_model_kwargs or ({}, {})
+        ]
         return HybridSearch(models, **kwargs).mteb_model_meta.experiment_name
 
     assert experiment_name() is None
@@ -195,6 +198,8 @@ def test_hybrid_search_settings_are_recorded_as_experiment():
         experiment_name(weights=[0.1, 0.9]),
         experiment_name(rrf_k=10),
         experiment_name(sub_model_top_k=500),
+        experiment_name({"embed_dim": 10}, {}),
+        experiment_name({}, {"embed_dim": 10}),
     ]
     assert None not in names
     assert len(set(names)) == len(names)
