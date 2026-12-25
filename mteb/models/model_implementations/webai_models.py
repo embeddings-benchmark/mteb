@@ -311,7 +311,7 @@ colvec1_4b = ModelMeta(
     memory_usage_mb=8661,
     max_tokens=262144,
     embed_dim=640,
-    license="https://huggingface.co/webAI-Official/webAI-ColVec1-4b/blob/main/LICENSE.md",
+    license="https://huggingface.co/webAI-Official/webAI-ColVec1-4b/blob/dce73882e6b89a01e702891a593f775dc5711929/LICENSE.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -341,7 +341,7 @@ colvec1_9b = ModelMeta(
     memory_usage_mb=17968,
     max_tokens=262144,
     embed_dim=2560,
-    license="https://huggingface.co/webAI-Official/webAI-ColVec1-9b/blob/main/LICENSE.md",
+    license="https://huggingface.co/webAI-Official/webAI-ColVec1-9b/blob/3767539920b9132abb24cef2c88d42d81817e50b/LICENSE.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -384,7 +384,7 @@ colvec1_1_4b = ModelMeta(
     max_tokens=262144,
     embed_dim=640,
     license=(
-        "https://huggingface.co/webAI-Official/webAI-ColVec1.1-4b/blob/main/LICENSE.md"
+        "https://huggingface.co/webAI-Official/webAI-ColVec1.1-4b/blob/b4f97a769bb1ac1de3a35308783ddd0d006d0394/LICENSE.md"
     ),
     open_weights=True,
     public_training_code=None,
@@ -429,7 +429,7 @@ colvec1_1_8b = ModelMeta(
     max_tokens=262144,
     embed_dim=640,
     license=(
-        "https://huggingface.co/webAI-Official/webAI-ColVec1.1-8b/blob/main/LICENSE.md"
+        "https://huggingface.co/webAI-Official/webAI-ColVec1.1-8b/blob/5a6eef07351b1c1653aa82e2e4c2f84f45a0d13d/LICENSE.md"
     ),
     open_weights=True,
     public_training_code=None,
