@@ -227,7 +227,7 @@ class AbsEncoder(ABC):
         """
         prompt = task_metadata.prompt
         prompt_dict_keys: dict[PromptSource, str | None] = {
-            PromptSource.CUSTOM_PROMPT: task_metadata.name,
+            PromptSource.CUSTOM_PROMPT: _prompt_task_name(task_metadata),
             PromptSource.TASK_TYPE_PROMPT: task_metadata.type,
             PromptSource.ENCODE_TYPE_PROMPT: prompt_type.value if prompt_type else None,
         }
@@ -260,7 +260,7 @@ class AbsEncoder(ABC):
 
         from mteb.abstasks.abstask import get_abstask_prompt
 
-        return get_abstask_prompt(task_metadata.name)
+        return get_abstask_prompt(_prompt_task_name(task_metadata))
 
     def format_instruction(
         self, instruction: str, prompt_type: PromptType | None = None
@@ -441,7 +441,7 @@ def get_prompt_name(  # noqa: PLR0911
         return None
     task_type = task_metadata.type
     prompt_type_value = prompt_type.value if prompt_type else None
-    task_name = task_metadata.name
+    task_name = _prompt_task_name(task_metadata)
 
     if (
         task_name
@@ -461,6 +461,17 @@ def get_prompt_name(  # noqa: PLR0911
         "No combination of task name and prompt type was found in model prompts."
     )
     return None
+
+
+def _prompt_task_name(task_metadata: TaskMetadata) -> str:
+    """The task name to look up prompts by.
+
+    `mteb.data_cleaning` renames a cleaned task to `"{name} ({filters})"`, which keeps the prompts of `name`.
+    """
+    for original in task_metadata.adapted_from or []:
+        if task_metadata.name.startswith(f"{original} ("):
+            return original
+    return task_metadata.name
 
 
 def get_prompt(

@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from datasets import Dataset, DatasetDict
@@ -41,6 +42,7 @@ from mteb.mocks import (
     MockVisualSTSTask,
 )
 from mteb.mocks.mock_tasks.reranking import MockAggregatedTask
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.results import TaskResult
 
 
@@ -106,6 +108,23 @@ def test_remove_duplicates_keeps_the_other_columns_aligned() -> None:
     cleaned = remove_duplicates(task)
 
     assert cleaned.dataset["test"]["label"] == [0, 0, 0]
+
+
+class _Encoder(AbsEncoder):
+    def encode(self, *args: Any, **kwargs: Any):
+        raise NotImplementedError
+
+
+def test_cleaned_task_keeps_the_prompts_of_the_original_task() -> None:
+    model = _Encoder()
+    model.model_prompts = {"MockClassificationTask": "by name"}
+    model.prompts_dict = {"MockClassificationTask": "my instruction"}
+
+    cleaned = remove_duplicates(_classification_task())
+
+    assert cleaned.metadata.name == "MockClassificationTask (remove_duplicates)"
+    assert model.get_prompt_name(cleaned.metadata, None) == "MockClassificationTask"
+    assert model.get_instruction(cleaned.metadata, None) == "my instruction"
 
 
 def test_remove_duplicates_returns_a_copy_and_leaves_the_original_alone() -> None:
