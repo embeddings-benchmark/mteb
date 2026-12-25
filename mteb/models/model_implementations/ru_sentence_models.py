@@ -361,7 +361,7 @@ user_base_ru = ModelMeta(
     reference="https://huggingface.co/deepvk/USER-base",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
-    adapted_from="https://huggingface.co/deepvk/deberta-v1-base",
+    adapted_from="deepvk/deberta-v1-base",
     use_instructions=True,
     training_datasets={
         "BibleNLPBitextMining",

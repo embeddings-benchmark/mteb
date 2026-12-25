@@ -478,7 +478,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
     framework=["PyLate", "ColBERT", "Transformers", "safetensors"],
     reference="https://huggingface.co/mixedbread-ai/mxbai-edge-colbert-v0-17m",
     use_instructions=False,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-17m",
+    adapted_from="jhu-clsp/ettin-encoder-17m",
     superseded_by=None,
     training_datasets={
         "CornStack",
@@ -525,7 +525,7 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
     framework=["PyLate", "ColBERT", "Transformers", "safetensors"],
     reference="https://huggingface.co/mixedbread-ai/mxbai-edge-colbert-v0-32m",
     use_instructions=False,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-32m",
+    adapted_from="jhu-clsp/ettin-encoder-32m",
     superseded_by=None,
     training_datasets={
         "CornStack",
