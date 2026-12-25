@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import pytest
 from datasets import Dataset, DatasetDict
 
 from mteb.abstasks.abstask import AbsTask
+from mteb.abstasks.regression import AbsTaskRegression
 
 
 def _decoded(ds: Dataset) -> list[str]:
@@ -37,3 +39,17 @@ def test_matches_class_encode_column_when_splits_share_labels():
         for split in dataset:
             assert out[split]["label"] == expected[split]["label"]
             assert out[split].features["label"] == expected[split].features["label"]
+
+
+@pytest.mark.parametrize(
+    ("task_cls", "column"), [(AbsTask, "label"), (AbsTaskRegression, "value")]
+)
+def test_split_slightly_larger_than_n_samples(task_cls, column):
+    # 10 classes (or bins), but only one row is left out of the subsample
+    dataset = DatasetDict(
+        {"test": Dataset.from_dict({column: [i % 10 for i in range(101)]})}
+    )
+    out = task_cls.stratified_subsampling(
+        dataset, seed=42, splits=["test"], label=column, n_samples=100
+    )
+    assert len(out["test"]) == 100

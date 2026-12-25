@@ -164,8 +164,12 @@ class AbsTaskRegression(AbsTaskClassification):
                 datasets.ClassLabel(names=np.unique(binned_labels).tolist()),
             )
 
+            # Stratifying needs at least one left-out row per bin
+            can_stratify = len(dataset) - n_samples >= len(np.unique(binned_labels))
             subsampled_dataset = dataset_with_bins.train_test_split(
-                test_size=n_samples, seed=seed, stratify_by_column=stratify_col_name
+                test_size=n_samples,
+                seed=seed,
+                stratify_by_column=stratify_col_name if can_stratify else None,
             )["test"]
 
             subsampled_dataset = subsampled_dataset.remove_columns([stratify_col_name])
