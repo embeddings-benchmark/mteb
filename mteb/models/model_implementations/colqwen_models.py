@@ -12,7 +12,7 @@ from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     import torch
     from torch.utils.data import DataLoader
@@ -25,6 +25,7 @@ from .colpali_models import (
     COLPALI_CITATION,
     COLPALI_TRAINING_DATA,
     ColPaliEngineWrapper,
+    _unpack_batch,
 )
 
 logger = logging.getLogger(__name__)
@@ -122,82 +123,61 @@ class ColQwen3_5Wrapper(AbsEncoder):  # noqa: N801
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        if (
-            "text" not in inputs.dataset.features
-            and "image" not in inputs.dataset.features
-        ):
-            raise ValueError("No text or image features found in inputs.")
         return self.get_fused_embeddings(inputs, **kwargs)
 
-    def _encode_inputs(self, encoded_inputs: dict[str, torch.Tensor]) -> torch.Tensor:
+    def encode_input(self, inputs: dict[str, torch.Tensor]) -> torch.Tensor:
         # Clear stale rope_deltas cache to avoid shape mismatches across batches
         if hasattr(self.model, "rope_deltas"):
             self.model.rope_deltas = None
         # ColQwen3_5.forward returns the projection tensor directly (not a named tuple)
-        return self.model(**encoded_inputs)
+        return self.model(**inputs)
 
     def get_fused_embeddings(
         self,
-        image_texts_pairs: DataLoader[BatchedInput] | None = None,
+        image_texts_pairs: DataLoader[BatchedInput],
         batch_size: int = 32,
         show_progress_bar: bool = True,
+        *,
+        modalities: Sequence[str] | None = None,
         **kwargs: Any,
-    ) -> Array:
+    ) -> torch.Tensor:
         import torch
-        import torchvision.transforms.functional as F
-        from PIL import Image
 
-        contains_image = "image" in image_texts_pairs.dataset.features
-        contains_text = "text" in image_texts_pairs.dataset.features
-        contains_both = contains_image and contains_text
-
-        if contains_both:
-            progress_desc = "Encoding images+texts"
-        elif contains_image:
-            progress_desc = "Encoding images"
-        elif contains_text:
-            progress_desc = "Encoding texts"
-        else:
+        if modalities is None:
+            modalities = image_texts_pairs.dataset.features
+        processors = {}
+        if "text" in modalities:
+            processors["text"] = self.processor.process_queries
+        if "image" in modalities:
+            processors["image"] = self.processor.process_images
+        if not processors:
             raise ValueError("No text or image features found in inputs.")
 
-        all_embeds: list[torch.Tensor] = []
+        all_embeds = []
         with torch.no_grad():
             for batch in tqdm(
-                image_texts_pairs,
-                disable=not show_progress_bar,
-                desc=progress_desc,
+                image_texts_pairs, disable=not show_progress_bar, desc="Encoding"
             ):
-                if contains_image:
-                    imgs = [
-                        F.to_pil_image(b.to(self.device))
-                        if not isinstance(b, Image.Image)
-                        else b
-                        for b in batch["image"]
-                    ]
-                else:
-                    imgs = None
-                if contains_text:
-                    texts = batch["text"]
-                else:
-                    texts = None
-                if contains_both and len(imgs) != len(texts):
-                    raise ValueError(
-                        f"The number of texts and images must have the same length, got {len(imgs)} and {len(texts)}"
+                parts = []
+                for key, process in processors.items():
+                    features = process(batch[key])
+                    inputs = {k: v.to(self.device) for k, v in features.items()}
+                    embeddings = self.encode_input(inputs).cpu().float()
+                    if len(processors) == 1:
+                        all_embeds.extend(embeddings)
+                        continue
+
+                    # Each modality is padded independently. Keep only real tokens for MaxSim.
+                    masks = features["attention_mask"].cpu().bool()
+                    parts.append(
+                        [row[mask] for row, mask in zip(embeddings, masks, strict=True)]
+                    )
+                if parts:
+                    all_embeds.extend(
+                        torch.cat(pair) for pair in zip(*parts, strict=True)
                     )
 
-                if contains_image:
-                    imgs = [img.convert("RGB") for img in imgs]
-                    inputs = self.processor.process_images(imgs)
-                else:
-                    inputs = self.processor.process_queries(texts)
-                inputs = {k: v.to(self.device) for k, v in inputs.items()}
-                outs = self._encode_inputs(inputs)
-                all_embeds.extend(outs.cpu().to(torch.float32))
-
-        padded = torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
-        return padded
+        return torch.nn.utils.rnn.pad_sequence(all_embeds, batch_first=True)
 
     def similarity(self, a: Array, b: Array) -> Array:
         import torch
@@ -394,7 +374,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
         hf_subset: str,
         prompt_type: PromptType | None = None,
         **kwargs: Any,
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         import torch
 
         features = inputs.dataset.features
@@ -430,7 +410,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
             return embeddings[0]
         if len({len(e) for e in embeddings}) != 1:
             raise ValueError("All modalities must have the same number of items")
-        return torch.cat(embeddings, dim=1)
+        return [torch.cat(parts, dim=0) for parts in zip(*embeddings, strict=True)]
 
     def _encode_batches(
         self,
@@ -438,7 +418,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
         key: str,
         process_fn: Callable[[Any], Mapping[str, torch.Tensor]],
         desc: str,
-    ) -> torch.Tensor:
+    ) -> list[torch.Tensor]:
         import torch
 
         all_embeds = []
@@ -448,14 +428,12 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
                     inputs = process_fn(item)
                     inputs = {k: v.to(self.device) for k, v in inputs.items()}
                     outs = self.encode_input(inputs)
-                    all_embeds.extend(outs.cpu().to(torch.float32))
-        return torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
+                    all_embeds.extend(_unpack_batch(outs, inputs))
+        return all_embeds
 
     def get_audio_embeddings(
         self, audios: DataLoader[BatchedInput], batch_size: int = 32, **kwargs: Any
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         import torch
 
         def _process(
@@ -468,14 +446,9 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
 
         return self._encode_batches(audios, "audio", _process, "Encoding audio")
 
-    def similarity(self, a: Array, b: Array) -> Array:
-        # a video document has thousands of vectors; colpali's default scoring
-        # batch of 128 documents needs ~70 GiB on DiDeMo
-        return self.processor.score(a, b, device=self.device, batch_size=16)
-
     def get_video_embeddings(
         self, videos: DataLoader[BatchedInput], batch_size: int = 32, **kwargs: Any
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         def _process(clip: torch.Tensor) -> Mapping[str, torch.Tensor]:
             # colpali's process_videos, plus the checkpoint's video size: the
             # Qwen2.5-Omni processor defaults (up to 602112 px per frame) would
@@ -542,7 +515,7 @@ colqwen2 = ModelMeta(
 colqwen2_5 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16,
+        torch_dtype=OutputDType.BF16,
     ),
     name="vidore/colqwen2.5-v0.2",
     model_type=["late-interaction"],
@@ -642,7 +615,7 @@ COLNOMIC_LANGUAGES = [
 colnomic_3b = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="nomic-ai/colnomic-embed-multimodal-3b",
     model_type=["late-interaction"],
@@ -670,7 +643,7 @@ colnomic_3b = ModelMeta(
 colnomic_7b = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16,
+        torch_dtype=OutputDType.BF16,
     ),
     name="nomic-ai/colnomic-embed-multimodal-7b",
     model_type=["late-interaction"],
@@ -708,7 +681,7 @@ EVOQWEN_TRAINING_DATA = {
 evoqwen25_vl_retriever_3b_v1 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="ApsaraStackMaaS/EvoQwen2.5-VL-Retriever-3B-v1",
     model_type=["late-interaction"],
@@ -736,7 +709,7 @@ evoqwen25_vl_retriever_3b_v1 = ModelMeta(
 evoqwen25_vl_retriever_7b_v1 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="ApsaraStackMaaS/EvoQwen2.5-VL-Retriever-7B-v1",
     model_type=["late-interaction"],

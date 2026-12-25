@@ -6,7 +6,7 @@ class SIQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="SIQA",
         description="Measuring the ability to retrieve the groundtruth answers to reasoning task queries on SIQA.",
-        reference="https://leaderboard.allenai.org/socialiqa/submissions/get-started",
+        reference="https://aclanthology.org/D19-1454/",
         dataset={
             "path": "mteb/SIQA",
             "revision": "59898732ccfb72afca329ce110d6799676ef0f84",

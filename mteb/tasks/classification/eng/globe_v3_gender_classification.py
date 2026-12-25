@@ -12,7 +12,7 @@ class GlobeV3GenderClassification(AbsTaskClassification):
             "revision": "7020a6c14ec8a8e967013e04f2a695ead308bee1",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",

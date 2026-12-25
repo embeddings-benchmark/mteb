@@ -153,30 +153,17 @@ class _NVEmbedWrapper(InstructSentenceTransformerModel):
 
         from sentence_transformers import SentenceTransformer
 
-        if (
-            isinstance(instruction_template, str)
-            and "{instruction}" not in instruction_template
-        ):
-            raise ValueError(
-                "Instruction template must contain the string '{instruction}'."
-            )
-        if instruction_template is None:
-            logger.warning(
-                "No instruction template provided. Instructions will be used as-is."
-            )
-
-        self.instruction_template = instruction_template
-
+        super().__init__(
+            SentenceTransformer(model_name, revision=revision, **kwargs),
+            revision,
+            instruction_template=instruction_template,
+            max_seq_length=max_seq_length,
+            apply_instruction_to_passages=apply_instruction_to_passages,
+            prompts_dict=prompts_dict,
+        )
         self.model_name = model_name
-        self.model = SentenceTransformer(model_name, revision=revision, **kwargs)
         self.model.tokenizer.padding_side = padding_side
         self.model.tokenizer.add_eos_token = add_eos_token
-
-        if max_seq_length:
-            # https://github.com/huggingface/sentence-transformers/issues/3575
-            self.model.max_seq_length = max_seq_length
-        self.apply_instruction_to_passages = apply_instruction_to_passages
-        self.prompts_dict = prompts_dict
 
 
 NV_embed_v2 = ModelMeta(
@@ -299,7 +286,7 @@ llama_embed_nemotron_evaluated_languages = [
     "nld-Latn",
     "nob-Latn",
     "nor-Latn",
-    "orm-Ethi",
+    "orm-Latn",
     "pcm-Latn",
     "pol-Latn",
     "por-Latn",

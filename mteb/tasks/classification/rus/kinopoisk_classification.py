@@ -10,7 +10,7 @@ class KinopoiskClassification(AbsTaskClassification):
             "revision": "5911f26666ac11af46cb9c6849d0dc80a378af24",
         },
         description="Kinopoisk review sentiment classification",
-        reference="https://www.dialog-21.ru/media/1226/blinovpd.pdf",
+        reference="https://dialogue-conf.org/media/1226/blinovpd.pdf",
         type="Classification",
         category="t2c",
         modalities=["text"],

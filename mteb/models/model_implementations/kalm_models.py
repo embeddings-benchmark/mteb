@@ -77,6 +77,28 @@ class KALMWrapper(InstructSentenceTransformerModel):
         return embeddings
 
 
+class KALMV2Wrapper(InstructSentenceTransformerModel):
+    """KaLM v2 with bidirectional attention and the instructions of its authors.
+
+    The repository ships a bidirectional modeling.py, which does not load on transformers 5. Its
+    config.json does not say `is_causal`, so transformers' own Qwen2 class would be causal.
+    """
+
+    def __init__(self, model_name: str, revision: str, **kwargs: Any) -> None:
+        super().__init__(model_name, revision, **kwargs)
+        self.model[0].auto_model.config.is_causal = False
+
+    def get_instruction(
+        self, task_metadata: TaskMetadata, prompt_type: PromptType | None
+    ) -> str:
+        # symmetric tasks have "{task}-query" and "{task}-document", documents of others get none
+        if prompt_type is not None:
+            key = f"{task_metadata.name}-{prompt_type.value}"
+            if key in self.prompts_dict or prompt_type == PromptType.document:
+                return self.prompts_dict.get(key, "")
+        return super().get_instruction(task_metadata, prompt_type)
+
+
 kalm_training_data = {
     # from technical report
     # not in MTEB:
@@ -860,13 +882,15 @@ HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v1_5 = ModelMeta(
 )
 
 HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v2 = ModelMeta(
-    loader=InstructSentenceTransformerModel,
+    loader=KALMV2Wrapper,
     loader_kwargs=dict(
         instruction_template=KaLM_INSTRUCTION,
         max_seq_length=512,
-        apply_instruction_to_passages=False,
+        apply_instruction_to_passages=True,
         prompts_dict=KaLM_v2_task_prompts,
     ),
+    # transformers honours `config.is_causal=False` since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2",
     model_type=["dense"],
     revision="d2a21c232dc712ae8230af56d1027cf21b7864bf",
@@ -899,6 +923,8 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
         apply_instruction_to_passages=False,
         prompts_dict=KaLM_v2_task_prompts,
     ),
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="KaLM-Embedding/KaLM-embedding-multilingual-mini-instruct-v2.5",
     model_type=["dense"],
     revision="6a4cfc1084cb459ebd4729b53a8656a61448c720",

@@ -9,7 +9,7 @@ from slugify import slugify_anchor
 import mteb
 from mteb.abstasks.aggregated_task import AbsTaskAggregate
 from mteb.abstasks.task_metadata import _TASKTYPE2SIMPLIFIEDTASKTYPE  # noqa: PLC2701
-from mteb.get_tasks import MTEBTasks
+from mteb.get_tasks import _TASKS_REGISTRY, MTEBTasks  # noqa: PLC2701
 
 task_entry = """
 #### `{task_name}` {{ .model-copy }}
@@ -139,6 +139,19 @@ def format_task_entry(task: mteb.AbsTask) -> str:  # noqa: PLR0914
         )
     else:
         dataset_line = f"**License:** {license_str}{learn_more}"
+
+    if successor := task.metadata.superseded_by:
+        page = _TASKS_REGISTRY[successor].metadata.simplified_task_type
+        dataset_line += f" • **Superseded by:** [`{successor}`](./{page}.md#{slugify_anchor(successor)})"
+
+    stats = task.metadata.descriptive_stats or {}
+    overlap = [
+        f"{split} ({count:,})"
+        for split in task.metadata.eval_splits
+        if (count := stats.get(split, {}).get("samples_in_train"))
+    ]
+    if overlap:
+        dataset_line += " • **Unique inputs also in training:** " + ", ".join(overlap)
 
     entry = task_entry.format(
         task_name=task.metadata.name,

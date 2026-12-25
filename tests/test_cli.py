@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+import mteb
 from mteb.cli.build_cli import (
     _available_benchmarks,
     _available_tasks,
@@ -46,6 +47,17 @@ def test_available_benchmarks(capsys: pytest.CaptureFixture[str]):
     assert "MTEB(eng, v1)" in captured.out, (
         "Sample benchmark MTEB(eng, v1) task not found in available benchmarks"
     )
+
+
+def test_available_benchmarks_preserves_task_order(capsys: pytest.CaptureFixture[str]):
+    benchmark = mteb.get_benchmark("BEIR")
+    tasks = benchmark.tasks
+
+    _available_benchmarks(Namespace(benchmarks=["BEIR"]))
+
+    output = capsys.readouterr().out
+    assert output.index("ArguAna") < output.index("TRECCOVID")
+    assert benchmark.tasks is tasks
 
 
 run_task_fixures = [
@@ -141,6 +153,16 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
         create_pr=expected["create_pr"],
         message=expected["message"],
         load_experiments=expected["load_experiments"],
+    )
+
+
+def test_create_meta_requires_model_name(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args(["create-model-results", "--results-folder", "results"])
+
+    assert exc.value.code == 2
+    assert (
+        "the following arguments are required: --model-name" in capsys.readouterr().err
     )
 
 
@@ -348,22 +370,10 @@ def test_leaderboard_cache_paths(
         mock_get_app_func.called_with_rebuild = rebuild
         return mock_app
 
-    # Mock gradio themes
-    mock_theme = MagicMock()
-    mock_font = MagicMock()
-
     # Patch the local import inside _leaderboard function
     with patch.dict(
         "sys.modules",
-        {
-            "mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func),
-            "gradio": MagicMock(
-                themes=MagicMock(
-                    Soft=MagicMock(return_value=mock_theme),
-                    GoogleFont=MagicMock(return_value=mock_font),
-                )
-            ),
-        },
+        {"mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func)},
     ):
         args = Namespace(
             cache_path=cache_path,
@@ -389,7 +399,6 @@ def test_leaderboard_cache_paths(
             server_name=host,
             server_port=port,
             share=share,
-            theme=mock_theme,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
 

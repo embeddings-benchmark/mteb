@@ -24,6 +24,9 @@ codesage_languages = [
 
 codesage_large = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    # the remote code imports Conv1D from a module that no longer has it in transformers 4.56
+    extra_requirements_groups=["transformers<4.56"],
     name="codesage/codesage-large-v2",
     model_type=["dense"],
     languages=codesage_languages,
@@ -52,6 +55,9 @@ codesage_large = ModelMeta(
 
 codesage_base = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    # the remote code imports Conv1D from a module that no longer has it in transformers 4.56
+    extra_requirements_groups=["transformers<4.56"],
     name="codesage/codesage-base-v2",
     model_type=["dense"],
     languages=codesage_languages,
@@ -80,6 +86,9 @@ codesage_base = ModelMeta(
 
 codesage_small = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    # the remote code imports Conv1D from a module that no longer has it in transformers 4.56
+    extra_requirements_groups=["transformers<4.56"],
     name="codesage/codesage-small-v2",
     model_type=["dense"],
     languages=codesage_languages,

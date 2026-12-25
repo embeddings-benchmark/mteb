@@ -355,31 +355,41 @@ def calculate_score_statistics(scores: list[int | float]) -> ScoreStatistics:
 
 
 def calculate_top_ranked_statistics(
-    top_ranked: TopRankedDocumentsType, num_queries: int
+    top_ranked: TopRankedDocumentsType,
+    query_ids: set[str],
+    relevant_docs: Mapping[str, Mapping[str, int]],
 ) -> TopRankedStatistics:
-    """Calculate statistics for top-ranked items.
+    """Count candidates for all queries and matches for queries with positive judgments."""
+    counts = []
+    relevant_counts = []
+    without_candidates = 0
+    missing_relevant = 0
+    for qid in query_ids:
+        candidates = top_ranked.get(qid) or []
+        counts.append(len(candidates))
+        judgments = relevant_docs.get(qid, {})
+        relevant_ids = {doc_id for doc_id, score in judgments.items() if score > 0}
+        matched = len(relevant_ids.intersection(candidates))
+        if relevant_ids:
+            relevant_counts.append(matched)
+        if candidates:
+            missing_relevant += len(relevant_ids) - matched
+        elif judgments:
+            without_candidates += 1
 
-    Args:
-        top_ranked: List of lists, where each inner list contains IDs of top-ranked items.
-        num_queries: Total number of queries.
-
-    Returns:
-        dict: A dictionary with the count of top-ranked items per ID.
-    """
+    total = sum(counts)
     return TopRankedStatistics(
-        num_top_ranked=sum(
-            len(docs) for docs in top_ranked.values() if docs is not None
+        num_top_ranked=total,
+        num_queries_without_candidates=without_candidates,
+        num_relevant_docs_not_in_top_ranked=missing_relevant,
+        min_top_ranked_per_query=min(counts),
+        average_top_ranked_per_query=total / len(counts),
+        max_top_ranked_per_query=max(counts),
+        min_relevant_docs_in_top_ranked_per_query=min(relevant_counts, default=None),
+        average_relevant_docs_in_top_ranked_per_query=(
+            sum(relevant_counts) / len(relevant_counts) if relevant_counts else None
         ),
-        min_top_ranked_per_query=min(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
-        average_top_ranked_per_query=(
-            sum(len(docs) for docs in top_ranked.values() if docs is not None)
-            / num_queries
-        ),
-        max_top_ranked_per_query=max(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
+        max_relevant_docs_in_top_ranked_per_query=max(relevant_counts, default=None),
     )
 
 
@@ -391,6 +401,9 @@ def calculate_relevant_docs_statistics(
 ) -> RelevantDocsStatistics:
     qrel_query_ids = set(relevant_docs)
     qrel_corpus_ids = {doc for qid in relevant_docs for doc in relevant_docs[qid]}
+    relevant_corpus_ids = {
+        doc for docs in relevant_docs.values() for doc in docs if docs[doc] != 0
+    }
     # number of qrels that are not 0
     qrels_lengths = [
         sum(1 for doc_id in docs if docs[doc_id] != 0)
@@ -403,7 +416,7 @@ def calculate_relevant_docs_statistics(
         min_relevant_docs_per_query=min(qrels_lengths),
         average_relevant_docs_per_query=qrels_per_doc,
         max_relevant_docs_per_query=max(qrels_lengths),
-        unique_relevant_docs=len(qrel_corpus_ids),
+        unique_relevant_docs=len(relevant_corpus_ids),
         num_missing_query_ids=len(qrel_query_ids.difference(query_ids)),
         num_missing_corpus_ids=len(qrel_corpus_ids.difference(corpus_ids)),
         queries_with_all_gold_black_or_white=(

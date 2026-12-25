@@ -19,7 +19,7 @@ class BirdSetMultilabelClassification(AbsTaskMultilabelClassification):
             "revision": "bdaa5020a8dc594a9a1d3b344e6ca9dbfaa33c74",
         },
         type="AudioMultilabelClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test_5s"],
         eval_langs=["zxx-Zxxx"],
         main_score="lrap",

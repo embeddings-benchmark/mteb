@@ -12,7 +12,7 @@ class VieMedEVBitextMining(AbsTaskBitextMining):
             "revision": "56e8a74cdafa10aaceb9fec8272c209b800165de",
         },
         description="A high-quality Vietnamese-English parallel data from the medical domain for machine translation",
-        reference="https://aclanthology.org/2015.iwslt-evaluation.11/",
+        reference="https://arxiv.org/abs/2403.19161",
         type="BitextMining",
         category="t2t",
         modalities=["text"],

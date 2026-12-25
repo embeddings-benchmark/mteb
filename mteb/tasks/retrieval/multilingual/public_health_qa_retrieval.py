@@ -40,14 +40,5 @@ class PublicHealthQARetrieval(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@misc{xinghanlu_publichealth-qa_2024,
-  author = { {Xing Han Lu} },
-  doi = { 10.57967/hf/2247 },
-  publisher = { Hugging Face },
-  title = { publichealth-qa (Revision 3b67b6b) },
-  url = { https://huggingface.co/datasets/xhluca/publichealth-qa },
-  year = {2024},
-}
-""",
+        bibtex_citation=None,
     )

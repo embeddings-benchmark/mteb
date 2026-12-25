@@ -1,12 +1,15 @@
 import json
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
 
 import mteb
 from mteb._requires_package import _unmet_requirement
+from mteb.benchmarks._create_table import _zero_shot_pct_cached
 from mteb.get_tasks import _TASKS_REGISTRY
+from mteb.models.model_implementations import get_all_model_meta_objects
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -99,28 +102,18 @@ def test_model_meta_hashable():
         )
     )
 
-    model2 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model2",
-            revision="test_rev2",
-            embed_dim=512,
-            experiment_kwargs={"param1": "value2"},
-        )
-    )
+    same_run = model1.model_copy(update={"contacts": ["other"]})
+    assert model1 == same_run
+    assert hash(model1) == hash(same_run)
+    assert len({model1, same_run}) == 1
 
-    model3 = ModelMeta.create_empty(
-        overwrites=dict(
-            name="test/test_model",
-            revision="test_rev",
-            embed_dim=384,
-            experiment_kwargs={"param1": "value1"},
-        )
-    )
-
-    assert hash(model1) == hash(model3)
-
-    assert len({model1, model2}) == 2
-    assert len({model1, model3}) == 1
+    for change in (
+        {"name": "test/other"},
+        {"revision": "other"},
+        {"embed_dim": 512},
+        {"experiment_kwargs": {"param1": "value2"}},
+    ):
+        assert model1 != model1.model_copy(update=change)
 
 
 @pytest.mark.parametrize(
@@ -253,6 +246,16 @@ def test_model_training_dataset_adapted():
     assert "MIRACLRetrieval" in model_meta.get_training_datasets()
 
 
+def test_zero_shot_percentage_does_not_lose_a_point():
+    """9 of 20 tasks are zero-shot, which is 45%. Float division gives 44.999..."""
+    model_meta = mteb.get_model_meta("intfloat/multilingual-e5-small")
+    trained = sorted(model_meta.get_training_datasets())[:11]
+    tasks = trained + [f"UnseenTask{i}" for i in range(9)]
+
+    assert model_meta.zero_shot_percentage(tasks) == 45
+    assert _zero_shot_pct_cached(model_meta.name, tuple(tasks)) == 45
+
+
 @pytest.mark.parametrize(
     ("model_name", "expected_memory"),
     [
@@ -274,10 +277,18 @@ def test_model_memory_usage_api_model():
     assert meta.memory_usage_mb is None
 
 
+def test_model_names_are_registered_once():
+    """The registry keeps one entry per name, and the order of the files decides which."""
+    metas = {id(meta): meta for meta in get_all_model_meta_objects()}
+    counts = Counter(meta.name for meta in metas.values())
+    assert [name for name, count in counts.items() if count > 1] == []
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.name is not None
     assert model_meta.revision is not None
+    assert model_meta.name != model_meta.superseded_by
 
 
 # Models added before this check that set `public_training_data=True`. `True` is still
@@ -321,6 +332,10 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # https://github.com/embeddings-benchmark/mteb/pull/3565
     assert model_meta.name != model_meta.adapted_from, (
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
+    )
+    # Training datasets are inherited by model name, so they are silently lost for a URL or a local path.
+    assert not (model_meta.adapted_from or "").startswith(("http", "/")), (
+        f"adapted_from should be a model name. Got {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
 
@@ -456,6 +471,11 @@ def test_get_model_metas_renamed_model(model_names: list[str]):
     assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
 
 
+def test_get_model_metas_keeps_order_of_names():
+    names = [m.name for m in mteb.get_model_metas()[:20]][::-1]
+    assert [m.name for m in mteb.get_model_metas(names)] == names
+
+
 @pytest.mark.parametrize(
     "model_meta",
     [m for m in mteb.get_model_metas(open_weights=True) if "text" in m.modalities],
@@ -534,6 +554,14 @@ def test_load_sentence_transformer_via_get_model_meta():
     assert model_meta.model_type == ["dense"]
     assert not model_meta.is_cross_encoder
     assert model_meta.loader.__name__ == "SentenceTransformerEncoderWrapper"
+
+
+def test_with_precision_preserves_experiment_kwargs():
+    meta = ModelMeta.create_empty({"experiment_kwargs": {"embed_dim": 10}})
+    quantized = meta._with_encode_kwargs({"precision": "int8"})
+    assert quantized.experiment_name == "embed_dim_10__output_dtypes_int8"
+    assert quantized._with_encode_kwargs({"precision": "int8"}) is quantized
+    assert meta.experiment_name == "embed_dim_10"
 
 
 def test_load_model_with_experiments():
@@ -845,3 +873,40 @@ def test_get_model_metas_rejects_single_string(name: str):
 def test_get_benchmarks_rejects_single_string():
     with pytest.raises(TypeError, match="`names` must be a list of strings"):
         mteb.get_benchmarks(names="MTEB(eng, v2)")
+
+
+def test_get_model_meta_fetch_from_hf_keeps_experiment_kwargs() -> None:
+    meta = mteb.get_model_meta(
+        "/path/to/local/model",
+        fetch_from_hf=True,
+        experiment_kwargs={"embed_dim": 256},
+    )
+
+    assert meta.experiment_kwargs == {"embed_dim": 256}
+
+
+def test_model_meta_merge_combines_framework_and_model_type() -> None:
+    base = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "revision": "rev1",
+            "framework": ["Transformers", "PyTorch"],
+            "model_type": ["dense"],
+            "embed_dim": 768,
+        }
+    )
+    overwrite = ModelMeta.create_empty(
+        {
+            "name": "org/model",
+            "framework": ["Sentence Transformers", "PyTorch"],
+            "model_type": ["sparse"],
+            "max_tokens": 512,
+        }
+    )
+
+    merged = base.merge(overwrite)
+
+    assert merged.framework == ["Transformers", "PyTorch", "Sentence Transformers"]
+    assert merged.model_type == ["dense", "sparse"]
+    assert merged.embed_dim == 768
+    assert merged.max_tokens == 512

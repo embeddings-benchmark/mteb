@@ -156,7 +156,7 @@ Eager_Embed_V1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=True,
     training_datasets=EAGER_EMBED_V1_TRAINING_DATASETS,
-    adapted_from="https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct",
+    adapted_from="Qwen/Qwen3-VL-4B-Instruct",
     public_training_code="https://github.com/eagerworks/eager-embed",
     public_training_data="https://github.com/eagerworks/eager-embed/blob/main/dataset_config.yaml",
     extra_requirements_groups=["qwen-vl-utils>=0.0.14"],

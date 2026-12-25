@@ -1614,7 +1614,6 @@ MTEB_AFRICA = Benchmark(
                 "AfriHateClassification",
                 "KinNewsClassification",
                 "InjongoIntent",
-                "SIB200Classification.v2",
                 # Additional comprehensive tasks
                 # Retrieval tasks
                 "BelebeleRetrieval",
@@ -1647,8 +1646,17 @@ MTEB_AFRICA = Benchmark(
             languages=afri_languages,
             exclusive_language_filter=True,
         )
-        # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
-        + (get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),)
+        + (
+            # Keep Africa v1's original SIB200 subsets when switching to v3.
+            get_task(
+                "SIB200Classification.v3",
+                hf_subsets=get_task(
+                    "SIB200Classification.v2", languages=afri_languages
+                ).hf_subsets,
+            ),
+            # Its Algerian Arabic subset was mislabeled when v1 was created, so keep the subsets v1 had.
+            get_task("MultilingualSentimentClassification", hf_subsets=["bam", "eng"]),
+        )
     ),
     description="Text embedding quality across African languages spanning bitext mining, classification, clustering, pair classification, retrieval, reranking, and semantic similarity.",
     reference="https://arxiv.org/abs/2510.23896",
@@ -1673,7 +1681,7 @@ MTEB_AFRICA_LITE = Benchmark(
             "FloresBitextMining",
             "InjongoIntent",
             "NTREXBitextMining",
-            "SIB200Classification.v2",
+            "SIB200Classification.v3",
             "SIB200Classification",
             "SIB200ClusteringS2S",
             "BelebeleRetrieval",
@@ -3962,6 +3970,39 @@ VISRAG_RETRIEVAL = Benchmark(
   eprint = {2410.10594},
   title = {Vis{RAG}: Vision-based Retrieval-augmented Generation on Multi-modality Documents},
   url = {https://openreview.net/forum?id=zG459X3Xge},
+  year = {2025},
+}
+""",
+)
+
+REAL_MM_RAG = Benchmark(
+    name="REAL-MM-RAG(v1)",
+    version="v1",
+    aliases=["REAL-MM-RAG", "RealMMRAG"],
+    display_name="REAL-MM-RAG",
+    tasks=get_tasks(
+        tasks=[
+            "RealMMRAGFinReportRetrieval.v2",
+            "RealMMRAGFinSlidesRetrieval.v2",
+            "RealMMRAGTechReportRetrieval.v2",
+            "RealMMRAGTechSlidesRetrieval.v2",
+        ],
+    ),
+    description="Real-world multi-modal document retrieval over long financial and technical reports and slide decks rich in tables, charts and figures. Uses the original queries of the benchmark (no rephrasing).",
+    reference="https://aclanthology.org/2025.acl-long.1528/",
+    citation=r"""
+@inproceedings{wasserman_real-mm-rag_2025,
+  address = {Vienna, Austria},
+  author = {Wasserman, Navve and Pony, Roi and Naparstek, Oshri and Goldfarb, Adi Raz and Schwartz, Eli and Barzelay, Udi and Karlinsky, Leonid},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.acl-long.1528},
+  editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  isbn = {979-8-89176-251-0},
+  month = jul,
+  pages = {31660--31683},
+  publisher = {Association for Computational Linguistics},
+  title = {{REAL}-{MM}-{RAG}: A Real-World Multi-Modal Retrieval Benchmark},
+  url = {https://aclanthology.org/2025.acl-long.1528/},
   year = {2025},
 }
 """,

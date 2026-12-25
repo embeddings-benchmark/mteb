@@ -43,7 +43,7 @@ _LANGUAGES = {
     "slv": ["slv-Latn"],
     "spa": ["spa-Latn"],
     "sqi": ["sqi-Latn"],
-    "srp": ["srp-Cyrl"],
+    "srp": ["srp-Cyrl", "srp-Latn"],
     "swe": ["swe-Latn"],
     "tgl": ["tgl-Latn"],
     "tha": ["tha-Thai"],

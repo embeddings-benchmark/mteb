@@ -33,11 +33,15 @@ def format_bibtex(bibtex_str: str) -> str | None:
     return bibtexparser.write_string(library, bibtex_format=bib_format).strip()
 
 
-@pytest.fixture(params=mteb.get_tasks())
-def task(request: pytest.FixtureRequest):
-    return request.param
-
-
+@pytest.mark.parametrize(
+    "task",
+    mteb.get_tasks(
+        exclude_beta=False,
+        exclude_superseded=False,
+        exclude_private=False,
+    ),
+    ids=lambda task: task.metadata.name,
+)
 def test_task_bibtex(task: AbsTask):
     task_name = task.metadata.name
     bibtex_citation = task.metadata.bibtex_citation

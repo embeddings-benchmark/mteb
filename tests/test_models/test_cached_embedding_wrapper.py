@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import warnings
+from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock
@@ -241,17 +242,24 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(first_task_embeddings1, first_task_embeddings2)
         np.testing.assert_allclose(second_task_embeddings1, second_task_embeddings2)
 
+        model_cache_dir = cache_dir / "mteb__baseline-random-encoder" / "2"
         if cache_backend is NumpyCache:
             # Verify that cache files were created
-            assert (cache_dir / first_task_metadata.name / "vectors.npy").exists()
-            assert (cache_dir / first_task_metadata.name / "index.json").exists()
-            assert (cache_dir / second_task_metadata.name / "vectors.npy").exists()
-            assert (cache_dir / second_task_metadata.name / "index.json").exists()
+            assert (model_cache_dir / first_task_metadata.name / "vectors.npy").exists()
+            assert (model_cache_dir / first_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / second_task_metadata.name / "vectors.npy"
+            ).exists()
+            assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
         else:
-            assert (cache_dir / first_task_metadata.name / "index.json").exists()
-            assert (cache_dir / first_task_metadata.name / "vectors.faiss").exists()
-            assert (cache_dir / second_task_metadata.name / "index.json").exists()
-            assert (cache_dir / second_task_metadata.name / "vectors.faiss").exists()
+            assert (model_cache_dir / first_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / first_task_metadata.name / "vectors.faiss"
+            ).exists()
+            assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
+            assert (
+                model_cache_dir / second_task_metadata.name / "vectors.faiss"
+            ).exists()
 
         # Pass first dataloader with second task metadata - should compute new embeddings
         first_task_embeddings_new_meta = wrapped_model.encode(
@@ -361,6 +369,48 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_document_embeddings, document_embeddings)
         assert model.call_count == 2
 
+    @pytest.mark.parametrize(
+        "prompts",
+        [
+            ("first instruction", "second instruction"),
+            ({"query": "first instruction"}, {"query": "second instruction"}),
+        ],
+    )
+    def test_cache_isolated_by_task_prompt(
+        self,
+        cache_dir: Path,
+        prompts: tuple[str | dict[str, str], str | dict[str, str]],
+    ):
+        model = DummyModel("test_model", revision=None)
+        inputs = DataLoader(Dataset.from_dict({"text": ["same text"]}))
+        base_metadata = MockRetrievalTask().metadata
+        first_metadata = base_metadata.model_copy(update={"prompt": prompts[0]})
+        second_metadata = base_metadata.model_copy(update={"prompt": prompts[1]})
+
+        def encode(task_metadata: TaskMetadata, prompt_type: PromptType) -> Array:
+            wrapper = CachedEmbeddingWrapper(model, cache_dir)
+            try:
+                return wrapper.encode(
+                    inputs,
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                    prompt_type=prompt_type,
+                )
+            finally:
+                wrapper.close()
+
+        first = encode(first_metadata, PromptType.query)
+        encode(second_metadata, PromptType.query)
+        assert model.call_count == 2
+        np.testing.assert_allclose(encode(first_metadata, PromptType.query), first)
+        assert model.call_count == 2
+
+        encode(first_metadata, PromptType.document)
+        encode(second_metadata, PromptType.document)
+        # Query-only prompts don't apply to documents, so they share one cache
+        assert model.call_count == (4 if isinstance(prompts[0], str) else 3)
+
     def test_cache_reused_by_new_wrapper(self, cache_dir: Path):
         model = DummyModel("test_model", revision=None)
         task_metadata = MockRetrievalTask().metadata
@@ -384,7 +434,79 @@ class TestCachedEmbeddingWrapper:
         np.testing.assert_allclose(cached_embeddings, embeddings)
         assert model.call_count == 1
 
-    def test_cache_isolated_by_experiment(self, cache_dir: Path):
+    def test_cache_warns_for_other_mteb_version(self, cache_dir: Path):
+        model = DummyModel("test_model", revision=None)
+        task_metadata = MockRetrievalTask().metadata
+        version_file = (
+            cache_dir
+            / "mteb__baseline-random-encoder"
+            / "2"
+            / task_metadata.name
+            / "mteb_version"
+        )
+        version_file.parent.mkdir(parents=True)
+        version_file.write_text("0.0.1", encoding="utf-8")
+
+        wrapped_model = CachedEmbeddingWrapper(model, cache_dir)
+        try:
+            with pytest.warns(UserWarning, match="cached with mteb 0.0.1"):
+                wrapped_model.encode(
+                    DataLoader(Dataset.from_dict({"text": ["text"]})),
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                )
+        finally:
+            wrapped_model.close()
+
+    @pytest.mark.parametrize(
+        "metadata_update",
+        [{"name": "mteb/other-encoder"}, {"revision": "3"}],
+        ids=["different-name", "different-revision"],
+    )
+    def test_cache_isolated_by_model(
+        self, cache_dir: Path, metadata_update: dict[str, str]
+    ):
+        first_model = DummyModel("test_model", revision=None)
+        second_model = DummyModel("test_model", revision=None, embed_dim=16)
+        second_model.mteb_model_meta = first_model.mteb_model_meta.model_copy(
+            update=metadata_update
+        )
+        task_metadata = MockRetrievalTask().metadata
+        inputs = DataLoader(Dataset.from_dict({"text": ["same input"]}))
+
+        def cached_encode(model: DummyModel):
+            wrapped_model = CachedEmbeddingWrapper(model, cache_dir)
+            try:
+                return wrapped_model.encode(
+                    inputs,
+                    task_metadata=task_metadata,
+                    hf_subset="default",
+                    hf_split="test",
+                )
+            finally:
+                wrapped_model.close()
+
+        first_embeddings = cached_encode(first_model)
+        second_embeddings = cached_encode(second_model)
+
+        assert second_model.call_count == 1
+        assert second_embeddings.shape == (1, 16)
+        assert first_embeddings.shape != second_embeddings.shape
+
+    @pytest.mark.parametrize(
+        ("experiment_kwargs", "experiment_name"),
+        [
+            ({"precision": "int8"}, "output_dtypes_int8"),
+            ({"truncate_dim": 8}, "truncate_dim_8"),
+        ],
+    )
+    def test_cache_isolated_by_experiment(
+        self,
+        cache_dir: Path,
+        experiment_kwargs: dict[str, Any],
+        experiment_name: str,
+    ):
         """Runs that produce different embeddings (e.g. a ``precision`` encode kwarg)
         must not share the embedding cache with the default run.
 
@@ -406,24 +528,130 @@ class TestCachedEmbeddingWrapper:
 
         try:
             default_embeddings = cached_encode()
-            int8_embeddings = cached_encode(precision="int8")
-            cached_default = cached_encode()
-            cached_int8 = cached_encode(precision="int8")
+            experiment_embeddings = cached_encode(**experiment_kwargs)
+            cached_default = cached_encode(batch_size=1, show_progress_bar=False)
+            cached_experiment = cached_encode(**experiment_kwargs)
         finally:
             wrapped_model.close()
 
-        # the int8 run re-encoded instead of reusing the default cache entry
+        # the experiment re-encoded instead of reusing the default cache entry
         assert model.call_count == 2
         np.testing.assert_allclose(cached_default, default_embeddings)
-        np.testing.assert_allclose(cached_int8, int8_embeddings)
-        assert (cache_dir / task_metadata.name / "vectors.npy").exists()
+        np.testing.assert_allclose(cached_experiment, experiment_embeddings)
+        model_cache_dir = cache_dir / "mteb__baseline-random-encoder" / "2"
+        assert (model_cache_dir / task_metadata.name / "vectors.npy").exists()
         assert (
-            cache_dir
+            model_cache_dir
             / task_metadata.name
             / "experiments"
-            / "output_dtypes_int8"
+            / experiment_name
             / "vectors.npy"
         ).exists()
+
+
+@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, SparseCache])
+@pytest.mark.parametrize(
+    ("count", "shape"),
+    [(1, (2, 4)), (2, (4,)), (1, (1, 2, 4)), (1, (1, 0))],
+    ids=["count-mismatch", "1d-multi-item", "3d", "zero-dim"],
+)
+def test_cache_rejects_invalid_initial_batch(
+    tmp_path: Path,
+    cache_backend: type[NumpyCache | FaissCache | SparseCache],
+    count: int,
+    shape: tuple[int, ...],
+) -> None:
+    if cache_backend is FaissCache:
+        pytest.importorskip("faiss")
+    items = [{"text": str(i)} for i in range(count)]
+    with closing(cache_backend(tmp_path)) as cache:
+        with pytest.raises(ValueError, match="vectors"):
+            cache.add(items, np.ones(shape))
+        assert cache.vector_dim is None
+        assert all(item not in cache for item in items)
+        if isinstance(cache, FaissCache):
+            assert cache.index is None
+        if isinstance(cache, SparseCache):
+            assert cache.is_sparse is None
+
+
+@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, SparseCache])
+def test_cache_preserves_vectors_after_invalid_batch(
+    tmp_path: Path, cache_backend: type[NumpyCache | FaissCache | SparseCache]
+) -> None:
+    if cache_backend is FaissCache:
+        pytest.importorskip("faiss")
+    existing, new = {"text": "existing"}, {"text": "new"}
+    with closing(cache_backend(tmp_path)) as cache:
+        cache.add([], np.empty((0, 4)))
+        assert cache.vector_dim is None
+        cache.add([existing], np.array([[1.0, 2.0]]))
+        for shape in [(1, 2), (2, 1)]:
+            with pytest.raises(ValueError, match="vectors"):
+                cache.add([existing, new], np.ones(shape))
+            assert new not in cache
+            np.testing.assert_array_equal(cache.get_vector(existing), [1, 2])
+            if isinstance(cache, FaissCache):
+                assert cache.index is not None and cache.index.ntotal == 1
+
+        cache.add([new], np.array([3.0, 4.0]))
+        cache.save()
+
+    with closing(cache_backend(tmp_path)) as reopened:
+        reopened.load()
+        np.testing.assert_array_equal(reopened.get_vector(existing), [1, 2])
+        np.testing.assert_array_equal(reopened.get_vector(new), [3, 4])
+
+
+def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
+    a, b = {"text": "a"}, {"text": "b"}
+    vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
+    with closing(SparseCache(tmp_path)) as cache:
+        with pytest.raises(ValueError, match="vectors"):
+            cache.add([a, b], vec)
+        assert cache.is_sparse is None
+        cache.add([a], vec)
+        cached = cache.get_vector(a)
+        assert isinstance(cached, torch.Tensor) and cached.is_sparse
+        torch.testing.assert_close(cached.to_dense(), vec.to_dense())
+
+
+@pytest.mark.parametrize(
+    ("texts", "shapes"),
+    [
+        (["a"], [(2, 4), (2, 6)]),
+        (["a", "b"], [(2, 4)]),
+        (["a", "a"], [(2, 4), (2, 6)]),
+        (["a"], [(2, 0)]),
+        (["a"], [(4,)]),
+        (["a"], [(1, 2, 4)]),
+    ],
+    ids=["extra-vector", "too-few", "duplicate-dim", "zero-dim", "1d", "3d"],
+)
+def test_multi_vector_cache_rejects_invalid_initial_batch(
+    tmp_path: Path, texts: list[str], shapes: list[tuple[int, ...]]
+) -> None:
+    items = [{"text": text} for text in texts]
+    with closing(MultiVectorCache(tmp_path)) as cache:
+        with pytest.raises(ValueError, match="item|shape"):
+            cache.add(items, [np.ones(shape) for shape in shapes])
+        assert cache.vector_dim is None
+        assert cache.torch_dtype is None
+        assert cache.hash_to_range == {}
+
+
+def test_multi_vector_cache_validates_cached_items(tmp_path: Path) -> None:
+    item = {"text": "a"}
+    with closing(MultiVectorCache(tmp_path)) as cache:
+        cache.add([], [])
+        assert cache.vector_dim is None
+        cache.add([item], [np.empty((0, 4))])
+        with pytest.raises(ValueError, match="item"):
+            cache.add([item], [])
+        with pytest.raises(ValueError, match=r"\(num_tokens, 4\)"):
+            cache.add([item], [np.ones((2, 6))])
+        cached = cache.get_vector(item)
+        assert cached is not None and cached.shape == (0, 4)
 
 
 @pytest.mark.parametrize("n_first", [1, 3])
