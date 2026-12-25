@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from tqdm.auto import tqdm
 
+from mteb.models.model_implementations.qwen3_models import QWEN3_TASK_PROMPTS
 from mteb.models.model_meta import ModelMeta
 from mteb.types import OutputDType
 
@@ -91,6 +92,15 @@ class Qwen3RerankerWrapper:
             instruction = "Given the user query, retrieval the relevant passages"
         return f"<Instruct>: {instruction}\n<Query>: {query}\n<Document>: {doc}"
 
+    @staticmethod
+    def get_task_instruction(task_metadata: TaskMetadata) -> str | None:
+        # the authors' evaluation sets the instruction per task
+        # https://github.com/QwenLM/Qwen3-Embedding/blob/44548aa5f0a0aed1c76d64e19afe47727a325b8f/evaluation/run_mteb_reranking.py
+        prompt = QWEN3_TASK_PROMPTS.get(task_metadata.name, task_metadata.prompt)
+        if isinstance(prompt, dict):
+            prompt = prompt.get("query")
+        return prompt or None
+
     def process_inputs(self, pairs: list[str]) -> dict:
         inputs = self.tokenizer(
             pairs,
@@ -175,7 +185,7 @@ class Qwen3RerankerWrapper:
                 batch_instructions = (
                     instructions[i : i + batch_size]
                     if instructions is not None
-                    else [None] * len(batch_queries)
+                    else [self.get_task_instruction(task_metadata)] * len(batch_queries)
                 )
 
                 pairs = [
