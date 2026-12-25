@@ -38,6 +38,7 @@ splade_code_06b = ModelMeta(
         trust_remote_code=True,
     ),
     output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["transformers>=5.2"],
 )
 
 splade_code_8b = ModelMeta(
@@ -65,5 +66,5 @@ splade_code_8b = ModelMeta(
         trust_remote_code=True,
     ),
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["peft>=0.11.0"],
+    extra_requirements_groups=["peft>=0.11.0", "transformers>=5.2"],
 )

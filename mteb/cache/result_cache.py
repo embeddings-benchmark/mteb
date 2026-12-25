@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import warnings
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -26,6 +26,7 @@ from mteb._reversible_workflow.git_actions import (
     CreateBranchAction,
 )
 from mteb._reversible_workflow.git_utils import (
+    _git,
     check_detached_head,
     check_pr_requirements,
     check_uncommitted_changes,
@@ -50,7 +51,7 @@ from mteb.results.task_result import (
 from mteb.types import SubmitResultsResponse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Iterable, Iterator
 
     from mteb._reversible_workflow.reversible_workflow import ReversibleAction
     from mteb.types import ModelName, Revision
@@ -71,6 +72,7 @@ def _get_package_versions() -> dict[str, str | None]:
         "sentence-transformers",
         "flash-attn",
         "transformers",
+        "scikit-learn",
     ]
     versions: dict[str, str | None] = {}
 
@@ -81,6 +83,20 @@ def _get_package_versions() -> dict[str, str | None]:
             versions[pkg_name] = None
 
     return versions
+
+
+def _checkout_revision(repo: Path, revision: str) -> None:
+    """Check out a revision, fetching it by name if the clone does not have it."""
+    try:
+        _git(repo, "checkout", revision)
+    except subprocess.CalledProcessError:
+        commit = f"{revision}^{{commit}}"
+        if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
+            raise  # the revision is there, but e.g. local edits conflict with it
+        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+        depth = ["--depth", "1"] if shallow else []
+        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "checkout", "FETCH_HEAD")
 
 
 class CopyResultsAction:
@@ -479,6 +495,12 @@ class ResultCache:
         Returns:
             The path to the local cache directory.
         """
+        # Git must not interpret the revision as an option or a fetch refspec.
+        if revision and (
+            revision.startswith(("-", "+", "^")) or ":" in revision or "*" in revision
+        ):
+            raise ValueError(f"Invalid revision: {revision!r}")
+
         # Validate cache_path is a directory (or doesn't exist yet)
         if self.cache_path.exists() and not self.cache_path.is_dir():
             raise ValueError(
@@ -525,12 +547,7 @@ class ResultCache:
 
             if revision:
                 logger.info(f"Checking out revision '{revision}'")
-                subprocess.run(
-                    ["git", "checkout", revision],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                _checkout_revision(results_directory, revision)
             elif download_latest:
                 # `git fetch` alone leaves the working tree on the old commit, so a
                 # fresh clone here would silently use stale result files. Move HEAD to
@@ -993,7 +1010,7 @@ class ResultCache:
         """Read metadata once per folder. Only plain runs can be identified by path."""
         model_meta_path = revision_path / "model_meta.json"
         if not model_meta_path.exists():
-            if _EXPERIMENTS_FOLDER_NAME in revision_path.parts:
+            if revision_path.parent.name == _EXPERIMENTS_FOLDER_NAME:
                 logger.warning(
                     f"No model_meta.json in experiment folder {revision_path} "
                     "— skipping every result file under it."
@@ -1316,6 +1333,10 @@ class ResultCache:
             load_experiments=load_experiments,
         )
 
+        # Each model and the skipped-experiment check reuse the same task filter.
+        if tasks is not None and not isinstance(tasks, Sequence):
+            tasks = list(tasks)
+
         try:
             self.download_from_remote()
             unsubmitted = self._get_unsubmitted_results(normalized_models, tasks)
@@ -1447,10 +1468,10 @@ class ResultCache:
         benchmarks: Sequence[Benchmark] | Benchmark | None = None
         if tasks is not None and not isinstance(tasks, Benchmark):
             task_items = list(tasks)
-            if task_items and isinstance(task_items[0], Benchmark):
-                benchmark_list = [
-                    item for item in task_items if isinstance(item, Benchmark)
-                ]
+            benchmark_list = [
+                item for item in task_items if isinstance(item, Benchmark)
+            ]
+            if benchmark_list:
                 if len(benchmark_list) != len(task_items):
                     raise TypeError(
                         "`tasks` cannot mix benchmarks with tasks or task names."
@@ -1741,13 +1762,4 @@ def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
             f"results repository has results for revision {remote_result.dataset_revision}. Rerun the task to submit it."
         )
         return False
-    remote_scores = {
-        (split, score["hf_subset"])
-        for split, scores in remote_result.scores.items()
-        for score in scores
-    }
-    return any(
-        (split, score["hf_subset"]) not in remote_scores
-        for split, scores in local_result.scores.items()
-        for score in scores
-    )
+    return not local_result._split_subsets().issubset(remote_result._split_subsets())

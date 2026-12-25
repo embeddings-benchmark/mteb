@@ -25,6 +25,7 @@ from .audiocaps_av_retrieval import (
     AudioCapsAVVA2TRetrieval,
     AudioCapsAVVT2ARetrieval,
 )
+from .avcaps_open_at2v_retrieval import AVCapsOpenAT2VRetrieval
 from .avcaps_retrieval import (
     AVCapsA2TRetrieval,
     AVCapsT2ARetrieval,
@@ -93,6 +94,7 @@ from .chat_doctor_retrieval import ChatDoctorRetrieval
 from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
+from .circo_it2i_retrieval import CIRCOIT2IRetrieval
 from .cirr_it2i_retrieval import CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
@@ -225,6 +227,7 @@ from .flickr_audio_image_retrieval import (
     FlickrAudioToImageRetrieval,
     FlickrImageToAudioRetrieval,
 )
+from .flickr_sounds_retrieval import FlickrSoundsT2VARetrieval
 from .foleybench_retrieval import (
     FoleyBenchA2VRetrieval,
     FoleyBenchLongA2VRetrieval,
@@ -360,7 +363,19 @@ from .moisesdb_stem_retrieval import (
     MoisesDBStemCategoryAT2ARetrieval,
     MoisesDBStemInstrumentAT2ARetrieval,
 )
-from .moment_seeker import MomentSeekerTI2VRetrieval, MomentSeekerTV2VRetrieval
+from .moment_seeker import (
+    MomentSeekerT2VEventLevelFullVideoRetrieval,
+    MomentSeekerT2VGlobalLevelFullVideoRetrieval,
+    MomentSeekerT2VObjectLevelFullVideoRetrieval,
+    MomentSeekerTI2VEventLevelFullVideoRetrieval,
+    MomentSeekerTI2VGlobalLevelFullVideoRetrieval,
+    MomentSeekerTI2VObjectLevelFullVideoRetrieval,
+    MomentSeekerTI2VRetrieval,
+    MomentSeekerTV2VEventLevelFullVideoRetrieval,
+    MomentSeekerTV2VGlobalLevelFullVideoRetrieval,
+    MomentSeekerTV2VObjectLevelFullVideoRetrieval,
+    MomentSeekerTV2VRetrieval,
+)
 from .mscoco_i2t_retrieval import MSCOCOI2TRetrieval
 from .mscoco_t2i_retrieval import MSCOCOT2IRetrieval
 from .msmarc_ov2_retrieval import MSMARCOv2
@@ -403,6 +418,10 @@ from .obliq_bench_retrieval import (
     OBLIQBenchWritingRetrieval,
 )
 from .okvqa_it2t_retrieval import OKVQAIT2TRetrieval
+from .omni_cvr import (
+    OmniCVRMiniVT2VRetrieval,
+    OmniCVRVT2VRetrieval,
+)
 from .omni_wiki_retrieval import OmniWikiV2IRetrieval, OmniWikiV2TRetrieval
 from .oven_it2it_retrieval import OVENIT2ITRetrieval
 from .oven_it2t_retrieval import OVENIT2TRetrieval
@@ -445,9 +464,13 @@ from .ravenea import RAVENEAI2TRetrieval
 from .re_mu_q_it2t_retrieval import ReMuQIT2TRetrieval
 from .real_mm_rag_retrieval import (
     RealMMRAGFinReportRetrieval,
+    RealMMRAGFinReportRetrievalV2,
     RealMMRAGFinSlidesRetrieval,
+    RealMMRAGFinSlidesRetrievalV2,
     RealMMRAGTechReportRetrieval,
+    RealMMRAGTechReportRetrievalV2,
     RealMMRAGTechSlidesRetrieval,
+    RealMMRAGTechSlidesRetrievalV2,
 )
 from .relever_retrieval import RELEVER
 from .rp2k_i2i_retrieval import RP2kI2IRetrieval
@@ -566,6 +589,7 @@ from .vqa2_it2t_retrieval import VQA2IT2TRetrieval
 from .web_qa_t2it_retrieval import WebQAT2ITRetrieval
 from .web_qa_t2t_retrieval import WebQAT2TRetrieval
 from .webvid_covr_retrieval import WebVidCoVRIT2VRetrieval
+from .wiki_video_caption_retrieval import WikiVideoCaptionIT2VRetrieval
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
@@ -611,6 +635,7 @@ __all__ = [
     "AILAStatutes",
     "ARCChallenge",
     "AVCapsA2TRetrieval",
+    "AVCapsOpenAT2VRetrieval",
     "AVCapsT2ARetrieval",
     "AVCapsT2VARetrieval",
     "AVCapsT2VRetrieval",
@@ -684,6 +709,7 @@ __all__ = [
     "BuiltBenchRetrieval",
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
+    "CIRCOIT2IRetrieval",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
@@ -805,6 +831,7 @@ __all__ = [
     "Flickr30kT2IRetrieval",
     "FlickrAudioToImageRetrieval",
     "FlickrImageToAudioRetrieval",
+    "FlickrSoundsT2VARetrieval",
     "FoleyBenchA2VRetrieval",
     "FoleyBenchLongA2VRetrieval",
     "FoleyBenchLongV2ARetrieval",
@@ -910,7 +937,16 @@ __all__ = [
     "MemotionT2IRetrieval",
     "MoisesDBStemCategoryAT2ARetrieval",
     "MoisesDBStemInstrumentAT2ARetrieval",
+    "MomentSeekerT2VEventLevelFullVideoRetrieval",
+    "MomentSeekerT2VGlobalLevelFullVideoRetrieval",
+    "MomentSeekerT2VObjectLevelFullVideoRetrieval",
+    "MomentSeekerTI2VEventLevelFullVideoRetrieval",
+    "MomentSeekerTI2VGlobalLevelFullVideoRetrieval",
+    "MomentSeekerTI2VObjectLevelFullVideoRetrieval",
     "MomentSeekerTI2VRetrieval",
+    "MomentSeekerTV2VEventLevelFullVideoRetrieval",
+    "MomentSeekerTV2VGlobalLevelFullVideoRetrieval",
+    "MomentSeekerTV2VObjectLevelFullVideoRetrieval",
     "MomentSeekerTV2VRetrieval",
     "NFCorpus",
     "NFCorpusDecontaminated",
@@ -940,6 +976,8 @@ __all__ = [
     "OKVQAIT2TRetrieval",
     "OVENIT2ITRetrieval",
     "OVENIT2TRetrieval",
+    "OmniCVRMiniVT2VRetrieval",
+    "OmniCVRVT2VRetrieval",
     "OmniWikiV2IRetrieval",
     "OmniWikiV2TRetrieval",
     "Panda70MT2VARetrieval",
@@ -976,9 +1014,13 @@ __all__ = [
     "ReMe",
     "ReMuQIT2TRetrieval",
     "RealMMRAGFinReportRetrieval",
+    "RealMMRAGFinReportRetrievalV2",
     "RealMMRAGFinSlidesRetrieval",
+    "RealMMRAGFinSlidesRetrievalV2",
     "RealMMRAGTechReportRetrieval",
+    "RealMMRAGTechReportRetrievalV2",
     "RealMMRAGTechSlidesRetrieval",
+    "RealMMRAGTechSlidesRetrievalV2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",
@@ -1087,6 +1129,7 @@ __all__ = [
     "WebQAT2ITRetrieval",
     "WebQAT2TRetrieval",
     "WebVidCoVRIT2VRetrieval",
+    "WikiVideoCaptionIT2VRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",

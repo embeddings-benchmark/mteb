@@ -222,6 +222,14 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
     task.check_if_dataset_is_superseded()
     timer = timer or TimingStack()
+    if existing_results is not None:
+        # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
+        previous_phases = existing_results.evaluation_phases or []
+        offset = evaluation_time or max(
+            (phase["end"] for phase in previous_phases), default=0.0
+        )
+        timer.phases = [*previous_phases, *timer.phases]
+        timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
     if not data_preloaded:
@@ -419,22 +427,8 @@ def _check_model_modalities(
         logger.warning(msg)
 
 
-def _requires_merge(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the existing results require merging with new results."""
-    # If the task has multiple eval splits and existing results cover only a subset, we need to merge
-    required_evals = dict.fromkeys(task.eval_splits, task.hf_subsets)
-    for split, subsets in required_evals.items():
-        res = existing_results.scores.get(split, None)
-        if res is None:
-            return True
-        hf_subsets = [r["hf_subset"] for r in res]
-        if not set(subsets).issubset(set(hf_subsets)):
-            return True
-    return False
-
-
 def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    """Check if the cached scores were reranked from another first stage or `top_k` than the task's (see `convert_to_reranking`)."""
     first_stage = getattr(task, "_previous_results_model_meta", None)
     return any(
         score.get("previous_results_model_meta") != first_stage
@@ -472,7 +466,7 @@ def _check_cache(
             task, existing_results
         ):
             logger.info(
-                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+                f"Cached results for {task.metadata.name} come from another first stage or `top_k`, ignoring them."
             )
             existing_results = None
 
@@ -481,20 +475,17 @@ def _check_cache(
         OverwriteStrategy.ONLY_CACHE,
     }
 
-    # Check if the cached results are compatible/mergeable with the current task definition
-    is_mergeable = existing_results is not None and (
-        not _requires_merge(task, existing_results)
-        or existing_results.is_mergeable(task)
+    missing_eval = (
+        existing_results.get_missing_evaluations(task)
+        if existing_results is not None
+        else {}
     )
-
-    # Determine missing splits and subsets
-    if existing_results and (dont_overwrite or is_mergeable):
-        # Cache exists and is compatible, compute missing evaluations to potentially resume
-        missing_eval = existing_results.get_missing_evaluations(task)
-    else:
-        # Cache is missing, incompatible, or we are forcing an overwrite: re-run all splits/subsets
-        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
+    # A null score also requires resuming, even if all subset names are present.
+    if existing_results is None or (
+        missing_eval and not dont_overwrite and not existing_results.is_mergeable(task)
+    ):
         existing_results = None
+        missing_eval = dict.fromkeys(task.eval_splits, task.hf_subsets)
 
     # Enforce dont_overwrite constraints (NEVER and ONLY_CACHE strategies)
     if missing_eval and dont_overwrite:

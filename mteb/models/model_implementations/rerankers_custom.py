@@ -203,7 +203,7 @@ jina_reranker_multilingual = ModelMeta(
         "ONNX",
         "safetensors",
     ],
-    extra_requirements_groups=["einops>=0.8.0"],
+    extra_requirements_groups=["einops>=0.8.0", "transformers<5"],
 )
 
 bge_reranker_v2_m3 = ModelMeta(

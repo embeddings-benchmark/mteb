@@ -28,6 +28,7 @@ from mteb.benchmarks._create_table import (
     _incomplete_subset_pairs,
     _incomplete_task_pairs,
     _pad_missing_scores,
+    _split_on_capital,
 )
 from mteb.benchmarks.benchmark import BenchmarkAggregation, CustomGroup, CustomGrouping
 from tests.conftest import _skip_if_datasets_too_old
@@ -195,6 +196,20 @@ def test_per_task_table_sorts_using_complete_scores():
         (experiment, 0.5, 0.2, 0.2),
         ("", 0.4, None, None),
     ]
+
+
+@pytest.mark.parametrize(
+    ("task_type", "expected"),
+    [
+        ("BitextMining", "Bitext Mining"),
+        ("STS", "STS"),
+        ("Any2AnyRetrieval", "Any2Any Retrieval"),
+        ("Any2AnyMultilingualRetrieval", "Any2Any Multilingual Retrieval"),
+        ("VisualSTS(eng)", "Visual STS (eng)"),
+    ],
+)
+def test_split_on_capital_keeps_digits_and_brackets(task_type: str, expected: str):
+    assert _split_on_capital(task_type) == expected
 
 
 def test_borda_rank_ties_models_with_the_same_mean():
@@ -529,3 +544,90 @@ def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
         assert set(incomplete(partial_only)["model_name"]) == {PARTIAL_MODEL}
         assert incomplete(pl_df.filter(pl.col("model_name") == FULL_MODEL)).is_empty()
     assert _build_per_task_pivot(partial_only) is None
+
+
+@_skip_if_datasets_too_old
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+def test_scoped_group_missing_split_after_model_filter(aggregation):
+    catalan = mteb.get_task(CATALONIA, hf_subsets=["catalan"])
+    grouping = CustomGrouping(
+        name="Language",
+        groups=(CustomGroup(label="Catalan", tasks=[catalan]),),
+    )
+    frame = pl.DataFrame(
+        [
+            (FULL_MODEL, CATALONIA, "catalan", "test", 0.3),
+            (FULL_MODEL, CATALONIA, "catalan", "validation", 0.1),
+            (PARTIAL_MODEL, CATALONIA, "catalan", "test", 0.7),
+            (PARTIAL_MODEL, CATALONIA, "catalan", "validation", None),
+            (PARTIAL_MODEL, BANKING77, "default", "test", 0.5),
+        ],
+        schema=["model_name", "task_name", "subset", "split", "score"],
+        orient="row",
+    )
+    partial = frame.filter(pl.col("model_name") == PARTIAL_MODEL)
+    for scores in (frame.drop_nulls(), partial, partial.drop_nulls()):
+        summary = _create_summary_table(scores, aggregations=(aggregation, grouping))
+        row = summary.df.filter(pl.col("Model") == PARTIAL_MODEL)
+        assert row["__cg__Language::Catalan"].item() is None
+
+
+@_skip_if_datasets_too_old
+@pytest.mark.parametrize(
+    "aggregation", [BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET]
+)
+@pytest.mark.parametrize(
+    ("test_score", "validation_score", "expected"),
+    [(None, None, None), (0.8, None, None), (0.8, 1.0, pytest.approx(0.7))],
+)
+def test_custom_group_whole_task_coverage(
+    aggregation, test_score, validation_score, expected
+):
+    frame = pl.DataFrame(
+        {
+            "model_name": FULL_MODEL,
+            "task_name": [BANKING77, POEM, POEM],
+            "subset": "default",
+            "split": ["test", "test", "validation"],
+            "score": [0.5, test_score, validation_score],
+        }
+    ).drop_nulls()
+    grouping = CustomGrouping(
+        name="Coverage",
+        groups=(
+            CustomGroup(label="Mixed", tasks=mteb.get_tasks([BANKING77, POEM])),
+            CustomGroup(label="Absent", tasks=[mteb.get_task(BORNHOLM)]),
+        ),
+    )
+    summary = _create_summary_table(frame, aggregations=(aggregation, grouping))
+    assert summary.df["__cg__Coverage::Mixed"].item() == expected
+    assert summary.df["__cg__Coverage::Absent"].item() is None
+
+
+@_skip_if_datasets_too_old
+def test_custom_group_distinguishes_filtered_tasks_from_missing_scores():
+    banking = mteb.get_task(BANKING77)
+    catalan = mteb.get_task(CATALONIA, hf_subsets=["catalan"], eval_splits=["test"])
+    grouping = CustomGrouping(
+        name="Coverage",
+        groups=(CustomGroup(label="Both", tasks=[mteb.get_task(CATALONIA), banking]),),
+    )
+    bench = mteb.Benchmark(
+        name="filtered", tasks=[catalan, banking], aggregations=(grouping,)
+    )
+    frame = pl.DataFrame(
+        {
+            "model_name": [FULL_MODEL],
+            "task_name": [CATALONIA],
+            "subset": ["catalan"],
+            "split": ["test"],
+            "score": [0.7],
+        }
+    )
+    col = "__cg__Coverage::Both"
+    assert bench._create_summary_table(frame).df[col].item() is None
+    selected = bench._custom_group_cells(task_names={CATALONIA})
+    summary = bench._create_summary_table(frame, selected_cells=selected)
+    assert summary.df[col].item() == pytest.approx(0.7)

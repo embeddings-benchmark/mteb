@@ -48,6 +48,27 @@ class MultiVectorCache(_RaggedCacheBase):
         """Add one `(num_tokens, dim)` array of token embeddings per item."""
         import torch
 
+        if len(vectors) != len(item):
+            raise ValueError(
+                f"Expected one token embedding array per item, got {len(vectors)} for {len(item)} items."
+            )
+        if not item:
+            return
+        dim = self.vector_dim
+        for vector in vectors:
+            if vector.ndim != 2 or not vector.shape[1]:
+                raise ValueError(
+                    f"MultiVectorCache in {self.directory} expects 2D token embeddings with "
+                    f"non-zero embedding dimension, got shape {vector.shape}."
+                )
+            if dim is None:
+                dim = int(vector.shape[1])
+            elif vector.shape[1] != dim:
+                raise ValueError(
+                    f"MultiVectorCache in {self.directory} stores token embeddings of shape "
+                    f"(num_tokens, {dim}), but an embedding of shape {vector.shape} was added."
+                )
+
         positions, hashes = self._new_items(item)
         if not positions:
             return
@@ -57,21 +78,13 @@ class MultiVectorCache(_RaggedCacheBase):
             if isinstance(vector, torch.Tensor):
                 vector = vector.detach().cpu().float().numpy()
             new_vectors.append(np.asarray(vector, dtype=np.float32))
-        # Validate before storing anything, as rows of another size would be silently reshaped
-        dim = self.vector_dim or int(new_vectors[0].shape[-1])
-        for vector in new_vectors:
-            if vector.ndim != 2 or vector.shape[1] != dim:
-                raise ValueError(
-                    f"MultiVectorCache in {self.directory} stores token embeddings of shape "
-                    f"(num_tokens, {dim}), but an embedding of shape {vector.shape} was added."
-                )
         if self.vector_dim is None:
             self.vector_dim = dim
             first = torch.as_tensor(vectors[positions[0]])
             self.torch_dtype = str(first.dtype).removeprefix("torch.")
         self._append_items(
             hashes,
-            np.concatenate(new_vectors).reshape(-1, self.vector_dim),
+            np.concatenate(new_vectors),
             np.array([len(vector) for vector in new_vectors]),
         )
 

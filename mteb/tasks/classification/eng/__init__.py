@@ -326,7 +326,9 @@ from .wikipedia_theoretical_applied_classification import (
 )
 from .worldsense_classification import (
     WorldSenseAudioVideoClassification,
+    WorldSenseAudioVideoClassificationV2,
     WorldSenseVideoClassification,
+    WorldSenseVideoClassificationV2,
 )
 from .yahoo_answers_topics_classification import (
     YahooAnswersTopicsClassification,
@@ -336,6 +338,7 @@ from .yelp_review_full_classification import (
     YelpReviewFullClassification,
     YelpReviewFullClassificationV2,
 )
+from .yli_med_av_classification import YLIMEDAVClassification
 
 __all__ = [
     "CREMAD",
@@ -592,7 +595,10 @@ __all__ = [
     "WikipediaTheoreticalAppliedClassification",
     "WikipediaTheoreticalAppliedClassificationV2",
     "WorldSenseAudioVideoClassification",
+    "WorldSenseAudioVideoClassificationV2",
     "WorldSenseVideoClassification",
+    "WorldSenseVideoClassificationV2",
+    "YLIMEDAVClassification",
     "YahooAnswersTopicsClassification",
     "YahooAnswersTopicsClassificationV2",
     "YelpReviewFullClassification",

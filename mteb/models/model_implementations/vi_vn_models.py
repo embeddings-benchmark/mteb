@@ -58,6 +58,8 @@ greennode_embedding_large_vn_mixed_v1 = ModelMeta(
 )
 
 greennode_embedding_kalm_mini_instruct_vn_v1 = ModelMeta(
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="GreenNode/GreenNode-Embedding-KaLM-Mini-Instruct-VN-V1",
     model_type=["dense"],
     revision="c123a4b0ef40ed847cb5122ff2c70ffc92129f3a",
@@ -152,7 +154,7 @@ contextboxai_halong_embedding = ModelMeta(
     memory_usage_mb=1061,
     embed_dim=768,
     license="apache-2.0",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/contextboxai/halong_embedding",
     similarity_fn_name="cosine",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],

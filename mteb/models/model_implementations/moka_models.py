@@ -145,7 +145,7 @@ m3e_large = ModelMeta(
     n_parameters=325522432,
     n_embedding_parameters=21_635_072,
     memory_usage_mb=None,  # Can't be seen on HF page
-    embed_dim=768,
+    embed_dim=1024,
     # They don't give a specific license but commercial use is not allowed
     license="https://huggingface.co/moka-ai/m3e-base#%F0%9F%93%9C-license",
     max_tokens=512,

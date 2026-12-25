@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -17,7 +20,8 @@ from mteb.benchmarks.benchmark import (
     CustomGroup,
     CustomGrouping,
 )
-from mteb.results import BenchmarkResults, ModelResult
+from mteb.models import ModelMeta
+from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from tests.conftest import _skip_if_datasets_too_old
 
 pytestmark = pytest.mark.core
@@ -459,6 +463,66 @@ def test_benchmark_get_score_nulls_partial_split_and_subset_coverage(
     assert partial_scores["Classification"] is None
     assert partial_scores["Mean(Subset)"] is None
     assert partial_scores["Rank"] is not None
+
+
+def test_benchmark_get_score_result_without_main_score(tmp_path: Path):
+    """A result from before v1.11.0 that only has an old metric name (`map` for
+    AskUbuntuDupQuestions, whose main score is now `map_at_1000`) has no main score.
+    It counts as a missing score, as in the summary table, instead of raising.
+    """
+    legacy_path = tmp_path / "AskUbuntuDupQuestions.json"
+    legacy_path.write_text(
+        json.dumps({"mteb_dataset_name": "AskUbuntuDupQuestions", "test": {"map": 0.6}})
+    )
+    legacy = TaskResult.from_disk(legacy_path)
+    assert np.isnan(legacy.get_score())
+
+    def _result(task_name: str, score: float) -> TaskResult:
+        return TaskResult.from_validated(
+            task_name=task_name,
+            dataset_revision="1.0",
+            mteb_version="2.0.0",
+            evaluation_time=1.0,
+            scores={
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": score,
+                    }
+                ]
+            },
+        )
+
+    results = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/complete", "revision": "1"}
+                ),
+                task_results=[
+                    _result("AskUbuntuDupQuestions", 0.5),
+                    _result("Banking77Classification", 0.7),
+                ],
+            ),
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/legacy", "revision": "1"}
+                ),
+                task_results=[legacy, _result("Banking77Classification", 0.8)],
+            ),
+        ]
+    )
+    bench = Benchmark(
+        name="mock_legacy",
+        tasks=mteb.get_tasks(["AskUbuntuDupQuestions", "Banking77Classification"]),
+    )
+
+    scores = bench.get_score(results)
+
+    assert scores["org/complete"]["Mean(Task)"] == pytest.approx(0.6)
+    assert scores["org/legacy"]["Mean(Task)"] is None
+    assert scores["org/legacy"]["Mean(TaskType)"] is None
 
 
 def test_compute_mean_public_private(mock_mteb_cache: ResultCache):
@@ -911,6 +975,16 @@ def test_custom_grouping_post_init_scope_detection():
 
     assert grouping.task_to_label == {"Banking77Classification": "Whole"}
     assert grouping.has_scoped_refs
+
+
+def test_benchmark_rejects_custom_group_task_outside_benchmark():
+    banking = mteb.get_task("Banking77Classification")
+    other = mteb.get_task("NanoArguAnaRetrieval")
+    grouping = CustomGrouping(
+        name="Coverage", groups=(CustomGroup(label="Both", tasks=[banking, other]),)
+    )
+    with pytest.raises(ValueError, match="Coverage::Both.*NanoArguAnaRetrieval"):
+        Benchmark(name="banking", tasks=[banking], aggregations=(grouping,))
 
 
 def test_custom_grouping_rejects_whole_task_and_scope_conflict():

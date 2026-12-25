@@ -532,4 +532,5 @@ giga_embeddings_10b_a1_8b = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
+    extra_requirements_groups=["transformers>=5.13,<5.20"],
 )

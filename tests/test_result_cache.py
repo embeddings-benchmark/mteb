@@ -11,17 +11,19 @@ import numpy as np
 import pytest
 
 import mteb
+from mteb._reversible_workflow.git_utils import _git
 from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cache.result_cache import (
     CopyResultsAction,
     _model_results_dir,
     _prepare_pr_body,
 )
-from mteb.mocks.mock_tasks import MockRetrievalTask
+from mteb.mocks.mock_tasks import MockMultilingualRetrievalTask, MockRetrievalTask
 from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
 from mteb.models import ModelMeta
 from mteb.results import TaskResult
 from tests.conftest import _skip_if_datasets_too_old
+from tests.mock_models import MockSentenceTransformer
 
 test_cache_path = Path(__file__).parent / "mock_mteb_cache"
 
@@ -147,6 +149,17 @@ def test_load_results():
     assert known_revision in [
         res.model_revision for res in results if res.model_name == known_model
     ], "Known revision should be in the results"
+
+
+@pytest.mark.parametrize("benchmark_first", [True, False])
+def test_load_results_rejects_mixed_benchmarks_and_tasks(benchmark_first: bool):
+    cache = ResultCache(cache_path=test_cache_path)
+    tasks = [mteb.get_benchmark("BEIR"), "STS12"]
+    if not benchmark_first:
+        tasks.reverse()
+
+    with pytest.raises(TypeError, match="cannot mix benchmarks"):
+        cache.load_results(tasks=iter(tasks))
 
 
 def test_load_result_specific_model():
@@ -508,6 +521,21 @@ def test_plain_revision_folder_without_model_meta_derives_from_path(
     assert meta.experiment_name is None
 
 
+def test_plain_run_under_experiments_directory(tmp_path: Path) -> None:
+    cache = ResultCache(cache_path=tmp_path / "experiments" / "cache")
+    meta = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    _save_sts_result(cache, meta)
+    cache.get_task_result_path("STS12", meta).with_name("model_meta.json").unlink()
+
+    results = cache.load_results(require_model_meta=False)
+
+    assert results.model_names == ["org/model"]
+    experiment_dir = (
+        cache.get_task_result_path("STS12", meta).parent / "experiments" / "a_test"
+    )
+    assert cache._get_model_meta_from_path(experiment_dir) is None
+
+
 def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     revision_dir = tmp_path / "results" / "totally__unregistered-model" / "some_rev"
     revision_dir.mkdir(parents=True)
@@ -517,59 +545,79 @@ def test_plain_revision_folder_unregistered_model(tmp_path: Path) -> None:
     assert meta.revision == "some_rev"
 
 
+def _commit_all(repo: Path, message: str) -> None:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-m", message)
+
+
 def _setup_fake_remote(tmp_path: Path) -> tuple[Path, Path]:
     """Set up a fake remote git repository with initial commit."""
     cache_path = tmp_path / "cache"
-    remote_path = cache_path / "remote"
-    remote_path.mkdir(parents=True)
+    repo = cache_path / "remote"
+    repo.mkdir(parents=True)
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.email", "test@mteb.com")
+    _git(repo, "config", "user.name", "MTEB Test")
+    _git(
+        repo,
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/embeddings-benchmark/results",
+    )
+    (repo / "README.md").write_text("# MTEB Results\n", encoding="utf-8")
+    _commit_all(repo, "Initial commit")
+    return cache_path, repo
 
-    # Initialize with explicit default branch to 'main' to avoids issues with git configurations that default to 'main' already
-    subprocess.run(
-        ["git", "init", "-b", "main"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "config", "user.email", "test@mteb.com"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "config", "user.name", "MTEB Test"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        [
-            "git",
-            "remote",
-            "add",
-            "origin",
-            "https://github.com/embeddings-benchmark/results",
-        ],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
 
-    (remote_path / "README.md").write_text("# MTEB Results\n", encoding="utf-8")
-    subprocess.run(
-        ["git", "add", "README.md"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "commit", "-m", "Initial commit"],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
+@pytest.fixture
+def results_source(tmp_path: Path) -> tuple[ResultCache, str, str]:
+    """An empty cache, a two-commit remote and its older revision."""
+    _, source = _setup_fake_remote(tmp_path)
+    old_revision = _git(source, "rev-parse", "HEAD")
+    (source / "README.md").write_text("latest", encoding="utf-8")
+    _commit_all(source, "Update results")
+    # Git ignores --depth for local paths, so use a file URL.
+    return ResultCache(tmp_path / "download"), source.as_uri(), old_revision
 
-    return cache_path, remote_path
+
+def test_download_from_remote_switches_to_older_revision(results_source):
+    cache, remote, old_revision = results_source
+    readme = cache.remote_repo_path / "README.md"
+
+    for _ in range(2):
+        cache.download_from_remote(remote)
+        assert readme.read_text(encoding="utf-8") == "latest"
+        cache.download_from_remote(remote, revision=old_revision)
+        assert readme.read_text(encoding="utf-8") == "# MTEB Results\n"
+
+
+@pytest.mark.parametrize(
+    "revision",
+    ["+HEAD:refs/heads/local-work", "HEAD:refs/heads/local-work", "--detach"],
+)
+def test_download_from_remote_rejects_refspecs_and_options(
+    results_source, revision: str
+):
+    cache, remote, old_revision = results_source
+    repo = cache.remote_repo_path
+    _git(cache.cache_path, "clone", remote, str(repo))
+    _git(repo, "branch", "local-work", old_revision)
+
+    with pytest.raises(ValueError, match="Invalid revision"):
+        cache.download_from_remote(remote, revision=revision)
+    assert _git(repo, "rev-parse", "local-work") == old_revision
+
+
+def test_download_from_remote_keeps_full_clone_and_branch(results_source):
+    cache, remote, old_revision = results_source
+    repo = cache.remote_repo_path
+    _git(cache.cache_path, "clone", remote, str(repo))
+
+    cache.download_from_remote(remote, revision=old_revision)
+    assert _git(repo, "rev-parse", "--is-shallow-repository") == "false"
+    cache.download_from_remote(remote, revision="main")
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
 
 
 def _setup_test_model_results(cache_path: Path) -> tuple[ModelMeta, list[str]]:
@@ -716,16 +764,6 @@ def test_submit_results_only_given_tasks(tmp_path: Path):
     assert f"{other_task.metadata.name}.json" not in committed
 
 
-def _commit_all(remote_path: Path, message: str) -> None:
-    subprocess.run(["git", "add", "-A"], cwd=remote_path, check=True)
-    subprocess.run(
-        ["git", "commit", "-m", message],
-        cwd=remote_path,
-        check=True,
-        capture_output=True,
-    )
-
-
 def test_submit_results_skips_submitted_results(tmp_path: Path):
     """Results already in the results repository are not submitted again"""
     cache_path, remote_path = _setup_fake_remote(tmp_path)
@@ -841,6 +879,32 @@ def test_copy_results_action_reverts_partial_copy_on_failure(tmp_path: Path):
 
     assert not (dest_dir / "A.json").exists()
     assert (dest_dir / "B.json").read_text(encoding="utf-8") == "not a task result"
+
+
+def test_copy_results_action_counts_resumed_results_once(tmp_path: Path):
+    """Submitting a resumed run should preserve its totals and phases."""
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    subsets = task.hf_subsets
+    task.hf_subsets = subsets[:1]
+    first = mteb.evaluate(model, task, cache=None, co2_tracker=False)
+    remote = cache.get_task_result_path(
+        task.metadata.name, first.model_meta, remote=True
+    )
+    remote.parent.mkdir(parents=True)
+    first.task_results[0].kg_co2_emissions = 0.05
+    first.task_results[0].to_disk(remote)
+
+    task.hf_subsets = subsets
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)
+    local = cache.get_task_result_path(task.metadata.name, first.model_meta)
+    CopyResultsAction({first.model_meta: [local]}, cache.remote_results_path).do()
+
+    submitted = TaskResult.from_disk(remote)
+    assert submitted.kg_co2_emissions == 0.05
+    assert submitted.evaluation_time == resumed.task_results[0].evaluation_time
+    assert submitted.evaluation_phases == resumed.task_results[0].evaluation_phases
 
 
 def test_submit_results(tmp_path: Path):
@@ -1152,6 +1216,27 @@ def _save_base_and_experiment_results(cache: ResultCache) -> None:
     )
     _save_sts_result(cache, base)
     _save_sts_result(cache, experiment)
+
+
+def test_submit_results_reuses_task_iterator_for_each_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cache_path, remote_path = _setup_fake_remote(tmp_path)
+    cache = ResultCache(cache_path=cache_path)
+    _save_base_and_experiment_results(cache)
+    other = ModelMeta.create_empty({"name": "org/other", "revision": "rev"})
+    _save_sts_result(cache, other)
+
+    with patch.object(cache, "download_from_remote", return_value=None):
+        result = cache.submit_results(
+            models=["org/model", "org/other"], tasks=iter([mteb.get_task("STS12")])
+        )
+
+    assert result["result_count"] == 2
+    committed = _committed_files(remote_path)
+    assert "org__model/rev/STS12.json" in committed
+    assert "org__other/rev/STS12.json" in committed
+    assert "1 experiment(s) with results that are not included" in caplog.text
 
 
 @pytest.mark.parametrize("load_experiments", list(LoadExperimentEnum))

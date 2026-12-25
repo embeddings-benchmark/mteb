@@ -1070,4 +1070,5 @@ voyage_4_nano = ModelMeta(
     training_datasets=VOYAGE_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
+    extra_requirements_groups=["transformers<5.9"],
 )

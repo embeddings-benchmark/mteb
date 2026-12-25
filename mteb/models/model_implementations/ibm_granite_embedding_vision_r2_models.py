@@ -218,6 +218,7 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self._mteb_model_meta.modalities,
             fps=None,
             max_frames=None,
             num_frames=None,

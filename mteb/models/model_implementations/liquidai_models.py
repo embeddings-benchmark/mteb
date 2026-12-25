@@ -57,6 +57,7 @@ lfm2_5_embedding_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    extra_requirements_groups=["transformers<5.12"],
 )
 
 lfm2_5_colbert_350m = ModelMeta(

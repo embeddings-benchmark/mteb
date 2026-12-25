@@ -1,5 +1,10 @@
 from .abo_i2v_retrieval import ABOI2VRetrieval, ABOV2IRetrieval
 from .bridge_retrieval import BridgeV2VRetrieval
+from .commons_species_retrieval import (
+    CommonsSpeciesI2VRetrieval,
+    CommonsSpeciesV2IRetrieval,
+)
+from .epic_kitchens_action_va2va_retrieval import EPICKitchensActionVA2VARetrieval
 from .evve_retrieval import EVVERetrieval
 from .libero_retrieval import LIBEROI2VRetrieval, LIBEROV2IRetrieval
 from .lp_music_caps import LPMusicCapsMTTA2TRetrieval, LPMusicCapsMTTT2ARetrieval
@@ -24,6 +29,9 @@ __all__ = [
     "ABOI2VRetrieval",
     "ABOV2IRetrieval",
     "BridgeV2VRetrieval",
+    "CommonsSpeciesI2VRetrieval",
+    "CommonsSpeciesV2IRetrieval",
+    "EPICKitchensActionVA2VARetrieval",
     "EVVERetrieval",
     "LIBEROI2VRetrieval",
     "LIBEROV2IRetrieval",

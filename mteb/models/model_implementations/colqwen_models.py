@@ -25,6 +25,7 @@ from .colpali_models import (
     COLPALI_CITATION,
     COLPALI_TRAINING_DATA,
     ColPaliEngineWrapper,
+    _unpack_batch,
 )
 
 logger = logging.getLogger(__name__)
@@ -373,7 +374,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
         hf_subset: str,
         prompt_type: PromptType | None = None,
         **kwargs: Any,
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         import torch
 
         features = inputs.dataset.features
@@ -409,7 +410,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
             return embeddings[0]
         if len({len(e) for e in embeddings}) != 1:
             raise ValueError("All modalities must have the same number of items")
-        return torch.cat(embeddings, dim=1)
+        return [torch.cat(parts, dim=0) for parts in zip(*embeddings, strict=True)]
 
     def _encode_batches(
         self,
@@ -417,7 +418,7 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
         key: str,
         process_fn: Callable[[Any], Mapping[str, torch.Tensor]],
         desc: str,
-    ) -> torch.Tensor:
+    ) -> list[torch.Tensor]:
         import torch
 
         all_embeds = []
@@ -427,14 +428,12 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
                     inputs = process_fn(item)
                     inputs = {k: v.to(self.device) for k, v in inputs.items()}
                     outs = self.encode_input(inputs)
-                    all_embeds.extend(outs.cpu().to(torch.float32))
-        return torch.nn.utils.rnn.pad_sequence(
-            all_embeds, batch_first=True, padding_value=0
-        )
+                    all_embeds.extend(_unpack_batch(outs, inputs))
+        return all_embeds
 
     def get_audio_embeddings(
         self, audios: DataLoader[BatchedInput], batch_size: int = 32, **kwargs: Any
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         import torch
 
         def _process(
@@ -447,14 +446,9 @@ class ColQwen2_5OmniWrapper(ColPaliEngineWrapper):  # noqa: N801
 
         return self._encode_batches(audios, "audio", _process, "Encoding audio")
 
-    def similarity(self, a: Array, b: Array) -> Array:
-        # a video document has thousands of vectors; colpali's default scoring
-        # batch of 128 documents needs ~70 GiB on DiDeMo
-        return self.processor.score(a, b, device=self.device, batch_size=16)
-
     def get_video_embeddings(
         self, videos: DataLoader[BatchedInput], batch_size: int = 32, **kwargs: Any
-    ) -> Array:
+    ) -> list[torch.Tensor]:
         def _process(clip: torch.Tensor) -> Mapping[str, torch.Tensor]:
             # colpali's process_videos, plus the checkpoint's video size: the
             # Qwen2.5-Omni processor defaults (up to 602112 px per frame) would
@@ -521,7 +515,7 @@ colqwen2 = ModelMeta(
 colqwen2_5 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16,
+        torch_dtype=OutputDType.BF16,
     ),
     name="vidore/colqwen2.5-v0.2",
     model_type=["late-interaction"],
@@ -621,7 +615,7 @@ COLNOMIC_LANGUAGES = [
 colnomic_3b = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="nomic-ai/colnomic-embed-multimodal-3b",
     model_type=["late-interaction"],
@@ -649,7 +643,7 @@ colnomic_3b = ModelMeta(
 colnomic_7b = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16,
+        torch_dtype=OutputDType.BF16,
     ),
     name="nomic-ai/colnomic-embed-multimodal-7b",
     model_type=["late-interaction"],
@@ -687,7 +681,7 @@ EVOQWEN_TRAINING_DATA = {
 evoqwen25_vl_retriever_3b_v1 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="ApsaraStackMaaS/EvoQwen2.5-VL-Retriever-3B-v1",
     model_type=["late-interaction"],
@@ -715,7 +709,7 @@ evoqwen25_vl_retriever_3b_v1 = ModelMeta(
 evoqwen25_vl_retriever_7b_v1 = ModelMeta(
     loader=ColQwen2_5Wrapper,
     loader_kwargs=dict(
-        torch_dtype=OutputDType.FLOAT16, attn_implementation="flash_attention_2"
+        torch_dtype=OutputDType.BF16, attn_implementation="flash_attention_2"
     ),
     name="ApsaraStackMaaS/EvoQwen2.5-VL-Retriever-7B-v1",
     model_type=["late-interaction"],

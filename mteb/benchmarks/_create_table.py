@@ -256,10 +256,13 @@ def _borda_rank_from_long(
 def _split_on_capital(s: str) -> str:
     """Splits on capital letters and joins with spaces
 
+    Only spaces are inserted, so digits and brackets are kept, e.g. `Any2AnyRetrieval` becomes `Any2Any Retrieval`
+    and `VisualSTS(eng)` becomes `Visual STS (eng)`.
+
     Returns:
         The input string split on capital letters and joined with spaces as a string.
     """
-    return " ".join(re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?=[A-Z]|$)", s))
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=\w)(?=\()", " ", s)
 
 
 def _format_n_parameters(n_parameters: float | None) -> float | None:
@@ -603,8 +606,8 @@ def _build_per_scope_pivot(pl_df: pl.DataFrame) -> _ScopePivot | None:
 
 
 def _get_means_per_custom_group(
-    task_cols: list[str],
-    scope_pivot: _ScopePivot | None,
+    observed_cells: set[tuple[str, str, str]],
+    selected_cells: set[tuple[str, str, str]] | None,
     grouping: CustomGrouping,
 ) -> tuple[list[pl.Expr], list[str]]:
     """Per-custom-group mean expressions for one `CustomGrouping` dimension.
@@ -617,23 +620,24 @@ def _get_means_per_custom_group(
     """
     cols: list[str] = []
     exprs: list[pl.Expr] = []
-    task_col_set = set(task_cols)
-    scope_cols = scope_pivot.cols if scope_pivot is not None else set()
     for group in grouping.groups:
         component_exprs: list[pl.Expr] = []
         for task_ref in group.tasks:
             name = task_ref.metadata.name
-            if _is_whole_task_ref(task_ref):
-                if name in task_col_set:
-                    component_exprs.append(pl.col(name))
-                continue
-            cell_cols = [
-                f"{name}::{subset}::{split}"
+            cells = [
+                (name, subset, split)
                 for subset in task_ref.hf_subsets
                 for split in task_ref.eval_splits
-                if f"{name}::{subset}::{split}" in scope_cols
+                if selected_cells is None or (name, subset, split) in selected_cells
             ]
-            if cell_cols:
+            if not cells:
+                continue
+            if not observed_cells.issuperset(cells):
+                component_exprs.append(pl.lit(None, dtype=pl.Float64))
+            elif _is_whole_task_ref(task_ref):
+                component_exprs.append(pl.col(name))
+            else:
+                cell_cols = ["::".join(cell) for cell in cells]
                 component_exprs.append(
                     pl.mean_horizontal(cell_cols, ignore_nulls=False)
                 )
@@ -1034,6 +1038,7 @@ def _create_summary_table(  # noqa: PLR0914
     pl_df: pl.DataFrame,
     *,
     aggregations: Sequence[BenchmarkAggregation | CustomGrouping] | None = None,
+    selected_cells: set[tuple[str, str, str]] | None = None,
     sort_by: str | Sequence[str] | None = None,
     rank_column_name: str | None = None,
 ) -> SummaryTable:
@@ -1081,6 +1086,8 @@ def _create_summary_table(  # noqa: PLR0914
             `CustomGrouping` present adds one mean column per group, namespaced
             `__cg__{dimension}::{label}` (see
             [_get_means_per_custom_group][mteb.benchmarks._create_table._get_means_per_custom_group]).
+        selected_cells: Benchmark cells retained by explicit filters. Missing scores
+            inside this selection still invalidate a custom group.
         sort_by: Column(s) to sort rows by. `None` sorts by the default
             (`Mean (Subset)` when `MEAN_SUBSET` is requested, else
             `Rank (Borda)`). A string or sequence of strings sorts by those
@@ -1178,8 +1185,15 @@ def _create_summary_table(  # noqa: PLR0914
 
     custom_group_exprs: list[pl.Expr] = []
     custom_group_cols_by_dim: dict[str, list[str]] = {}
+    observed_cells: set[tuple[str, str, str]] = set()
+    if custom_groupings:
+        observed_cells.update(
+            _scored(pl_df).select("task_name", "subset", "split").unique().iter_rows()
+        )
     for grouping in custom_groupings:
-        exprs, cols = _get_means_per_custom_group(task_cols, scope_pivot, grouping)
+        exprs, cols = _get_means_per_custom_group(
+            observed_cells, selected_cells, grouping
+        )
         custom_group_exprs.extend(exprs)
         if grouping.name in custom_group_cols_by_dim:
             raise ValueError(

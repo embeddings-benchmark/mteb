@@ -29,6 +29,8 @@ qodo_languages = [
 
 Qodo_Embed_1_1_5B = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="Qodo/Qodo-Embed-1-1.5B",
     model_type=["dense"],
     languages=qodo_languages,
@@ -53,6 +55,8 @@ Qodo_Embed_1_1_5B = ModelMeta(
 
 Qodo_Embed_1_7B = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="Qodo/Qodo-Embed-1-7B",
     model_type=["dense"],
     languages=qodo_languages,
