@@ -1,4 +1,5 @@
-site_name: Massive Text Embedding Benchmark
+site_name: MTEB Documentation
+site_description: Documentation for MTEB (Massive Text Embedding Benchmark), the Python package for evaluating text, image, audio and video embedding models and retrieval systems.
 site_url: https://docs.mteb.org/
 docs_dir: "docs/"
 repo_url: https://github.com/embeddings-benchmark/mteb
@@ -73,7 +74,7 @@ markdown_extensions:
 
 nav:
   - Get Started:
-      - index.md
+      - MTEB: index.md
       - installation.md
       - whats_new.md
       - Usage:

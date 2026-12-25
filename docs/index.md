@@ -1,5 +1,5 @@
 ---
-title: "MTEB"
+title: "Massive Text Embedding Benchmark"
 ---
 
 # MTEB
@@ -7,7 +7,7 @@ title: "MTEB"
 !!! info
     We recently released `mteb` version 2.0.0, to see what is new check of [what is new](whats_new.md) and see [how to upgrade](whats_new.md#upgrading-from-v1) your existing code.
 
-Welcome documentation of MTEB. `mteb` a package for benchmark and evaluating the quality of embeddings.
+Welcome to the documentation of MTEB, the Massive Text Embedding Benchmark. `mteb` is a Python package for benchmarking and evaluating the quality of embeddings. Results are shown on the [MTEB leaderboard](https://leaderboard.mteb.org/).
 
 MTEB is the go-to documentation for evaluating embeddings models across a variety of tasks, modalities and domains. MTEB covers more than a 1000 different tasks from covering a diverse set of tasks from historic Swedish patent classification to documentation retrieval for Python. These tasks spread across more than 1000 languages and cover both image and text tasks.
 
