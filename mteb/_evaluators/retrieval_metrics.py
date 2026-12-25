@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
@@ -272,6 +273,8 @@ def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
     """
     if not sim_scores:
         return {"max": 0.0, "std": 0.0, "diff1": 0.0}
+    if any(math.isnan(score) for score in sim_scores):
+        return {"max": float("nan"), "std": float("nan"), "diff1": float("nan")}
 
     sim_scores_sorted = sorted(sim_scores)[::-1]
 
@@ -350,7 +353,12 @@ def nauc(
 
         return abst_curve
 
-    if metrics.size == 0 or np.all(metrics == metrics[0]):
+    if (
+        metrics.size == 0
+        or np.isnan(conf_scores).any()
+        or np.isnan(metrics).any()
+        or np.all(metrics == metrics[0])
+    ):
         return np.nan
 
     abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
@@ -655,6 +663,8 @@ def evaluate_abstention(
     Returns:
         A dictionary mapping metric names to their corresponding nAUC scores.
     """
+    if not results:
+        return {}
     all_sim_scores = [list(results[qid].values()) for qid in list(results.keys())]
     all_conf_scores = [confidence_scores(sim_scores) for sim_scores in all_sim_scores]
     conf_fcts = list(all_conf_scores[0].keys())

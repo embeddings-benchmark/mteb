@@ -1,7 +1,11 @@
 import numpy as np
 import pytest
 
-from mteb._evaluators.retrieval_metrics import nauc
+from mteb._evaluators.retrieval_metrics import (
+    confidence_scores,
+    evaluate_abstention,
+    nauc,
+)
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
@@ -50,3 +54,52 @@ def test_nauc_is_undefined_for_a_grid_that_never_drops_a_query() -> None:
     abstention_rates = np.array([0.0, 0.1])
 
     assert np.isnan(nauc(confidence, metrics, abstention_rates))
+
+
+@pytest.mark.parametrize(
+    ("confidence", "metrics"),
+    [
+        (np.array([np.nan, 0.1, 0.2, 0.3]), np.array([1.0, 0.0, 0.0, 1.0])),
+        (np.array([0.1, np.nan, 0.2, 0.3]), np.array([0.0, 1.0, 0.0, 1.0])),
+        (np.array([np.nan, np.nan, np.nan]), np.array([0.0, 1.0, 0.5])),
+        (np.array([0.1, 0.2, 0.3, 0.4]), np.array([np.nan, 0.0, 0.0, 1.0])),
+    ],
+    ids=["nan-first", "nan-middle", "all-nan-conf", "nan-metric"],
+)
+def test_nauc_is_undefined_when_inputs_contain_nan(
+    confidence: np.ndarray, metrics: np.ndarray
+) -> None:
+    """NaN confidence must not be sorted to the top as the most confident query."""
+    assert np.isnan(nauc(confidence, metrics))
+
+
+@pytest.mark.parametrize(
+    "sim_scores",
+    [
+        [float("nan"), 0.5, 0.2],
+        [0.5, float("nan"), 0.2],
+        [0.5, 0.2, float("nan")],
+    ],
+    ids=["nan-first", "nan-middle", "nan-last"],
+)
+def test_confidence_scores_returns_nan_for_nan_input_regardless_of_order(
+    sim_scores: list[float],
+) -> None:
+    """Python's sorted() depends on NaN position, so any NaN must yield NaN for every stat."""
+    scores = confidence_scores(sim_scores)
+    assert np.isnan(scores["max"])
+    assert np.isnan(scores["std"])
+    assert np.isnan(scores["diff1"])
+
+
+def test_evaluate_abstention_handles_empty_results_and_nan_scores() -> None:
+    assert evaluate_abstention({}, {}) == {}
+
+    results = {
+        "q1": {"d1": float("nan"), "d2": 0.5},
+        "q2": {"d1": 0.1, "d2": 0.2},
+        "q3": {"d1": 0.4, "d2": 0.3},
+    }
+    naucs = evaluate_abstention(results, {"NDCG@1": [1.0, 0.0, 0.5]})
+    assert set(naucs) == {"nAUC_NDCG@1_max", "nAUC_NDCG@1_std", "nAUC_NDCG@1_diff1"}
+    assert all(np.isnan(value) for value in naucs.values())
