@@ -24,6 +24,7 @@ REPO_ROOT="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pw
 PY_SCRIPT="${REPO_ROOT}/scripts/matched_frame_caption_swap/matched_frame_caption_swap.py"
 NS="${NS:-8}"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export HF_URL_MIRROR="${HF_URL_MIRROR-/home/niklas/isaac/hf-url-mirror}"   # prefetched clips; HF_URL_MIRROR= disables
 export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 
 # model -> venv key (same keys as scripts/run_cinematic_tasks_slurm.sh)

@@ -217,6 +217,8 @@ VENV_DIR="${REPO_ROOT}/.venv-cinematic-${MODEL_KEY}"
 RESULTS_DIR="${RESULTS_DIR:-/home/niklas/isaac/results}"
 BATCH_SIZE="${BATCH_SIZE:-${MODEL_BATCH}}"   # BATCH_SIZE=2 sbatch ... overrides every model
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# clips read from this local mirror when present (scripts/prefetch_hf_urls.py fills it); HF_URL_MIRROR= (empty) disables it
+export HF_URL_MIRROR="${HF_URL_MIRROR-/home/niklas/isaac/hf-url-mirror}"
 # HF_TOKEN (and anything else) from <repo>/.env, if present, so dataset downloads are not rate limited
 if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a; fi
 
@@ -277,7 +279,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 # which is 16 GB per node and shared by every job on it: with 4 workers, models that pass full-size frames
 # (LCO, e5-omni, ebind, BidirLM, jina, nano) killed workers with "Bus error". Raise it with NUM_PROC=4 sbatch ...
 # only for models that resize frames in their collator (the Qwen3-VL ones).
-"${VENV_DIR}/bin/mteb" run \
+"${VENV_DIR}/bin/python" "${REPO_ROOT}/scripts/mteb_run_mirrored.py" run \
     -m "${MODEL}" \
     -t "${TASK}" \
     --device cuda \

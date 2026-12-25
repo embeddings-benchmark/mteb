@@ -37,13 +37,14 @@ VENV_DIR="${REPO_ROOT}/.venv-cinematic-${KEY}"
 [[ -x "${VENV_DIR}/bin/mteb" ]] || { echo "missing venv ${VENV_DIR}" >&2; exit 1; }
 
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export HF_URL_MIRROR="${HF_URL_MIRROR-/home/niklas/isaac/hf-url-mirror}"   # prefetched clips; HF_URL_MIRROR= disables
 export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"   # current task code without rebuilding the venv
 if [[ -f "${REPO_ROOT}/.env" ]]; then set -a; source "${REPO_ROOT}/.env"; set +a; fi
 mkdir -p "${OUTDIR}"
 
 echo "Element ${SLURM_ARRAY_TASK_ID}: ${TASK} on ${MODEL}, node $(hostname), results in ${OUTDIR}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
-"${VENV_DIR}/bin/mteb" run \
+"${VENV_DIR}/bin/python" "${REPO_ROOT}/scripts/mteb_run_mirrored.py" run \
     -m "${MODEL}" \
     -t "${TASK}" \
     --device cuda \

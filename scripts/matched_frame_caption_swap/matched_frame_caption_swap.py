@@ -94,6 +94,11 @@ def run_one(m, t, n, batch):
     from mteb import ResultCache
     jf = job_file(m, t, n)
     if jf.exists(): print("done already:", jf); return
+    mirror = os.environ.get("HF_URL_MIRROR")  # clips prefetched by scripts/prefetch_hf_urls.py; missing ones still come from the Hub
+    if mirror and Path(mirror).is_dir():
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        import hf_url_mirror
+        print(f"URL mirror {mirror}: patched {hf_url_mirror.install(mirror)} decoders", flush=True)
     cache = ResultCache(cache_path=OUTDIR / f"frames-{n}")
     model = mteb.get_model(m, device="cuda", fps=None, num_frames=n)
     print(f"{t} on {m} with exactly {n} frames, batch {batch or batch_for(m, n)}", flush=True)
