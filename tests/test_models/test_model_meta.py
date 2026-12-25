@@ -288,6 +288,7 @@ def test_model_names_are_registered_once():
 def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.name is not None
     assert model_meta.revision is not None
+    assert model_meta.name != model_meta.superseded_by
 
 
 # Models added before this check that set `public_training_data=True`. `True` is still
