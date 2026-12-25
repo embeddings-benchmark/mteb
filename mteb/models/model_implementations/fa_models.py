@@ -117,6 +117,7 @@ sentence_transformer_parsbert = ModelMeta(
         # This model is finetuned from HooshvareLab/bert-base-parsbert-uncased
         # https://huggingface.co/datasets/Gholamreza/pquad
     ),
+    adapted_from="HooshvareLab/bert-base-parsbert-uncased",
 )
 
 tooka_bert_base = ModelMeta(
@@ -257,6 +258,7 @@ tooka_sbert_v2_small = ModelMeta(
   url = {https://arxiv.org/abs/1908.10084},
   year = {2019},
 }""",
+    adapted_from="PartAI/TookaBERT-Base",
 )
 
 tooka_sbert_v2_large = ModelMeta(

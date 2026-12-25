@@ -47,6 +47,7 @@ bge_vl_base = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
+    adapted_from="openai/clip-vit-base-patch16",
 )
 
 bge_vl_large = ModelMeta(
@@ -73,6 +74,7 @@ bge_vl_large = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
+    adapted_from="openai/clip-vit-large-patch14",
 )
 
 bge_vl_mllm_s1 = ModelMeta(
