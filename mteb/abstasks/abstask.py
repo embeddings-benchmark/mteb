@@ -432,10 +432,15 @@ class AbsTask(ABC):  # noqa: PLR0904
                     f"Subsampling not needed for split {split}, as n_samples is equal or greater than the number of samples."
                 )
                 continue
+            # Stratifying needs at least one left-out row per class
+            n_left_out = len(dataset_dict[split]) - n_samples
+            can_stratify = n_left_out >= len(set(dataset_dict[split][label]))
             dataset_dict.update(
                 {
                     split: dataset_dict[split].train_test_split(
-                        test_size=n_samples, seed=seed, stratify_by_column=label
+                        test_size=n_samples,
+                        seed=seed,
+                        stratify_by_column=label if can_stratify else None,
                     )["test"]
                 }
             )  # only take the specified test split.
