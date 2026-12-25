@@ -1,7 +1,38 @@
 """InternVideo2-CLIP model definition."""
 
+from typing import Any
+
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
+
+
+class InternVideo2EncoderWrapper(SentenceTransformerEncoderWrapper):
+    """SentenceTransformer wrapper that hands InternVideo2's remote code raw frames.
+
+    mteb passes each clip as ``{"array": frames, "video_metadata": ...}`` but the
+    checkpoint's ``custom_st.py`` feeds ``sample["video"]`` straight into its
+    torchvision transform, which needs the frames themselves.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        inner_encode = self.model.encode
+
+        def encode(inputs: object, *a: Any, **kw: Any) -> object:
+            if isinstance(inputs, list):
+                inputs = [
+                    {
+                        k: v["array"] if k == "video" and isinstance(v, dict) else v
+                        for k, v in sample.items()
+                    }
+                    if isinstance(sample, dict)
+                    else sample
+                    for sample in inputs
+                ]
+            return inner_encode(inputs, *a, **kw)
+
+        self.model.encode = encode
+
 
 INTERNVIDEO2_CITATION = """
 @inbook{wang_internvideo2_2024,
@@ -19,7 +50,7 @@ INTERNVIDEO2_CITATION = """
 }"""
 
 internvideo2_clip_1b_224p_f8 = ModelMeta(
-    loader=SentenceTransformerEncoderWrapper,
+    loader=InternVideo2EncoderWrapper,
     # 8 frames: encoded in the checkpoint name
     # https://github.com/OpenGVLab/InternVideo
     loader_kwargs=dict(num_frames=8, trust_remote_code=True),
