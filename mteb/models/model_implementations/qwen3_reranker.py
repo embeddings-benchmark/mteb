@@ -16,6 +16,37 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 
+# The other retrieval and reranking tasks of the authors' evaluation, in their wording. They are not part of
+# QWEN3_TASK_PROMPTS, because results of Qwen3-Embedding with the instruction of mteb exist for some of them.
+# https://github.com/QwenLM/Qwen3-Embedding/blob/44548aa5f0a0aed1c76d64e19afe47727a325b8f/evaluation/task_prompts.json
+QWEN3_RERANKER_TASK_PROMPTS = {
+    **QWEN3_TASK_PROMPTS,
+    **dict.fromkeys(
+        [
+            "AlloprofRetrieval",
+            "BSARDRetrieval",
+            "MintakaRetrieval",
+            "SyntecReranking",
+            "SyntecRetrieval",
+            "XPQARetrieval",
+        ],
+        "Given a question, retrieve passages that answer the question",
+    ),
+    "ArguAna-PL": "Given a claim, find documents that refute the claim",
+    "DBPedia-PL": "Given a query, retrieve relevant entity descriptions from DBPedia",
+    "FiQA-PL": "Given a financial question, retrieve user replies that best answer the question",
+    "HotpotQA-PL": "Given a multi-hop question, retrieve documents that can help answer the question",
+    "MSMARCO-PL": "Given a web search query, retrieve relevant passages that answer the query",
+    "NFCorpus-PL": "Given a question, retrieve relevant documents that best answer the question",
+    "NQ-PL": "Given a question, retrieve Wikipedia passages that answer the question",
+    "Quora-PL": "Given a question, retrieve questions that are semantically equivalent to the given question",
+    "RiaNewsRetrieval": "Given a headline, retrieval relevant articles",
+    "SCIDOCS-PL": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
+    "SciFact-PL": "Given a scientific claim, retrieve documents that support or refute the claim",
+    "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query",
+}
+
+
 class Qwen3RerankerWrapper:
     """Wrapper for Qwen3 Reranker models.
 
@@ -96,7 +127,9 @@ class Qwen3RerankerWrapper:
     def get_task_instruction(task_metadata: TaskMetadata) -> str | None:
         # the authors' evaluation sets the instruction per task
         # https://github.com/QwenLM/Qwen3-Embedding/blob/44548aa5f0a0aed1c76d64e19afe47727a325b8f/evaluation/run_mteb_reranking.py
-        prompt = QWEN3_TASK_PROMPTS.get(task_metadata.name, task_metadata.prompt)
+        prompt = QWEN3_RERANKER_TASK_PROMPTS.get(
+            task_metadata.name, task_metadata.prompt
+        )
         if isinstance(prompt, dict):
             prompt = prompt.get("query")
         return prompt or None
