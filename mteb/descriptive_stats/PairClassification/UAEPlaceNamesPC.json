@@ -1,0 +1,41 @@
+{
+    "test": {
+        "num_samples": 1738,
+        "unique_pairs": 1738,
+        "number_of_characters": 42053,
+        "text1_statistics": {
+            "total_text_length": 19403,
+            "min_text_length": 3,
+            "average_text_length": 11.163981588032222,
+            "max_text_length": 26,
+            "unique_texts": 494
+        },
+        "image1_statistics": null,
+        "audio1_statistics": null,
+        "video1_statistics": null,
+        "text2_statistics": {
+            "total_text_length": 22650,
+            "min_text_length": 3,
+            "average_text_length": 13.032220943613348,
+            "max_text_length": 33,
+            "unique_texts": 660
+        },
+        "image2_statistics": null,
+        "audio2_statistics": null,
+        "video2_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 2,
+            "labels": {
+                "0": {
+                    "count": 975
+                },
+                "1": {
+                    "count": 763
+                }
+            }
+        }
+    }
+}
