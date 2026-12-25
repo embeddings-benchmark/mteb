@@ -421,6 +421,7 @@ ms_marco_minilm_l2_v2 = ModelMeta(
     memory_usage_mb=60,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L2-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l4_v2 = ModelMeta(
@@ -432,6 +433,7 @@ ms_marco_minilm_l4_v2 = ModelMeta(
     memory_usage_mb=73,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L4-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l6_v2 = ModelMeta(
@@ -443,6 +445,7 @@ ms_marco_minilm_l6_v2 = ModelMeta(
     memory_usage_mb=87,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l12_v2 = ModelMeta(

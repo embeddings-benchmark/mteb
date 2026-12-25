@@ -288,6 +288,7 @@ fusion_embedding_1_2b_preview = ModelMeta(
         "pillow>=10.0.1",
         "accelerate>=0.26.0",
     ],
+    adapted_from="Qwen/Qwen3-VL-Embedding-2B",
 )
 
 fusion_embedding_2_2b_preview = ModelMeta(
@@ -358,4 +359,5 @@ fusion_embedding_2_2b_preview = ModelMeta(
         "pillow>=10.0.1",
         "accelerate>=0.26.0",
     ],
+    adapted_from="Qwen/Qwen3-VL-Embedding-2B",
 )
