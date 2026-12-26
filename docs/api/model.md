@@ -79,3 +79,5 @@ length, valid frameworks, license, and degree of openness.
 :::mteb.models.search_encoder_index.search_backend_protocol.IndexEncoderSearchProtocol
 
 :::mteb.models.search_encoder_index.search_indexes.faiss_search_index.FaissSearchIndex
+
+:::mteb.models.search_encoder_index.search_indexes.muvera_search_index.MuveraSearchIndex
