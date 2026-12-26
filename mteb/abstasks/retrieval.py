@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from datasets import Dataset, DatasetDict, concatenate_datasets
+from scipy.stats import sem
 
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
-from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._evaluators.retrieval_metrics import make_score_dict, per_query_scores
 from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
@@ -109,6 +110,12 @@ class AbsTaskRetrieval(AbsTask):
             `document_prompt_type` to `PromptType.query`) for symmetric tasks, or to `None` to encode without a
             prompt type. Passed to the model's `index` and `search`; cross-encoders ignore it.
         document_prompt_type: Prompt type the model gets when encoding documents. See `query_prompt_type`.
+        main_score_stderr: If True, the scores of each subset also hold `{main_score}_stderr`: the sample standard
+            deviation (ddof=1) of the per-query values of the main score, divided by the square root of the number of
+            scored queries. Queries are treated as independent. A main score from `task_specific_scores`, such as
+            p-MRR, gets no such key. Results already in the cache are not recomputed, so run with
+            `overwrite_strategy="always"` to add the key to them. To compare two models on the same queries, use the
+            standard error of the per-query differences.
     """
 
     ignore_identical_ids: bool = False
@@ -121,6 +128,7 @@ class AbsTaskRetrieval(AbsTask):
     skip_first_result: bool = False
     query_prompt_type: PromptType | None = PromptType.query
     document_prompt_type: PromptType | None = PromptType.document
+    main_score_stderr: bool = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -454,6 +462,16 @@ class AbsTaskRetrieval(AbsTask):
             hf_split=hf_split,
             hf_subset=hf_subset,
         )
+        if self.main_score_stderr:
+            task_specific_scores = {
+                **task_specific_scores,
+                **self._main_score_stderr(
+                    all_scores,
+                    data_split["relevant_docs"],
+                    results,
+                    task_specific_scores,
+                ),
+            }
         logger.info("Running retrieval task - Finished.")
         return make_score_dict(
             ndcg=ndcg,
@@ -487,6 +505,24 @@ class AbsTaskRetrieval(AbsTask):
             hf_subset: Subset to evaluate on
         """
         return {}
+
+    def _main_score_stderr(
+        self,
+        scores: dict[str, dict[str, float]],
+        qrels: RelevantDocumentsType,
+        results: dict[str, dict[str, float]],
+        task_scores: dict[str, float],
+    ) -> dict[str, float]:
+        """`{main_score}_stderr` and its value, or an empty dictionary, see `main_score_stderr`."""
+        main_score = self.metadata.main_score
+        values = per_query_scores(main_score, scores, qrels, results)
+        if main_score in task_scores or len(values) < 2:
+            logger.warning(
+                f"{self.metadata.name}: no standard error for {main_score}, which comes from "
+                "`task_specific_scores` or has fewer than two per-query values."
+            )
+            return {}
+        return {f"{main_score}_stderr": float(sem(values))}
 
     def _calculate_descriptive_statistics_from_split(  # noqa: PLR0914
         self,

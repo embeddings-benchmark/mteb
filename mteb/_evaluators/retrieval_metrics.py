@@ -484,6 +484,48 @@ def make_score_dict(  # noqa: PLR0913
     }
 
 
+# Score names from `make_score_dict` that average a pytrec_eval measure over queries,
+# mapped to the name of that measure.
+_PER_QUERY_MEASURES = {
+    "ndcg_at_": "ndcg_cut_",
+    "map_at_": "map_cut_",
+    "recall_at_": "recall_",
+    "precision_at_": "P_",
+    "hit_rate_at_": "success_",
+}
+
+
+def per_query_scores(
+    metric: str,
+    all_scores: Mapping[str, Mapping[str, float]],
+    qrels: RelevantDocumentsType,
+    results: Mapping[str, Mapping[str, float]],
+) -> list[float]:
+    """Per-query values whose mean is `metric`, a score name from `make_score_dict`.
+
+    Args:
+        metric: A score name, such as "ndcg_at_10".
+        all_scores: Per-query scores from `calculate_retrieval_scores`.
+        qrels: Ground truth relevance judgments for the queries.
+        results: The results the scores were computed from.
+
+    Returns:
+        One value per query, or an empty list for a score without per-query values, such as nAUC.
+    """
+    if metric == "accuracy":
+        metric = "recall_at_1"
+    if metric.startswith("mrr_at_"):
+        k = int(metric.removeprefix("mrr_at_"))
+        # `results` must hold the queries the scores came from, as RetrievalEvaluator.evaluate
+        # leaves them after filtering in place
+        return mrr(qrels, results, [k])[f"MRR@{k}"]
+    for prefix, measure in _PER_QUERY_MEASURES.items():
+        if metric.startswith(prefix):
+            key = measure + metric.removeprefix(prefix)
+            return [scores[key] for scores in all_scores.values() if key in scores]
+    return []
+
+
 def parse_metrics_from_scores(
     scores: dict[str, dict[str, float]], k_values: Sequence[int]
 ) -> tuple[

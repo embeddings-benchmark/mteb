@@ -5,12 +5,15 @@ from typing import Any
 import pytest
 import torch
 from datasets import Dataset
+from scipy.stats import sem
 
 import mteb
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import (
     calculate_retrieval_scores,
     classification_scores,
+    make_score_dict,
+    per_query_scores,
 )
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
@@ -819,3 +822,131 @@ def test_retrieval_metrics_reject_nan_regardless_of_order(order):
     results = {"q": {doc: scores[doc] for doc in order}}
     with pytest.raises(ValueError, match="NaN"):
         calculate_retrieval_scores(results, {"q": {"a": 1}}, [1])
+
+
+_STDERR_QRELS = {"q1": {"d1": 1, "d3": 1}, "q2": {"d2": 1}, "q3": {"d4": 1}}
+_STDERR_RESULTS = {
+    "q1": {"d1": 0.9, "d2": 0.8, "d3": 0.3},
+    "q2": {"d1": 0.7, "d2": 0.6, "d4": 0.1},
+    "q3": {"d1": 0.5, "d2": 0.4, "d3": 0.2},
+}
+
+
+@pytest.mark.parametrize(
+    "metric",
+    [
+        "ndcg_at_3",
+        "map_at_5",
+        "recall_at_3",
+        "precision_at_3",
+        "hit_rate_at_3",
+        "accuracy",
+        "mrr_at_1",
+        "mrr_at_5",
+    ],
+)
+def test_per_query_scores_average_to_the_score(metric):
+    evaluation = calculate_retrieval_scores(_STDERR_RESULTS, _STDERR_QRELS, [1, 3, 5])
+    score_dict = make_score_dict(
+        ndcg=evaluation.ndcg,
+        _map=evaluation.map,
+        recall=evaluation.recall,
+        precision=evaluation.precision,
+        mrr=evaluation.mrr,
+        naucs=evaluation.naucs,
+        naucs_mrr=evaluation.naucs_mrr,
+        hit_rate=evaluation.hit_rate,
+        task_scores={},
+        classification=evaluation.classification,
+    )
+
+    values = per_query_scores(
+        metric, evaluation.all_scores, _STDERR_QRELS, _STDERR_RESULTS
+    )
+
+    assert len(values) == len(_STDERR_QRELS)
+    assert sum(values) / len(values) == pytest.approx(score_dict[metric], abs=TOL)
+
+
+@pytest.mark.parametrize("metric", ["nauc_ndcg_at_3_max", "p-MRR", "ndcg_at_7"])
+def test_per_query_scores_empty_without_per_query_values(metric):
+    evaluation = calculate_retrieval_scores(_STDERR_RESULTS, _STDERR_QRELS, [1, 3, 5])
+
+    values = per_query_scores(
+        metric, evaluation.all_scores, _STDERR_QRELS, _STDERR_RESULTS
+    )
+
+    assert values == []
+
+
+def _mock_task_with_main_score(main_score: str) -> MockRetrievalTask:
+    task = MockRetrievalTask()
+    task.metadata = task.metadata.model_copy(update={"main_score": main_score})
+    return task
+
+
+def test_main_score_stderr_of_the_main_score():
+    task = _mock_task_with_main_score("ndcg_at_10")
+    evaluation = calculate_retrieval_scores(
+        _STDERR_RESULTS, _STDERR_QRELS, [1, 3, 5, 10]
+    )
+    ndcg_at_10 = [scores["ndcg_cut_10"] for scores in evaluation.all_scores.values()]
+
+    stderr = task._main_score_stderr(
+        evaluation.all_scores, _STDERR_QRELS, _STDERR_RESULTS, {"extra": 1.0}
+    )
+
+    assert stderr == {"ndcg_at_10_stderr": pytest.approx(sem(ndcg_at_10))}
+
+
+@pytest.mark.parametrize(
+    ("main_score", "task_scores", "qrels"),
+    [
+        ("nauc_ndcg_at_3_max", {}, _STDERR_QRELS),
+        ("ndcg_at_3", {"ndcg_at_3": 0.1}, _STDERR_QRELS),
+        ("ndcg_at_3", {}, {"q1": _STDERR_QRELS["q1"]}),
+    ],
+    ids=["no-per-query-values", "set-by-task-scores", "one-query"],
+)
+def test_main_score_stderr_skipped(main_score, task_scores, qrels, caplog):
+    task = _mock_task_with_main_score(main_score)
+    results = {query_id: _STDERR_RESULTS[query_id] for query_id in qrels}
+    evaluation = calculate_retrieval_scores(results, qrels, [1, 3, 5])
+
+    with caplog.at_level(logging.WARNING):
+        stderr = task._main_score_stderr(
+            evaluation.all_scores, qrels, results, task_scores
+        )
+
+    assert stderr == {}
+    assert f"no standard error for {main_score}" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("main_score", "task_scores", "expected_new_keys"),
+    [
+        ("ndcg_at_10", {}, {"ndcg_at_10_stderr"}),
+        ("mrr_at_10", {}, {"mrr_at_10_stderr"}),
+        ("ndcg_at_10", {"ndcg_at_10": 0.5}, set()),
+    ],
+    ids=["ndcg", "mrr", "set-by-task-scores"],
+)
+def test_main_score_stderr_through_evaluate(main_score, task_scores, expected_new_keys):
+    class Task(MockRetrievalTask):
+        metadata = _mock_task_with_main_score(main_score).metadata
+
+        def task_specific_scores(self, *args: Any, **kwargs: Any) -> dict[str, float]:
+            return {"extra": 1.0, **task_scores}
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    default = mteb.evaluate(model, Task(), cache=None)[0]
+    task = Task()
+    task.main_score_stderr = True
+
+    result = mteb.evaluate(model, task, cache=None)[0]
+
+    for split, subsets in result.scores.items():
+        for scores, default_scores in zip(subsets, default.scores[split], strict=True):
+            assert set(scores) - set(default_scores) == expected_new_keys
+            assert {key: scores[key] for key in default_scores} == default_scores
+            assert all(scores[key] > 0 for key in expected_new_keys)
