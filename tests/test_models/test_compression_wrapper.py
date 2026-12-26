@@ -41,7 +41,6 @@ task_texts = DataLoader(
         OutputDType.FLOAT8_E4M3FNUZ,
         OutputDType.FLOAT8_E5M2,
         OutputDType.FLOAT8_E5M2FNUZ,
-        OutputDType.FLOAT8_E8M0FNU,
         OutputDType.FLOAT8_E4M3FN,
         OutputDType.FLOAT16,
     ],
@@ -58,6 +57,21 @@ def test_float_compression(level: OutputDType):
         hf_subset="test",
     )
     assert embeddings.dtype == torch.float16
+
+
+def test_unsigned_float_compression_is_rejected():
+    """float8_e8m0fnu has no sign bit, so negative values would become positive."""
+    if Version(torch.__version__) < Version("2.10.0"):
+        pytest.skip("PyTorch <2.10 don't support extended float types")
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    wrapper = CompressionWrapper(model, OutputDType.FLOAT8_E8M0FNU)
+    with pytest.raises(ValueError, match="'float8_e8m0fnu' is not supported"):
+        wrapper.encode(
+            task_texts,
+            task_metadata=task_metadata,
+            hf_split="test",
+            hf_subset="test",
+        )
 
 
 def test_bf16_compression():

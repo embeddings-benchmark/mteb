@@ -22,7 +22,7 @@ model_with_compression = CompressionWrapper(model, output_dtype=OutputDType.INT8
 results = mteb.evaluate(model_with_compression, tasks=[task])
 ```
 
-The `output_dtype` parameter determines the precision to which embeddings are compressed. Consult the [`OutputDType`][mteb.types.OutputDType] class for the available dtypes; note that it also names dtypes used elsewhere for model loading, and passing one that is not a compression level (such as `FLOAT32`) raises a `ValueError` once you call `encode()` (the wrapper does not validate `output_dtype` at construction time).
+The `output_dtype` parameter determines the precision to which embeddings are compressed. Consult the [`OutputDType`][mteb.types.OutputDType] class for the available dtypes; note that it also names dtypes used elsewhere for model loading, and passing one that is not a compression level (such as `FLOAT32`, or `FLOAT8_E8M0FNU`, which cannot store negative values) raises a `ValueError` once you call `encode()` (the wrapper does not validate `output_dtype` at construction time).
 
 ### Threshold Estimation
 
