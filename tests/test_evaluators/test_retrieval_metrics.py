@@ -1,7 +1,26 @@
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
+from mteb._evaluators import retrieval_metrics
 from mteb._evaluators.retrieval_metrics import nauc
+
+
+def test_retrieval_confidence_is_computed_once_per_query() -> None:
+    qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+    results = {"q1": {"a": 0.9, "b": 0.1}, "q2": {"a": 0.5, "b": 0.4}}
+
+    with patch.object(
+        retrieval_metrics,
+        "confidence_scores",
+        wraps=retrieval_metrics.confidence_scores,
+    ) as confidence:
+        scores = retrieval_metrics.calculate_retrieval_scores(results, qrels, [1, 2])
+
+    assert confidence.call_count == len(results)
+    assert scores.naucs["nAUC_NDCG@1_max"] == scores.naucs_mrr["nAUC_MRR@1_max"]
+    assert not scores.naucs.keys() & scores.naucs_mrr.keys()
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
