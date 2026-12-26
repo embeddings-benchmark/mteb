@@ -390,7 +390,7 @@ def paired_accuracy(
     # group the queries by the query id
     query_keys = set()
     for key in qrels:
-        query_keys.add(key.split("_")[0])
+        query_keys.add(key.rsplit("_", 1)[0])
 
     paired_scores = []
     for key in query_keys:

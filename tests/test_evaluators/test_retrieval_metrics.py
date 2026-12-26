@@ -1,7 +1,20 @@
 import numpy as np
 import pytest
 
-from mteb._evaluators.retrieval_metrics import nauc
+from mteb._evaluators.retrieval_metrics import nauc, paired_accuracy
+
+
+def test_paired_accuracy_preserves_underscores_in_pair_ids() -> None:
+    """A failed pair must count even when its ID extends another pair's ID."""
+    scores = {
+        "item_q1": {"recall_1": 1.0},
+        "item_q2": {"recall_1": 1.0},
+        "item_blue_q1": {"recall_1": 1.0},
+        "item_blue_q2": {"recall_1": 0.0},
+    }
+    qrels = {query_id: {"doc": 1} for query_id in scores}
+
+    assert paired_accuracy(qrels, {}, scores) == 0.5
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
