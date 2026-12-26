@@ -2931,6 +2931,16 @@
                 "note": ""
             }
         },
+        "huh_epic-sounds_2025|10.1109/TPAMI.2025.3590390||{epic-sounds}: {a} {l}arge-{s}cale {d}ataset of {a}ctions {t}hat {s}ound|2025": {
+            "stored_at": 1797616688.4264379,
+            "value": {
+                "verdict": "OK",
+                "found_title": "EPIC-SOUNDS: A Large-Scale Dataset of Actions That Sound",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "husain_codesearchnet_2019||1909.09436|{codesearchnet} challenge: evaluating the state of semantic code search|2019": {
             "stored_at": 1796920837.7752528,
             "value": {
