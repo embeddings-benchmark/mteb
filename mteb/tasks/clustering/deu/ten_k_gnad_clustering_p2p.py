@@ -59,7 +59,7 @@ class TenKGnadClusteringP2PFast(AbsTaskClustering):
         ),  # since it is news it is guessed that it is from 2000 to 2020
         domains=["News", "Non-fiction", "Written"],
         task_subtypes=["Thematic clustering"],
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

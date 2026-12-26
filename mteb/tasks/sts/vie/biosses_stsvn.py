@@ -17,7 +17,7 @@ class BiossesSTSVN(AbsTaskSTS):
         eval_langs=["vie-Latn"],
         main_score="cosine_spearman",
         date=("2025-07-29", "2025-07-30"),
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and LM verified",

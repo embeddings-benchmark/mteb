@@ -22,7 +22,7 @@ class EmitClassification(AbsTaskMultilabelClassification):
         main_score="accuracy",
         domains=["Social", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
