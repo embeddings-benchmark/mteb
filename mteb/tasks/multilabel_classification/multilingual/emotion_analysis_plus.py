@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+from datasets import Dataset, load_dataset
+
 from mteb.abstasks.multilabel_classification import (
     AbsTaskMultilabelClassification,
 )
 from mteb.abstasks.task_metadata import TaskMetadata
+
+# In label id order
+_EMOTIONS = ("anger", "disgust", "fear", "joy", "sadness", "surprise")
 
 
 class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
@@ -87,7 +92,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         name="EmotionAnalysisPlus.v2",
         description=(
             "Multi-label emotion classification dataset for 28 languages "
-            "released with the BRIGHTER project and SemEval-2025 Task 11. This version scores at most 3000 rows of each evaluation split, sampled with iterative stratification over the labels."
+            "released with the BRIGHTER project and SemEval-2025 Task 11. This version scores at most 3000 rows of each evaluation split, sampled with iterative stratification over the labels. The previous version dropped texts with fewer than three space-separated words, which removed 97% of the Chinese data; this version takes the Chinese subset from the original release."
         ),
         reference="https://github.com/emotion-analysis-project/SemEval2025-Task11",
         dataset={
@@ -143,3 +148,26 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         bibtex_citation=None,
     )
     max_eval_samples = 3000
+
+    def dataset_transform(
+        self,
+        num_proc: int | None = None,
+    ) -> None:
+        if "chn" not in self.dataset:
+            return
+        # The train splits of `mteb/EmotionAnalysis` are the dev splits of the release
+        for split, source_split in (("train", "dev"), ("test", "test")):
+            source = load_dataset(
+                "brighter-dataset/BRIGHTER-emotion-categories",
+                "chn",
+                split=source_split,
+                revision="419566ac8f46f951b51584be36c13e5363008144",
+            )
+            # The release repeats each text once per track
+            rows = {
+                row["text"]: [i for i, emotion in enumerate(_EMOTIONS) if row[emotion]]
+                for row in source
+            }
+            self.dataset["chn"][split] = Dataset.from_dict(
+                {"text": list(rows), "label": list(rows.values())}
+            )
