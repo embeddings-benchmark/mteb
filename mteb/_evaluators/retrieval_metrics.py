@@ -622,10 +622,13 @@ def calculate_retrieval_scores(  # noqa: PLR0914
     ) = parse_metrics_from_scores(scores, k_values)
     mrr_scores = mrr(qrels, results, k_values)
 
+    # MRR shares the same query confidences but has a separate result field.
     naucs = evaluate_abstention(
-        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions}
+        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions, **mrr_scores}
     )
-    naucs_mrr = evaluate_abstention(results, mrr_scores)
+    naucs_mrr = {
+        key: naucs.pop(key) for key in list(naucs) if key.startswith("nAUC_MRR@")
+    }
 
     avg_mrr = {k: sum(mrr_scores[k]) / len(mrr_scores[k]) for k in mrr_scores}
     return RetrievalEvaluationResult(
@@ -655,8 +658,9 @@ def evaluate_abstention(
     Returns:
         A dictionary mapping metric names to their corresponding nAUC scores.
     """
-    all_sim_scores = [list(results[qid].values()) for qid in list(results.keys())]
-    all_conf_scores = [confidence_scores(sim_scores) for sim_scores in all_sim_scores]
+    all_conf_scores = [
+        confidence_scores(list(hits.values())) for hits in results.values()
+    ]
     conf_fcts = list(all_conf_scores[0].keys())
     all_conf_scores_ = {
         fct: np.array([x[fct] for x in all_conf_scores]) for fct in conf_fcts
