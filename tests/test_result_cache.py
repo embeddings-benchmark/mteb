@@ -635,6 +635,19 @@ def test_download_from_remote_keeps_full_clone_and_branch(results_source):
     assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
 
 
+def test_download_from_remote_keeps_unpushed_submission_branch(results_source):
+    cache, remote, old_revision = results_source
+    repo = cache.remote_repo_path
+    _git(cache.cache_path, "clone", remote, str(repo))
+    _git(repo, "checkout", "-b", "mteb-results-1", old_revision)
+    submission = _git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "results")
+    _git(repo, "reset", submission)
+
+    cache.download_from_remote(remote)
+    assert _git(repo, "rev-parse", "mteb-results-1") == submission
+    assert (repo / "README.md").read_text(encoding="utf-8") == "latest"
+
+
 def _setup_test_model_results(cache_path: Path) -> tuple[ModelMeta, list[str]]:
     """Generate test results by evaluating the baseline random encoder on a mock task."""
     cache = ResultCache(cache_path=cache_path)
