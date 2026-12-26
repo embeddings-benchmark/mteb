@@ -8,7 +8,7 @@ class StanfordCarsZeroShotClassification(AbsTaskRetrieval):
 
     metadata = TaskMetadata(
         name="StanfordCarsZeroShot",
-        description="Classifying car images from 96 makes.",
+        description="Classifying car images from 196 makes.",
         reference="https://pure.mpg.de/rest/items/item_2029263/component/file_2029262/content",
         dataset={
             "path": "mteb/StanfordCarsZeroShot",
