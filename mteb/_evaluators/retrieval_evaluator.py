@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -111,7 +112,7 @@ class RetrievalEvaluator(Evaluator):
         # These wrappers record finer-grained phases (queries, corpus, similarity) themselves
         if isinstance(model, (SearchEncoderWrapper, MultiVectorSearchEncoderWrapper)):
             logger.info("Running retrieval task - Searching queries...")
-            return self._check_missing_queries(
+            return self._validate_results(
                 model.search(**search_kwargs, timer=self.timer)
             )
 
@@ -128,12 +129,10 @@ class RetrievalEvaluator(Evaluator):
             log_message="Running retrieval task - Searching queries...",
         ):
             results = model.search(**search_kwargs)
-        return self._check_missing_queries(results)
+        return self._validate_results(results)
 
-    def _check_missing_queries(
-        self, results: RetrievalOutputType
-    ) -> RetrievalOutputType:
-        """Raise if a query has no entry, as it would be left out of the averaged metrics.
+    def _validate_results(self, results: RetrievalOutputType) -> RetrievalOutputType:
+        """Reject missing queries and NaN scores before saving or filtering predictions.
 
         Entries for query ids that were not searched are dropped, so that they are not scored.
         """
@@ -152,6 +151,9 @@ class RetrievalEvaluator(Evaluator):
                 f"searched (first: {extra_query_ids[:3]})."
             )
             results = {qid: rels for qid, rels in results.items() if qid in query_ids}
+        for qid, scores in results.items():
+            if any(map(math.isnan, scores.values())):
+                raise ValueError(f"NaN similarity score for query {qid!r}")
         return results
 
     def evaluate(  # noqa: PLR6301
