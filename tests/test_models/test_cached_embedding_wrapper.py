@@ -5,7 +5,7 @@ import shutil
 import warnings
 from contextlib import closing
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TextIO
+from typing import TYPE_CHECKING, Any
 from unittest.mock import Mock
 
 import numpy as np
@@ -616,24 +616,19 @@ def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
         torch.testing.assert_close(cached.to_dense(), vec.to_dense())
 
 
-def test_numpy_cache_after_interrupted_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_numpy_cache_after_interrupted_run(tmp_path: Path) -> None:
     first, second = {"text": "first"}, {"text": "second"}
     with closing(NumpyCache(tmp_path)) as cache:
         cache.add([first], np.array([[1.0, 2.0]]))  # stopped before the first save
-
-    def interrupted_dump(_: object, file: TextIO, **kwargs: Any) -> None:
-        file.write("{")
-        raise KeyboardInterrupt
 
     with closing(NumpyCache(tmp_path)) as cache:
         cache.load()
         cache.add([first], np.array([[1.0, 2.0]]))
         cache.save()
         cache.add([second], np.array([[3.0, 4.0]]))
-        monkeypatch.setattr(json, "dump", interrupted_dump)
-        with pytest.raises(KeyboardInterrupt):
+        # Block the temporary index write without touching the saved index.
+        (tmp_path / "index.json.tmp").mkdir()
+        with pytest.raises(OSError, match=r"index\.json\.tmp"):
             cache.save()
 
     with closing(NumpyCache(tmp_path)) as cache:
