@@ -616,6 +616,27 @@ def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
         torch.testing.assert_close(cached.to_dense(), vec.to_dense())
 
 
+def test_numpy_cache_after_interrupted_run(tmp_path: Path) -> None:
+    first, second = {"text": "first"}, {"text": "second"}
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.add([first], np.array([[1.0, 2.0]]))  # stopped before the first save
+
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.load()
+        cache.add([first], np.array([[1.0, 2.0]]))
+        cache.save()
+        cache.add([second], np.array([[3.0, 4.0]]))
+        # Block the temporary index write without touching the saved index.
+        (tmp_path / "index.json.tmp").mkdir()
+        with pytest.raises(OSError, match=r"index\.json\.tmp"):
+            cache.save()
+
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(first), [1, 2])
+        assert second not in cache
+
+
 @pytest.mark.parametrize(
     ("texts", "shapes"),
     [
