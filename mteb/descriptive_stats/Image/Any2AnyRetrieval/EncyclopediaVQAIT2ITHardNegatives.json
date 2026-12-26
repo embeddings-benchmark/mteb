@@ -1,0 +1,57 @@
+{
+    "test": {
+        "num_samples": 18275,
+        "num_queries": 1498,
+        "num_documents": 16777,
+        "number_of_characters": 15585684,
+        "documents_text_statistics": {
+            "total_text_length": 15507528,
+            "min_text_length": 24,
+            "average_text_length": 924.3325981999166,
+            "max_text_length": 19786,
+            "unique_texts": 14728
+        },
+        "documents_image_statistics": {
+            "min_image_width": 92,
+            "average_image_width": 768.3094116945819,
+            "max_image_width": 8000,
+            "min_image_height": 56,
+            "average_image_height": 616.5407999046313,
+            "max_image_height": 8000,
+            "unique_images": 12229,
+            "black_or_white_images": 0
+        },
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 78156,
+            "min_text_length": 20,
+            "average_text_length": 52.17356475300401,
+            "max_text_length": 201,
+            "unique_texts": 1252
+        },
+        "queries_image_statistics": {
+            "min_image_width": 179,
+            "average_image_width": 587.2316421895861,
+            "max_image_width": 800,
+            "min_image_height": 102,
+            "average_image_height": 508.45260347129505,
+            "max_image_height": 800,
+            "unique_images": 1064,
+            "black_or_white_images": 0
+        },
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 1910,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.2750333778371161,
+            "max_relevant_docs_per_query": 12,
+            "unique_relevant_docs": 1243,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": null
+    }
+}
