@@ -49,7 +49,7 @@ from .sib200_classification import (
 from .sibfleurs import SIBFLEURSMultilingualClassification
 from .south_african_lang_classification import SouthAfricanLangClassification
 from .swiss_judgement_classification import SwissJudgementClassification
-from .turkic_classification import TurkicClassification
+from .turkic_classification import TurkicClassification, TurkicClassificationV2
 from .tweet_sentiment_classification import TweetSentimentClassification
 from .vox_populi_gender_id import VoxPopuliGenderID
 from .vox_populi_language_id import VoxPopuliLanguageID
@@ -99,6 +99,7 @@ __all__ = [
     "SouthAfricanLangClassification",
     "SwissJudgementClassification",
     "TurkicClassification",
+    "TurkicClassificationV2",
     "TweetSentimentClassification",
     "VoxPopuliGenderID",
     "VoxPopuliLanguageID",
