@@ -193,6 +193,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
                 public_only=public_only,
                 cache=cache,
                 num_proc=num_proc,
+                timer=timer,
                 existing_results=existing_results,
                 model_meta=model_meta,
             )
@@ -221,14 +222,15 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
             evaluation_time = existing_results.evaluation_time
 
     task.check_if_dataset_is_superseded()
-    timer = timer or TimingStack()
+    # the result only stores the phases of this task, the caller's timer collects those of all tasks
+    timer = TimingStack(parent=timer)
     if existing_results is not None:
         # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
         previous_phases = existing_results.evaluation_phases or []
         offset = evaluation_time or max(
             (phase["end"] for phase in previous_phases), default=0.0
         )
-        timer.phases = [*previous_phases, *timer.phases]
+        timer.phases = [*previous_phases]
         timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
@@ -274,9 +276,6 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
         num_phases_before = len(timer.phases)
         general_timer = TimingStack()
-        if timer._start_time is not None:
-            general_timer._start_time = timer._start_time
-
         with general_timer(
             "Evaluation",
             split=split,
@@ -314,9 +313,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
         # If the task evaluation did not record internal phases, append the overall evaluation phase
         if len(timer.phases) == num_phases_before:
-            if timer._start_time is None:
-                timer._start_time = general_timer._start_time
-            timer.phases.append(general_timer.phases[0])
+            timer.add_phase("Evaluation", tick, monotonic(), split=split, subset="")
 
         logger.debug(
             f"Evaluation for {task.metadata.name} on {split} took {duration:.2f} seconds"
@@ -556,7 +553,8 @@ def evaluate(  # noqa: PLR0913
             `encode_kwargs['show_progress_bar']` to False if encode_kwargs is unspecified.
         public_only: Run only public tasks. If None, it will attempt to run the private task.
         num_proc: Number of processes to use during data loading and transformation. Defaults to None (single process).
-        timer: A context manager that tracks the timing of evaluation phases.
+        timer: A `TimingStack` that collects the evaluation phases of all tasks run by this call. Each result only stores the phases of
+            its own task.
 
     Returns:
         The results of the evaluation.
@@ -781,6 +779,7 @@ def _evaluate_resolved(  # noqa: PLR0913
                 public_only=public_only,
                 cache=cache,
                 num_proc=num_proc,
+                timer=timer,
                 existing_results=existing_results,
                 model_meta=meta,
             )
@@ -807,6 +806,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             public_only=public_only,
             cache=cache,
             num_proc=num_proc,
+            timer=timer,
             existing_results=existing_results,
             model_meta=meta,
         )
