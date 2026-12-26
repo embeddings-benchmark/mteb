@@ -134,15 +134,15 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
             "video frames, screenshot and all upstream questions of each pair: a question is used only if "
             "both found that it needs the video, that the video identifies the entity and that the "
             "screenshot shows the answer. Pairs that another highly ranked page also answers are dropped. "
-            "The ~50.8k-page corpus combines all gold pages with visual-neighbor distractors "
-            "from WikiVideoQA's 200k KB overlapping Wiki-SS. Upstream QA annotations are "
+            "The corpus has 10,000 of the 50,820 Wiki-SS pages that overlap with WikiVideoQA's 200k KB: all "
+            "gold pages, the top 10 pages of eight embedding models for each query, and random pages. Upstream QA annotations are "
             "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
             "Wikipedia screenshots CC BY-SA 4.0, and videos retain their Wikimedia Commons licenses."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
             "path": "mteb/OmniWikiVT2IRetrieval",
-            "revision": "486e359c614030f75924a06b11d98a83f01ccc53",
+            "revision": "f24f4532469f3b6e15b321024a306a7728dd08e0",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
