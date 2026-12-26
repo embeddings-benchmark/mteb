@@ -1,3 +1,6 @@
-from .sadeem_question_retrieval import SadeemQuestionRetrieval
+from .sadeem_question_retrieval import (
+    SadeemQuestionRetrieval,
+    SadeemQuestionRetrievalV2,
+)
 
-__all__ = ["SadeemQuestionRetrieval"]
+__all__ = ["SadeemQuestionRetrieval", "SadeemQuestionRetrievalV2"]

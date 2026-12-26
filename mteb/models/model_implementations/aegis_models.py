@@ -54,3 +54,46 @@ mmbert_embed_32k_2d_matryoshka = ModelMeta(
     modalities=["text"],
     model_type=["dense"],
 )
+
+# Train splits in the repository's evaluation/release-provenance.json, plus the
+# data of its distillation teacher, BAAI/bge-m3.
+vela_embedding_training_data = {
+    "HotpotQA",
+    "MIRACLRetrieval",
+    "PAWSX",
+    "PawsXPairClassification",
+    "QASPER",
+    "STSBenchmark",
+    "T2Reranking",
+    "T2Retrieval",
+} | bge_m3_training_data
+
+vela_1_0_encoder_307m_embedding = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="vllm-sr/Vela-1.0-Encoder-307M-Embedding",
+    model_type=["dense"],
+    languages=["eng-Latn", "ara-Arab", "spa-Latn", "jpn-Jpan", "zho-Hans"],
+    open_weights=True,
+    revision="290318fdefda0ef569745fed362881914fac650a",
+    release_date="2026-09-12",
+    n_parameters=306_939_648,
+    n_embedding_parameters=196_608_000,
+    memory_usage_mb=1171,
+    embed_dim=[64, 128, 256, 512, 768],
+    license="apache-2.0",
+    max_tokens=32768,
+    reference="https://huggingface.co/vllm-sr/Vela-1.0-Encoder-307M-Embedding",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "ONNX",
+        "safetensors",
+        "Transformers",
+    ],
+    use_instructions=False,
+    adapted_from="vllm-sr/Vela-1.0-Encoder-307M",
+    training_datasets=vela_embedding_training_data,
+    public_training_code=None,
+    public_training_data=None,
+)

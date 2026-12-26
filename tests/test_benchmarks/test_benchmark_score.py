@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -17,6 +20,8 @@ from mteb.benchmarks.benchmark import (
     CustomGroup,
     CustomGrouping,
 )
+from mteb.models import ModelMeta
+from mteb.results import BenchmarkResults, ModelResult, TaskResult
 from tests.conftest import _skip_if_datasets_too_old
 
 pytestmark = pytest.mark.core
@@ -88,6 +93,18 @@ def test_benchmark_get_score(mock_mteb_cache: ResultCache):
         assert np.allclose(scores[model_name]["Mean(TaskType)"], expected)
 
 
+def test_select_tasks_iterator_keeps_all_model_scores(mock_mteb_cache: ResultCache):
+    expected = MODELS_SCORES["Mean(Task)"]
+    results = mock_mteb_cache.load_results(models=list(expected))
+    tasks = _make_benchmark().tasks
+
+    scores = results.select_tasks(iter(tasks)).get_aggregated_scores()
+
+    assert {name: s["Mean(Task)"] for name, s in scores.items()} == pytest.approx(
+        expected
+    )
+
+
 def test_benchmark_get_score_missing_tasks(mock_mteb_cache: ResultCache):
     """get_score returns None for models with missing task results."""
     mock_benchmark = _make_benchmark(extra_tasks=["BelebeleRetrieval"])
@@ -98,6 +115,202 @@ def test_benchmark_get_score_missing_tasks(mock_mteb_cache: ResultCache):
     for model_name in MODELS_SCORES["Mean(Task)"]:
         assert scores[model_name]["Mean(Task)"] is None
         assert scores[model_name]["Mean(TaskType)"] is None
+
+
+def test_benchmark_get_score_task_without_results_keeps_score_keys(
+    mock_mteb_cache: ResultCache,
+):
+    """A model with no result at all for a benchmark task gets None under the aggregation keys, not under task names."""
+    task_without_results = "STS13"
+    assert task_without_results not in mock_mteb_cache.get_task_names()
+    mock_benchmark = _make_benchmark(extra_tasks=[task_without_results])
+    mock_results = mock_mteb_cache.load_results()
+
+    scores = mock_benchmark.get_score(mock_results)
+
+    task_names = {task.metadata.name for task in mock_benchmark.tasks}
+    for model_name in MODELS_SCORES["Mean(Task)"]:
+        model_scores = scores[model_name]
+        assert set(model_scores) == {
+            "Mean(Task)",
+            "Mean(TaskType)",
+            "Retrieval",
+            "Classification",
+            "STS",
+            "Rank",
+        }
+        assert not set(model_scores) & task_names
+        assert model_scores["Mean(Task)"] is None
+        assert model_scores["Mean(TaskType)"] is None
+        assert model_scores["Retrieval"] is None
+        assert model_scores["Rank"] == (
+            2 if model_name == "mteb/baseline-random-encoder" else 1
+        )
+
+
+def test_benchmark_get_score_results_kept_from_two_revisions(
+    mock_mteb_cache: ResultCache,
+):
+    """A model whose task results are kept from two revisions is scored on all of them."""
+    mock_benchmark = _make_benchmark()
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    mock_results = mock_mteb_cache.load_results().select_models([model_name])
+    (model_result,) = mock_results.join_revisions().select_tasks(mock_benchmark.tasks)
+    task_results = model_result.task_results
+    results = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "first"}
+                ),
+                task_results=task_results[:1],
+            ),
+            ModelResult(
+                model_meta=model_result.model_meta.model_copy(
+                    update={"revision": "second"}
+                ),
+                task_results=task_results[1:],
+            ),
+        ]
+    )
+
+    scores = mock_benchmark.get_score(results)
+
+    assert scores[model_name]["Mean(Task)"] == pytest.approx(
+        MODELS_SCORES["Mean(Task)"][model_name]
+    )
+    assert scores[model_name]["Rank"] == 1
+
+
+def _results_with_experiment(
+    mock_mteb_cache: ResultCache, benchmark: Benchmark
+) -> BenchmarkResults:
+    """The default run of all-MiniLM-L6-v2, plus a `normalize=False` experiment of it
+    that has the random encoder's scores."""
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    random_name = "mteb/baseline-random-encoder"
+    mock_results = mock_mteb_cache.load_results().select_models(
+        [model_name, random_name]
+    )
+    joined = mock_results.join_revisions().select_tasks(benchmark.tasks)
+    by_name = {model_result.model_name: model_result for model_result in joined}
+    experiment_meta = mteb.get_model_meta(model_name).model_copy(
+        update={"experiment_kwargs": {"normalize": False}}
+    )
+    return BenchmarkResults(
+        model_results=[
+            by_name[model_name],
+            ModelResult(
+                model_meta=experiment_meta,
+                task_results=by_name[random_name].task_results,
+            ),
+        ]
+    )
+
+
+def test_benchmark_get_score_keeps_experiments_apart(
+    mock_mteb_cache: ResultCache,
+):
+    """An experiment of a model is scored separately from the model's default run."""
+    mock_benchmark = _make_benchmark()
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    random_name = "mteb/baseline-random-encoder"
+    results = _results_with_experiment(mock_mteb_cache, mock_benchmark)
+
+    scores = mock_benchmark.get_score(results)
+
+    experiment = f"{model_name} (normalize=False)"
+    assert set(scores) == {model_name, experiment}
+    assert scores[model_name]["Mean(Task)"] == pytest.approx(
+        MODELS_SCORES["Mean(Task)"][model_name]
+    )
+    assert scores[experiment]["Mean(Task)"] == pytest.approx(
+        MODELS_SCORES["Mean(Task)"][random_name]
+    )
+    assert scores[model_name]["Rank"] == 1
+    assert scores[experiment]["Rank"] == 2
+
+
+def test_benchmark_get_score_leaves_experiment_without_complete_scores_unranked(
+    mock_mteb_cache: ResultCache,
+):
+    task_name = "PoemSentimentClassification.v2"
+    benchmark = Benchmark(name="one_task", tasks=mteb.get_tasks([task_name]))
+    model_name = "mteb/baseline-random-encoder"
+    results = (
+        mock_mteb_cache.load_results().join_revisions().select_tasks(benchmark.tasks)
+    )
+    by_name = {result.model_name: result for result in results}
+    default_run = by_name[model_name]
+    partial_run = by_name["sentence-transformers/all-MiniLM-L6-v2"]
+    experiment = ModelResult(
+        model_meta=default_run.model_meta.model_copy(
+            update={"experiment_kwargs": {"normalize": False}}
+        ),
+        task_results=partial_run.task_results,
+    )
+
+    scores = benchmark.get_score(
+        BenchmarkResults(model_results=[default_run, experiment])
+    )
+
+    assert scores[model_name]["Rank"] == 1
+    assert scores[f"{model_name} (normalize=False)"]["Rank"] is None
+
+
+@_skip_if_datasets_too_old
+def test_tables_rank_experiments_apart(mock_mteb_cache: ResultCache):
+    """The summary and per-task tables rank an experiment apart from the default run."""
+    mock_benchmark = _make_benchmark()
+    results = _results_with_experiment(mock_mteb_cache, mock_benchmark)
+    pl_df = results.select_tasks(mock_benchmark.tasks)._to_results_df(
+        mock_benchmark.tasks
+    )
+
+    summary = mock_benchmark._create_summary_table(pl_df).df
+    per_task = mock_benchmark._create_per_task_table(pl_df)
+
+    ranks = dict(summary.select("_experiment_id", "Rank (Borda)").iter_rows())
+    assert ranks == {"": 1, "normalize_False": 2}
+    assert per_task.get_column("_experiment_id").to_list() == ["", "normalize_False"]
+
+
+@_skip_if_datasets_too_old
+def test_missing_whole_task_keeps_experiment_rank(mock_mteb_cache: ResultCache):
+    benchmark = _make_benchmark()
+    results = _results_with_experiment(mock_mteb_cache, benchmark)
+    experiment = results.model_results[1]
+    experiment.task_results = experiment.task_results[:1]
+
+    scores = benchmark.get_score(results)
+    summary = benchmark._create_summary_table(
+        results._to_results_df(benchmark.tasks)
+    ).df
+    ranks = dict(summary.select("_experiment_id", "Rank (Borda)").iter_rows())
+    partial = scores[f"{experiment.model_name} (normalize=False)"]
+    assert partial["Mean(Task)"] is None
+    assert partial["Rank"] == ranks["normalize_False"] == 2
+    assert scores[experiment.model_name]["Rank"] == ranks[""] == 1
+
+
+def test_benchmark_get_score_task_without_results_keeps_custom_group_keys(
+    mock_mteb_cache: ResultCache,
+):
+    """The keys of a model with missing results include the per-group keys of a custom grouping."""
+    dim_a, _ = _make_custom_groupings()
+    mock_benchmark = Benchmark(
+        name="mock_custom_group_missing",
+        tasks=_make_benchmark(extra_tasks=["STS13"]).tasks,
+        aggregations=(BenchmarkAggregation.MEAN_TASK, dim_a),
+    )
+
+    scores = mock_benchmark.get_score(mock_mteb_cache.load_results())
+
+    for model_name in MODELS_SCORES["Mean(Task)"]:
+        model_scores = scores[model_name]
+        assert set(model_scores) == {"Mean(Task)", "DimA::G1", "DimA::Other", "Rank"}
+        assert model_scores["DimA::G1"] is None
+        assert model_scores["DimA::Other"] is None
 
 
 def test_compute_mean_task(mock_mteb_cache: ResultCache):
@@ -249,6 +462,67 @@ def test_benchmark_get_score_nulls_partial_split_and_subset_coverage(
     assert partial_scores["Mean(TaskType)"] is None
     assert partial_scores["Classification"] is None
     assert partial_scores["Mean(Subset)"] is None
+    assert partial_scores["Rank"] is not None
+
+
+def test_benchmark_get_score_result_without_main_score(tmp_path: Path):
+    """A result from before v1.11.0 that only has an old metric name (`map` for
+    AskUbuntuDupQuestions, whose main score is now `map_at_1000`) has no main score.
+    It counts as a missing score, as in the summary table, instead of raising.
+    """
+    legacy_path = tmp_path / "AskUbuntuDupQuestions.json"
+    legacy_path.write_text(
+        json.dumps({"mteb_dataset_name": "AskUbuntuDupQuestions", "test": {"map": 0.6}})
+    )
+    legacy = TaskResult.from_disk(legacy_path)
+    assert np.isnan(legacy.get_score())
+
+    def _result(task_name: str, score: float) -> TaskResult:
+        return TaskResult.from_validated(
+            task_name=task_name,
+            dataset_revision="1.0",
+            mteb_version="2.0.0",
+            evaluation_time=1.0,
+            scores={
+                "test": [
+                    {
+                        "hf_subset": "default",
+                        "languages": ["eng-Latn"],
+                        "main_score": score,
+                    }
+                ]
+            },
+        )
+
+    results = BenchmarkResults(
+        model_results=[
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/complete", "revision": "1"}
+                ),
+                task_results=[
+                    _result("AskUbuntuDupQuestions", 0.5),
+                    _result("Banking77Classification", 0.7),
+                ],
+            ),
+            ModelResult(
+                model_meta=ModelMeta.create_empty(
+                    {"name": "org/legacy", "revision": "1"}
+                ),
+                task_results=[legacy, _result("Banking77Classification", 0.8)],
+            ),
+        ]
+    )
+    bench = Benchmark(
+        name="mock_legacy",
+        tasks=mteb.get_tasks(["AskUbuntuDupQuestions", "Banking77Classification"]),
+    )
+
+    scores = bench.get_score(results)
+
+    assert scores["org/complete"]["Mean(Task)"] == pytest.approx(0.6)
+    assert scores["org/legacy"]["Mean(Task)"] is None
+    assert scores["org/legacy"]["Mean(TaskType)"] is None
 
 
 def test_compute_mean_public_private(mock_mteb_cache: ResultCache):
@@ -701,6 +975,16 @@ def test_custom_grouping_post_init_scope_detection():
 
     assert grouping.task_to_label == {"Banking77Classification": "Whole"}
     assert grouping.has_scoped_refs
+
+
+def test_benchmark_rejects_custom_group_task_outside_benchmark():
+    banking = mteb.get_task("Banking77Classification")
+    other = mteb.get_task("NanoArguAnaRetrieval")
+    grouping = CustomGrouping(
+        name="Coverage", groups=(CustomGroup(label="Both", tasks=[banking, other]),)
+    )
+    with pytest.raises(ValueError, match="Coverage::Both.*NanoArguAnaRetrieval"):
+        Benchmark(name="banking", tasks=[banking], aggregations=(grouping,))
 
 
 def test_custom_grouping_rejects_whole_task_and_scope_conflict():

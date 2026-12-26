@@ -11,7 +11,7 @@ class SlovakPharmacyDrMaxReranking(AbsTaskRetrieval):
             "with answers provided by qualified pharmacists. This dataset is designed to evaluate models' "
             "ability to rank relevant pharmaceutical information and expert responses."
         ),
-        reference="https://huggingface.co/datasets/kinit/slovak-pharmacy-drmax-reranking",
+        reference="https://huggingface.co/datasets/slovak-nlp/slovak-pharmacy-drmax-reranking",
         dataset={
             "path": "slovak-nlp/slovak-pharmacy-drmax-reranking",
             "revision": "b557bbc99cf4d410b32a5e25a22f34f08b540e06",
@@ -32,7 +32,7 @@ class SlovakPharmacyDrMaxReranking(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="created",
-        bibtex_citation=r"""""",
+        bibtex_citation=None,
     )
 
 
@@ -66,5 +66,5 @@ class SlovakPharmacyMojaLekarenReranking(AbsTaskRetrieval):
         annotations_creators="derived",
         dialect=[],
         sample_creation="created",
-        bibtex_citation=r"""""",
+        bibtex_citation=None,
     )

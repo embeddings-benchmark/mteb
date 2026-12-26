@@ -33,11 +33,34 @@ class AROVisualAttribution(AbsTaskImageTextPairClassification):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{yuksekgonul2023and,
+@inproceedings{yuksekgonul_when_2023,
   author = {Yuksekgonul, Mert and Bianchi, Federico and Kalluri, Pratyusha and Jurafsky, Dan and Zou, James},
   booktitle = {The Eleventh International Conference on Learning Representations},
   title = {When and why vision-language models behave like bags-of-words, and what to do about it?},
   year = {2023},
 }
 """,
+        superseded_by="AROVisualAttribution.v2",
+    )
+
+
+class AROVisualAttributionV2(AbsTaskImageTextPairClassification):
+    images_column_names = ("image",)
+    texts_column_names = ("true_caption", "false_caption")
+    _require_unique_winner = True
+
+    metadata = AROVisualAttribution.metadata.model_copy(
+        update={
+            "name": "AROVisualAttribution.v2",
+            "description": (
+                "Compositionality evaluation of images and captions that swap "
+                "the attributes of two objects. "
+                "The previous version credited ties to the true caption. "
+                "Version 2 counts a prediction as correct only if the true "
+                "caption scores strictly higher than the false caption, as in "
+                "the original ARO evaluation."
+            ),
+            "adapted_from": ["AROVisualAttribution"],
+            "superseded_by": None,
+        }
     )

@@ -14,7 +14,7 @@ arabic_triplet_matryoshka = ModelMeta(
     memory_usage_mb=516,
     embed_dim=768,
     license="apache-2.0",
-    max_tokens=768,
+    max_tokens=512,
     reference="https://huggingface.co/Omartificial-Intelligence-Space/Arabic-Triplet-Matryoshka-V2",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
@@ -26,7 +26,7 @@ arabic_triplet_matryoshka = ModelMeta(
         #  "akhooli/arabic-triplets-1m-curated-sims-len"
     ),
     citation="""
-    @inproceedings{nacar2025gate,
+    @inproceedings{nacar_gate_2026,
   author = {Nacar, Omer and Koubaa, Anis and Sibaee, Serry and Alhabashi, Yasser and Ammar, Adel and Boulila, Wadii},
   booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2026},
   doi = {10.18653/2026.findings-emnlp.1952},

@@ -5,6 +5,7 @@ import logging
 import warnings
 from typing import TYPE_CHECKING, Any
 
+from mteb._reject_str import _reject_str
 from mteb.languages import LanguageScripts, check_language_code
 from mteb.models import (
     ModelMeta,
@@ -52,9 +53,18 @@ def get_model_metas(  # noqa: PLR0913, PLR0917
 
     Returns:
         A list of model metadata objects that fit the specified criteria.
+
+    Raises:
+        TypeError: If a list filter is a single string.
     """
+    _reject_str(
+        model_names=model_names,
+        languages=languages,
+        frameworks=frameworks,
+        model_types=model_types,
+        modalities=modalities,
+    )
     res = []
-    model_names = set(model_names) if model_names is not None else None
     if languages is not None:
         languages = set(languages)
         for lang in languages:
@@ -65,11 +75,9 @@ def get_model_metas(  # noqa: PLR0913, PLR0917
 
     model_metas: Iterable[ModelMeta] = MODEL_REGISTRY.values()
     if model_names is not None:
-        model_metas = [get_model_meta(name) for name in model_names]
+        model_metas = dict.fromkeys(get_model_meta(name) for name in model_names)
 
     for model_meta in model_metas:
-        if (model_names is not None) and (model_meta.name not in model_names):
-            continue
         if languages is not None:
             if model_meta.languages is None:
                 continue
@@ -171,6 +179,9 @@ _MODEL_RENAMES: dict[str, str] = {
     "voyageai/voyage-law-2": "mongodb/voyage-law-2",
     "voyageai/voyage-multilingual-2": "mongodb/voyage-multilingual-2",
     "voyageai/voyage-multimodal-3": "mongodb/voyage-multimodal-3",
+    # the BLIP-2 models load the image-text matching checkpoints, not the OPT models
+    "Salesforce/blip2-opt-2.7b": "Salesforce/blip2-itm-vit-g",
+    "Salesforce/blip2-opt-6.7b-coco": "Salesforce/blip2-itm-vit-g-coco",
 }
 
 
@@ -232,6 +243,8 @@ def get_model_meta(
             f"Model not found in model registry. Attempting to extract metadata by loading the model ({model_name}) using HuggingFace."
         )
         meta = ModelMeta.from_hub(model_name, revision)
+        if experiment_kwargs is not None:
+            meta = meta.model_copy(update={"experiment_kwargs": experiment_kwargs})
         return meta
 
     not_found_msg = f"Model '{model_name}' not found in MTEB registry"

@@ -32,13 +32,23 @@ class NumpyCache:
         logger.info(f"Initialized VectorCacheMap in directory: {self.directory}")
         self._initialize_vectors_file()
 
-    def add(self, items: list[dict[str, Any]], vectors: Array) -> None:
-        """Add a vector to the cache."""
+    def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+        """Add one vector per item to the cache."""
+        if vectors.ndim == 1 and len(item) == 1:
+            vectors = vectors.reshape(1, -1)
+        if vectors.ndim != 2 or len(vectors) != len(item):
+            msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
+            raise ValueError(msg)
+        if not item:
+            return
+        dim = vectors.shape[1]
+        if not dim or (self.vector_dim is not None and dim != self.vector_dim):
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
+            raise ValueError(msg)
+
         try:
             if self.vector_dim is None:
-                self.vector_dim = (
-                    vectors.shape[0] if vectors.ndim == 1 else vectors.shape[1]
-                )
+                self.vector_dim = dim
                 self._initialize_vectors_file()
                 self._save_dimension()
                 logger.info(f"Initialized vector dimension to {self.vector_dim}")
@@ -48,8 +58,8 @@ class NumpyCache:
                     "Vectors file not initialized. Call _initialize_vectors_file() first."
                 )
 
-            for item, vec in zip(items, vectors, strict=True):
-                item_hash = hash_item(item)
+            for entry, vec in zip(item, vectors, strict=True):
+                item_hash = hash_item(entry)
                 if item_hash in self.hash_to_index:
                     msg = f"Hash collision or duplicate item for hash {item_hash}. Overwriting existing vector."
                     logger.warning(msg)

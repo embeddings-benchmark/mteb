@@ -59,7 +59,7 @@ mxbai_embed_large_v1 = ModelMeta(
     ],
     use_instructions=True,
     citation="""
-@article{li2023angle,
+@article{li_angle-optimized_2023,
       title={AnglE-optimized Text Embeddings},
       author={Li, Xianming and Li, Jing},
       journal={arXiv preprint arXiv:2309.12871},
@@ -83,7 +83,7 @@ deepset_mxbai_embed_de_large_v1 = ModelMeta(
     n_parameters=487066624,
     n_embedding_parameters=183178240,
     memory_usage_mb=929,
-    max_tokens=514,
+    max_tokens=512,
     embed_dim=1024,
     license="apache-2.0",
     reference="https://huggingface.co/mixedbread-ai/deepset-mxbai-embed-de-large-v1",
@@ -113,7 +113,7 @@ mxbai_embed_2d_large_v1 = ModelMeta(
     n_embedding_parameters=31_254_528,
     memory_usage_mb=None,
     max_tokens=512,
-    embed_dim=768,
+    embed_dim=1024,
     license="apache-2.0",
     reference="https://huggingface.co/mixedbread-ai/mxbai-embed-2d-large-v1",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -333,7 +333,7 @@ MXBAI_RERANK_V2_LANGUAGES = [
     "nld-Latn",
     "nor-Latn",
     "ori-Orya",
-    "orm-Ethi",
+    "orm-Latn",
     "pan-Guru",
     "pol-Latn",
     "por-Latn",
@@ -374,7 +374,7 @@ MXBAI_RERANK_V2_LANGUAGES = [
     "zul-Latn",
 ]
 
-MXBAI_RERANK_V2_CITATION = """@inproceedings{li2026prorank,
+MXBAI_RERANK_V2_CITATION = """@inproceedings{li_prorank_2026,
     title = "{ProRank}: Prompt Warmup via Reinforcement Learning for Small Language Models Reranking",
     author = "LI, Xianming  and
       Shakir, Aamir  and
@@ -423,7 +423,7 @@ mxbai_rerank_base_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -453,7 +453,7 @@ mxbai_rerank_large_v2 = ModelMeta(
     superseded_by=None,
     modalities=["text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
     citation=MXBAI_RERANK_V2_CITATION,
     contacts=None,
 )
@@ -478,7 +478,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
     framework=["PyLate", "ColBERT", "Transformers", "safetensors"],
     reference="https://huggingface.co/mixedbread-ai/mxbai-edge-colbert-v0-17m",
     use_instructions=False,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-17m",
+    adapted_from="jhu-clsp/ettin-encoder-17m",
     superseded_by=None,
     training_datasets={
         "CornStack",
@@ -492,7 +492,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
         # "PubMedQA",
         # "TriviaQA",
     },
-    citation="""@misc{takehi2025fantasticsmallretrieverstrain,
+    citation="""@misc{takehi_fantastic_2025,
       title={Fantastic (small) Retrievers and How to Train Them: mxbai-edge-colbert-v0 Tech Report},
       author={Rikiya Takehi and Benjamin Clavié and Sean Lee and Aamir Shakir},
       year={2025},
@@ -502,6 +502,7 @@ mxbai_edge_colbert_v0_17m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 mxbai_edge_colbert_v0_32m = ModelMeta(
@@ -524,7 +525,7 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
     framework=["PyLate", "ColBERT", "Transformers", "safetensors"],
     reference="https://huggingface.co/mixedbread-ai/mxbai-edge-colbert-v0-32m",
     use_instructions=False,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-32m",
+    adapted_from="jhu-clsp/ettin-encoder-32m",
     superseded_by=None,
     training_datasets={
         "CornStack",
@@ -538,7 +539,7 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
         # "PubMedQA",
         # "TriviaQA",
     },
-    citation="""@misc{takehi2025fantasticsmallretrieverstrain,
+    citation="""@misc{takehi_fantastic_2025,
       title={Fantastic (small) Retrievers and How to Train Them: mxbai-edge-colbert-v0 Tech Report},
       author={Rikiya Takehi and Benjamin Clavié and Sean Lee and Aamir Shakir},
       year={2025},
@@ -548,4 +549,5 @@ mxbai_edge_colbert_v0_32m = ModelMeta(
       url={https://arxiv.org/abs/2510.14880},
 }""",
     contacts=None,
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )

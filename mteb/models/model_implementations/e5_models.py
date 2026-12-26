@@ -11,7 +11,7 @@ E5_PAPER_RELEASE_DATE = "2024-02-08"
 
 
 MULTILINGUAL_E5_CITATION = """
-@article{wang2024multilingual,
+@article{wang_multilingual_2024,
   title={Multilingual E5 Text Embeddings: A Technical Report},
   author={Wang, Liang and Yang, Nan and Huang, Xiaolong and Yang, Linjun and Majumder, Rangan and Wei, Furu},
   journal={arXiv preprint arXiv:2402.05672},
@@ -20,7 +20,7 @@ MULTILINGUAL_E5_CITATION = """
 """
 
 E5_CITATION = """
-@article{wang2022text,
+@article{wang_text_2022,
   title={Text Embeddings by Weakly-Supervised Contrastive Pre-training},
   author={Wang, Liang and Yang, Nan and Huang, Xiaolong and Jiao, Binxing and Yang, Linjun and Jiang, Daxin and Majumder, Rangan and Wei, Furu},
   journal={arXiv preprint arXiv:2212.03533},
@@ -108,7 +108,7 @@ e5_mult_base = ModelMeta(
     memory_usage_mb=1061,
     embed_dim=768,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/multilingual-e5-base",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -136,7 +136,7 @@ e5_mult_large = ModelMeta(
     memory_usage_mb=2136,
     embed_dim=1024,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/multilingual-e5-large",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -249,7 +249,7 @@ e5_eng_large_v2 = ModelMeta(
     memory_usage_mb=1278,
     embed_dim=1024,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-large-v2",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -277,7 +277,7 @@ e5_large = ModelMeta(
     n_embedding_parameters=31_254_528,
     memory_usage_mb=1278,
     embed_dim=1024,
-    license="apache-2.0",
+    license="mit",
     max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-large",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -306,7 +306,7 @@ e5_base = ModelMeta(
     n_embedding_parameters=23_440_896,
     memory_usage_mb=418,
     embed_dim=768,
-    license="apache-2.0",
+    license="mit",
     max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-base",
     similarity_fn_name=ScoringFunction.COSINE,

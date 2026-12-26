@@ -37,7 +37,9 @@ class ASTWrapper(AbsEncoder):
         self.model_name = model_name
         self.device = device
 
-        self.feature_extractor = ASTFeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = ASTFeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = ASTModel.from_pretrained(model_name, revision=revision).to(
             self.device
         )
@@ -113,7 +115,7 @@ ast_audioset = ModelMeta(
     n_embedding_parameters=0,
     memory_usage_mb=330,
     embed_dim=768,
-    license="apache-2.0",
+    license="bsd-3-clause",
     reference="https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
@@ -125,7 +127,7 @@ ast_audioset = ModelMeta(
     },
     modalities=["audio"],
     citation="""
-@inproceedings{gong2021astaudiospectrogramtransformer,
+@inproceedings{gong_ast_2021,
   author = {Gong, Yuan and Chung, Yu-An and Glass, James},
   booktitle = {Interspeech 2021},
   collection = {interspeech_2021},

@@ -37,7 +37,7 @@ class SWEBenchPlusPlusRetrieval(AbsTaskRetrieval):
             "query": "Given a GitHub issue, retrieve the repository files that need to be modified to resolve the issue."
         },
         bibtex_citation=r"""
-@misc{wang2025swebenchplusplus,
+@misc{wang_swe-bench_2025,
   archiveprefix = {arXiv},
   author = {Lilin Wang and Lucas Ramalho and Alan Celestino and Phuc Anthony Pham and Yu Liu and Umang Kumar Sinha and Andres Portillo and Onassis Osunwa and Gabriel Maduekwe},
   eprint = {2512.17419},

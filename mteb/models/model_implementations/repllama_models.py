@@ -155,7 +155,7 @@ model_prompts = {
 }
 
 REPLLAMA_CITATION = """
-@inproceedings{rankllama,
+@inproceedings{ma_fine-tuning_2024,
   author = {Ma, Xueguang and Wang, Liang and Yang, Nan and Wei, Furu and Lin, Jimmy},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -193,7 +193,7 @@ repllama_llama2_original = ModelMeta(
     memory_usage_mb=27,
     max_tokens=4096,
     embed_dim=4096,
-    license="apache-2.0",
+    license="https://huggingface.co/meta-llama/Llama-2-7b-hf/blob/01c7f73d771dfac7d292323805ebc428287df4f9/LICENSE.txt",
     reference="https://huggingface.co/castorini/repllama-v1-7b-lora-passage",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch", "Tevatron"],
@@ -201,7 +201,7 @@ repllama_llama2_original = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -233,5 +233,5 @@ repllama_llama2_reproduced = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )

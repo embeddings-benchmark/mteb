@@ -28,7 +28,7 @@ class SWEBenchLiveRetrieval(AbsTaskRetrieval):
             "query": "Given a GitHub issue, retrieve the repository files that need to be modified to resolve the issue."
         },
         bibtex_citation=r"""
-@misc{zhang2025swebenchlive,
+@misc{zhang_swe-bench_2025,
   archiveprefix = {arXiv},
   author = {Linghao Zhang and Shilin He and Chaoyun Zhang and Yu Kang and Bowen Li and Chengxing Xie and Junhao Wang and Maoquan Wang and Yufan Huang and Shengyu Fu and Elsie Nallipogu and Qingwei Lin and Yingnong Dang and Saravan Rajmohan and Dongmei Zhang},
   eprint = {2505.23419},

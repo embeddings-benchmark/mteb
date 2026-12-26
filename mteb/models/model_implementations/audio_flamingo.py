@@ -159,7 +159,7 @@ audio_flamingo_meta = ModelMeta(
     n_embedding_parameters=543_592_448,
     memory_usage_mb=31537,
     embed_dim=3584,
-    license=None,
+    license="https://huggingface.co/nvidia/audio-flamingo-3-hf/blob/7d4bae64ee29878af6504ae6f6bb3e40492838ad/static/NVIDIA_OneWay_Noncommercial_License.docx",
     reference="https://huggingface.co/nvidia/audio-flamingo-3-hf",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch"],
@@ -169,7 +169,7 @@ audio_flamingo_meta = ModelMeta(
     training_datasets=None,
     modalities=["audio", "text"],
     citation="""
-@inproceedings{goel2025audioflamingo3,
+@inproceedings{goel_audio_2025,
   archiveprefix = {arXiv},
   author = {Arushi Goel and Sreyan Ghosh and Jaehyeon Kim and Sonal Kumar and Zhifeng Kong and Sang-gil Lee and Chao-Han Huck Yang and Ramani Duraiswami and Dinesh Manocha and Rafael Valle and Bryan Catanzaro},
   booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
@@ -179,5 +179,5 @@ audio_flamingo_meta = ModelMeta(
   year = {2025},
 }
 """,
-    extra_requirements_groups=["audio-flamingo-3"],
+    extra_requirements_groups=["accelerate>=0.26.0"],
 )

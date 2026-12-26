@@ -24,9 +24,9 @@ v2_training_data = {
 v3_training_data = v2_training_data | {
     "HotpotQA",
     "FEVER",
-    "FIQA",
-    "NFCORPUS",
-    "SCIFACT",
+    "FiQA2018",
+    "NFCorpus",
+    "SciFact",
     # not in MTEB. see https://huggingface.co/datasets/sentence-transformers/embedding-training-data
     # "NQ-train_pairs",
     # "quora_duplicates",
@@ -35,7 +35,7 @@ v3_training_data = v2_training_data | {
 
 opensearch_neural_sparse_encoding_doc_v3_gte = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v3-gte",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -63,7 +63,7 @@ opensearch_neural_sparse_encoding_doc_v3_gte = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v3_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v3-distill",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -87,7 +87,7 @@ opensearch_neural_sparse_encoding_doc_v3_distill = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v2_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v2-distill",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -112,7 +112,7 @@ opensearch_neural_sparse_encoding_doc_v2_distill = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v2_mini = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v2-mini",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -136,7 +136,7 @@ opensearch_neural_sparse_encoding_doc_v2_mini = ModelMeta(
 
 opensearch_neural_sparse_encoding_doc_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-doc-v1",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -163,7 +163,7 @@ opensearch_neural_sparse_encoding_doc_v1 = ModelMeta(
 
 opensearch_neural_sparse_encoding_v2_distill = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -191,7 +191,7 @@ opensearch_neural_sparse_encoding_v2_distill = ModelMeta(
 # The Router in the Hub checkpoint picks the route from `encode_query`/`encode_document`.
 opensearch_neural_sparse_encoding_multilingual_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-multilingual-v1",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=[
         "eng-Latn",
@@ -234,9 +234,17 @@ opensearch_neural_sparse_encoding_multilingual_v1 = ModelMeta(
     loader=SparseEncoderWrapper,
 )
 
+asym_v1_training_data = v3_training_data | {
+    "ArguAna",
+    "NQ",
+    "QuoraRetrieval",
+    "SCIDOCS",
+    "TRECCOVID",
+}
+
 opensearch_neural_sparse_encoding_asym_v1 = ModelMeta(
     name="opensearch-project/opensearch-neural-sparse-encoding-asym-v1",
-    extra_requirements_groups=["sparse-encoder"],
+    extra_requirements_groups=["sentence-transformers>=5.0.0"],
     model_type=["sparse"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -254,7 +262,7 @@ opensearch_neural_sparse_encoding_asym_v1 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     use_instructions=False,
-    training_datasets=None,
+    training_datasets=asym_v1_training_data,
     loader=SparseEncoderWrapper,
     loader_kwargs=dict(
         trust_remote_code=True,

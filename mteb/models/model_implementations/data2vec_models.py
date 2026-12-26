@@ -42,7 +42,9 @@ class Data2VecAudioWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # Data2Vec Audio also uses Wav2Vec2 feature extractor
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = Data2VecAudioModel.from_pretrained(
             model_name, revision=revision
         ).to(self.device)
@@ -149,7 +151,7 @@ data2vec_audio_base = ModelMeta(
     n_embedding_parameters=0,
     memory_usage_mb=355,
     embed_dim=768,
-    license="mit",
+    license="apache-2.0",
     reference="https://huggingface.co/facebook/data2vec-audio-base-960h",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
@@ -161,7 +163,7 @@ data2vec_audio_base = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2022data2vecgeneralframeworkselfsupervised,
+@inproceedings{baevski_data2vec_2022,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Wei-Ning Hsu and Qiantong Xu and Arun Babu and Jiatao Gu and Michael Auli},
   booktitle = {ICML},
@@ -185,7 +187,7 @@ data2vec_audio_large = ModelMeta(
     n_embedding_parameters=0,
     memory_usage_mb=1195,
     embed_dim=1024,
-    license="mit",
+    license="apache-2.0",
     reference="https://huggingface.co/facebook/data2vec-audio-large-960h",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
@@ -197,7 +199,7 @@ data2vec_audio_large = ModelMeta(
     ),
     modalities=["audio"],
     citation="""
-@inproceedings{baevski2022data2vecgeneralframeworkselfsupervised,
+@inproceedings{baevski_data2vec_2022,
   archiveprefix = {arXiv},
   author = {Alexei Baevski and Wei-Ning Hsu and Qiantong Xu and Arun Babu and Jiatao Gu and Michael Auli},
   booktitle = {ICML},

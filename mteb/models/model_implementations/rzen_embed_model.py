@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-CITATION = """@article{jian2025rzenembed,
+CITATION = """@article{jian_rzenembed_2025,
   title={RzenEmbed: Towards Comprehensive Multimodal Retrieval},
   author={Jian, Weijian and Zhang, Yajun and Liang, Dawei and Xie, Chunyu and He, Yixiao and Leng, Dawei and Yin, Yuhui},
   journal={arXiv preprint arXiv:2510.27350},
@@ -426,5 +426,5 @@ rzen_embed = ModelMeta(
     public_training_data="https://huggingface.co/datasets/TIGER-Lab/MMEB-train, https://huggingface.co/datasets/intfloat/mmE5-synthetic",
     training_datasets=RZEN_TRAINING_DATA,
     citation=CITATION,
-    extra_requirements_groups=["qwen-vl"],
+    extra_requirements_groups=["transformers>=4.57.0"],
 )

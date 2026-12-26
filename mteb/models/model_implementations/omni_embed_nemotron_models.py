@@ -63,7 +63,7 @@ class OmniEmbedNemotronWrapper(SentenceTransformerEncoderWrapper):
 
 
 _OMNI_EMBED_NEMOTRON_CITATION = r"""
-@article{xu2025omni,
+@article{xu_omni-embed-nemotron_2025,
     title={Omni-Embed-Nemotron: A Unified Multimodal Retrieval Model for Text, Image, Audio, and Video},
     author={Xu, Mengyao and Zhou, Wenfei and Babakhin, Yauhen and Moreira, Gabriel and Ak, Ronay and Osmulski, Radek and Liu, Bo and Oldridge, Even and Schifferer, Benedikt},
     journal={arXiv preprint arXiv:2510.03458},
@@ -85,7 +85,7 @@ omni_embed_nemotron_3b = ModelMeta(
     max_tokens=32768,
     embed_dim=2048,
     n_embedding_parameters=311_164_928,
-    license="https://huggingface.co/nvidia/omni-embed-nemotron-3b/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/omni-embed-nemotron-3b/blob/e0e93aaaa65d2422a8a0c1284116e71f7a0fe966/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/omni-embed-nemotron-3b#training-dataset",
@@ -117,5 +117,10 @@ omni_embed_nemotron_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_OMNI_EMBED_NEMOTRON_CITATION,
-    extra_requirements_groups=["omni-embed-nemotron"],
+    # transformers>=5.21 routes inputs through Qwen2_5OmniThinkerModel, which the remote code replaces with a
+    # text-only model
+    extra_requirements_groups=[
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0,<5.21.0",
+    ],
 )

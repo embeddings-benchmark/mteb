@@ -44,11 +44,11 @@ class CompressionWrapper:
             output_dtype: The output data type to compress to. Has to be supported by the quantize_embeddings method.
             clipping_margin: Optional lower and upper percentiles to crop embeddings before integer quantization.
         """
-        import torch
+        if isinstance(model, CompressionWrapper):
+            raise ValueError("Cannot compress an already compressed model.")
 
         self.model = model
         self._quantization_level = output_dtype
-        self.clipping_margin = None
         self.min_embeds = 10_000
         meta = model.mteb_model_meta
         embed_types = meta.output_dtypes
@@ -61,10 +61,10 @@ class CompressionWrapper:
                     f"Clipping margin must be between 0 and 1 with lower bound {clipping_margin[0]} < "
                     f"upper bound {clipping_margin[1]}, but got {clipping_margin}."
                 )
-            self.clipping_margin = torch.tensor(clipping_margin)
             exp_kwargs["clipping_margin"] = list(clipping_margin)
+        self.clipping_margin = clipping_margin
 
-        model.mteb_model_meta = meta.model_copy(  # type: ignore[misc]
+        self._mteb_model_meta = meta.model_copy(
             update={
                 "output_dtypes": [output_dtype],
                 "experiment_kwargs": exp_kwargs,
@@ -72,7 +72,7 @@ class CompressionWrapper:
         )
         if embed_types and output_dtype in embed_types:
             msg = (
-                f"The model {model.mteb_model_meta.name} natively supports quantization to {output_dtype.value} and "
+                f"The model {meta.name} natively supports quantization to {output_dtype.value} and "
                 f"can be configured to return a compressed embedding vector without using the wrapper. Please note "
                 f"that performance on compressed embedding might be better when using compressed embeddings returned "
                 f"directly by the model."
@@ -82,9 +82,9 @@ class CompressionWrapper:
         logger.info("Initialized CompressionWrapper.")
 
     @property
-    def mteb_model_meta(self) -> ModelMeta | None:
-        """The wrapped model meta data."""
-        return self.model.mteb_model_meta
+    def mteb_model_meta(self) -> ModelMeta:
+        """The metadata for the compressed model."""
+        return self._mteb_model_meta
 
     def encode(
         self,
@@ -99,9 +99,9 @@ class CompressionWrapper:
     ) -> Array:
         """Encodes the given inputs using the encoder, then quantizes the embeddings.
 
-        Generates embeddings for the given inputs, then compresses them based on the specified output dtype. While
-        embeddings returned by this function are compressed to the value range determined by the output type, it returns
-        32- or 16-bit floats to avoid issues with potential downstream calculations and array conversions.
+        Generates embeddings for the given inputs, then compresses them based on the specified output dtype. Integer
+        codes are mapped back to the original embedding scale, so embeddings from separate calls can be compared. It
+        returns 32- or 16-bit floats to avoid issues with potential downstream calculations and array conversions.
 
         Args:
             inputs: Batch of inputs to encode.
@@ -140,7 +140,8 @@ class CompressionWrapper:
         """Compresses embeddings to represent each dimension with lower bit-precision.
 
         Takes full-precision embeddings as input and quantizes them to the chosen bit range. When quantizing to
-        integers, the minimum and maximum values per dimension need to be estimated first.
+        integers, the minimum and maximum values per dimension need to be estimated first. They differ between calls,
+        so the integer codes are mapped back to embedding values before returning.
 
         Args:
             embeddings: The embeddings to quantize.
@@ -175,17 +176,18 @@ class CompressionWrapper:
                 if self._quantization_level in [OutputDType.INT8, OutputDType.UINT8]  # noqa: PLR6201
                 else 4
             )
+            if embeddings.dtype not in {torch.float32, torch.float64}:
+                embeddings = embeddings.float()
             if self.clipping_margin is not None:
-                cutoffs = torch.quantile(embeddings, self.clipping_margin, dim=0)
+                margins = embeddings.new_tensor(self.clipping_margin)
+                cutoffs = torch.quantile(embeddings, margins, dim=0)
                 embeddings = torch.clip(embeddings, cutoffs[0], cutoffs[1])
             mins, maxs = self._get_min_max_per_dim(embeddings)
             steps = (maxs - mins) / (2**num_bits - 1)
-            subtract = (
-                0
-                if self._quantization_level in [OutputDType.UINT8, OutputDType.UINT4]  # noqa: PLR6201
-                else int(2**num_bits * 0.5)
-            )
-            quantized = torch.floor((embeddings - mins) / steps) - subtract
+            # Constant dimensions map to the lowest code without dividing by zero.
+            steps = torch.where(steps == 0, 1, steps)
+            codes = torch.round((embeddings - mins) / steps)
+            quantized = codes * steps + mins
         elif self._quantization_level == OutputDType.BINARY:
             quantized = torch.where(embeddings > 0, 1.0, 0.0)
         else:

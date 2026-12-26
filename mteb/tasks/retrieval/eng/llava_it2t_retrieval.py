@@ -16,7 +16,7 @@ class LLaVAIT2TRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="hit_rate_at_5",
-        date=("2024-07-06", "2024-02-26"),
+        date=("2024-02-26", "2024-07-06"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
         license="cc-by-4.0",
@@ -25,7 +25,7 @@ class LLaVAIT2TRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{lin-etal-2024-preflmr,
+@inproceedings{lin_preflmr_2024,
   address = {Bangkok, Thailand},
   author = {Lin, Weizhe  and
 Mei, Jingbiao  and

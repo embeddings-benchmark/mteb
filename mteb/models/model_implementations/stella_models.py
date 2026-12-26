@@ -4,7 +4,7 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 
 from .nvidia_models import nvidia_training_datasets
 
-STELLA_CITATION = """@misc{zhang2025jasperstelladistillationsota,
+STELLA_CITATION = """@misc{zhang_jasper_2025,
       title={Jasper and Stella: distillation of SOTA embedding models},
       author={Dun Zhang and Jiacheng Li and Ziyang Zeng and Fulong Wang},
       year={2025},
@@ -55,6 +55,7 @@ stella_en_400m = ModelMeta(
     loader_kwargs=dict(
         model_kwargs={"dtype": "auto"},
         trust_remote_code=True,
+        instruction_template="Instruct: {instruction}\nQuery: ",
         apply_instruction_to_passages=False,
     ),
     name="NovaSearch/stella_en_400M_v5",
@@ -83,6 +84,7 @@ stella_en_400m = ModelMeta(
     public_training_code="https://github.com/NovaSearch-Team/RAG-Retrieval/blob/c40f4638b705eb77d88305d2056901ed550f9f4b/rag_retrieval/train/embedding/README.md",
     public_training_data=None,
     citation=STELLA_CITATION,
+    extra_requirements_groups=["transformers<5"],
 )
 
 stella_en_1_5b = ModelMeta(
@@ -94,6 +96,7 @@ stella_en_1_5b = ModelMeta(
         # and use_cache=False skips that code path.
         config_kwargs={"use_cache": False},
         trust_remote_code=True,
+        instruction_template="Instruct: {instruction}\nQuery: ",
         apply_instruction_to_passages=False,
     ),
     name="NovaSearch/stella_en_1.5B_v5",
@@ -123,7 +126,7 @@ stella_en_1_5b = ModelMeta(
     public_training_code="https://github.com/NovaSearch-Team/RAG-Retrieval/blob/c40f4638b705eb77d88305d2056901ed550f9f4b/rag_retrieval/train/embedding/README.md",
     public_training_data=None,
     citation=STELLA_CITATION,
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )
 
 stella_large_zh_v3_1792d = ModelMeta(
@@ -138,7 +141,7 @@ stella_large_zh_v3_1792d = ModelMeta(
     n_embedding_parameters=21_635_072,
     memory_usage_mb=None,  # can't see on model card
     embed_dim=1792,
-    license="not specified",
+    license="mit",
     max_tokens=512,
     reference="https://huggingface.co/dunzhang/stella-large-zh-v3-1792d",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -197,7 +200,7 @@ stella_mrl_large_zh_v3_5_1792d = ModelMeta(
     embed_dim=1792,
     license="mit",
     max_tokens=512,
-    reference="https://huggingface.co/dunzhang/stella-large-zh-v3-1792d",
+    reference="https://huggingface.co/dunzhang/stella-mrl-large-zh-v3.5-1792d",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
     use_instructions=False,

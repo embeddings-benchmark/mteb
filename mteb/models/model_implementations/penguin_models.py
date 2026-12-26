@@ -86,7 +86,7 @@ class PenguinEncoderModel(AbsEncoder):
             return torch.cat(all_image_embeddings, dim=0)
 
 
-PENGUIN_CITATION = """@misc{zhang2026penguinvlexploringefficiencylimits,
+PENGUIN_CITATION = """@misc{zhang_penguin-vl_2026,
     title={Penguin-VL: Exploring the Efficiency Limits of VLM with LLM-based Vision Encoders},
     author={Boqiang Zhang and Lei Ke and Ruihan Yang and Qi Gao and Tianyuan Qu and Rossell Chen and Dong Yu and Leoweiliang},
     year={2026},
@@ -123,8 +123,5 @@ penguin_encoder = ModelMeta(
     model_type=["dense"],
     citation=PENGUIN_CITATION,
     contacts=None,
-    extra_requirements_groups=[
-        "transformers-v4",  # have rope init error with transformers v5
-        "flash_attention",
-    ],
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers<5"],
 )

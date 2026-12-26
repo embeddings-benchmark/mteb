@@ -12,7 +12,7 @@ class GlobeV3GenderClassification(AbsTaskClassification):
             "revision": "7020a6c14ec8a8e967013e04f2a695ead308bee1",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",
@@ -25,7 +25,7 @@ class GlobeV3GenderClassification(AbsTaskClassification):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{wang2024globe,
+@inproceedings{wang_globe_2024,
   author = {Wang, Wenbin and Song, Yang and Jha, Sanjay},
   booktitle = {Interspeech 2024},
   collection = {interspeech_2024},

@@ -16,7 +16,7 @@ RURI_V1_V2_PROMPTS = {
 }
 
 
-RURI_CITATION = r"""@article{Ruri,
+RURI_CITATION = r"""@article{tsukagoshi_ruri_2026,
   author = {Tsukagoshi, Hayato and Sasano, Ryohei},
   doi = {10.5715/jnlp.33.591},
   issn = {2185-8314},
@@ -76,7 +76,7 @@ cl_nagoya_ruri_v3_70m = ModelMeta(
     n_parameters=70002816,
     n_embedding_parameters=39321600,
     memory_usage_mb=140,
-    embed_dim=256,
+    embed_dim=384,
     license="apache-2.0",
     max_tokens=8192,
     reference="https://huggingface.co/cl-nagoya/ruri-v3-70m",

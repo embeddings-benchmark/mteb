@@ -7,7 +7,7 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 from .e5_models import ME5_TRAINING_DATA, model_prompts
 
 E5_NL_CITATION = """
-@inproceedings{banar2025mtebnle5nlembeddingbenchmark,
+@inproceedings{banar_mteb-nl_2026,
   address = {San Diego, California, United States},
   author = {Banar, Nikolay and Lotfi, Ehsan and Van Nooten, Jens and Arhiliuc, Cristina and Kliocaite, Marija and Daelemans, Walter},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},
@@ -67,7 +67,7 @@ e5_nl_base = ModelMeta(
     memory_usage_mb=237,
     embed_dim=768,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/clips/e5-base-trm-nl",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
@@ -95,7 +95,7 @@ e5_nl_large = ModelMeta(
     memory_usage_mb=1355,
     embed_dim=1024,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/clips/e5-large-trm-nl",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],

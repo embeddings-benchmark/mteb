@@ -40,18 +40,32 @@ length, valid frameworks, license, and degree of openness.
 :::mteb.models.MTEBModels
 
 
+## Hybrid Search
+
+:::mteb.HybridSearch
+
 ## Cache Wrappers
+
+:::mteb.models.cache_wrappers.CacheBackendProtocol
 
 :::mteb.models.CachedEmbeddingWrapper
 
-:::mteb.models.cache_wrappers.CacheBackendProtocol
+:::mteb.models.CachedMultiVectorWrapper
 
 :::mteb.models.cache_wrappers.cache_backends.NumpyCache
 
 :::mteb.models.cache_wrappers.cache_backends.FaissCache
 
+:::mteb.models.cache_wrappers.cache_backends.SparseCache
+
+:::mteb.models.cache_wrappers.cache_backends.MultiVectorCache
+
 :::mteb.models.cache_wrappers.cache_backends.USearchCache
 
+
+## Multi-vector Wrapper
+
+:::mteb.models.MultiVectorWrapper
 
 ## Compression Wrapper
 

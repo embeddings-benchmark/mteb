@@ -60,10 +60,6 @@ class _LanguageBindBase(AbsEncoder):
     OpenCLIP encoder across all LanguageBind variants, so the tokenization
     and text-projection path lives here.
 
-    Setup::
-
-        pip install mteb[languagebind]
-
     Note: a working FFmpeg installation is also required for video tasks.
     """
 
@@ -576,7 +572,7 @@ class LanguageBindOmniWrapper(AbsEncoder):
 
 
 _LANGUAGE_BIND_CITATION = r"""
-@inproceedings{zhu2024languagebind,
+@inproceedings{binzhu_languagebind_2024,
   archiveprefix = {arXiv},
   author = {Bin Zhu and Bin Lin and Munan Ning and Yang Yan and Jiaxi Cui and WANG HongFa and Yatian Pang and Wenhao Jiang and Junwu Zhang and Zongwei Li and Cai Wan Zhang and Zhifeng Li and Wei Liu and Li Yuan},
   booktitle = {The Twelfth International Conference on Learning Representations},
@@ -600,7 +596,14 @@ _LANGUAGE_BIND_COMMON = dict(
     citation=_LANGUAGE_BIND_CITATION,
     license="mit",
     reference="https://github.com/PKU-YuanGroup/LanguageBind",
-    extra_requirements_groups=["languagebind"],
+    # transformers<4.46 needs tokenizers 0.19, which cannot build for Python 3.15
+    extra_requirements_groups=[
+        "languagebind[video,audio]==0.1.0; python_version < '3.15'",
+        "datasets>=3.3.0,<5.0.0",
+        "librosa>=0.10.0",
+        "torchcodec>=0.1.0; sys_platform == 'linux'",
+        "transformers>=4.40.0,<4.46; python_version < '3.15'",
+    ],
     max_tokens=77,
     embed_dim=768,
 )

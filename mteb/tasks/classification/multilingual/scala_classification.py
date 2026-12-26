@@ -35,7 +35,7 @@ class ScalaClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{nielsen-2023-scandeval,
+@inproceedings{nielsen_scandeval_2023,
   address = {T{\'o}rshavn, Faroe Islands},
   author = {Nielsen, Dan},
   booktitle = {Proceedings of the 24th Nordic Conference on Computational Linguistics (NoDaLiDa)},
@@ -61,7 +61,7 @@ Fishel, Mark},
         for lang in self.dataset:
             # convert label to a 0/1 label
             labels = self.dataset[lang]["train"]["label"]
-            lab2idx = {lab: idx for idx, lab in enumerate(set(labels))}
+            lab2idx = {lab: idx for idx, lab in enumerate(sorted(set(labels)))}
             self.dataset[lang] = self.dataset[lang].map(
                 lambda x, lab2idx=lab2idx: {"label": lab2idx[x["label"]]},
                 remove_columns=["label"],

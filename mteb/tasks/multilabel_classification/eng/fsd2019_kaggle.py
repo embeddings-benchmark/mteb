@@ -18,7 +18,7 @@ class FSD2019KaggleMultilingualClassification(AbsTaskMultilabelClassification):
             "revision": "ff7e6d9e57951b90024fcb6d4aef95d97f4fc64e",
         },  # this is actually used to download the data
         type="AudioMultilabelClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs={"curated": ["eng-Latn"], "noisy": ["eng-Latn"]},
         main_score="lrap",
@@ -34,7 +34,7 @@ class FSD2019KaggleMultilingualClassification(AbsTaskMultilabelClassification):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@dataset{eduardo_fonseca_2020_3612637,
+@dataset{fonseca_fsdkaggle2019_2020,
   author = {Eduardo Fonseca and
 Manoj Plakal and
 Frederic Font and
@@ -84,7 +84,7 @@ class FSD2019KaggleMultilingualClassificationV2(AbsTaskMultilabelClassification)
             "revision": "ff7e6d9e57951b90024fcb6d4aef95d97f4fc64e",
         },  # this is actually used to download the data
         type="AudioMultilabelClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs={"curated": ["eng-Latn"], "noisy": ["eng-Latn"]},
         main_score="lrap",
@@ -100,7 +100,7 @@ class FSD2019KaggleMultilingualClassificationV2(AbsTaskMultilabelClassification)
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@dataset{eduardo_fonseca_2020_3612637,
+@dataset{fonseca_fsdkaggle2019_2020,
   author = {Eduardo Fonseca and
 Manoj Plakal and
 Frederic Font and

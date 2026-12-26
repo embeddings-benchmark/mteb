@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mteb.get_tasks import MTEBTasks
-
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
@@ -26,15 +24,9 @@ def _display_benchmarks(benchmarks: Sequence[Benchmark]) -> None:
     # place mteb first, then remaining
     sorted_mteb_benchmarks = mteb_b + remaining_b
 
-    # task ordering within each benchmark should be alphabetical
-    for st in sorted_mteb_benchmarks:
-        st.tasks = MTEBTasks(
-            sorted(st.tasks, key=lambda obj: obj.metadata.name.lower())
-        )
-
     for benchmark in sorted_mteb_benchmarks:
-        name = benchmark.name
-        _display_tasks(benchmark.tasks, name=name)
+        tasks = sorted(benchmark.tasks, key=lambda task: task.metadata.name.lower())
+        _display_tasks(tasks, name=benchmark.name)
 
 
 def _display_tasks(task_list: Iterable[AbsTask], name: str | None = None) -> None:

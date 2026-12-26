@@ -670,12 +670,12 @@ class UEmbedEncoder(AbsEncoder):
         second = torch.as_tensor(embeddings2)
         if first.is_sparse:
             return torch.sparse.sum(
-                first.coalesce() * second.coalesce(), dim=1
+                first.coalesce() * second.coalesce(), dim=-1
             ).to_dense()
         return (first * second).sum(dim=-1)
 
 
-UEMBED_CITATION = """@inproceedings{uembed2026,
+UEMBED_CITATION = """@inproceedings{song_uembed_2026,
   author = {Song, Tingyu and Li, Mingxin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Nie, Zhijie and Zhao, Yilun and Wu, Shu},
   booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
   doi = {10.18653/2026.emnlp-main.1419},
@@ -712,7 +712,7 @@ _COMMON_METADATA = dict(
     public_training_data=True,
     training_datasets=UEMBED_TRAINING_DATASETS,
     citation=UEMBED_CITATION,
-    extra_requirements_groups=["uembed"],
+    extra_requirements_groups=["qwen-vl-utils>=0.0.14", "transformers>=5.4.0,<6.0.0"],
 )
 
 uembed_2b = ModelMeta(

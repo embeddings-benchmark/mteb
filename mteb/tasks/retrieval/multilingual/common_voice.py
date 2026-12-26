@@ -1,10 +1,9 @@
-from collections import defaultdict
 from typing import Any
 
 import datasets
-from datasets import DatasetDict
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 # Language codes for Common Voice 17
@@ -184,7 +183,7 @@ _EVAL_LANGS_CV21 = {
 
 
 COMMON_VOICE_CITATION = r"""
-@inproceedings{ardila-etal-2020-common,
+@inproceedings{ardila_common_2020,
   archiveprefix = {arXiv},
   eprint = {1912.06670},
   title = {Common Voice: A Massively-Multilingual Speech Corpus},
@@ -221,7 +220,6 @@ COMMON_VOICE_CITATION = r"""
   pages = {4218--4222},
   language = {eng},
   ISBN = {979-10-95546-34-4},
-  abstract = {The Common Voice corpus is a massively-multilingual collection of transcribed speech intended for speech technology research and development. Common Voice is designed for Automatic Speech Recognition purposes but can be useful in other domains (e.g. language identification). To achieve scale and sustainability, the Common Voice project employs crowdsourcing for both data collection and data validation. The most recent release includes 29 languages, and as of November 2019 there are a total of 38 languages collecting data. Over 50,000 individuals have participated so far, resulting in 2,500 hours of collected audio. To our knowledge this is the largest audio corpus in the public domain for speech recognition, both in terms of number of hours and number of languages. As an example use case for Common Voice, we present speech recognition experiments using Mozilla{'}s DeepSpeech Speech-to-Text toolkit. By applying transfer learning from a source English model, we find an average Character Error Rate improvement of 5.99 {\ensuremath{\pm}} 5.48 for twelve target languages (German, French, Italian, Turkish, Catalan, Slovenian, Welsh, Irish, Breton, Tatar, Chuvash, and Kabyle). For most of these languages, these are the first ever published results on end-to-end Automatic Speech Recognition.},
 }
 """
 
@@ -255,9 +253,7 @@ class CommonVoiceMini17A2TRetrieval(AbsTaskRetrieval):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -296,9 +292,12 @@ class CommonVoiceMini17A2TRetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
@@ -330,9 +329,7 @@ class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -368,9 +365,12 @@ class CommonVoiceMini17T2ARetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
@@ -402,9 +402,7 @@ class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -443,9 +441,12 @@ class CommonVoiceMini21A2TRetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )
 
 
 class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
@@ -477,9 +478,7 @@ class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
         """Load dataset from HuggingFace hub"""
         if self.data_loaded:
             return
-        self.corpus = defaultdict(DatasetDict)
-        self.queries = defaultdict(DatasetDict)
-        self.relevant_docs = defaultdict(DatasetDict)
+        self.dataset = {}
         self.dataset_transform()
         self.data_loaded = True
 
@@ -515,6 +514,9 @@ class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
                     str(row[id_col]): {str(row[id_col]): 1} for row in lang_dataset
                 }
 
-                self.corpus[lang][split] = corpus_ds
-                self.queries[lang][split] = queries_ds
-                self.relevant_docs[lang][split] = relevant_docs_
+                self.dataset.setdefault(lang, {})[split] = RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=queries_ds,
+                    relevant_docs=relevant_docs_,
+                    top_ranked=None,
+                )

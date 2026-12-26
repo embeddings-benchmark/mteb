@@ -75,7 +75,7 @@ def parse_args():
         "--model_name_file",
         type=str,
         default=None,
-        help="Filename containing space-separated model names to test.",
+        help="Filename containing newline-separated model names to test.",
     )
 
     return parser.parse_args()
@@ -99,7 +99,9 @@ if __name__ == "__main__":
         model_name_file = Path(args.model_name_file)
         if model_name_file.exists():
             with model_name_file.open(encoding="utf-8") as f:
-                all_model_names = f.read().strip().split()
+                all_model_names = [
+                    line.strip() for line in f.read().splitlines() if line.strip()
+                ]
         else:
             logger.warning(
                 f"Model name file {args.model_name_file} does not exist. Exiting."

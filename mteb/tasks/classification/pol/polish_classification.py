@@ -25,7 +25,7 @@ class CbdClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@proceedings{ogr:kob:19:poleval,
+@proceedings{ogrodniczuk_proceedings_2019,
   address = {Warsaw, Poland},
   editor = {Maciej Ogrodniczuk and Łukasz Kobyliński},
   isbn = {978-83-63159-28-3},
@@ -62,7 +62,7 @@ class CbdClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@proceedings{ogr:kob:19:poleval,
+@proceedings{ogrodniczuk_proceedings_2019,
   address = {Warsaw, Poland},
   editor = {Maciej Ogrodniczuk and Łukasz Kobyliński},
   isbn = {978-83-63159-28-3},
@@ -72,7 +72,7 @@ class CbdClassificationV2(AbsTaskClassification):
   year = {2019},
 }
 """,
-        adapted_from=["CbdClassification"],
+        adapted_from=["CBD"],
     )
 
 
@@ -100,7 +100,7 @@ class PolEmo2InClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{kocon-etal-2019-multi,
+@inproceedings{kocon_multi-level_2019,
   address = {Hong Kong, China},
   author = {Koco{\'n}, Jan  and
 Mi{\l}kowski, Piotr  and
@@ -143,7 +143,7 @@ class PolEmo2InClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{kocon-etal-2019-multi,
+@inproceedings{kocon_multi-level_2019,
   address = {Hong Kong, China},
   author = {Koco{\'n}, Jan  and
 Mi{\l}kowski, Piotr  and
@@ -158,7 +158,7 @@ Za{\'s}ko-Zieli{\'n}ska, Monika},
   year = {2019},
 }
 """,
-        adapted_from=["PolEmo2InClassification"],
+        adapted_from=["PolEmo2.0-IN"],
     )
 
 
@@ -189,7 +189,7 @@ class PolEmo2OutClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{kocon-etal-2019-multi,
+@inproceedings{kocon_multi-level_2019,
   address = {Hong Kong, China},
   author = {Koco{\'n}, Jan  and
 Mi{\l}kowski, Piotr  and
@@ -233,7 +233,7 @@ class PolEmo2OutClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{kocon-etal-2019-multi,
+@inproceedings{kocon_multi-level_2019,
   address = {Hong Kong, China},
   author = {Koco{\'n}, Jan  and
 Mi{\l}kowski, Piotr  and
@@ -248,7 +248,7 @@ Za{\'s}ko-Zieli{\'n}ska, Monika},
   year = {2019},
 }
 """,
-        adapted_from=["PolEmo2OutClassification"],
+        adapted_from=["PolEmo2.0-OUT"],
     )
 
 
@@ -278,7 +278,7 @@ class AllegroReviewsClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{rybak-etal-2020-klej,
+@inproceedings{rybak_klej_2020,
   address = {Online},
   author = {Rybak, Piotr  and
 Mroczkowski, Robert  and
@@ -328,7 +328,7 @@ class AllegroReviewsClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{rybak-etal-2020-klej,
+@inproceedings{rybak_klej_2020,
   address = {Online},
   author = {Rybak, Piotr  and
 Mroczkowski, Robert  and
@@ -348,14 +348,14 @@ Tetreault, Joel},
   year = {2020},
 }
 """,
-        adapted_from=["AllegroReviewsClassification"],
+        adapted_from=["AllegroReviews"],
     )
 
 
 class PacClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="PAC",
-        description="Polish Paraphrase Corpus",
+        description="Polish Abusive Clauses Dataset (PAC): binary classification of whether a clause in a Polish consumer contract is abusive (unfair).",
         reference="https://openreview.net/forum?id=CZAd_6uiUx0",
         dataset={
             "path": "mteb/PAC",
@@ -375,7 +375,7 @@ class PacClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{augustyniak2022waydesigningcompilinglepiszcze,
+@inproceedings{augustyniak_this_2022,
   archiveprefix = {arXiv},
   author = {Lukasz Augustyniak and Kamil Tagowski and Albert Sawczyn and Denis Janiak and Roman Bartusiak and Adrian Dominik Szymczak and Arkadiusz Janz and Piotr Szyma{\'n}ski and Marcin W{\k{a}}troba and Miko{\l}aj Morzy and Tomasz Jan Kajdanowicz and Maciej Piasecki},
   booktitle = {Thirty-sixth Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
@@ -392,7 +392,7 @@ class PacClassification(AbsTaskClassification):
 class PacClassificationV2(AbsTaskClassification):
     metadata = TaskMetadata(
         name="PAC.v2",
-        description="Polish Paraphrase Corpus This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
+        description="Polish Abusive Clauses Dataset (PAC): binary classification of whether a clause in a Polish consumer contract is abusive (unfair). This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
         reference="https://openreview.net/forum?id=CZAd_6uiUx0",
         dataset={
             "path": "mteb/pac",
@@ -412,7 +412,7 @@ class PacClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{augustyniak2022waydesigningcompilinglepiszcze,
+@inproceedings{augustyniak_this_2022,
   archiveprefix = {arXiv},
   author = {Lukasz Augustyniak and Kamil Tagowski and Albert Sawczyn and Denis Janiak and Roman Bartusiak and Adrian Dominik Szymczak and Arkadiusz Janz and Piotr Szyma{\'n}ski and Marcin W{\k{a}}troba and Miko{\l}aj Morzy and Tomasz Jan Kajdanowicz and Maciej Piasecki},
   booktitle = {Thirty-sixth Conference on Neural Information Processing Systems Datasets and Benchmarks Track},
@@ -422,5 +422,5 @@ class PacClassificationV2(AbsTaskClassification):
   year = {2022},
 }
 """,
-        adapted_from=["PacClassification"],
+        adapted_from=["PAC"],
     )

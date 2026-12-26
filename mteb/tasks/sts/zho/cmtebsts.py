@@ -10,7 +10,7 @@ class ATEC(AbsTaskSTS):
             "revision": "0f319b1142f28d00e055a6770f3f726ae9b7d865",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://doi.org/10.1145/3626772.3657878",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -25,7 +25,7 @@ class ATEC(AbsTaskSTS):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -53,7 +53,7 @@ class BQ(AbsTaskSTS):
             "revision": "e3dda5e115e487b39ec7e618c0c6a29137052a55",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://doi.org/10.1145/3626772.3657878",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -68,7 +68,7 @@ class BQ(AbsTaskSTS):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -96,7 +96,7 @@ class LCQMC(AbsTaskSTS):
             "revision": "17f9b096f80380fce5ed12a9be8be7784b337daf",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://doi.org/10.1145/3626772.3657878",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -111,7 +111,7 @@ class LCQMC(AbsTaskSTS):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -139,7 +139,7 @@ class PAWSX(AbsTaskSTS):
             "revision": "bd129d4230ee0551b5469c566bced8da75abae0a",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://doi.org/10.1145/3626772.3657878",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -154,7 +154,7 @@ class PAWSX(AbsTaskSTS):
         dialect=[],
         sample_creation="human-translated",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -182,7 +182,7 @@ class STSB(AbsTaskSTS):
             "revision": "e036defee8f190911de6fc825a944b928c8cda53",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://doi.org/10.1145/3626772.3657878",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -197,7 +197,7 @@ class STSB(AbsTaskSTS):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -225,7 +225,7 @@ class AFQMC(AbsTaskSTS):
             "revision": "b44c3b011063adb25877c13823db83bb193913c4",
         },
         description="A Chinese dataset for textual relatedness",
-        reference="https://aclanthology.org/2021.emnlp-main.357",
+        reference="https://aclanthology.org/2020.coling-main.419",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -240,24 +240,48 @@ class AFQMC(AbsTaskSTS):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{raghu-etal-2021-end,
-  address = {Online and Punta Cana, Dominican Republic},
-  author = {Raghu, Dinesh  and
-Agarwal, Shantanu  and
-Joshi, Sachindra  and
-{Mausam}},
-  booktitle = {Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing},
-  doi = {10.18653/v1/2021.emnlp-main.357},
-  editor = {Moens, Marie-Francine  and
-Huang, Xuanjing  and
-Specia, Lucia  and
-Yih, Scott Wen-tau},
-  month = nov,
-  pages = {4348--4366},
-  publisher = {Association for Computational Linguistics},
-  title = {End-to-End Learning of Flowchart Grounded Task-Oriented Dialogs},
-  url = {https://aclanthology.org/2021.emnlp-main.357},
-  year = {2021},
+@inproceedings{xu_clue_2020,
+  address = {Barcelona, Spain (Online)},
+  author = {Xu, Liang  and
+Hu, Hai and
+Zhang, Xuanwei and
+Li, Lu and
+Cao, Chenjie and
+Li, Yudong and
+Xu, Yechen and
+Sun, Kai and
+Yu, Dian and
+Yu, Cong and
+Tian, Yin and
+Dong, Qianqian and
+Liu, Weitang and
+Shi, Bo and
+Cui, Yiming and
+Li, Junyi and
+Zeng, Jun and
+Wang, Rongzhao and
+Xie, Weijian and
+Li, Yanting and
+Patterson, Yina and
+Tian, Zuoyu and
+Zhang, Yiwen and
+Zhou, He and
+Liu, Shaoweihua and
+Zhao, Zhe and
+Zhao, Qipeng and
+Yue, Cong and
+Zhang, Xinrui and
+Yang, Zhengliang and
+Richardson, Kyle and
+Lan, Zhenzhong },
+  booktitle = {Proceedings of the 28th International Conference on Computational Linguistics},
+  doi = {10.18653/v1/2020.coling-main.419},
+  month = dec,
+  pages = {4762--4772},
+  publisher = {International Committee on Computational Linguistics},
+  title = {{CLUE}: A {C}hinese Language Understanding Evaluation Benchmark},
+  url = {https://aclanthology.org/2020.coling-main.419},
+  year = {2020},
 }
 """,
     )
@@ -288,7 +312,7 @@ class QBQTC(AbsTaskSTS):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
+        bibtex_citation=None,
     )
 
     min_score = 0

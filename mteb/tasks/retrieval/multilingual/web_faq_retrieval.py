@@ -43,7 +43,7 @@ _LANGUAGES = {
     "slv": ["slv-Latn"],
     "spa": ["spa-Latn"],
     "sqi": ["sqi-Latn"],
-    "srp": ["srp-Cyrl"],
+    "srp": ["srp-Cyrl", "srp-Latn"],
     "swe": ["swe-Latn"],
     "tgl": ["tgl-Latn"],
     "tha": ["tha-Thai"],
@@ -79,7 +79,7 @@ class WebFAQRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{dinzinger2025webfaq,
+@inproceedings{dinzinger_webfaq_2025,
   author = {Dinzinger, Michael and Caspari, Laura and Ghosh Dastidar, Kanishka and Mitrović, Jelena and Granitzer, Michael},
   booktitle = {Proceedings of the 48th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR ’25},

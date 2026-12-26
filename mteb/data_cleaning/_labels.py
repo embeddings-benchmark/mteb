@@ -15,18 +15,21 @@ from ._filtering import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Collection, Iterable, Sequence
 
     from mteb.types import HFSubset
 
     from ._filtering import KeepRowsFn, Normalization, T
 
 
-def _keep_labelled(rows: Iterable[tuple[str, ...]]) -> list[int]:
+def _keep_labelled(
+    rows: Iterable[tuple[str, ...]], reference: Collection[bytes] = ()
+) -> list[int]:
     """Keep the rows that carry a label.
 
     Args:
         rows: The comparable content of each row, one tuple per row, with the row's label as its last entry.
+        reference: Unused, as each row is judged on its own label.
 
     Returns:
         The indices of the rows whose label is not empty.
@@ -34,11 +37,14 @@ def _keep_labelled(rows: Iterable[tuple[str, ...]]) -> list[int]:
     return [i for i, row in enumerate(rows) if row[-1]]
 
 
-def _keep_agreeing_labels(rows: Iterable[tuple[str, ...]]) -> list[int]:
+def _keep_agreeing_labels(
+    rows: Iterable[tuple[str, ...]], reference: Collection[bytes] = ()
+) -> list[int]:
     """Keep the rows whose content carries no label other than theirs.
 
     Args:
         rows: The comparable content of each row, one tuple per row, with the row's label as its last entry.
+        reference: Unused, as the labels are compared within the rows themselves.
 
     Returns:
         The indices of the rows whose content is labelled the same way wherever it occurs. A row carrying no

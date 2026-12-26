@@ -19,7 +19,7 @@ class BirdSetMultilabelClassification(AbsTaskMultilabelClassification):
             "revision": "bdaa5020a8dc594a9a1d3b344e6ca9dbfaa33c74",
         },
         type="AudioMultilabelClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test_5s"],
         eval_langs=["zxx-Zxxx"],
         main_score="lrap",
@@ -32,7 +32,7 @@ class BirdSetMultilabelClassification(AbsTaskMultilabelClassification):
         modalities=["audio"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{rauch2024birdsetlargescaledatasetaudio,
+@inproceedings{rauch_birdset_2025,
   archiveprefix = {arXiv},
   author = {Lukas Rauch and Raphael Schwinger and Moritz Wirth and Ren{\'e} Heinrich and Denis Huseljic and Marek Herde and Jonas Lange and Stefan Kahl and Bernhard Sick and Sven Tomforde and Christoph Scholz},
   booktitle = {The Thirteenth International Conference on Learning Representations},

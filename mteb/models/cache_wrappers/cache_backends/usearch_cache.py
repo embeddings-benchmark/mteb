@@ -40,38 +40,43 @@ class USearchCache:
         logger.info(f"Initialized USearch VectorCacheMap in {self.directory}")
         self.load()
 
-    def add(self, items: list[dict[str, Any]], vectors: Array) -> None:
-        """Add vectors to the USearch index."""
+    def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+        """Add one vector per item to the USearch index."""
         from usearch.index import Index
 
-        if vectors.ndim == 1:
+        if vectors.ndim == 1 and len(item) == 1:
             vectors = vectors[None, :]
-        if self.vector_dim is None:
-            self.vector_dim = vectors.shape[1]
-        elif vectors.shape[1] != self.vector_dim:
-            raise ValueError(
-                f"Vector dimension {vectors.shape[1]} does not match the cache dimension {self.vector_dim}."
-            )
+        if vectors.ndim != 2 or len(vectors) != len(item):
+            msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
+            raise ValueError(msg)
+        if not item:
+            return
+        dim = int(vectors.shape[1])
+        if not dim or (self.vector_dim is not None and dim != self.vector_dim):
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
+            raise ValueError(msg)
+
+        next_key = len(self.hash_to_index)
+        pending: dict[str, int] = {}
+        vectors_to_add: list[Array] = []
+        for entry, vector in zip(item, vectors, strict=True):
+            item_hash = hash_item(entry)
+            if item_hash in self.hash_to_index or item_hash in pending:
+                continue
+            pending[item_hash] = next_key + len(vectors_to_add)
+            vectors_to_add.append(vector)
+        if not vectors_to_add:
+            return
         index = self.index
         if index is None:
-            index = self.index = Index(ndim=self.vector_dim, metric="l2sq", dtype="f32")
-
-        keys: list[int] = []
-        vectors_to_add = []
-        next_key = len(self.hash_to_index)
-        for item, vector in zip(items, vectors, strict=True):
-            item_hash = hash_item(item)
-            if item_hash in self.hash_to_index:
-                continue
-            self.hash_to_index[item_hash] = next_key
-            keys.append(next_key)
-            vectors_to_add.append(vector)
-            next_key += 1
-        if len(vectors_to_add) > 0:
-            index.add(
-                np.asarray(keys, dtype=np.uint64),
-                np.vstack(vectors_to_add).astype(np.float32),
-            )
+            index = Index(ndim=dim, metric="l2sq", dtype="f32")
+        index.add(
+            np.fromiter(pending.values(), dtype=np.uint64),
+            np.vstack(vectors_to_add).astype(np.float32),
+        )
+        self.index = index
+        self.vector_dim = dim
+        self.hash_to_index.update(pending)
 
     def get_vector(self, item: dict[str, Any]) -> Array | None:
         """Retrieve vector from index by hash."""

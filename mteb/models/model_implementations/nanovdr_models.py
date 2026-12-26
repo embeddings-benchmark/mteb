@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-NANOVDR_CITATION = """@inproceedings{nanovdr2026,
+NANOVDR_CITATION = """@inproceedings{liu_nanovdr_2026,
   author = {Liu, Zhuchenyang and Zhang, Yao and Xiao, Yu},
   booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
   doi = {10.18653/2026.emnlp-main.71},
@@ -290,5 +290,5 @@ nanovdr_s_multi = ModelMeta(
         "VidoreArxivQARetrieval",
     },
     citation=NANOVDR_CITATION,
-    extra_requirements_groups=["qwen-vl"],
+    extra_requirements_groups=["qwen-vl-utils>=0.0.14", "transformers>=4.57.0"],
 )

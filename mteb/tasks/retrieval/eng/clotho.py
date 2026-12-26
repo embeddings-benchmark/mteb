@@ -1,10 +1,11 @@
 from collections import defaultdict
 from typing import Any
 
-from datasets import Dataset, DatasetDict, load_dataset
+from datasets import Dataset, load_dataset
 from tqdm.auto import tqdm
 
 from mteb.abstasks.retrieval import AbsTaskRetrieval
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
 
 
@@ -31,7 +32,7 @@ class ClothoA2TRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{drossos2019clothoaudiocaptioningdataset,
+@inproceedings{drossos_clotho_2020,
   author = {Drossos, Konstantinos and Lipping, Samuel and Virtanen, Tuomas},
   booktitle = {ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp40776.2020.9052990},
@@ -67,9 +68,16 @@ class ClothoA2TRetrieval(AbsTaskRetrieval):
                 corpus_data["text"].append(text)
                 qrels_dict[index][doc_id] = 1
 
-        self.corpus = DatasetDict({"test": Dataset.from_dict(corpus_data)})
-        self.queries = DatasetDict({"test": queries_ds})
-        self.relevant_docs = {"test": qrels_dict}
+        self.dataset = {
+            "default": {
+                "test": RetrievalSplitData(
+                    corpus=Dataset.from_dict(corpus_data),
+                    queries=queries_ds,
+                    relevant_docs=qrels_dict,
+                    top_ranked=None,
+                )
+            }
+        }
         self.data_loaded = True
 
 
@@ -101,7 +109,7 @@ class ClothoA2TRetrievalV2(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{drossos2019clothoaudiocaptioningdataset,
+@inproceedings{drossos_clotho_2020,
   author = {Drossos, Konstantinos and Lipping, Samuel and Virtanen, Tuomas},
   booktitle = {ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp40776.2020.9052990},
@@ -140,7 +148,7 @@ class ClothoT2ARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{drossos2019clothoaudiocaptioningdataset,
+@inproceedings{drossos_clotho_2020,
   author = {Drossos, Konstantinos and Lipping, Samuel and Virtanen, Tuomas},
   booktitle = {ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp40776.2020.9052990},
@@ -176,9 +184,16 @@ class ClothoT2ARetrieval(AbsTaskRetrieval):
                 queries_data["text"].append(text)
                 qrels_dict[query_id][index] = 1
 
-        self.corpus = DatasetDict({"test": corpus_ds})
-        self.queries = DatasetDict({"test": Dataset.from_dict(queries_data)})
-        self.relevant_docs = {"test": qrels_dict}
+        self.dataset = {
+            "default": {
+                "test": RetrievalSplitData(
+                    corpus=corpus_ds,
+                    queries=Dataset.from_dict(queries_data),
+                    relevant_docs=qrels_dict,
+                    top_ranked=None,
+                )
+            }
+        }
         self.data_loaded = True
 
 
@@ -210,7 +225,7 @@ class ClothoT2ARetrievalV2(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{drossos2019clothoaudiocaptioningdataset,
+@inproceedings{drossos_clotho_2020,
   author = {Drossos, Konstantinos and Lipping, Samuel and Virtanen, Tuomas},
   booktitle = {ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp40776.2020.9052990},

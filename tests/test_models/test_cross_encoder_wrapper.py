@@ -1,3 +1,4 @@
+import sys
 from typing import Any
 
 import numpy as np
@@ -52,7 +53,12 @@ def test_low_precision_scoring_head_runs_in_fp32():
     """bf16 logits collapse nearby scores into ties, so the head is computed in fp32."""
     cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L2-v2", device="cpu")
     # cast after loading: model_kwargs needs sentence-transformers>=4
-    cross_encoder.model.to(torch.bfloat16)
+    # Native bf16 matmul in BERT can crash Windows runners with 0xc000001d.
+    model = cross_encoder.model
+    if sys.platform == "win32":
+        model.classifier.to(torch.bfloat16)
+    else:
+        model.to(torch.bfloat16)
     pairs = [("what is a cat", "a small feline"), ("what is a cat", "a loyal pet")]
     CrossEncoderWrapper(cross_encoder)
 

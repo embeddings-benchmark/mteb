@@ -7,7 +7,7 @@ class MusicGenreClustering(AbsTaskClustering):
     metadata = TaskMetadata(
         name="MusicGenreClustering",
         description="Clustering music recordings in 9 different genres.",
-        reference="https://www-ai.cs.tu-dortmund.de/audio.html",
+        reference="https://ismir2005.ismir.net/proceedings/2117.pdf",
         dataset={
             "path": "mteb/music-genre",
             "revision": "eb78950d473b87812357c207bae9c36779383e09",
@@ -26,7 +26,7 @@ class MusicGenreClustering(AbsTaskClustering):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{homburg2005benchmark,
+@inproceedings{homburg_benchmark_2005,
   author = {Homburg, Helge and Mierswa, Ingo and M{\"o}ller, B{\"u}lent and Morik, Katharina and Wurst, Michael},
   booktitle = {ISMIR},
   pages = {528--531},
