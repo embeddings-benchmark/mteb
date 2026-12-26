@@ -12,7 +12,7 @@ class HUMEArxivClusteringP2P(AbsTaskClusteringLegacy):
             "revision": "6d2f0e9d4f4a51cb54332acaef10478928f0fed8",
         },
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],

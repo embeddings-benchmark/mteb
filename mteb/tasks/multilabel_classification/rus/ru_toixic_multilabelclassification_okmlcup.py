@@ -14,7 +14,7 @@ class RuToxicOKMLCUPMultilabelClassification(AbsTaskMultilabelClassification):
         description="On the Odnoklassniki social network, users post a huge number of comments of various directions and nature every day.",
         reference="https://cups.online/ru/contests/okmlcup2020",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["rus-Cyrl"],
