@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import functools
 import logging
 import warnings
 from pathlib import Path
@@ -35,7 +36,7 @@ from mteb.timing import TimingStack
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
     from typing import TypeAlias
 
     from sentence_transformers import (
@@ -614,8 +615,15 @@ def evaluate(  # noqa: PLR0913
     _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
+    # Load the model when a task first needs it, and share it between all tasks.
+    load_model: Callable[[], MTEBModels] = (
+        functools.cache(model.load_model)
+        if isinstance(model, ModelMeta)
+        else lambda: model
+    )
+
     return _evaluate_resolved(
-        model,
+        load_model,
         run_meta,
         tasks,
         co2_tracker=co2_tracker,
@@ -632,7 +640,7 @@ def evaluate(  # noqa: PLR0913
 
 
 def _evaluate_resolved(  # noqa: PLR0913
-    model: MTEBModels | ModelMeta,
+    load_model: Callable[[], MTEBModels],
     meta: ModelMeta,
     tasks: AbsTask | Iterable[AbsTask],
     *,
@@ -668,7 +676,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
 
         results = _evaluate_resolved(
-            model,
+            load_model,
             meta,
             tasks.metadata.tasks,
             co2_tracker=co2_tracker,
@@ -719,7 +727,7 @@ def _evaluate_resolved(  # noqa: PLR0913
         for task in tasks_tqdm:
             tasks_tqdm.set_description(f"Evaluating task {task.metadata.name}")
             _res = _evaluate_resolved(
-                model,
+                load_model,
                 meta,
                 task,
                 co2_tracker=co2_tracker,
@@ -764,15 +772,8 @@ def _evaluate_resolved(  # noqa: PLR0913
 
     if raise_error is False:
         try:
-            if isinstance(model, ModelMeta):
-                logger.info(
-                    f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
-                )
-                model = model.load_model()
-                logger.info("✓ Model loaded")
-
             result = _evaluate_task(
-                model=model,
+                model=load_model(),
                 splits=missing_eval,
                 task=task,
                 co2_tracker=co2_tracker,
@@ -790,15 +791,8 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
             result = TaskError(task_name=task.metadata.name, exception=str(e))
     else:
-        if isinstance(model, ModelMeta):
-            logger.info(
-                f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
-            )
-            model = model.load_model()
-            logger.info("✓ Model loaded")
-
         result = _evaluate_task(
-            model=model,
+            model=load_model(),
             splits=missing_eval,
             task=task,
             co2_tracker=co2_tracker,

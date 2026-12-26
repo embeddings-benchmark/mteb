@@ -735,6 +735,31 @@ def test_evaluate_model_meta_load_error():
     assert "Failed to download model weights" in str(results.exceptions[0].exception)
 
 
+@pytest.mark.parametrize("raise_error", [True, False])
+def test_evaluate_loads_model_meta_once(tmp_path: Path, raise_error: bool):
+    """Test that all tasks share one loaded model, and that cached results do not load it"""
+    loaded = []
+
+    def loader(*args: Any, **kwargs: Any):
+        loaded.append(RandomEncoderBaseline(*args, **kwargs))
+        return loaded[-1]
+
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"loader": loader}
+    )
+    tasks = [MockClassificationTask(), MockRetrievalTask(), MockAggregatedTask()]
+    cache = ResultCache(tmp_path)
+
+    results = mteb.evaluate(
+        meta, tasks, cache=cache, raise_error=raise_error, co2_tracker=False
+    )
+    assert len(results.task_results) == len(tasks)
+    assert len(loaded) == 1
+
+    mteb.evaluate(meta, tasks, cache=cache, raise_error=raise_error, co2_tracker=False)
+    assert len(loaded) == 1
+
+
 def test_evaluate_unloads_data_when_not_preloaded():
     """Test that evaluate() unloads data when it was not preloaded."""
     model = MockSentenceTransformer()
