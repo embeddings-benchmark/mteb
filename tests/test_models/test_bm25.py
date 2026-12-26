@@ -89,3 +89,21 @@ def test_bm25_token_pattern_unchanged_without_combining_marks():
         token_pattern=_token_pattern(),
     )
     assert patched == default
+
+
+def test_bm25_tokenizer_uses_trigrams_for_unspaced_alphabetic_scripts():
+    pytest.importorskip("bm25s", reason="bm25s not installed")
+    from mteb.models.model_implementations.bm25 import BM25Tokenizer
+
+    # Thai is written without spaces between words, in an alphabet of a few dozen
+    # letters, so single characters say little about a document. Trigrams stay
+    # within whitespace-separated runs, and zero-width spaces are dropped.
+    tokenizer = BM25Tokenizer(language="tha", freq_threshold=0)
+    vocab = set(tokenizer.fit_transform(["ภาษา\u200bไทย\nก"]).vocab)
+    assert vocab == {"ภาษ", "าษา", "ษาไ", "าไท", "ไทย", "ก"}
+    query = tokenizer.transform(["ไทย"])
+    assert [list(query.vocab)[i] for i in query.ids[0]] == ["ไทย"]
+
+    # Chinese keeps character unigrams.
+    tokenizer = BM25Tokenizer(language="zho", freq_threshold=0)
+    assert set(tokenizer.fit_transform(["中文维基"]).vocab) == {"中", "文", "维", "基"}
