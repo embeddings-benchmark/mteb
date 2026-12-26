@@ -15,7 +15,7 @@ class RuNLUIntentClassification(AbsTaskClassification):
         ),
         reference="https://doi.org/10.1007/978-981-15-9323-9_15",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs={
