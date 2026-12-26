@@ -91,6 +91,7 @@ promptriever_llama2 = ModelMeta(
     max_tokens=4096,
     embed_dim=4096,
     license="apache-2.0",
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets=set(
         # "samaya-ai/msmarco-w-instructions"
     ),

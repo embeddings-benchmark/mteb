@@ -184,6 +184,7 @@ repllama_llama2_original = ModelMeta(
     open_weights=True,
     revision="01c7f73d771dfac7d292323805ebc428287df4f9-6097554dfe6e7d93e92f55010b678bcca1e233a8",  # base-peft revision
     release_date="2023-10-11",
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets={
         # "Tevatron/msmarco-passage-aug",
         "mMARCO-NL",  # translation not trained on
@@ -232,6 +233,7 @@ repllama_llama2_reproduced = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets=None,
     extra_requirements_groups=["peft>=0.11.0"],
 )
