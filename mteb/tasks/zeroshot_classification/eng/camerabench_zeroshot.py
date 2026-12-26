@@ -7,7 +7,7 @@ phrasing it ranks first (video as the query, phrasings as the corpus) belongs to
 Prompt handling: every tag has `len(templates)` phrasings and each phrasing is its own corpus document; a query is
 correct if the top-ranked document is any phrasing of its tag (max over phrasings). Every tag has the same number
 of phrasings, so chance stays 1 / number of tags. Phrasings were fixed before any model was run and are not tuned.
-Main score: balanced accuracy (macro recall over tags), as for the probes, because the test split is imbalanced.
+Main score: macro recall over tags (also called balanced accuracy), as for the probes, because the test split is imbalanced.
 """
 
 from __future__ import annotations
@@ -295,7 +295,7 @@ PHRASING_SETS: dict[str, dict[str, list[str]]] = {
 _STATS_NOTE = (
     "Zero-shot variant of the matching probe: no support set; the model ranks three natural-language phrasings per tag "
     "against the clip and the top-ranked phrasing decides the predicted tag (max over phrasings). Same clips and "
-    "source-grouped test split as the probe. The main score is balanced accuracy (macro recall over tags) with phrasing "
+    "source-grouped test split as the probe. The main score is macro recall over tags (balanced accuracy) with phrasing "
     "set A; the plain accuracy is reported too. Two further phrasing sets (B: terse labels, C: plain language without "
     "cinematography terms) and calibration, shuffle and bias controls are reported as extra scores from the same encode. "
     "Chance is 1 / number of tags."
@@ -352,14 +352,14 @@ class _CameraBenchZeroShotBase(AbsTaskRetrieval):
     ) -> dict[str, float]:
         """Score every phrasing set from the one retrieval result (the corpus holds all sets, so clips are encoded once).
 
-        `balanced_accuracy` and `accuracy` are the registered main scores: set A, max over its phrasings (the tag of the
+        `macro_recall` and `accuracy` are the registered main scores: set A, max over its phrasings (the tag of the
         best-matching phrasing is the prediction), macro recall over the tags present in the test split. The retrieval
         metrics of the base class (ndcg, recall, ...) rank all sets together and are not meaningful here.
         Controls, all from the same similarities, no re-encoding:
-          balanced_accuracy_set{A,B,C}   wording sets; _setmean / _setmin / _setmax summarise them
-          balanced_accuracy_meanagg_set* mean instead of max over a tag's phrasings
-          balanced_accuracy_calibrated_set*  per-tag mean over the test clips subtracted first (transductive, unlabeled)
-          balanced_accuracy_shuffled_setA    gold labels permuted (20 fixed seeds, mean): should sit at 1 / number of tags
+          macro_recall_set{A,B,C}   wording sets; _setmean / _setmin / _setmax summarise them
+          macro_recall_meanagg_set* mean instead of max over a tag's phrasings
+          macro_recall_calibrated_set*  per-tag mean over the test clips subtracted first (transductive, unlabeled)
+          macro_recall_shuffled_setA    gold labels permuted (20 fixed seeds, mean): should sit at 1 / number of tags
           pred_share_set*_<tag>              share of clips predicted as each tag (bias check)
           opposite_error_share_set*          rotation/translation only: among wrong predictions, share that are the tag's
                                              opposite (pan left <-> pan right ...); 1 / (K - 1) if errors were uniform
@@ -368,7 +368,7 @@ class _CameraBenchZeroShotBase(AbsTaskRetrieval):
         gold = np.array([self._gold[q] for q in qids])
         n_tags = len(self.tags)
 
-        def balanced(pred: np.ndarray, y: np.ndarray) -> float:
+        def macro_recall_of(pred: np.ndarray, y: np.ndarray) -> float:
             return float(np.mean([np.mean(pred[y == c] == c) for c in np.unique(y)]))
 
         out: dict[str, float] = {}
@@ -387,13 +387,13 @@ class _CameraBenchZeroShotBase(AbsTaskRetrieval):
             )
             tag_max = sims.max(axis=2)
             pred = tag_max.argmax(axis=1)
-            bal = balanced(pred, gold)
+            bal = macro_recall_of(pred, gold)
             set_scores.append(bal)
-            out[f"balanced_accuracy_set{set_name}"] = bal
-            out[f"balanced_accuracy_meanagg_set{set_name}"] = balanced(
+            out[f"macro_recall_set{set_name}"] = bal
+            out[f"macro_recall_meanagg_set{set_name}"] = macro_recall_of(
                 sims.mean(axis=2).argmax(axis=1), gold
             )
-            out[f"balanced_accuracy_calibrated_set{set_name}"] = balanced(
+            out[f"macro_recall_calibrated_set{set_name}"] = macro_recall_of(
                 (tag_max - tag_max.mean(axis=0, keepdims=True)).argmax(axis=1), gold
             )
             for c, tag in enumerate(self.tags):
@@ -408,21 +408,21 @@ class _CameraBenchZeroShotBase(AbsTaskRetrieval):
                     else 0.0
                 )
             if set_name == "A":
-                out["balanced_accuracy"] = bal
+                out["macro_recall"] = bal
                 out["accuracy"] = float(np.mean(pred == gold))
-                out["balanced_accuracy_shuffled_setA"] = float(
+                out["macro_recall_shuffled_setA"] = float(
                     np.mean(
                         [
-                            balanced(
+                            macro_recall_of(
                                 pred, np.random.default_rng(seed).permutation(gold)
                             )
                             for seed in range(20)
                         ]
                     )
                 )
-        out["balanced_accuracy_setmean"] = float(np.mean(set_scores))
-        out["balanced_accuracy_setmin"] = float(np.min(set_scores))
-        out["balanced_accuracy_setmax"] = float(np.max(set_scores))
+        out["macro_recall_setmean"] = float(np.mean(set_scores))
+        out["macro_recall_setmin"] = float(np.min(set_scores))
+        out["macro_recall_setmax"] = float(np.max(set_scores))
         return out
 
 
@@ -436,7 +436,7 @@ def _meta(name: str, family: str, what: str, probe: str) -> TaskMetadata:
         category="v2t",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
-        main_score="balanced_accuracy",
+        main_score="macro_recall",
         date=("2025-04-21", "2025-04-21"),
         domains=["Web", "Entertainment"],
         task_subtypes=["Activity recognition"],
