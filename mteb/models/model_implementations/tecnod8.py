@@ -1,4 +1,4 @@
-"""Tecnod8-embed-v0.1 MTEB adapter. Requires the Apple Silicon runtime."""
+"""Tecnod8-embed-v0.1 MTEB adapter for Apple Silicon and Linux x86-64 CPUs."""
 
 from __future__ import annotations
 
@@ -58,6 +58,29 @@ def _download(name: str, revision: str, root: Path) -> None:
         )
 
 
+def _check_runtime(device: str | None) -> None:
+    if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 12):
+        raise RuntimeError("Tecnod8 requires CPython 3.12")
+    if sys.platform == "linux" and platform.machine() == "x86_64":
+        libc, version = platform.libc_ver()
+        match = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+)*", version)
+        if libc != "glibc" or not match or tuple(map(int, match.groups())) < (2, 35):
+            raise RuntimeError("Tecnod8 on Linux x86-64 requires glibc 2.35 or newer")
+        if device is not None and str(device) != "cpu":
+            raise ValueError("Tecnod8 on Linux supports device='cpu' only")
+    elif (
+        sys.platform == "darwin"
+        and platform.machine() == "arm64"
+        and int(platform.mac_ver()[0].split(".")[0] or "0") >= 14
+    ):
+        if device is not None and str(device) not in {"mps", "mlx"}:
+            raise ValueError("Tecnod8 on Apple Silicon supports 'mps' or 'mlx'")
+    else:
+        raise RuntimeError(
+            "Tecnod8 requires Apple Silicon with macOS 14+ or Linux x86-64 with glibc 2.35+"
+        )
+
+
 class Tecnod8Search:
     """Search page images with text queries, optionally using accompanying transcripts."""
 
@@ -69,18 +92,9 @@ class Tecnod8Search:
         device: str | None = None,
         image_only: bool = False,
     ) -> None:
-        if (
-            sys.platform != "darwin"
-            or platform.machine() != "arm64"
-            or sys.implementation.name != "cpython"
-            or sys.version_info[:2] != (3, 12)
-            or int(platform.mac_ver()[0].split(".")[0] or "0") < 14
-        ):
-            raise RuntimeError(
-                "Tecnod8 requires Apple Silicon, macOS 14+ and CPython 3.12"
-            )
-        if model_name != NAME or str(device) not in {"None", "mps", "mlx"}:
-            raise ValueError("Use Tecnod8 on Apple Silicon")
+        _check_runtime(device)
+        if model_name != NAME:
+            raise ValueError(f"Expected {NAME}")
         self.name, self.revision, self.image_only = model_name, revision, image_only
         self.backend: Engine | None = None
         self.gallery: tuple[Any, ...] | None = None
@@ -102,15 +116,15 @@ class Tecnod8Search:
         self.gallery = None
         if "image" not in corpus.column_names:
             raise ValueError("Tecnod8 requires a page image for each document")
+        ids = list(corpus.select_columns(["id"])["id"])
+        if not ids or len(ids) != len(set(ids)):
+            raise ValueError("Expected unique document IDs")
         if self.backend is None:
             from tecnod8_embed.engine import Engine
 
             self.mount = TemporaryDirectory(prefix="tecnod8-weights-")
             _download(self.name, self.revision, Path(self.mount.name))
             self.backend = Engine(Path(self.mount.name))
-        ids = list(corpus.select_columns(["id"])["id"])
-        if not ids or len(ids) != len(set(ids)):
-            raise ValueError("Expected unique document IDs")
         images = corpus.select_columns(["image"])["image"]
         texts = (
             None
@@ -225,6 +239,10 @@ tecnod8_embed_v01 = ModelMeta(
         (
             "tecnod8-embed==0.1.0; sys_platform == 'darwin' and platform_machine == 'arm64' "
             "and implementation_name == 'cpython' and python_version == '3.12'"
-        )
+        ),
+        (
+            "tecnod8-embed==0.1.1; sys_platform == 'linux' and platform_machine == 'x86_64' "
+            "and implementation_name == 'cpython' and python_version == '3.12'"
+        ),
     ],
 )
