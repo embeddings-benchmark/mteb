@@ -9,7 +9,7 @@ greennode_embedding_large_vn_v1 = ModelMeta(
     name="GreenNode/GreenNode-Embedding-Large-VN-V1",
     model_type=["dense"],
     revision="660def1f6e1c8ecdf39f6f9c95829e3cf0cef837",
-    release_date="2024-04-11",
+    release_date="2025-04-11",
     languages=[
         "vie-Latn",
     ],
@@ -35,7 +35,7 @@ greennode_embedding_large_vn_mixed_v1 = ModelMeta(
     name="GreenNode/GreenNode-Embedding-Large-VN-Mixed-V1",
     model_type=["dense"],
     revision="1d3dddb3862292dab4bd3eddf0664c0335ad5843",
-    release_date="2024-04-11",
+    release_date="2025-04-11",
     languages=[
         "vie-Latn",
     ],
@@ -115,7 +115,7 @@ aiteamvn_vietnamese_embeddings = ModelMeta(
     name="AITeamVN/Vietnamese_Embedding",
     model_type=["dense"],
     revision="dea33aa1ab339f38d66ae0a40e6c40e0a9249568",
-    release_date="2024-03-17",
+    release_date="2025-03-17",
     languages=[
         "vie-Latn",
     ],
