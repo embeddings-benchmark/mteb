@@ -179,3 +179,50 @@ class SSW60I2ARetrieval(AbsTaskRetrieval):
                 queries=queries, corpus=corpus, relevant_docs=qrels, top_ranked=None
             )
         self.data_loaded = True
+
+
+_MINI_DESCRIPTION = (
+    " A smaller version of {} with 1,200 of the 8,171 images: 10 random iNaturalist and 10 random "
+    "NABirds images for each species. All 1,264 recordings are kept."
+)
+_MINI_DATASET = {
+    "path": "mteb/SSW60Mini",
+    "revision": "d6a8813b2b7c164423278f6a56f85c3e2ec3bf2a",
+}
+
+
+class SSW60MiniI2ARetrieval(AbsTaskRetrieval):
+    metadata = SSW60I2ARetrieval.metadata.model_copy(
+        update={
+            "name": "SSW60MiniI2ARetrieval",
+            "description": SSW60I2ARetrieval.metadata.description
+            + _MINI_DESCRIPTION.format("SSW60I2ARetrieval"),
+            "dataset": _MINI_DATASET,
+            "adapted_from": ["SSW60I2ARetrieval"],
+        }
+    )
+
+
+class SSW60MiniA2IRetrieval(AbsTaskRetrieval):
+    metadata = SSW60A2IRetrieval.metadata.model_copy(
+        update={
+            "name": "SSW60MiniA2IRetrieval",
+            "description": SSW60A2IRetrieval.metadata.description
+            + _MINI_DESCRIPTION.format("SSW60A2IRetrieval"),
+            "dataset": _MINI_DATASET,
+            "adapted_from": ["SSW60A2IRetrieval"],
+        }
+    )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        """The data is stored as image-to-audio, swap queries and corpus."""
+        for split_data in self.dataset["default"].values():
+            split_data["queries"], split_data["corpus"] = (
+                split_data["corpus"],
+                split_data["queries"],
+            )
+            relevant_docs: dict[str, dict[str, int]] = {}
+            for query_id, docs in split_data["relevant_docs"].items():
+                for doc_id, score in docs.items():
+                    relevant_docs.setdefault(doc_id, {})[query_id] = score
+            split_data["relevant_docs"] = relevant_docs

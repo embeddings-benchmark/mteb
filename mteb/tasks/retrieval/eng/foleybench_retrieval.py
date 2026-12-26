@@ -168,3 +168,24 @@ class FoleyBenchLongA2VRetrieval(FoleyBenchA2VRetrieval):
         prompt=_A2V_PROMPT,
         **_COMMON,
     )
+
+
+class FoleyBenchMiniVT2ARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="FoleyBenchMiniVT2ARetrieval",
+        description=_BASE_DESCRIPTION.replace(
+            "All 5,000 clips are used,",
+            "A smaller version of FoleyBenchVT2ARetrieval with 1,000 random clips of the 5,000,",
+        )
+        + _VT2A,
+        dataset={
+            "path": "mteb/FoleyBenchMini",
+            "revision": "01abda9411ce027dead3d0eea95678c7ba4f4faa",
+        },
+        category="vt2a",
+        modalities=["video", "text", "audio"],
+        eval_langs=["eng-Latn"],
+        prompt=_VT2A_PROMPT,
+        adapted_from=["FoleyBenchVT2ARetrieval"],
+        **_COMMON,
+    )

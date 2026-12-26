@@ -321,3 +321,39 @@ class Shot2Story20KAT2VRetrieval(AbsTaskRetrieval):
         _load_shot2story(
             self, query_columns=["audio", "caption"], corpus_columns=["video"]
         )
+
+
+class Shot2Story20KMiniV2ARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="Shot2Story20KMiniV2ARetrieval",
+        description=(
+            "Retrieve the audio track that matches a given video clip from the "
+            "Shot2Story dataset. Tests cross-modal alignment between video frames "
+            "and audio."
+            " A smaller version of Shot2Story20KV2ARetrieval with 1,000 of its 4,023 test"
+            " clips. They are 10.0 to 12.2 seconds long, so that the clip length says less"
+            " about the matching audio."
+        ),
+        reference="https://arxiv.org/abs/2312.10300",
+        dataset={
+            "path": "mteb/Shot2Story20KMini",
+            "revision": "834af758553ee1557c59dd884b6360d359fbb1ad",
+        },
+        type="Any2AnyRetrieval",
+        category="v2a",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["video", "audio"],
+        date=("2023-12-01", "2023-12-31"),
+        domains=["Spoken", "Web"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the audio that corresponds to the following video."},
+        is_beta=True,
+        adapted_from=["Shot2Story20KV2ARetrieval"],
+    )
