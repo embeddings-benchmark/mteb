@@ -35,6 +35,7 @@ from .google_svq import (
     GoogleSVQT2ARetrieval,
     GoogleSVQT2ARetrievalV2,
 )
+from .indic_diarbench_speaker_retrieval import IndicDiarBenchSpeakerA2ARetrieval
 from .indic_qa_retrieval import IndicQARetrieval
 from .jam_alt import (
     JamAltArtistA2ARetrieval,
@@ -222,6 +223,7 @@ __all__ = [
     "GoogleSVQA2TRetrievalV2",
     "GoogleSVQT2ARetrieval",
     "GoogleSVQT2ARetrievalV2",
+    "IndicDiarBenchSpeakerA2ARetrieval",
     "IndicQARetrieval",
     "JamAltArtistA2ARetrieval",
     "JamAltLyricA2TRetrieval",
