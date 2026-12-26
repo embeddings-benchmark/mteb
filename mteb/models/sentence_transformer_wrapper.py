@@ -652,6 +652,17 @@ def _run_scoring_head_in_fp32(model: CrossEncoder) -> None:
         head = root.get_submodule(name)
         if not isinstance(head, torch.nn.Linear) or not _is_low_precision(head.weight):
             return
+        # CrossEncoder must find the original linear to clear its fp32 selection.
+        # A selected path can also point to a PEFT wrapper containing the head.
+        # https://github.com/huggingface/sentence-transformers/blob/v6.3.0/sentence_transformers/cross_encoder/model.py#L258-L287
+        if getattr(model, "backend", None) == "torch":
+            for path in getattr(model, "keep_in_fp32_modules", None) or ():
+                try:
+                    selected = root.get_submodule(path)
+                except AttributeError:  # An adapter may have been removed.
+                    continue
+                if head in selected.modules():
+                    return
         logger.info(
             f"Running the scoring head {name!r} in float32 to avoid tied scores."
         )
