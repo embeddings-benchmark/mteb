@@ -1,25 +1,24 @@
-from unittest.mock import patch
-
 import numpy as np
 import pytest
 
-from mteb._evaluators import retrieval_metrics
-from mteb._evaluators.retrieval_metrics import nauc
+from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores, nauc
 
 
-def test_retrieval_confidence_is_computed_once_per_query() -> None:
-    qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+def test_retrieval_keeps_mrr_naucs_separate() -> None:
+    # The more confident query finds a relevant document first but misses another.
+    qrels = {"q1": {"a": 1, "c": 1}, "q2": {"b": 1}}
     results = {"q1": {"a": 0.9, "b": 0.1}, "q2": {"a": 0.5, "b": 0.4}}
 
-    with patch.object(
-        retrieval_metrics,
-        "confidence_scores",
-        wraps=retrieval_metrics.confidence_scores,
-    ) as confidence:
-        scores = retrieval_metrics.calculate_retrieval_scores(results, qrels, [1, 2])
+    scores = calculate_retrieval_scores(results, qrels, [1, 2])
 
-    assert confidence.call_count == len(results)
-    assert scores.naucs["nAUC_NDCG@1_max"] == scores.naucs_mrr["nAUC_MRR@1_max"]
+    assert scores.naucs_mrr == pytest.approx(
+        {
+            f"nAUC_MRR@{k}_{confidence}": 1.0
+            for k in (1, 2)
+            for confidence in ("max", "std", "diff1")
+        }
+    )
+    assert scores.naucs["nAUC_Recall@2_max"] == pytest.approx(-1.0)
     assert not scores.naucs.keys() & scores.naucs_mrr.keys()
 
 
