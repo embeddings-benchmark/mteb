@@ -31,6 +31,13 @@ E5_CITATION = """
 model_prompts = {
     PromptType.query.value: "query: ",
     PromptType.document.value: "passage: ",
+    # symmetric tasks: both sides are queries (see #6558)
+    "Classification": "query: ",
+    "MultilabelClassification": "query: ",
+    "Clustering": "query: ",
+    "PairClassification": "query: ",
+    "BitextMining": "query: ",
+    "STS": "query: ",
 }
 
 E5_TRAINING_DATA = {
@@ -108,7 +115,7 @@ e5_mult_base = ModelMeta(
     memory_usage_mb=1061,
     embed_dim=768,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/multilingual-e5-base",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -136,7 +143,7 @@ e5_mult_large = ModelMeta(
     memory_usage_mb=2136,
     embed_dim=1024,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/multilingual-e5-large",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -249,7 +256,7 @@ e5_eng_large_v2 = ModelMeta(
     memory_usage_mb=1278,
     embed_dim=1024,
     license="mit",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-large-v2",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
@@ -277,7 +284,7 @@ e5_large = ModelMeta(
     n_embedding_parameters=31_254_528,
     memory_usage_mb=1278,
     embed_dim=1024,
-    license="apache-2.0",
+    license="mit",
     max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-large",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -306,7 +313,7 @@ e5_base = ModelMeta(
     n_embedding_parameters=23_440_896,
     memory_usage_mb=418,
     embed_dim=768,
-    license="apache-2.0",
+    license="mit",
     max_tokens=512,
     reference="https://huggingface.co/intfloat/e5-base",
     similarity_fn_name=ScoringFunction.COSINE,
