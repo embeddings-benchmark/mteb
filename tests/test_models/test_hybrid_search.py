@@ -9,7 +9,7 @@ from datasets import Dataset
 import mteb
 from mteb import HybridSearch
 from mteb.mocks.mock_tasks import MockRetrievalTask
-from mteb.models.hybrid_wrappers import fuse_rrf
+from mteb.models.hybrid_wrappers import fuse_dbsf, fuse_rrf
 
 
 def test_hybrid_search_init_and_meta():
@@ -76,6 +76,18 @@ def test_dbsf_fusion_logic():
     assert pytest.approx(fused["doc1"]) == expected_doc1
     assert pytest.approx(fused["doc2"]) == 0.5
     assert pytest.approx(fused["doc3"]) == expected_doc3
+
+
+def test_dbsf_keeps_order_of_scores_beyond_three_sigma():
+    """A few strong matches among many weak ones lie more than 3 sigma above the mean."""
+    weak = {f"weak{i}": 0.0 for i in range(98)}
+    scores = {"best": 10.0, "second": 8.0, **weak}
+    values = np.array(list(scores.values()))
+    assert (8.0 - values.mean()) / values.std() > 3
+
+    fused = fuse_dbsf([scores, {"second": 1.0, "best": 1.0}], [0.5, 0.5])
+
+    assert fused["best"] > fused["second"] > fused["weak0"]
 
 
 def test_rrf_fusion_logic():

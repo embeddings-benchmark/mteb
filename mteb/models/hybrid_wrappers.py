@@ -264,8 +264,9 @@ def fuse_dbsf(
             lower_limit = mu - 3 * sigma
             upper_limit = mu + 3 * sigma
             denom = upper_limit - lower_limit
+            # Not clipped to [0, 1]: the best documents are often more than 3 sigma above
+            # the mean, and clipping would tie them.
             normalized = (raw_scores - lower_limit) / denom
-            normalized = np.clip(normalized, 0.0, 1.0)
 
         for doc_id, norm_score in zip(doc_ids, normalized, strict=True):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * float(norm_score)
