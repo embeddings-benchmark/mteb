@@ -155,7 +155,6 @@ class CompressionWrapper:
         if self._quantization_level in [  # noqa: PLR6201
             OutputDType.FLOAT8_E4M3FN,
             OutputDType.FLOAT8_E5M2,
-            OutputDType.FLOAT8_E8M0FNU,
             OutputDType.FLOAT8_E4M3FNUZ,
             OutputDType.FLOAT8_E5M2FNUZ,
             OutputDType.FLOAT16,
