@@ -7151,6 +7151,16 @@
                 "note": ""
             }
         },
+        "tubitakbilgembilgeteam_bilge_2026|10.5281/zenodo.25545823||bilge: a family of turkish-first large language models|2026": {
+            "stored_at": 1798314093.287594,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Bilge: A Family of Turkish-First Large Language Models",
+                "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tulkens_model2vec_2024|10.5281/zenodo.17270888||model2vec: fast state-of-the-art static embeddings|2024": {
             "stored_at": 1796326802.958317,
             "value": {
