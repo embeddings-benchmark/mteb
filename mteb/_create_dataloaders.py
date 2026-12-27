@@ -226,18 +226,20 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     Returns:
         The first row of each distinct input, in order, and each row's position among those rows.
     """
+    import datasets
+
+    media_features = tuple(
+        feature
+        for name in ("Audio", "Image", "Video")
+        if isinstance(feature := getattr(datasets, name, None), type)
+    )
     first_rows: dict[bytes, int] = {}
     positions: list[int] = []
     for batch in dataset.with_format("arrow").iter(batch_size=32):
         columns = batch.columns
-        # HF Image/Audio/Video features are Arrow structs of (bytes, path).
         is_media = [
-            hasattr(col.type, "get_field_index")
-            and col.type.num_fields == 2
-            and {col.type[i].name for i in range(2)} == {"bytes", "path"}
-            and str(col.type[col.type.get_field_index("bytes")].type)
-            in {"binary", "large_binary"}
-            for col in columns
+            isinstance(dataset.features.get(name), media_features)
+            for name in batch.column_names
         ]
         for row_idx in range(batch.num_rows):
             digest = hashlib.sha256()
