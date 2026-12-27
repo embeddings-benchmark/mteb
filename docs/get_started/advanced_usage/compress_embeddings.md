@@ -24,6 +24,10 @@ results = mteb.evaluate(model_with_compression, tasks=[task])
 
 The `output_dtype` parameter determines the precision to which embeddings are compressed. Consult the [`OutputDType`][mteb.types.OutputDType] class for the available dtypes; note that it also names dtypes used elsewhere for model loading, and passing one that is not a compression level (such as `FLOAT32`) raises a `ValueError` once you call `encode()` (the wrapper does not validate `output_dtype` at construction time).
 
+### Binary embeddings
+
+`OutputDType.BINARY` keeps only the sign of each dimension, as 1 or -1. Cosine and dot product between such vectors rank documents like the Hamming distance that binary indexes use.
+
 ### Threshold Estimation
 
 #### How it works

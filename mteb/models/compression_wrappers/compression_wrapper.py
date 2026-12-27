@@ -189,7 +189,11 @@ class CompressionWrapper:
             codes = torch.round((embeddings - mins) / steps)
             quantized = codes * steps + mins
         elif self._quantization_level == OutputDType.BINARY:
-            quantized = torch.where(embeddings > 0, 1.0, 0.0)
+            # With -1 instead of 0, cosine and dot product rank like the Hamming distance.
+            quantized = torch.where(embeddings > 0, 1.0, -1.0)
+            if embeddings.ndim == 3:
+                # Zero rows pad the shorter multi-vector embeddings and stay zero.
+                quantized *= (embeddings != 0).any(dim=-1, keepdim=True)
         else:
             raise ValueError(
                 f"Quantization method '{self._quantization_level.value}' is not supported!"

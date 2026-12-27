@@ -11,6 +11,7 @@ import mteb
 from mteb import AbsTask, EncoderProtocol, TaskMetadata
 from mteb.mocks import MOCK_TASK_TEST_GRID_MONOLINGUAL
 from mteb.models import CachedEmbeddingWrapper, CompressionWrapper
+from mteb.similarity_functions import cos_sim, dot_score
 from mteb.types import OutputDType
 
 task_metadata = TaskMetadata(
@@ -146,17 +147,34 @@ def test_integer_compression_single_input_is_unchanged(level: OutputDType):
     torch.testing.assert_close(quantized, embeddings)
 
 
-def test_binary_compression():
+def test_binary_compression_scores_follow_hamming_distance(monkeypatch):
+    """Binary indexes search by Hamming distance, so the wrapper has to rank the same way."""
     model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = CompressionWrapper(model, OutputDType.BINARY)
-    embeddings = wrapper.encode(
+    embeddings = torch.randn(20, 64, generator=torch.Generator().manual_seed(0))
+    monkeypatch.setattr(model, "encode", lambda *args, **kwargs: embeddings)
+    bits = embeddings > 0
+    hamming = (bits[:, None] != bits[None]).sum(dim=-1)
+
+    quantized = CompressionWrapper(model, OutputDType.BINARY).encode(
         task_texts,
         task_metadata=task_metadata,
         hf_split="test",
         hf_subset="test",
     )
-    assert torch.max(embeddings) <= 1
-    assert torch.min(embeddings) >= 0
+
+    torch.testing.assert_close(dot_score(quantized, quantized), 64.0 - 2 * hamming)
+    torch.testing.assert_close(cos_sim(quantized, quantized), 1 - hamming / 32)
+
+
+def test_binary_compression_keeps_multi_vector_padding():
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    tokens = torch.tensor([[[0.3, -0.2], [0.0, 0.0]]])
+
+    quantized = CompressionWrapper(model, OutputDType.BINARY)._quantize_embeddings(
+        tokens
+    )
+
+    assert quantized.tolist() == [[[1, -1], [0, 0]]]
 
 
 @pytest.mark.parametrize("margins", [(-0.1, 0.7), (0.1, 1.3), (0.2, 0.1)])
