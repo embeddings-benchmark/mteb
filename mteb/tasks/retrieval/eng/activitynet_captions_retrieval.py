@@ -116,3 +116,34 @@ class ActivityNetCaptionsT2VRetrieval(AbsTaskRetrieval):
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_activitynet(self, query_columns=["caption"], corpus_columns=["video"])
+
+
+class ActivityNetCaptionsMiniT2VRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="ActivityNetCaptionsMiniT2VRetrieval",
+        description=(
+            "A smaller version of ActivityNetCaptionsT2VRetrieval with 1,500 random videos "
+            "and their captions (of 4,884)."
+        ),
+        reference="https://huggingface.co/datasets/mteb/ActivityNet_Captions_val2",
+        dataset={
+            "path": "mteb/ActivityNetCaptionsMiniT2VRetrieval",
+            "revision": "70615a343a6d918d42a572a395579c3531738b38",
+        },
+        type="Any2AnyRetrieval",
+        category="t2v",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        date=("2017-01-01", "2017-12-31"),
+        domains=["Activity", "Web"],
+        task_subtypes=["Caption Pairing"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        modalities=["video", "text"],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the video clip that matches the given caption."},
+        adapted_from=["ActivityNetCaptionsT2VRetrieval"],
+    )

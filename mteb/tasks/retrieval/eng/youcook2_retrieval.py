@@ -186,6 +186,37 @@ class YouCook2T2VARetrieval(AbsTaskRetrieval):
         )
 
 
+class YouCook2MiniT2VARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="YouCook2MiniT2VARetrieval",
+        description=(
+            "A smaller version of YouCook2T2VARetrieval with 1,000 random clips and their "
+            "captions (of 3,104)."
+        ),
+        reference="https://arxiv.org/abs/1703.09788",
+        dataset={
+            "path": "mteb/YouCook2MiniT2VARetrieval",
+            "revision": "ec28e5326d4f3e21c72663df75de577bf68d3294",
+        },
+        type="Any2AnyRetrieval",
+        category="t2va",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["text", "audio", "video"],
+        date=("2018-01-01", "2018-12-31"),
+        domains=["Instructional", "Spoken", "Web"],
+        task_subtypes=["Caption Pairing"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the video clip that matches the given caption."},
+        adapted_from=["YouCook2T2VARetrieval"],
+    )
+
+
 class YouCook2V2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="YouCook2V2ARetrieval",

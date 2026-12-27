@@ -181,6 +181,50 @@ class CovidRetrieval(AbsTaskRetrieval):
     )
 
 
+class CovidRetrievalHardNegatives(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="CovidRetrievalHardNegatives",
+        description=(
+            "A smaller version of CovidRetrieval with all 949 queries. The corpus has the relevant "
+            "articles and the top 10 articles of ten embedding models for each query (11,055 of "
+            "100,001 articles). Articles under 10 characters are left out."
+        ),
+        reference="https://arxiv.org/abs/2203.03367",
+        dataset={
+            "path": "mteb/CovidRetrievalHardNegatives",
+            "revision": "f395b1149ec764793e34922333c3a3c4481624a6",
+        },
+        type="Retrieval",
+        category="t2t",
+        modalities=["text"],
+        eval_splits=["test"],
+        eval_langs=["cmn-Hans"],
+        main_score="ndcg_at_10",
+        date=("2022-03-03", "2022-03-18"),
+        domains=["Medical", "Entertainment"],
+        task_subtypes=[],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=r"""
+@misc{long_multi-cpr_2022,
+  archiveprefix = {arXiv},
+  author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
+  eprint = {2203.03367},
+  primaryclass = {cs.IR},
+  title = {Multi-CPR: A Multi Domain Chinese Dataset for Passage Retrieval},
+  url = {https://arxiv.org/abs/2203.03367},
+  year = {2022},
+}
+""",
+        prompt={
+            "query": "Given a question on COVID-19, retrieve news articles that answer the question"
+        },
+        adapted_from=["CovidRetrieval"],
+    )
+
+
 class CmedqaRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CmedqaRetrieval",

@@ -520,3 +520,33 @@ class CommonVoiceMini21T2ARetrieval(AbsTaskRetrieval):
                     relevant_docs=relevant_docs_,
                     top_ranked=None,
                 )
+
+
+class CommonVoiceMicro21T2ARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="CommonVoiceMicro21T2ARetrieval",
+        description=(
+            "A smaller version of CommonVoiceMini21T2ARetrieval with up to 50 random "
+            "recordings and their transcriptions for each of the 117 languages."
+        ),
+        reference="https://commonvoice.mozilla.org/",
+        dataset={
+            "path": "mteb/CommonVoiceMicro21T2ARetrieval",
+            "revision": "ff81f35755100f1aeecd3509912c856f5b5fb811",
+        },
+        type="Any2AnyRetrieval",
+        category="t2a",
+        modalities=["text", "audio"],
+        eval_splits=["test"],
+        eval_langs=_EVAL_LANGS_CV21,
+        main_score="hit_rate_at_1",
+        date=("2020-01-01", "2024-12-31"),
+        domains=["Spoken"],
+        task_subtypes=["Speech Retrieval"],
+        license="cc0-1.0",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=COMMON_VOICE_CITATION,
+        adapted_from=["CommonVoiceMini21T2ARetrieval"],
+    )
