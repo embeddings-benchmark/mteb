@@ -135,6 +135,36 @@ def test_relative_score_fusion_logic():
     assert pytest.approx(fused["doc3"]) == 0.7
 
 
+def test_hybrid_search_distinguishes_missing_and_empty_results(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    models = [
+        mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim)
+        for dim in (32, 10)
+    ]
+    hybrid = HybridSearch(models, fusion_strategy="rrf")
+    first = {"q1": {}, "q2": {"doc": 1.0}}
+    second: dict[str, dict[str, float]] = {"q1": {}}
+    monkeypatch.setattr(hybrid.wrapped_models[0], "search", lambda **kwargs: first)
+    monkeypatch.setattr(hybrid.wrapped_models[1], "search", lambda **kwargs: second)
+
+    def search():
+        return hybrid.search(
+            queries=Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]}),
+            task_metadata=MockRetrievalTask.metadata,
+            hf_split="test",
+            hf_subset="default",
+            top_k=1,
+            encode_kwargs={},
+        )
+
+    with pytest.raises(ValueError, match="Sub-model 2.*q2"):
+        search()
+
+    second["q2"] = {}
+    assert search() == {"q1": {}, "q2": {"doc": 0.5 / 61}}
+
+
 def test_hybrid_search_e2e_retrieval():
     """Verify that all hybrid search wrappers can successfully evaluate a retrieval task."""
     m1 = mteb.get_model("mteb/baseline-random-encoder", embed_dim=32)
