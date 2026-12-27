@@ -34,27 +34,35 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def sample_retrieval_queries(task: T, *, max_queries: int, seed: int = 42) -> T:
-    """Sample up to `max_queries` queries per split and subset, keeping the full corpus.
+def sample_retrieval_queries(
+    task: T, *, max_queries: int, max_documents: int | None = None, seed: int = 42
+) -> T:
+    """Sample retrieval queries and optionally limit the corpus per split and subset.
 
     Sample without replacement from the queries that evaluation can score. Keep their
-    original order, relevance judgements and, for reranking, candidate lists.
+    judgements and reranking candidates. Preserve the original query and document order.
 
     Args:
         task: A retrieval or reranking task.
         max_queries: Positive upper bound on the number of queries in each split.
+        max_documents: Optional positive limit on the corpus size. Keep every document
+            judged or ranked for a sampled query, then sample the remaining documents
+            to fill the limit. By default, keep the full corpus.
         seed: Random seed used independently for each split.
 
     Returns:
-        A copy of the task, with the limit and seed in its name if any queries were removed.
+        A copy of the task, with the limits and seed in its name if any rows were removed.
 
     Raises:
         NotImplementedError: If `task` aggregates other tasks. Sample each task in `task.tasks` instead.
         TypeError: If `task` is not a retrieval or reranking task.
-        ValueError: If `max_queries` is less than one.
+        ValueError: If a limit is less than one or the reduced corpus cannot retain
+            all the documents referenced by the selected queries.
     """
     if max_queries < 1:
         raise ValueError("max_queries must be positive.")
+    if max_documents is not None and max_documents < 1:
+        raise ValueError("max_documents must be positive.")
     _reject_aggregate_task(task)
     if not isinstance(task, AbsTaskRetrieval):
         raise TypeError("Expected a retrieval or reranking task.")
@@ -69,34 +77,79 @@ def sample_retrieval_queries(task: T, *, max_queries: int, seed: int = 42) -> T:
     changed = False
     for splits in sampled.dataset.values():
         for split, data in splits.items():
-            if len(data["queries"]) <= max_queries:
+            if len(data["queries"]) <= max_queries and (
+                max_documents is None or len(data["corpus"]) <= max_documents
+            ):
                 continue
-            top_ranked = data["top_ranked"]
-            judgements, queries = _filter_queries_without_positives(
-                data["relevant_docs"], data["queries"], top_ranked
-            )
-            if len(queries) > max_queries:
-                indices = random.Random(seed).sample(range(len(queries)), max_queries)
-                queries = queries.select(sorted(indices))
-            ids = queries["id"]
-            splits[split] = {
-                "corpus": data["corpus"],
-                "queries": queries,
-                "relevant_docs": {qid: judgements[qid] for qid in ids},
-                "top_ranked": (
-                    {qid: top_ranked[qid] for qid in ids}
-                    if top_ranked is not None
-                    else None
-                ),
-            }
+            rng = random.Random(seed)
+            selected = _sample_queries(data, max_queries, rng)
+            if max_documents is not None and len(data["corpus"]) > max_documents:
+                selected["corpus"] = _sample_corpus(selected, max_documents, rng)
+            splits[split] = selected
             changed = True
     if changed:
-        _rename_as_cleaned(
-            sampled,
-            task.metadata,
-            f"sample_retrieval_queries_{max_queries}_seed_{seed}",
-        )
+        limits = f"sample_retrieval_queries_{max_queries}"
+        if max_documents is not None:
+            limits += f"_documents_{max_documents}"
+        _rename_as_cleaned(sampled, task.metadata, f"{limits}_seed_{seed}")
     return sampled
+
+
+def _sample_queries(
+    data: RetrievalSplitData, max_queries: int, rng: random.Random
+) -> RetrievalSplitData:
+    top_ranked = data["top_ranked"]
+    judgements, queries = _filter_queries_without_positives(
+        data["relevant_docs"], data["queries"], top_ranked
+    )
+    if len(queries) > max_queries:
+        indices = rng.sample(range(len(queries)), max_queries)
+        queries = queries.select(sorted(indices))
+    ids = queries["id"]
+    return {
+        "corpus": data["corpus"],
+        "queries": queries,
+        "relevant_docs": {qid: judgements[qid] for qid in ids},
+        "top_ranked": (
+            {qid: top_ranked[qid] for qid in ids} if top_ranked is not None else None
+        ),
+    }
+
+
+def _sample_corpus(
+    data: RetrievalSplitData, max_documents: int, rng: random.Random
+) -> Dataset:
+    corpus = data["corpus"]
+    required = {doc for docs in data["relevant_docs"].values() for doc in docs}
+    if data["top_ranked"] is not None:
+        for candidates in data["top_ranked"].values():
+            required.update(candidates)
+    if len(required) > max_documents:
+        raise ValueError(
+            f"The sampled queries reference {len(required)} documents. "
+            f"Increase max_documents (currently {max_documents}) or sample fewer queries."
+        )
+
+    keep: set[int] = set()
+    for index, doc_id in enumerate(corpus["id"]):
+        if doc_id in required:
+            keep.add(index)
+            required.remove(doc_id)
+            if not required:
+                break
+    if required:
+        raise ValueError(
+            "The sampled queries reference documents missing from the corpus."
+        )
+
+    # Even if the draw includes every required document, it supplies enough extra
+    # rows without building a list of all unjudged documents in a large corpus.
+    if len(keep) < max_documents:
+        for index in rng.sample(range(len(corpus)), max_documents):
+            keep.add(index)
+            if len(keep) == max_documents:
+                break
+    return corpus.select(sorted(keep))
 
 
 def _side_columns(

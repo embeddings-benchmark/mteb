@@ -94,6 +94,6 @@ Tasks that support any modality (text, image, etc.) inherit from the following a
 
 ## Cleaning Task Data
 
-Filters that remove low-quality samples from a task before it is evaluated. See [Cleaning task data](../get_started/advanced_usage/cleaning_task_data.md) for more details on how to use them.
+See [Cleaning task data](../get_started/advanced_usage/cleaning_task_data.md) for quality filters and [Downsampling a retrieval dataset](../get_started/advanced_usage/cleaning_task_data.md#downsampling-a-retrieval-dataset) for selecting queries and documents before evaluation.
 
 :::mteb.data_cleaning

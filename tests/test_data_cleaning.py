@@ -366,6 +366,56 @@ def test_sample_retrieval_queries_keeps_corpus_and_matching_judgements() -> None
         assert data["top_ranked"] is None
 
 
+def test_sampled_corpus_keeps_judged_documents_and_reranking_candidates() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    subset, split = _retrieval_split(task)
+    original = task.dataset[subset][split]
+    ids = ["d3", "d1", "d4", "d2", "d5", "d6"]
+    original["corpus"] = Dataset.from_dict({"id": ids, "text": ids})
+    original["relevant_docs"] = {"q1": {"d1": 2, "d2": 0}, "q2": {"d6": 1}}
+    original["top_ranked"] = {"q1": ["d4", "d3"], "q2": []}
+
+    sampled = sample_retrieval_queries(task, max_queries=1, max_documents=4)
+    data = sampled.dataset[subset][split]
+    assert data["corpus"]["id"] == ["d3", "d1", "d4", "d2"]
+    assert data["queries"]["id"] == ["q1"]
+    assert data["relevant_docs"] == {"q1": {"d1": 2, "d2": 0}}
+    assert data["top_ranked"] == {"q1": ["d4", "d3"]}
+    assert original["corpus"]["id"] == ids
+    assert (
+        sampled.metadata.name
+        != sample_retrieval_queries(task, max_queries=1).metadata.name
+    )
+
+    with pytest.raises(ValueError, match="max_documents"):
+        sample_retrieval_queries(task, max_queries=1, max_documents=3)
+
+    original["top_ranked"]["q1"].append("missing")
+    with pytest.raises(ValueError, match="missing from the corpus"):
+        sample_retrieval_queries(task, max_queries=1, max_documents=5)
+
+
+def test_sample_retrieval_queries_caps_documents_even_when_all_queries_fit() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    subset, split = _retrieval_split(task)
+    ids = ["d1", "d2", "d3", "d4", "d5"]
+    task.dataset[subset][split]["corpus"] = Dataset.from_dict({"id": ids, "text": ids})
+
+    sampled = sample_retrieval_queries(task, max_queries=2, max_documents=3, seed=7)
+    again = sample_retrieval_queries(task, max_queries=2, max_documents=3, seed=7)
+    data = sampled.dataset[subset][split]
+    assert data["queries"]["id"] == ["q1", "q2"]
+    assert len(data["corpus"]) == 3
+    assert data["corpus"]["id"][:2] == ["d1", "d2"]
+    assert data["corpus"]["id"] == again.dataset[subset][split]["corpus"]["id"]
+    assert sampled.metadata.name != task.metadata.name
+
+    with pytest.raises(ValueError, match="max_documents"):
+        sample_retrieval_queries(task, max_queries=2, max_documents=0)
+
+
 def test_sample_retrieval_queries_refuses_an_aggregate_task() -> None:
     with pytest.raises(NotImplementedError, match="aggregates other tasks.*`tasks`"):
         sample_retrieval_queries(MockAggregatedTask(), max_queries=1)
