@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import pytrec_eval
 
 from mteb._evaluators.retrieval_metrics import calculate_pmrr, mrr, recall_cap
@@ -56,7 +58,7 @@ def test_mrr_tiebreak_matches_pytrec_eval():
 
 
 def test_p_mrr_tiebreak_independent_of_insertion_order():
-    # regression for the same #5092 tie-break bug in get_rank_from_dict: p-MRR ranks a
+    # regression for the same #5092 tie-break bug in p-MRR: the metric ranks a
     # doc with a score-only stable sort, so on tied scores its rank followed dict
     # insertion order. Here both runs carry identical scores, so p-MRR must be 0 — but
     # the reversed insertion order moves the changed doc from rank 1 to rank 3 without
@@ -117,3 +119,17 @@ def test_p_mrr():
         changed_qrels,
     )
     assert score == 0.75
+
+
+def test_p_mrr_ranks_each_run_once_for_multiple_changed_documents():
+    original = {"q-og": {"a": 3.0, "b": 2.0, "c": 1.0}}
+    changed = {"q-changed": {"b": 2.0, "a": 2.0, "d": 1.0}}
+
+    with patch(
+        "mteb._evaluators.retrieval_metrics.rank_documents", wraps=rank_documents
+    ) as rank:
+        score = calculate_pmrr(original, changed, {"q": ["a", "b", "c"]})
+
+    # The tied documents swap ranks. Missing c drops from rank 3 to rank 4.
+    assert score == (0.5 - 0.5 + 0.25) / 3
+    assert rank.call_count == 2

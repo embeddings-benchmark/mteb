@@ -135,14 +135,15 @@ def top_k_accuracy(
     return top_k_acc
 
 
-def get_rank_from_dict(
-    dict_of_results: dict[str, float], doc_id: str
-) -> tuple[int, float]:
-    for i, (cur_doc_id, score) in enumerate(rank_documents(dict_of_results.items())):
-        if cur_doc_id == doc_id:
-            return i + 1, score
-
-    return len(dict_of_results) + 1, 0
+def _changed_document_ranks(
+    run: dict[str, float], changed_docs: set[str]
+) -> dict[str, int]:
+    # Rank the whole run once, retaining positions only for documents scored by p-MRR.
+    return {
+        doc_id: rank
+        for rank, (doc_id, _) in enumerate(rank_documents(run.items()), start=1)
+        if doc_id in changed_docs
+    }
 
 
 def calculate_pmrr(
@@ -157,11 +158,14 @@ def calculate_pmrr(
             continue
         original_qid_run = original_run[qid + "-og"]
         new_qid_run = new_run[qid + "-changed"]
+        if not cur_changed_qrels:
+            continue
+        changed_docs = set(cur_changed_qrels)
+        original_ranks = _changed_document_ranks(original_qid_run, changed_docs)
+        new_ranks = _changed_document_ranks(new_qid_run, changed_docs)
         for changed_doc in cur_changed_qrels:
-            original_rank, original_score = get_rank_from_dict(
-                original_qid_run, changed_doc
-            )
-            new_rank, new_score = get_rank_from_dict(new_qid_run, changed_doc)
+            original_rank = original_ranks.get(changed_doc, len(original_qid_run) + 1)
+            new_rank = new_ranks.get(changed_doc, len(new_qid_run) + 1)
             change = int(original_rank - new_rank)
             changes.append(
                 {
@@ -171,8 +175,8 @@ def calculate_pmrr(
                     "relevance": 0,
                     "og_rank": original_rank,
                     "new_rank": new_rank,
-                    "og_score": original_score,
-                    "new_score": new_score,
+                    "og_score": original_qid_run.get(changed_doc, 0),
+                    "new_score": new_qid_run.get(changed_doc, 0),
                 }
             )
 
