@@ -42,11 +42,6 @@ lupa_68m = ModelMeta(
     adapted_from="cross-encoder/ettin-reranker-68m-v1",
     framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/bartlomein/lupa-68m",
-    citation=r"""@misc{tyrpien_lupa_2026,
-  title  = {Lupa 68M: a small code reranker for coding agents},
-  author = {Bartlomiej Tyrpien},
-  year   = {2026},
-  url    = {https://huggingface.co/bartlomein/lupa-68m}
-}""",
+    citation=None,
     contacts=["bartlomein"],
 )
