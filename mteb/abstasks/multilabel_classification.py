@@ -269,7 +269,13 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         accuracy = current_classifier.score(x_test_embedding, y_test)
         if isinstance(current_classifier, MultiOutputClassifier):
             predictions = current_classifier.predict_proba(x_test_embedding)
-            all_probs = [emb[:, 1] for emb in predictions]
+            # A sampled label may have only class 0 or only class 1.
+            all_probs = [
+                probs[:, classes == 1].sum(axis=1)
+                for probs, classes in zip(
+                    predictions, current_classifier.classes_, strict=True
+                )
+            ]
 
             y_score = np.stack(all_probs, axis=1)  # shape: (n_samples, n_labels)
             lrap = label_ranking_average_precision_score(y_test, y_score)
