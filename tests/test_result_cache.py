@@ -635,6 +635,14 @@ def test_download_from_remote_keeps_full_clone_and_branch(results_source):
     assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
 
 
+def test_clear_cache_removes_downloaded_repository(results_source):
+    cache, remote, _ = results_source
+    cache.download_from_remote(remote)
+
+    cache.clear_cache()
+    assert not cache.cache_path.exists()
+
+
 def _setup_test_model_results(cache_path: Path) -> tuple[ModelMeta, list[str]]:
     """Generate test results by evaluating the baseline random encoder on a mock task."""
     cache = ResultCache(cache_path=cache_path)

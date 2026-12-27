@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import shutil
+import stat
 import subprocess
 import warnings
 from collections import defaultdict
@@ -732,6 +733,10 @@ class ResultCache:
     def clear_cache(self) -> None:
         """Clear the local cache directory."""
         if self.cache_path.exists() and self.cache_path.is_dir():
+            if os.name == "nt":
+                # git makes its object files read-only, and Windows does not delete read-only files
+                for path in (self.remote_repo_path / ".git" / "objects").rglob("*"):
+                    path.chmod(stat.S_IWRITE)
             shutil.rmtree(self.cache_path)
             logger.info(f"Cache directory {self.cache_path} cleared.")
         else:
