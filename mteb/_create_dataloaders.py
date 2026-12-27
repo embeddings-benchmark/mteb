@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
+        Array,
         BatchedInput,
         Conversation,
     )
@@ -225,19 +226,47 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     Returns:
         The first row of each distinct input, in order, and each row's position among those rows.
     """
+    import pyarrow as pa
+
     first_rows: dict[bytes, int] = {}
     positions: list[int] = []
     for batch in dataset.with_format("arrow").iter(batch_size=32):
-        for row in batch.to_pylist():
+        columns = batch.columns
+        for row_idx in range(batch.num_rows):
             digest = hashlib.sha256()
-            for value in row.values():
-                content = value.get("bytes") if isinstance(value, dict) else None
+            for col in columns:
+                scalar = col[row_idx]
+                content: bytes | memoryview | None = None
+                if (
+                    isinstance(scalar, pa.StructScalar)
+                    and scalar.is_valid
+                    and "bytes" in scalar.type.names
+                ):
+                    bytes_scalar = scalar["bytes"]
+                    if (
+                        isinstance(bytes_scalar, pa.BinaryScalar)
+                        and bytes_scalar.is_valid
+                    ):
+                        content = memoryview(bytes_scalar.as_buffer())
                 if content is None:
-                    content = repr(value).encode()
+                    content = repr(scalar.as_py()).encode()
                 digest.update(hashlib.sha256(content).digest())
             positions.append(first_rows.setdefault(digest.digest(), len(positions)))
     unique = {row: i for i, row in enumerate(first_rows.values())}
     return list(unique), [unique[row] for row in positions]
+
+
+def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
+    """Select rows while preserving sparse tensors and variable-length token lists."""
+    import torch
+
+    if isinstance(embeddings, list):
+        return cast("Array", [embeddings[i] for i in indices])
+    if isinstance(embeddings, torch.Tensor):
+        # Sparse tensors do not support indexing with a list.
+        rows = torch.tensor(indices, device=embeddings.device)
+        return embeddings.index_select(0, rows)
+    return embeddings[indices]
 
 
 def _transform_image_to_rgb(

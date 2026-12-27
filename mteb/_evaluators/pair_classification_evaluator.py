@@ -11,6 +11,7 @@ from sklearn.metrics.pairwise import (
 )
 
 from mteb._create_dataloaders import (
+    _select_embedding_rows,
     _unique_rows,
     _unique_text_rows,
     create_dataloader,
@@ -155,7 +156,7 @@ class PairClassificationEvaluator(Evaluator):
                 **encode_kwargs,
             )
             if inverse1 is not None:
-                embeddings1 = embeddings1[inverse1]
+                embeddings1 = _select_embedding_rows(embeddings1, inverse1)
         if isinstance(self.input2_column_name, str):
             cols2: str | list[str] = self.input2_column_name
             ds2_col_names: Mapping[str, str] = {
@@ -195,7 +196,7 @@ class PairClassificationEvaluator(Evaluator):
                 **encode_kwargs,
             )
             if inverse2 is not None:
-                embeddings2 = embeddings2[inverse2]
+                embeddings2 = _select_embedding_rows(embeddings2, inverse2)
 
         with self.timer(
             "Scoring",

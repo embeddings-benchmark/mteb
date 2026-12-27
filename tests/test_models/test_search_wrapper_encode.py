@@ -213,7 +213,12 @@ def test_repeated_query_images_encoded_once():
     encode_kwargs = {"batch_size": 2}
     corpus = Dataset.from_dict({"id": ["r", "b"], "text": ["red", "blue"]})
     queries = Dataset.from_dict(
-        {"id": ["q0", "q1", "q2", "q3"], "image": [red, blue, red, blue]}
+        {
+            "id": ["q0", "q1", "q2", "q3"],
+            "image": [red, blue, red, blue],
+            # Dropped by _prepare_dataset for an i2t query; must not prevent deduplication.
+            "text": ["unused0", "unused1", "unused2", "unused3"],
+        }
     )
 
     model.index(corpus, encode_kwargs=encode_kwargs, **split)
