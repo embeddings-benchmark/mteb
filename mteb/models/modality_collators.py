@@ -50,6 +50,14 @@ def frame_indices(n_source: int, target: int) -> list[int]:
     return [int(i) for i in np.linspace(0, n_source - 1, target).round()]
 
 
+def _as_int_sampling_rate(rate: int | float) -> int:
+    if isinstance(rate, bool) or (
+        isinstance(rate, (float, np.floating)) and not float(rate).is_integer()
+    ):
+        raise ValueError(f"Sampling rate must be an integer, got {rate}.")
+    return int(rate)
+
+
 @functools.lru_cache(maxsize=64)
 def _get_audio_resampler(
     orig_freq: int, new_freq: int
@@ -145,29 +153,34 @@ class AudioCollator:
         audio = audio["audio"]
         audio_array = np.asarray(audio["array"])
 
-        # Convert to mono before resampling: resampling is linear, so averaging
-        # channels first avoids resampling each channel separately.
-        if audio_array.ndim > 1 and audio_array.shape[0] > 1:
-            audio_array = np.mean(audio_array, axis=0)
+        orig_sr = audio["sampling_rate"]
+        needs_resample = orig_sr != target_sampling_rate
 
-        orig_sr = int(audio["sampling_rate"])
-        if orig_sr != target_sampling_rate:
-            logger.debug(
-                f"Resampling audio from {orig_sr} Hz to {target_sampling_rate} Hz."
+        # Convert to mono before resampling: resampling is linear, so averaging
+        # channels first avoids resampling each channel separately. Accumulate
+        # in float32 when resampling to match the float32 cast before resample.
+        if audio_array.ndim > 1 and audio_array.shape[0] > 1:
+            audio_array = np.mean(
+                audio_array,
+                axis=0,
+                dtype=np.float32 if needs_resample else None,
             )
-            resampler = _get_audio_resampler(orig_sr, target_sampling_rate)
+
+        if needs_resample:
+            orig_sr_int = _as_int_sampling_rate(orig_sr)
+            target_sr_int = _as_int_sampling_rate(target_sampling_rate)
+            logger.debug(
+                f"Resampling audio from {orig_sr_int} Hz to {target_sr_int} Hz."
+            )
+            resampler = _get_audio_resampler(orig_sr_int, target_sr_int)
             if max_samples is not None:
                 # Trim long clips before resampling, keeping enough trailing
                 # source samples for the sinc filter window at the cutoff.
-                gcd = math.gcd(orig_sr, target_sampling_rate)
-                orig_f = orig_sr // gcd
-                new_f = target_sampling_rate // gcd
-                width = math.ceil(
-                    resampler.lowpass_filter_width * orig_f / min(orig_f, new_f)
-                )
+                orig_f = orig_sr_int // math.gcd(orig_sr_int, target_sr_int)
+                cap = int(max_samples)
                 src_limit = (
-                    math.ceil(max_samples * orig_sr / target_sampling_rate)
-                    + width
+                    (cap * orig_sr_int + target_sr_int - 1) // target_sr_int
+                    + resampler.width
                     + orig_f
                 )
                 if audio_array.shape[-1] > src_limit:

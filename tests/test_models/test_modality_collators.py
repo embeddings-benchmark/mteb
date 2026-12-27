@@ -124,29 +124,51 @@ def test_audio_collator_stereo_and_truncated_matches_full_resample(
     np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=1e-5)
 
 
-def test_audio_collator_caches_resampler(monkeypatch) -> None:
+def test_audio_collator_caches_resampler() -> None:
     """Repeated calls with the same sample rates reuse one Resample transform."""
-    torchaudio = pytest.importorskip("torchaudio")
+    pytest.importorskip("torchaudio")
     from mteb.models.modality_collators import _get_audio_resampler
 
     _get_audio_resampler.cache_clear()
-    calls = 0
-    original = torchaudio.transforms.Resample
-
-    def counting_resample(*args, **kwargs):
-        nonlocal calls
-        calls += 1
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(torchaudio.transforms, "Resample", counting_resample)
-
     clip = {
         "audio": {"array": np.zeros(4_800, dtype=np.float32), "sampling_rate": 48_000}
     }
     AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
     AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
-    assert calls == 1
+    info = _get_audio_resampler.cache_info()
+    assert info.misses == 1
+    assert info.hits == 1
     _get_audio_resampler.cache_clear()
+
+
+def test_audio_collator_float16_and_int32_cap() -> None:
+    """Stereo float16 preserves float32 precision and numpy int32 caps do not overflow."""
+    torch = pytest.importorskip("torch")
+    torchaudio = pytest.importorskip("torchaudio")
+
+    rng = np.random.default_rng(1)
+    waveform = rng.uniform(-1.0, 1.0, size=(2, 48_000 * 2)).astype(np.float16)
+    max_samples = np.int32(48_000)
+
+    expected = (
+        torchaudio.transforms.Resample(48_000, 16_000)(
+            torch.from_numpy(waveform).float()
+        )
+        .numpy()
+        .mean(axis=0)[: int(max_samples)]
+    )
+    actual = AudioCollator.resample_audio(
+        {"audio": {"array": waveform, "sampling_rate": 48_000}},
+        target_sampling_rate=16_000,
+        max_samples=max_samples,  # type: ignore[arg-type]
+    )
+    np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=1e-5)
+
+    with pytest.raises(ValueError, match="Sampling rate must be an integer"):
+        AudioCollator.resample_audio(
+            {"audio": {"array": waveform, "sampling_rate": 44_100.5}},
+            target_sampling_rate=16_000,
+        )
 
 
 def test_video_collator_orders_modalities() -> None:
