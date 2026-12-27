@@ -39,6 +39,16 @@ class AbsTaskAggregate(AbsTask):
         self.tasks = self.metadata.tasks
         self.taskname_to_task = {task.metadata.name: task for task in self.tasks}
 
+    @property
+    def _previous_results_model_meta(self) -> dict[str, Any] | None:
+        """First stage of each reranked subtask, so that the cache can tell their averages apart."""
+        first_stages = {}
+        for name, task in self.taskname_to_task.items():
+            first_stage = getattr(task, "_previous_results_model_meta", None)
+            if first_stage:
+                first_stages[name] = first_stage
+        return first_stages or None
+
     def task_results_to_scores(
         self, task_results: list[TaskResult]
     ) -> dict[str, Mapping[HFSubset, ScoresDict]]:
@@ -134,9 +144,20 @@ class AbsTaskAggregate(AbsTask):
         else:
             kg_co2_emissions = sum(kg_co2_emissions_)
 
+        scores = self.task_results_to_scores(task_results)
+        first_stages = self._previous_results_model_meta
+        if first_stages:
+            scores = {
+                split: {
+                    subset: {**score, "previous_results_model_meta": first_stages}
+                    for subset, score in split_scores.items()
+                }
+                for split, split_scores in scores.items()
+            }
+
         task_res = TaskResult.from_task_results(
             self,
-            scores=self.task_results_to_scores(task_results),
+            scores=scores,
             evaluation_time=eval_time,
             kg_co2_emissions=kg_co2_emissions,
             date=datetime.datetime.now(tz=datetime.UTC),

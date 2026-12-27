@@ -440,6 +440,44 @@ def test_evaluate_reranking_does_not_reuse_other_top_k(tmp_path: Path):
     assert cached.get_score() == top_2.get_score()
 
 
+def test_evaluate_reranked_aggregate_does_not_reuse_other_first_stage(tmp_path: Path):
+    def aggregate(top_k: int | None = None) -> MockAggregatedTask:
+        subtask = MockRetrievalTask()
+        if top_k is not None:
+            subtask.convert_to_reranking(tmp_path, top_k=top_k)
+
+        class Aggregate(MockAggregatedTask):
+            metadata = MockAggregatedTask.metadata.model_copy(
+                update={"tasks": [subtask]}
+            )
+
+        return Aggregate()
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(tmp_path / "cache")
+    retrieval = mteb.evaluate(
+        model, aggregate(), cache=cache, prediction_folder=tmp_path
+    )[0]
+
+    top_1 = mteb.evaluate(model, aggregate(top_k=1), cache=cache)[0]
+    expected = mteb.evaluate(model, aggregate(top_k=1), cache=None)[0]
+    assert top_1.get_score() == expected.get_score() != retrieval.get_score()
+
+    # the corpus has two documents, so this reranks all of it
+    top_2 = mteb.evaluate(model, aggregate(top_k=2), cache=cache)[0]
+    assert top_2.get_score() == retrieval.get_score()
+
+    top_1_again = mteb.evaluate(model, aggregate(top_k=1), cache=cache)[0]
+    assert top_1_again.get_score() == top_1.get_score()
+    cached = mteb.evaluate(
+        model, aggregate(top_k=1), cache=cache, overwrite_strategy="only-cache"
+    )[0]
+    assert cached.get_score() == top_1.get_score()
+
+    retrieval_again = mteb.evaluate(model, aggregate(), cache=cache)[0]
+    assert retrieval_again.get_score() == retrieval.get_score()
+
+
 def test_evaluate_aggregate_ignores_extra_cached_subtask_subsets(tmp_path: Path):
     model = mteb.get_model("mteb/baseline-random-encoder")
     task = MockAggregatedTask()
