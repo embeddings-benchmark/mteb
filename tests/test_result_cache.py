@@ -50,6 +50,22 @@ def test_result_cache() -> None:
     assert result.task_name == "BornholmBitextMining", "Task name should match"
 
 
+@pytest.mark.parametrize("from_env", [False, True])
+def test_result_cache_expands_home(
+    from_env: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("MTEB_CACHE", "~/results")
+    monkeypatch.chdir(tmp_path)
+
+    cache = ResultCache() if from_env else ResultCache("~/results")
+
+    assert cache.cache_path == home / "results"
+    assert not (tmp_path / "~").exists()
+
+
 def test_get_cache_path() -> None:
     cache = ResultCache(cache_path=test_cache_path)
     paths = cache.get_cache_paths(require_model_meta=False, include_remote=False)
