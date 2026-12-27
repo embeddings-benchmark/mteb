@@ -953,6 +953,85 @@ def test_precision_arg(tmp_path: Path):
     assert default_path.exists()
 
 
+def test_truncate_dim_records_effective_dimension(tmp_path: Path, monkeypatch):
+    from sentence_transformers.models import BoW
+
+    from mteb.get_tasks import _TASKS_REGISTRY
+    from mteb.models.cache_wrappers import CachedEmbeddingWrapper
+
+    # A local SentenceTransformer uses the real encode-time truncation path.
+    vocab = ["This", "is", "a", "test", "sentence", "another", "positive"]
+    vocab += [f"word{i}" for i in range(1024 - len(vocab))]
+    encoder = sentence_transformers.SentenceTransformer(
+        modules=[BoW(vocab)], device="cpu"
+    )
+    model = SentenceTransformerEncoderWrapper(encoder)
+    model.mteb_model_meta = mteb.get_model_meta(
+        "sentence-transformers/static-retrieval-mrl-en-v1"
+    )
+    cached_model = CachedEmbeddingWrapper(model, tmp_path / "embeddings")
+    cache = ResultCache(tmp_path / "cache")
+    task = MockRetrievalTask()
+    monkeypatch.setitem(_TASKS_REGISTRY, task.metadata.name, type(task))
+    expected = {}
+    for width in (128, 64, 2048, None):
+        kwargs = {"truncate_dim": width} if width is not None else {}
+        actual = encoder.encode(["This is a test"], **kwargs).shape[1]
+        run = mteb.evaluate(
+            cached_model,
+            task,
+            cache=cache,
+            encode_kwargs=kwargs,
+            prediction_folder=tmp_path / "predictions",
+            co2_tracker=False,
+        )
+        experiment = f"truncate_dim_{width}" if width is not None else ""
+        expected[experiment] = actual
+        assert run.model_meta.embed_dim == actual
+        assert (run.experiment_name or "") == experiment
+        result_path = cache.get_task_result_path(task.metadata.name, run.model_meta)
+        assert (
+            json.loads((result_path.parent / "model_meta.json").read_text())[
+                "embed_dim"
+            ]
+            == actual
+        )
+        assert (
+            tmp_path
+            / "predictions"
+            / result_path.parent.relative_to(tmp_path / "cache" / "results")
+            / task.prediction_file_name
+        ).is_file()
+
+        cached_run = mteb.evaluate(
+            cached_model,
+            task,
+            cache=cache,
+            encode_kwargs=kwargs,
+            co2_tracker=False,
+            overwrite_strategy="only-cache",
+        )
+        assert cached_run.model_meta.embed_dim == actual
+        assert cached_run[0].get_score() == run[0].get_score()
+
+    cached_model.close()
+    loaded = cache.load_results(
+        tasks=mteb.Benchmark("mock", tasks=[task]),
+        include_remote=False,
+        load_experiments="match_name",
+    )
+    assert {
+        run.experiment_name or "": run.model_meta.embed_dim for run in loaded
+    } == expected
+    table = loaded.get_benchmark_result()
+    assert (
+        dict(zip(table["_experiment_id"], table["Embedding Dimensions"], strict=True))
+        == expected
+    )
+    assert model.mteb_model_meta.embed_dim == 1024
+    assert model.mteb_model_meta.experiment_kwargs is None
+
+
 def test_encode_kwargs_recorded_as_experiment():
     meta = mteb.get_model_meta("mteb/baseline-random-encoder")
     assert meta._with_encode_kwargs({"batch_size": 8}) is meta

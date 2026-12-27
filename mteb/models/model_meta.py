@@ -637,9 +637,18 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 kwargs["output_dtypes"] = OutputDType.from_str(value).value
             else:
                 kwargs[key] = value
-        if kwargs == (self.experiment_kwargs or {}):
+        embed_dim = self.embed_dim
+        truncate_dim = encode_kwargs.get("truncate_dim")
+        if isinstance(truncate_dim, int) and truncate_dim > 0:
+            if isinstance(embed_dim, Sequence) and embed_dim:
+                embed_dim = max(embed_dim)
+            if isinstance(embed_dim, int):
+                embed_dim = min(embed_dim, truncate_dim)
+        if kwargs == (self.experiment_kwargs or {}) and embed_dim == self.embed_dim:
             return self
-        return self.model_copy(update={"experiment_kwargs": kwargs})
+        return self.model_copy(
+            update={"experiment_kwargs": kwargs, "embed_dim": embed_dim}
+        )
 
     @property
     def experiment_name(self) -> str | None:

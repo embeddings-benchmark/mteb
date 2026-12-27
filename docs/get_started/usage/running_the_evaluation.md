@@ -70,6 +70,8 @@ To pass in arguments to the model's `encode` function, you can use the encode ke
 mteb.evaluate(model, tasks, encode_kwargs={"batch_size": 32})
 ```
 
+For encoders that support `truncate_dim`, the run metadata records the requested dimension capped at the model's known embedding dimension.
+
 ### Running SentenceTransformer model with prompts
 
 Prompts can be passed to the SentenceTransformer model using the `prompts` parameter. The following code shows how to use prompts with SentenceTransformer:

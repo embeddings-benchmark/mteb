@@ -563,6 +563,34 @@ def test_with_precision_preserves_experiment_kwargs():
     assert meta.experiment_name == "embed_dim_10"
 
 
+@pytest.mark.parametrize(
+    ("embed_dim", "truncate_dim", "expected_dim"),
+    [
+        (1024, 64, 64),
+        (1024, 128, 128),
+        (1024, 1024, 1024),
+        (1024, 2048, 1024),
+        ([128, 1024, 64], 256, 256),
+        ([128, 1024, 64], 2048, 1024),
+        (None, 64, None),
+    ],
+)
+def test_with_truncate_dim_records_effective_dimension(
+    embed_dim, truncate_dim, expected_dim
+):
+    meta = ModelMeta.create_empty({"embed_dim": embed_dim})
+    kwargs = {"truncate_dim": truncate_dim}
+    run_meta = meta._with_encode_kwargs(kwargs)
+
+    assert run_meta.embed_dim == expected_dim
+    assert run_meta.experiment_kwargs == kwargs
+    assert run_meta.experiment_name == f"truncate_dim_{truncate_dim}"
+    assert run_meta._with_encode_kwargs(kwargs) is run_meta
+    assert meta.embed_dim == embed_dim
+    assert meta.experiment_kwargs is None
+    assert meta._with_encode_kwargs({"truncate_dim": None, "batch_size": 8}) is meta
+
+
 def test_load_model_with_experiments():
     model_name = "mteb/baseline-random-encoder"
 
