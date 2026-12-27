@@ -17,6 +17,7 @@ from mteb.data_cleaning import (
     remove_duplicates,
     remove_train_leakage,
     remove_unlabeled,
+    sample_retrieval_queries,
 )
 from mteb.data_cleaning._duplicates import _keep_first_occurrence
 from mteb.data_cleaning._filtering import _derived_task_name, _row_key
@@ -345,6 +346,37 @@ def test_remove_duplicates_result_records_the_cleaned_task_name() -> None:
 def _retrieval_split(task: MockRetrievalTask) -> tuple[str, str]:
     subset = next(iter(task.dataset))
     return subset, next(iter(task.dataset[subset]))
+
+
+def test_sample_retrieval_queries_keeps_corpus_and_matching_judgements() -> None:
+    task = MockRetrievalTask()
+    sampled = sample_retrieval_queries(task, max_queries=1, seed=7)
+    assert not task.data_loaded
+    assert sampled.metadata.name != task.metadata.name
+
+    task.load_data()
+    again = sample_retrieval_queries(task, max_queries=1, seed=7)
+    for split, original in task.dataset["default"].items():
+        data = sampled.dataset["default"][split]
+        assert len(original["queries"]) == 2
+        (qid,) = data["queries"]["id"]
+        assert again.dataset["default"][split]["queries"]["id"] == [qid]
+        assert data["corpus"]["id"] == original["corpus"]["id"]
+        assert data["relevant_docs"] == {qid: original["relevant_docs"][qid]}
+        assert data["top_ranked"] is None
+
+
+def test_sample_retrieval_queries_skips_queries_without_candidates() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    subset, split = _retrieval_split(task)
+    task.dataset[subset][split]["top_ranked"] = {"q1": [], "q2": ["d2", "d1"]}
+
+    sampled = sample_retrieval_queries(task, max_queries=1)
+    data = sampled.dataset[subset][split]
+    assert data["queries"]["id"] == ["q2"]
+    assert data["top_ranked"] == {"q2": ["d2", "d1"]}
+    assert list(data["relevant_docs"]) == ["q2"]
 
 
 def test_remove_duplicates_moves_judgements_to_the_kept_document() -> None:

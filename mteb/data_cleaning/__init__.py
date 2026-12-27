@@ -23,6 +23,7 @@ from ._content_size import (
 from ._duplicates import remove_duplicates
 from ._labels import remove_conflicting_labels, remove_unlabeled
 from ._leakage import remove_train_leakage
+from ._retrieval import sample_retrieval_queries
 
 __all__ = [
     "remove_by_audio_duration",
@@ -33,4 +34,5 @@ __all__ = [
     "remove_duplicates",
     "remove_train_leakage",
     "remove_unlabeled",
+    "sample_retrieval_queries",
 ]

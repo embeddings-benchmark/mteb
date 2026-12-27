@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import logging
+import random
 from typing import TYPE_CHECKING, Any
 
 from mteb._create_dataloaders import _retrieval_texts
-from mteb.abstasks.retrieval import _filter_queries_without_positives
+from mteb.abstasks.retrieval import AbsTaskRetrieval, _filter_queries_without_positives
 from mteb.types import PromptType
 
-from ._filtering import _content_readers, _iter_row_content, _normalize, _row_key
+from ._filtering import (
+    _content_readers,
+    _independent_copy,
+    _iter_row_content,
+    _normalize,
+    _rename_as_cleaned,
+    _row_key,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -20,9 +28,68 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Modalities
 
-    from ._filtering import Normalization, _CleaningFilter
+    from ._filtering import Normalization, T, _CleaningFilter
 
 logger = logging.getLogger(__name__)
+
+
+def sample_retrieval_queries(task: T, *, max_queries: int, seed: int = 42) -> T:
+    """Sample up to `max_queries` queries per split and subset, keeping the full corpus.
+
+    Sample without replacement from the queries that evaluation can score. Keep their
+    original order, relevance judgements and, for reranking, candidate lists.
+
+    Args:
+        task: A retrieval or reranking task.
+        max_queries: Positive upper bound on the number of queries in each split.
+        seed: Random seed used independently for each split.
+
+    Returns:
+        A copy of the task, with the limit and seed in its name if any queries were removed.
+    """
+    if max_queries < 1:
+        raise ValueError("max_queries must be positive.")
+    if not isinstance(task, AbsTaskRetrieval):
+        raise TypeError("Expected a retrieval or reranking task.")
+
+    sampled = _independent_copy(task)
+    if not sampled.data_loaded:
+        sampled.load_data()
+    sampled.convert_v1_dataset_format_to_v2(num_proc=None)
+    sampled.dataset = {
+        subset: splits.copy() for subset, splits in sampled.dataset.items()
+    }
+    changed = False
+    for splits in sampled.dataset.values():
+        for split, data in splits.items():
+            if len(data["queries"]) <= max_queries:
+                continue
+            top_ranked = data["top_ranked"]
+            judgements, queries = _filter_queries_without_positives(
+                data["relevant_docs"], data["queries"], top_ranked
+            )
+            if len(queries) > max_queries:
+                indices = random.Random(seed).sample(range(len(queries)), max_queries)
+                queries = queries.select(sorted(indices))
+            ids = queries["id"]
+            splits[split] = {
+                "corpus": data["corpus"],
+                "queries": queries,
+                "relevant_docs": {qid: judgements[qid] for qid in ids},
+                "top_ranked": (
+                    {qid: top_ranked[qid] for qid in ids}
+                    if top_ranked is not None
+                    else None
+                ),
+            }
+            changed = True
+    if changed:
+        _rename_as_cleaned(
+            sampled,
+            task.metadata,
+            f"sample_retrieval_queries_{max_queries}_seed_{seed}",
+        )
+    return sampled
 
 
 def _side_columns(

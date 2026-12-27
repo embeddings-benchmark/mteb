@@ -184,6 +184,22 @@ cleaned = remove_unlabeled(task)  # samples carrying no label
 
 [`remove_unlabeled`][mteb.data_cleaning.remove_unlabeled] removes the samples whose label is `None`, a `NaN`, an empty text or an empty list.
 
+## Downsampling retrieval queries
+
+For a quick trial, [`sample_retrieval_queries`][mteb.data_cleaning.sample_retrieval_queries] limits the number of queries in each split of each subset. It keeps the full corpus, so every query still searches the same documents. This saves query encoding and scoring time, but you still need to encode the corpus.
+
+```python
+import mteb
+from mteb.data_cleaning import sample_retrieval_queries
+
+task = mteb.get_task("NFCorpus")
+sampled = sample_retrieval_queries(task, max_queries=50, seed=42)
+split = sampled.dataset["default"]["test"]
+print(len(split["queries"]))
+```
+
+The same seed and dataset revision give the same sample. Each selected query keeps its relevance judgements and any reranking candidates. Use the sampled task for local experiments and the full task for leaderboard submissions.
+
 ## Cleaning produces a new task
 
 A cleaned task is a different task, so it is given an id of its own rather than reusing the published one:
