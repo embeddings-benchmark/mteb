@@ -190,15 +190,19 @@ def _resolve_prompt(
     model_prompts: dict[str, str] | None,
     task_metadata: TaskMetadata,
     prompt_type: PromptType | None,
+    *,
+    default_prompt: str | None = None,
 ) -> str | None:
     """Look up the prompt text for `task_metadata`/`prompt_type` in `model_prompts`, logging the outcome."""
-    prompt = None
-    prompt_name = None
-    if model_prompts is not None:
-        prompt_name = get_prompt_name(model_prompts, task_metadata, prompt_type)
-        prompt = model_prompts.get(prompt_name, None)  # type: ignore[arg-type]
-    if prompt_name:
+    prompt = default_prompt
+    prompt_name = get_prompt_name(model_prompts, task_metadata, prompt_type)
+    if model_prompts is not None and prompt_name is not None:
+        prompt = model_prompts[prompt_name]
         prompt_log = f"Using {prompt_name=} for task={task_metadata.name} {prompt_type=} with {prompt=}"
+    elif default_prompt is not None:
+        prompt_log = (
+            f"Using {default_prompt=} for task={task_metadata.name} {prompt_type=}"
+        )
     else:
         prompt_log = (
             f"No model prompts found for task={task_metadata.name} {prompt_type=}"
@@ -449,6 +453,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
         device: str | None = None,
         model_prompts: dict[str, str] | None = None,
         *,
+        default_prompt: str | None = None,
         embed_dim: int | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
@@ -467,6 +472,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
                 First priority is given to the composed prompt of task name + prompt type (query or passage), then to the specific task prompt,
                 then to the composed prompt of task type + prompt type, then to the specific task type prompt,
                 and finally to the specific prompt type.
+            default_prompt: Text to use when no prompt matches. An empty or unset default defers to Sentence Transformers.
             embed_dim: The embedding dimension of the model to use.
             fps: Target frames per second for video sampling (multimodal inputs only).
             max_frames: Safety cap on frames per video for FPS mode (multimodal inputs only).
@@ -497,6 +503,7 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
             self.mteb_model_meta = ModelMeta.from_sentence_transformer_model(self.model)
 
         self.model_prompts = _resolve_model_prompts(self.model, model_prompts)
+        self.default_prompt = default_prompt or None
 
         if (
             self.model_prompts
@@ -571,11 +578,17 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
                 3. Composed prompt of task type + prompt type (query or passage)
                 4. Specific task type prompt
                 5. Specific prompt type (query or passage)
+                6. The configured default prompt
 
         Returns:
             The encoded sentences.
         """
-        prompt = _resolve_prompt(self.model_prompts, task_metadata, prompt_type)
+        prompt = _resolve_prompt(
+            self.model_prompts,
+            task_metadata,
+            prompt_type,
+            default_prompt=self.default_prompt,
+        )
 
         is_multimodal = _setup_modality_collator(
             inputs,

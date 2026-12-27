@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from datasets import Dataset
 from torch.utils.data import DataLoader
 
 import mteb
@@ -18,9 +19,13 @@ from mteb.mocks.mock_tasks import (
     MockMultilingualRetrievalTask,
     MockRerankingTask,
     MockRetrievalTask,
+    MockSTSTask,
 )
 from mteb.models.abs_encoder import AbsEncoder
-from mteb.models.sentence_transformer_wrapper import _resolve_model_prompts
+from mteb.models.sentence_transformer_wrapper import (
+    SentenceTransformerEncoderWrapper,
+    _resolve_model_prompts,
+)
 from tests.mock_models import (
     MockSentenceTransformer,
     MockSentenceTransformerWrapper,
@@ -169,3 +174,33 @@ def test_built_in_document_prompt_names(built_in, expected):
     model = MockSentenceTransformer()
     model.prompts = built_in
     assert _resolve_model_prompts(model, None) == expected
+
+
+@pytest.mark.parametrize(
+    ("prompts", "default_prompt", "expected"),
+    [
+        (None, None, None),
+        (None, "", None),
+        (None, "fallback: ", "fallback: "),
+        ({"query": "q: ", "document": "d: "}, "fallback: ", "fallback: "),
+        ({"query": "q: ", "document": "d: ", "STS": "sts: "}, "fallback: ", "sts: "),
+        ({"query": "q: ", "document": "d: ", "STS": ""}, "fallback: ", ""),
+    ],
+)
+def test_sentence_transformer_default_prompt(prompts, default_prompt, expected):
+    class RecordingModel(MockSentenceTransformer):
+        def encode(self, inputs, **kwargs: Any):
+            self.prompt = kwargs["prompt"]
+            return super().encode(inputs, **kwargs)
+
+    model = RecordingModel()
+    wrapper = SentenceTransformerEncoderWrapper(
+        model, model_prompts=prompts, default_prompt=default_prompt
+    )
+    wrapper.encode(
+        DataLoader(Dataset.from_dict({"text": ["example"]})),
+        task_metadata=MockSTSTask.metadata,
+        hf_split="test",
+        hf_subset="default",
+    )
+    assert model.prompt == expected

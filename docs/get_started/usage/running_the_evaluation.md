@@ -103,6 +103,19 @@ In prompts the key can be:
 4. Task name - these prompts will be used in the specific task
 5. Pair of task name and prompt type like `NFCorpus-query` - these prompts will be used in the specific task
 
+For models that use `SentenceTransformerEncoderWrapper`, pass `default_prompt` to `mteb.get_model` to experiment with a fallback when none of these keys match. An explicit empty string still disables the prompt for that key.
+
+```python
+import mteb
+
+model = mteb.get_model(
+    "sentence-transformers/all-MiniLM-L6-v2",
+    model_prompts={"query": "query: ", "document": "passage: "},
+    default_prompt="Represent this sentence: ",
+)
+```
+
+Here, retrieval queries and documents use their own prompts. A similarity task without a query or document role uses the fallback. MTEB records the custom prompts as experiment settings. Omit `default_prompt` to keep the model's usual fallback behavior.
 
 ## Saving predictions
 
