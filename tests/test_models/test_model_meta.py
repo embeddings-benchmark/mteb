@@ -463,6 +463,14 @@ def test_raise_on_invalid_model_name():
     assert len(mdls) == 1
 
 
+def test_get_model_meta_suggests_full_name_without_org():
+    with pytest.raises(
+        KeyError,
+        match=r"Did you mean: 'sentence-transformers/all-MiniLM-L6-v2'",
+    ):
+        mteb.get_model_meta("all-MiniLM-L6-v2")
+
+
 @pytest.mark.parametrize("model_names", [["bm25s"], ["bm25s", "mteb/baseline-bm25s"]])
 def test_get_model_metas_renamed_model(model_names: list[str]):
     with pytest.warns(DeprecationWarning, match="has been renamed"):

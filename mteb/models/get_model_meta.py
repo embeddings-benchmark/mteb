@@ -251,9 +251,11 @@ def get_model_meta(
     not_found_msg += " nor on the Huggingface Hub." if fetch_from_hf else "."
 
     close_matches = difflib.get_close_matches(model_name, MODEL_REGISTRY.keys())
-    model_names_no_org = {mdl: mdl.split("/")[-1] for mdl in MODEL_REGISTRY}
-    if model_name in model_names_no_org:
-        close_matches = [model_names_no_org[model_name]] + close_matches
+    exact_no_org_matches = [
+        mdl for mdl in MODEL_REGISTRY if mdl.split("/")[-1] == model_name
+    ]
+    if exact_no_org_matches:
+        close_matches = list(dict.fromkeys([*exact_no_org_matches, *close_matches]))
 
     suggestion = ""
     if close_matches:
