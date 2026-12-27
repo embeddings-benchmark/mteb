@@ -370,8 +370,11 @@ def test_evaluate_timer_gets_phases_of_all_tasks(
 
     untimed_names = [phase["name"] for phase in untimed.evaluation_phases]
     assert untimed_names == ["Data loading", "Evaluation"]
-    timed_names = [phase["name"] for phase in timed.evaluation_phases]
-    assert [phase["name"] for phase in timer.phases] == [*timed_names, *untimed_names]
+    assert [phase["name"] for phase in timer.phases] == [
+        f"{result.task_name}: {phase['name']}"
+        for result in (timed, untimed)
+        for phase in result.evaluation_phases
+    ]
     ends = [phase["end"] for phase in timer.phases]
     assert ends == sorted(ends), "later tasks should be timed after earlier ones"
 

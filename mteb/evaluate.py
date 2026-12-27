@@ -223,7 +223,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
     task.check_if_dataset_is_superseded()
     # the result only stores the phases of this task, the caller's timer collects those of all tasks
-    timer = TimingStack(parent=timer)
+    timer = TimingStack(parent=timer, parent_prefix=f"{task.metadata.name}: ")
     if existing_results is not None:
         # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
         previous_phases = existing_results.evaluation_phases or []
@@ -553,8 +553,8 @@ def evaluate(  # noqa: PLR0913
             `encode_kwargs['show_progress_bar']` to False if encode_kwargs is unspecified.
         public_only: Run only public tasks. If None, it will attempt to run the private task.
         num_proc: Number of processes to use during data loading and transformation. Defaults to None (single process).
-        timer: A `TimingStack` that collects the evaluation phases of all tasks run by this call. Each result only stores the phases of
-            its own task.
+        timer: A `TimingStack` that collects the evaluation phases of all tasks run by this call, with the task name in front of each
+            phase name. Each result only stores the phases of its own task.
 
     Returns:
         The results of the evaluation.
