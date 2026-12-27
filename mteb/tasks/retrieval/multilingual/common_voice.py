@@ -532,7 +532,7 @@ class CommonVoiceMicro21T2ARetrieval(AbsTaskRetrieval):
         reference="https://commonvoice.mozilla.org/",
         dataset={
             "path": "mteb/CommonVoiceMicro21T2ARetrieval",
-            "revision": "ff81f35755100f1aeecd3509912c856f5b5fb811",
+            "revision": "e7708ffb5ab01b9dfee4af36fc6bf2a9525be6f2",
         },
         type="Any2AnyRetrieval",
         category="t2a",
@@ -550,3 +550,24 @@ class CommonVoiceMicro21T2ARetrieval(AbsTaskRetrieval):
         bibtex_citation=COMMON_VOICE_CITATION,
         adapted_from=["CommonVoiceMini21T2ARetrieval"],
     )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        """Load all languages from one table, as one config per language is slow to load."""
+        if self.data_loaded:
+            return
+        dataset = datasets.load_dataset(**self.metadata.dataset, split="test")
+        rows: dict[str, list[int]] = {}
+        for i, lang in enumerate(dataset["language"]):
+            rows.setdefault(lang, []).append(i)
+        self.dataset = {}
+        for lang in self.hf_subsets:
+            lang_dataset = dataset.select(rows[lang])
+            self.dataset[lang] = {
+                "test": RetrievalSplitData(
+                    corpus=lang_dataset.select_columns(["id", "audio"]),
+                    queries=lang_dataset.select_columns(["id", "text"]),
+                    relevant_docs={i: {i: 1} for i in lang_dataset["id"]},
+                    top_ranked=None,
+                )
+            }
+        self.data_loaded = True
