@@ -226,3 +226,38 @@ def test_repeated_query_images_encoded_once():
 
     assert encoded_queries == [2]
     assert [list(results[q]) for q in queries["id"]] == [["r"], ["b"], ["r"], ["b"]]
+
+
+def test_unique_rows_edge_cases():
+    from mteb._create_dataloaders import _unique_rows
+
+    red = Image.new("RGB", (4, 4), "red")
+
+    # Identical images with different texts stay distinct; identical pairs collapse.
+    mixed = Dataset.from_dict(
+        {"image": [red, red, red], "text": ["first", "second", "first"]}
+    )
+    assert _unique_rows(mixed) == ([0, 1], [0, 1, 0])
+
+    # Path-only media, nulls, and raw bytes matching repr(None) stay distinct.
+    media = Dataset.from_dict(
+        {
+            "media": [
+                {"bytes": None, "path": "a.mp4"},
+                {"bytes": None, "path": "b.mp4"},
+                {"bytes": None, "path": "a.mp4"},
+                None,
+                {"bytes": b"None", "path": None},
+            ]
+        }
+    )
+    assert _unique_rows(media) == ([0, 1, 3, 4], [0, 1, 0, 2, 3])
+
+    # Non-media structs containing a `bytes` field are not collapsed on `bytes` alone.
+    structs = Dataset.from_dict(
+        {"item": [{"bytes": b"a", "start": 0}, {"bytes": b"a", "start": 2}]}
+    )
+    assert _unique_rows(structs) == ([0, 1], [0, 1])
+
+    empty = Dataset.from_dict({"text": []})
+    assert _unique_rows(empty) == ([], [])

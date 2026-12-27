@@ -226,31 +226,35 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     Returns:
         The first row of each distinct input, in order, and each row's position among those rows.
     """
-    import pyarrow as pa
-
     first_rows: dict[bytes, int] = {}
     positions: list[int] = []
     for batch in dataset.with_format("arrow").iter(batch_size=32):
         columns = batch.columns
+        # HF Image/Audio/Video features are Arrow structs of (bytes, path).
+        is_media = [
+            hasattr(col.type, "get_field_index")
+            and col.type.num_fields == 2
+            and {col.type[i].name for i in range(2)} == {"bytes", "path"}
+            and str(col.type[col.type.get_field_index("bytes")].type)
+            in {"binary", "large_binary"}
+            for col in columns
+        ]
         for row_idx in range(batch.num_rows):
             digest = hashlib.sha256()
-            for col in columns:
+            for col, media in zip(columns, is_media, strict=True):
                 scalar = col[row_idx]
-                content: bytes | memoryview | None = None
-                if (
-                    isinstance(scalar, pa.StructScalar)
-                    and scalar.is_valid
-                    and "bytes" in scalar.type.names
-                ):
+                if media and scalar.is_valid:
                     bytes_scalar = scalar["bytes"]
-                    if (
-                        isinstance(bytes_scalar, pa.BinaryScalar)
-                        and bytes_scalar.is_valid
-                    ):
-                        content = memoryview(bytes_scalar.as_buffer())
-                if content is None:
-                    content = repr(scalar.as_py()).encode()
-                digest.update(hashlib.sha256(content).digest())
+                    if bytes_scalar.is_valid:
+                        digest.update(b"B")
+                        digest.update(
+                            hashlib.sha256(
+                                memoryview(bytes_scalar.as_buffer())
+                            ).digest()
+                        )
+                        continue
+                digest.update(b"R")
+                digest.update(hashlib.sha256(repr(scalar.as_py()).encode()).digest())
             positions.append(first_rows.setdefault(digest.digest(), len(positions)))
     unique = {row: i for i, row in enumerate(first_rows.values())}
     return list(unique), [unique[row] for row in positions]

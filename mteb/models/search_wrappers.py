@@ -469,11 +469,10 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
-        # Encode each distinct query once
+        # Encode each distinct prepared query once (with instructions applied).
         query_positions = None
         prepared_queries = cast("Dataset", queries_dataloader.dataset)
         if task_metadata.get_modalities(PromptType.query) == ["text"]:
-            # after instructions have been appended to the text
             query_rows, positions = _unique_text_rows(prepared_queries)
         else:
             query_rows, positions = _unique_rows(prepared_queries.remove_columns("id"))
