@@ -196,17 +196,22 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     return cast("list[str]", dataset["text"])
 
 
-def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
+def _unique_text_rows(
+    dataset: Dataset, columns: Sequence[str] = ("text",)
+) -> tuple[list[int], list[int]]:
     """Find the first row of each distinct text, so that each text can be encoded once.
 
     Args:
-        dataset: A dataset with a `text` column of strings.
+        dataset: A dataset with string columns.
+        columns: The columns that must all be equal for two rows to count as the same text.
 
     Returns:
         The first row of each distinct text, in order, and each row's position among those rows.
     """
-    texts = fast_column_to_list(dataset, "text")
-    first_rows: dict[str, int] = {}
+    texts = list(
+        zip(*(fast_column_to_list(dataset, column) for column in columns), strict=True)
+    )
+    first_rows: dict[tuple[str, ...], int] = {}
     for row, text in enumerate(texts):
         first_rows.setdefault(text, row)
     positions = {text: i for i, text in enumerate(first_rows)}

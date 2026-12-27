@@ -268,7 +268,7 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
     timer: TimingStack | None = None,
     document_prompt_type: PromptType | None = PromptType.document,
 ) -> dict[str, list[tuple[float, str]]]:
-    """Encode the full corpus once, then rerank each query's pre-ranked `top_ranked` candidates against it.
+    """Encode each distinct document of the corpus once, then rerank each query's pre-ranked `top_ranked` candidates against it.
 
     Shared by `SearchEncoderWrapper` and `MultiVectorSearchEncoderWrapper` -- see
     `chunked_full_corpus_search` for why this is a plain function rather than a shared base class.
@@ -303,14 +303,33 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
     doc_id_to_idx = {doc: idx for idx, doc in enumerate(task_corpus["id"])}
 
     with timer("Encoding corpus", split=hf_split, subset=hf_subset):
+        corpus_dataloader = create_dataloader(
+            task_corpus,
+            task_metadata=task_metadata,
+            prompt_type=PromptType.document,
+            batch_size=encode_kwargs.get("batch_size", 32),
+            num_proc=num_proc,
+        )
+        # Encode each distinct document once. Some models read the title and body on their own,
+        # so those must match as well as the joined text.
+        if task_metadata.get_modalities(PromptType.document) == ["text"]:
+            corpus = cast("Dataset", corpus_dataloader.dataset)
+            doc_rows, positions = _unique_text_rows(
+                corpus,
+                [
+                    col
+                    for col in ("text", "title", "body")
+                    if col in corpus.column_names
+                ],
+            )
+            if len(doc_rows) < len(positions):
+                corpus_dataloader = _select_loader_rows(corpus_dataloader, doc_rows)
+                doc_id_to_idx = {
+                    doc: positions[idx] for doc, idx in doc_id_to_idx.items()
+                }
+
         all_doc_embeddings = encode_fn(
-            create_dataloader(
-                task_corpus,
-                task_metadata=task_metadata,
-                prompt_type=PromptType.document,
-                batch_size=encode_kwargs.get("batch_size", 32),
-                num_proc=num_proc,
-            ),
+            corpus_dataloader,
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
