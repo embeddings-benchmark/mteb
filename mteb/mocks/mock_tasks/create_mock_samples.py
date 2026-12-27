@@ -40,16 +40,9 @@ def create_mock_video_bytes(
         List of n videos, each encoded as MP4 bytes.
     """
     try:
-        import pytest
-
-        pytest.importorskip("av", reason="Please, install av to run mock video tasks")
+        import av
     except ImportError:
-        try:
-            import av
-        except ImportError:
-            raise ImportError("Please, install av to run mock video tasks") from None
-
-    import av
+        raise ImportError("Please, install 'av' to run mock video tasks") from None
 
     videos = []
     num_frames = int(fps * duration_s)
