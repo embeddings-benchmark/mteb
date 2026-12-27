@@ -21,7 +21,7 @@ class UrbanSound8kClassification(AbsTaskClassification):
         date=("2014-11-01", "2014-11-03"),
         domains=["AudioScene"],
         task_subtypes=["Environment Sound Classification"],
-        license="cc-by-nc-sa-3.0",
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["audio"],

@@ -156,7 +156,7 @@ class StakeholderGrounding(AbsTaskSTS):
         date=("2025-06-03", "2025-06-03"),
         domains=["Government", "Written"],
         task_subtypes=[],
-        license="cc-by-4.0",
+        license="apache-2.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="created",

@@ -21,7 +21,7 @@ class OpenTenderClusteringP2P(AbsTaskClustering):
         date=("2025-08-01", "2025-08-10"),
         domains=["Government", "Written"],
         task_subtypes=[],
-        license="cc-by-nc-sa-4.0",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
