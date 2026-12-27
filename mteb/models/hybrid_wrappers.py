@@ -223,9 +223,7 @@ class HybridSearch:
             all_results.append(res)
 
         fused_results: RetrievalOutputType = {}
-        for row in queries:
-            qid = row["id"]
-
+        for qid in queries["id"]:
             query_scores_list = []
             for res in all_results:
                 query_scores_list.append(res.get(qid, {}))

@@ -8,6 +8,7 @@ from mteb._create_dataloaders import (
     _transform_image_to_rgb,
 )
 from mteb._evaluators.evaluator import Evaluator
+from mteb._fast_column import fast_column_to_list
 from mteb.similarity_functions import _convert_to_tensor
 
 if TYPE_CHECKING:
@@ -128,23 +129,25 @@ class ImageTextPairClassificationEvaluator(Evaluator):
             tensor = _convert_to_tensor(embeddings)
             return F.normalize(tensor, dim=-1).view(len(self.dataset), count, -1)
 
-        images = []
         if isinstance(self.images_column_names, str):
             images = self.dataset[self.images_column_names]
         else:
-            for row in self.dataset:
-                for col in self.images_column_names:
-                    images.append(row[col])
+            images = [
+                row[col]
+                for row in self.dataset.select_columns(list(self.images_column_names))
+                for col in self.images_column_names
+            ]
 
         images = [_transform_image_to_rgb(img) for img in images]
 
-        texts = []
         if isinstance(self.texts_column_names, str):
-            texts = self.dataset[self.texts_column_names]
+            texts = fast_column_to_list(self.dataset, self.texts_column_names)
         else:
-            for row in self.dataset:
-                for col in self.texts_column_names:
-                    texts.append(row[col])
+            text_columns = [
+                fast_column_to_list(self.dataset, col)
+                for col in self.texts_column_names
+            ]
+            texts = [text for row in zip(*text_columns, strict=True) for text in row]
 
         with self.timer("Encoding texts", split=self.hf_split, subset=self.hf_subset):
             text_embeddings = model.encode(

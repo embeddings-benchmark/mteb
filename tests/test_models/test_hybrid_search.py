@@ -236,3 +236,47 @@ def test_registered_hybrid_model_retrieval():
     )
     assert isinstance(model, HybridSearch)
     assert len(model.wrapped_models) == 2
+
+
+def test_hybrid_search_does_not_decode_query_media_for_ids(monkeypatch):
+    """Fusing sub-model results must read query IDs without decoding media columns."""
+    from datasets import Image as ImageFeature
+    from PIL import Image
+
+    red, blue = Image.new("RGB", (4, 4), "red"), Image.new("RGB", (4, 4), "blue")
+    task_metadata = MockRetrievalTask().metadata.model_copy(
+        update={"category": "i2t", "modalities": ["image", "text"]}
+    )
+    queries = Dataset.from_dict({"id": ["q0", "q1"], "image": [red, blue]})
+
+    decode_calls = 0
+    original_decode = ImageFeature.decode_example
+
+    def counting_decode(self, value, token_per_repo_id=None):
+        nonlocal decode_calls
+        decode_calls += 1
+        return original_decode(self, value, token_per_repo_id=token_per_repo_id)
+
+    monkeypatch.setattr(ImageFeature, "decode_example", counting_decode)
+
+    class StubSearchModel:
+        mteb_model_meta = mteb.get_model("mteb/baseline-random-encoder").mteb_model_meta
+
+        def index(self, *args, **kwargs):
+            pass
+
+        def search(self, *args, **kwargs):
+            return {"q0": {"d0": 1.0}, "q1": {"d1": 1.0}}
+
+    hybrid = HybridSearch([StubSearchModel(), StubSearchModel()], fusion_strategy="rrf")
+    results = hybrid.search(
+        queries=queries,
+        task_metadata=task_metadata,
+        hf_split="test",
+        hf_subset="default",
+        top_k=1,
+        encode_kwargs={},
+    )
+
+    assert list(results) == ["q0", "q1"]
+    assert decode_calls == 0
