@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import (
     ModelMeta,
@@ -9,9 +5,6 @@ from mteb.models.model_meta import (
 )
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 from mteb.types import OutputDType, PromptType
-
-if TYPE_CHECKING:
-    from mteb.abstasks.task_metadata import TaskMetadata
 
 
 def instruction_template(
@@ -24,28 +17,41 @@ def instruction_template(
     )
 
 
+def gte_qwen2_instruction_template(
+    instruction: str, prompt_type: PromptType | None = None
+) -> str:
+    # Only the documents in GTE_QWEN2_TASK_PROMPTS are already formatted, others get no instruction.
+    if prompt_type == PromptType.document:
+        return instruction if instruction.startswith("Instruct: ") else ""
+    return instruction_template(instruction, prompt_type)
+
+
+def _query_and_document(instruction: str) -> dict[str, str]:
+    return {"query": instruction, "document": instruction_template(instruction)}
+
+
 # Authors' evaluation (wording and spacing retained):
 # https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct/blob/a8d08b36ada9cacfe34c4d6f80957772a025daf2/scripts/eval_mteb.py
 # https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct/blob/a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644/scripts/eval_mteb.py
-GTE_QWEN2_CQADUPSTACK_TASKS = [
-    "CQADupstackAndroidRetrieval",
-    "CQADupstackEnglishRetrieval",
-    "CQADupstackGamingRetrieval",
-    "CQADupstackGisRetrieval",
-    "CQADupstackMathematicaRetrieval",
-    "CQADupstackPhysicsRetrieval",
-    "CQADupstackProgrammersRetrieval",
-    "CQADupstackStatsRetrieval",
-    "CQADupstackTexRetrieval",
-    "CQADupstackUnixRetrieval",
-    "CQADupstackWebmastersRetrieval",
-    "CQADupstackWordpressRetrieval",
-]
-
-GTE_QWEN2_TASK_PROMPTS = {
+GTE_QWEN2_TASK_PROMPTS: dict[str, str | dict[str, str]] = {
     **dict.fromkeys(
-        GTE_QWEN2_CQADUPSTACK_TASKS,
-        "Given a question, retrieve detailed question descriptions from Stackexchange that are duplicates to the given question",
+        [
+            "CQADupstackAndroidRetrieval",
+            "CQADupstackEnglishRetrieval",
+            "CQADupstackGamingRetrieval",
+            "CQADupstackGisRetrieval",
+            "CQADupstackMathematicaRetrieval",
+            "CQADupstackPhysicsRetrieval",
+            "CQADupstackProgrammersRetrieval",
+            "CQADupstackStatsRetrieval",
+            "CQADupstackTexRetrieval",
+            "CQADupstackUnixRetrieval",
+            "CQADupstackWebmastersRetrieval",
+            "CQADupstackWordpressRetrieval",
+        ],
+        _query_and_document(
+            "Given a question, retrieve detailed question descriptions from Stackexchange that are duplicates to the given question"
+        ),
     ),
     **dict.fromkeys(
         [
@@ -101,7 +107,10 @@ GTE_QWEN2_TASK_PROMPTS = {
     "AllegroReviews": "Classify the sentiment of reviews from e-commerce marketplace Allegro",
     "AlloProfClusteringP2P": "Identify the main category of Allo Prof document based on the titles and descriptions",
     "AlloProfClusteringS2S": "Identify the main category of Allo Prof document based on the titles",
-    "ArguAna-PL": "Given a claim, find documents that refute the claim",
+    **dict.fromkeys(
+        ["ArguAna", "ArguAna-PL"],
+        _query_and_document("Given a claim, find documents that refute the claim"),
+    ),
     "CBD": "Classify the sentiment of polish tweet reviews",
     "DBPedia-PL": "Given a query, retrieve relevant entity descriptions from DBPedia",
     "EightTagsClustering": "Identify of headlines from social media posts in Polish  into 8 categories: film, history, food, medicine, motorization, work, sport and technology",
@@ -119,30 +128,13 @@ GTE_QWEN2_TASK_PROMPTS = {
     "PolEmo2.0-IN": "Classify the sentiment of in-domain (medicine and hotels) online reviews",
     "PolEmo2.0-OUT": "Classify the sentiment of out-of-domain (products and school) online reviews",
     "Quora-PL": "Given a question, retrieve questions that are semantically equivalent to the given question",
+    "QuoraRetrieval": _query_and_document(
+        "Given a question, retrieve questions that are semantically equivalent to the given question"
+    ),
     "SCIDOCS-PL": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
     "SciFact-PL": "Given a scientific claim, retrieve documents that support or refute the claim",
     "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query",
 }
-
-GTE_QWEN2_DOCUMENT_INSTRUCTION_TASKS = {
-    *GTE_QWEN2_CQADUPSTACK_TASKS,
-    "ArguAna",
-    "ArguAna-PL",
-    "QuoraRetrieval",
-}
-
-
-class GteQwen2EmbeddingWrapper(InstructSentenceTransformerModel):
-    def get_task_instruction(
-        self, task_metadata: TaskMetadata, prompt_type: PromptType | None
-    ) -> str:
-        if (
-            prompt_type == PromptType.document
-            and task_metadata.name in GTE_QWEN2_DOCUMENT_INSTRUCTION_TASKS
-        ):
-            prompt_type = PromptType.query
-        return super().get_task_instruction(task_metadata, prompt_type)
-
 
 GTE_CITATION = """
 @misc{li_general_2023,
@@ -157,9 +149,9 @@ GTE_CITATION = """
 """
 
 gte_qwen2_7b_instruct = ModelMeta(
-    loader=GteQwen2EmbeddingWrapper,
+    loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
+        instruction_template=gte_qwen2_instruction_template,
         prompts_dict=GTE_QWEN2_TASK_PROMPTS,
         apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.BF16},
@@ -229,9 +221,9 @@ gte_qwen1_5_7b_instruct = ModelMeta(
 )
 
 gte_qwen2_1_5b_instruct = ModelMeta(
-    loader=GteQwen2EmbeddingWrapper,
+    loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
+        instruction_template=gte_qwen2_instruction_template,
         prompts_dict=GTE_QWEN2_TASK_PROMPTS,
         apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.FLOAT16},
