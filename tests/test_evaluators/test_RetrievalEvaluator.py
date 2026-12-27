@@ -125,6 +125,19 @@ class TestRetrievalEvaluator:
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
 
+    @pytest.mark.parametrize("order", [("a", "b"), ("b", "a")])
+    def test_ignore_identical_ids_with_shared_ranking(self, order):
+        # A query-independent baseline can return the same ranking for every query.
+        ranking = {"a": 1.0, "b": 1.0, "z": 0.5}
+        results = dict.fromkeys(order, ranking)
+        qrels = {"a": {"b": 1}, "b": {"a": 1}}
+
+        scores = self.evaluator.evaluate(qrels, results, [1], ignore_identical_ids=True)
+
+        assert scores.ndcg == {"NDCG@1": 1.0}
+        assert results == {"a": {"b": 1.0}, "b": {"a": 1.0}}
+        assert ranking == {"a": 1.0, "b": 1.0, "z": 0.5}
+
     def test_repeated_cutoffs_count_each_query_once(self):
         class RepeatedCutoffsTask(MockRetrievalTask):
             k_values = (5, 1, 5)

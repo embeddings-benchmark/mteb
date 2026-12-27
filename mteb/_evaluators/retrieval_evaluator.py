@@ -177,8 +177,9 @@ class RetrievalEvaluator(Evaluator):
             # +1 so skip_first_result still leaves max_k results after dropping one
             n_keep = max_k + 1 if skip_first_result else max_k
             for qid, rels in results.items():
-                if ignore_identical_ids:
-                    rels.pop(qid, None)
+                if ignore_identical_ids and qid in rels:
+                    rels = rels.copy()  # noqa: PLW2901
+                    del rels[qid]
                 ranked = rank_documents(rels.items(), n_keep)
                 if skip_first_result:
                     ranked = ranked[1:]
