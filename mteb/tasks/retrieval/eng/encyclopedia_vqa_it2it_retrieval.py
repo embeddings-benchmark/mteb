@@ -46,14 +46,14 @@ class EncyclopediaVQAIT2ITHardNegatives(AbsTaskRetrieval):
         name="EncyclopediaVQAIT2ITHardNegatives",
         description=(
             "Retrieval Wiki passage and image and passage to answer query about an image. A smaller version of "
-            "EncyclopediaVQAIT2ITRetrieval with 1,498 random queries. The corpus has their documents and the top 7 "
-            "documents of seven embedding models for each query (16,777 of 68,313 documents). Identical documents "
+            "EncyclopediaVQAIT2ITRetrieval with 1,000 random queries. The corpus has their documents and the top 5 "
+            "documents of seven embedding models for each query (10,513 of 68,313 documents). Identical documents "
             "are merged and all images are RGB."
         ),
         reference="https://github.com/google-research/google-research/tree/master/encyclopedic_vqa",
         dataset={
             "path": "mteb/EncyclopediaVQAIT2ITHardNegatives",
-            "revision": "6f579c8b244c202f6adf90f724c96867099b6a06",
+            "revision": "3aabe7183fbea8a02a2cda5b7cc046e5da397c02",
         },
         type="Any2AnyRetrieval",
         category="it2it",
