@@ -8,7 +8,6 @@ from mteb._create_dataloaders import (
     _transform_image_to_rgb,
 )
 from mteb._evaluators.evaluator import Evaluator
-from mteb._fast_column import fast_column_to_list
 from mteb.similarity_functions import _convert_to_tensor
 
 if TYPE_CHECKING:
@@ -129,25 +128,27 @@ class ImageTextPairClassificationEvaluator(Evaluator):
             tensor = _convert_to_tensor(embeddings)
             return F.normalize(tensor, dim=-1).view(len(self.dataset), count, -1)
 
-        if isinstance(self.images_column_names, str):
-            images = self.dataset[self.images_column_names]
+        image_cols = (
+            [self.images_column_names]
+            if isinstance(self.images_column_names, str)
+            else list(self.images_column_names)
+        )
+        text_cols = (
+            [self.texts_column_names]
+            if isinstance(self.texts_column_names, str)
+            else list(self.texts_column_names)
+        )
+        if len(image_cols) == 1 and len(text_cols) == 1:
+            images = self.dataset[image_cols[0]]
+            texts = self.dataset[text_cols[0]]
         else:
-            images = [
-                row[col]
-                for row in self.dataset.select_columns(list(self.images_column_names))
-                for col in self.images_column_names
-            ]
+            images = []
+            texts = []
+            for row in self.dataset:
+                images.extend(row[col] for col in image_cols)
+                texts.extend(row[col] for col in text_cols)
 
         images = [_transform_image_to_rgb(img) for img in images]
-
-        if isinstance(self.texts_column_names, str):
-            texts = fast_column_to_list(self.dataset, self.texts_column_names)
-        else:
-            text_columns = [
-                fast_column_to_list(self.dataset, col)
-                for col in self.texts_column_names
-            ]
-            texts = [text for row in zip(*text_columns, strict=True) for text in row]
 
         with self.timer("Encoding texts", split=self.hf_split, subset=self.hf_subset):
             text_embeddings = model.encode(

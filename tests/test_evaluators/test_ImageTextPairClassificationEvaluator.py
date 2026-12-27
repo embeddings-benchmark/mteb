@@ -28,6 +28,8 @@ def test_image_dataset_works_in_dataloader_worker_processes() -> None:
 
 def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
     """Reading multiple caption columns must not decode the image columns a second time."""
+    from typing import Any
+
     import numpy as np
     from datasets import Dataset
     from datasets import Image as ImageFeature
@@ -45,8 +47,8 @@ def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
         {
             "image_0": [red, blue],
             "image_1": [blue, red],
-            "caption_0": ["red", "blue"],
-            "caption_1": ["blue", "red"],
+            "caption_0": ["c00", "c10"],
+            "caption_1": ["c01", "c11"],
         }
     )
 
@@ -60,9 +62,16 @@ def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
 
     monkeypatch.setattr(ImageFeature, "decode_example", counting_decode)
 
-    class ConstantEncoder(AbsEncoder):
-        def encode(self, inputs, **kwargs):
-            n = sum(len(next(iter(batch.values()))) for batch in inputs)
+    encoded_texts: list[str] = []
+
+    class RecordingEncoder(AbsEncoder):
+        def encode(self, inputs, **kwargs: Any):
+            batches = list(inputs)
+            if "text" in batches[0]:
+                encoded_texts.extend(
+                    text for batch in batches for text in batch["text"]
+                )
+            n = sum(len(next(iter(batch.values()))) for batch in batches)
             return np.ones((n, 2), dtype=np.float32)
 
     evaluator = ImageTextPairClassificationEvaluator(
@@ -76,7 +85,8 @@ def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
         hf_subset="default",
         timer=TimingStack(),
     )
-    scores = evaluator(ConstantEncoder(), encode_kwargs={"batch_size": 2})
+    scores = evaluator(RecordingEncoder(), encode_kwargs={"batch_size": 2})
 
     assert len(scores) == 2
+    assert encoded_texts == ["c00", "c01", "c10", "c11"]
     assert decode_calls == 4

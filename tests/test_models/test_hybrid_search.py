@@ -262,10 +262,10 @@ def test_hybrid_search_does_not_decode_query_media_for_ids(monkeypatch):
     class StubSearchModel:
         mteb_model_meta = mteb.get_model("mteb/baseline-random-encoder").mteb_model_meta
 
-        def index(self, *args, **kwargs):
+        def index(self, *args: Any, **kwargs: Any):
             pass
 
-        def search(self, *args, **kwargs):
+        def search(self, *args: Any, **kwargs: Any):
             return {"q0": {"d0": 1.0}, "q1": {"d1": 1.0}}
 
     hybrid = HybridSearch([StubSearchModel(), StubSearchModel()], fusion_strategy="rrf")

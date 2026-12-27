@@ -216,7 +216,7 @@ def test_multivector_search_does_not_decode_query_images_for_ids(monkeypatch):
     monkeypatch.setattr(ImageFeature, "decode_example", counting_decode)
 
     class DummyMultiVector(MultiVectorSearchEncoderWrapper):
-        def _encode(self, inputs, **kwargs):
+        def _encode(self, inputs, **kwargs: Any):
             return [
                 torch.ones((1, 2))
                 for batch in inputs
