@@ -27,7 +27,7 @@ class AmazonReviewsClassification(AbsTaskClassification):
         date=("2015-11-01", "2019-11-01"),
         domains=["Reviews", "Written"],
         task_subtypes=[],
-        license="https://docs.opendata.aws/amazon-reviews-ml/license.txt",
+        license="https://github.com/awslabs/open-data-docs/blob/main/docs/amazon-reviews-ml/license.txt",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

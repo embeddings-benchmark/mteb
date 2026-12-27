@@ -20,7 +20,7 @@ class SDSGlovesClassification(AbsTaskClassification):
         date=("2024-06-01", "2024-11-30"),
         domains=["Chemistry"],
         task_subtypes=[],
-        license="cc-by-nc-sa-4.0",
+        license="gpl-2.0",
         annotations_creators="LM-generated and reviewed",
         dialect=[],
         sample_creation="created",

@@ -26,7 +26,7 @@ class FEVERNL(AbsTaskRetrieval):
         date=("2018-12-01", "2018-12-01"),  # best guess: based on publication date
         domains=["Encyclopaedic", "Written"],
         task_subtypes=[],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset

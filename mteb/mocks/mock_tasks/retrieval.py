@@ -800,9 +800,14 @@ class MockMultiChoiceTask(AbsTaskRetrieval):
             },
             "top_ranked_statistics": {
                 "num_top_ranked": 4,
+                "num_queries_without_candidates": 0,
+                "num_relevant_docs_not_in_top_ranked": 0,
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
         }
     }
@@ -899,9 +904,14 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
             },
             "top_ranked_statistics": {
                 "num_top_ranked": 8,
+                "num_queries_without_candidates": 0,
+                "num_relevant_docs_not_in_top_ranked": 0,
                 "min_top_ranked_per_query": 2,
                 "average_top_ranked_per_query": 2.0,
                 "max_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": 1,
+                "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                "max_relevant_docs_in_top_ranked_per_query": 1,
             },
             "hf_subset_descriptive_stats": {
                 "eng": {
@@ -953,9 +963,14 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                     },
                     "top_ranked_statistics": {
                         "num_top_ranked": 4,
+                        "num_queries_without_candidates": 0,
+                        "num_relevant_docs_not_in_top_ranked": 0,
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
                 "fra": {
@@ -1007,9 +1022,14 @@ class MockMultilingualMultiChoiceTask(AbsTaskRetrieval):
                     },
                     "top_ranked_statistics": {
                         "num_top_ranked": 4,
+                        "num_queries_without_candidates": 0,
+                        "num_relevant_docs_not_in_top_ranked": 0,
                         "min_top_ranked_per_query": 2,
                         "average_top_ranked_per_query": 2.0,
                         "max_top_ranked_per_query": 2,
+                        "min_relevant_docs_in_top_ranked_per_query": 1,
+                        "average_relevant_docs_in_top_ranked_per_query": 1.0,
+                        "max_relevant_docs_in_top_ranked_per_query": 1,
                     },
                 },
             },

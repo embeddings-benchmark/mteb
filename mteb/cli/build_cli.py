@@ -426,6 +426,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
     parser.add_argument(
         "--model-name",
         type=str,
+        required=True,
         help="Name of the model",
     )
     parser.add_argument(
@@ -517,8 +518,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
     # Import leaderboard module only when needed to avoid requiring leaderboard dependencies
     # for other CLI commands
     try:
-        import gradio as gr
-
         from mteb.leaderboard import get_leaderboard_app
     except ImportError as e:
         raise ImportError(
@@ -562,9 +561,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
         server_name=args.host,
         server_port=args.port,
         share=args.share,
-        theme=gr.themes.Soft(
-            font=[gr.themes.GoogleFont("Roboto Mono"), "Arial", "sans-serif"],
-        ),
         head=head,
     )
 

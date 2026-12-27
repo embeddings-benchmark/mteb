@@ -28,7 +28,7 @@ class UrbanSound8kClustering(AbsTaskClustering):
         date=("2014-11-01", "2014-11-03"),
         domains=["AudioScene"],
         task_subtypes=["Environment Sound Clustering"],
-        license="cc-by-nc-sa-3.0",
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

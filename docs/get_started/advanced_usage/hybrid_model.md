@@ -35,8 +35,8 @@ To demonstrate the effectiveness of combining different retrieval paradigms, the
 
 | Task | mteb/baseline-bm25s | intfloat/multilingual-e5-small | hybrid using `rrf` | hybrid using `dbsf` | hybrid using 'rsf` |
 |---|---|---|---|---|---|
-| NanoSciFactRetrieval | 0.710 | 0.725 | *0.754* | 0.538 | **0.767** |
-| NanoNFCorpusRetrieval | 0.325 | 0.288 | 0.329 | *0.338* | **0.359** |
-| NanoSCIDOCSRetrieval | 0.335 | 0.344 | *0.369* | 0.344 | **0.372** |
+| NanoSciFactRetrieval | 0.710 | 0.725 | *0.754* | **0.767** | **0.767** |
+| NanoNFCorpusRetrieval | 0.325 | 0.288 | 0.329 | *0.353* | **0.359** |
+| NanoSCIDOCSRetrieval | 0.335 | 0.344 | *0.369* | *0.369* | **0.372** |
 
 *Note: Hybrid models combine the lexical `mteb/baseline-bm25s` and dense `intfloat/multilingual-e5-small` models using equal weights (0.5/0.5).*

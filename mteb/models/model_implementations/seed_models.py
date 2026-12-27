@@ -67,7 +67,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
         Returns:
             Truncated string.
         """
-        truncated_sentence = self._encoding.encode(text)[: self._max_tokens]
+        truncated_sentence = self._encoding.encode_ordinary(text)[: self._max_tokens]
         return self._encoding.decode(truncated_sentence)
 
     def _encode(
@@ -115,7 +115,7 @@ class SeedTextEmbeddingModel(AbsEncoder):
         sentences = [text for batch in inputs for text in batch["text"]]
         trimmed_sentences = []
         for sentence in sentences:
-            encoded_sentence = self._encoding.encode(sentence)
+            encoded_sentence = self._encoding.encode_ordinary(sentence)
             if len(encoded_sentence) > self._max_tokens:
                 truncated_sentence = self.truncate_text_tokens(sentence)
                 trimmed_sentences.append(truncated_sentence)

@@ -5,12 +5,10 @@ from typing import TYPE_CHECKING, Any
 import gradio as gr
 
 from mteb import Benchmark
-from mteb.benchmarks.get_benchmark import get_benchmark
+from mteb.benchmarks._leaderboard_menu import DEFAULT_BENCHMARK_NAME
 
 if TYPE_CHECKING:
     from mteb.benchmarks._leaderboard_menu import MenuEntry
-
-DEFAULT_BENCHMARK_NAME = get_benchmark("MTEB(Multilingual, v2)").name
 
 
 def _create_button(
@@ -20,16 +18,15 @@ def _create_button(
     label_to_value: dict[str, str],
     **kwargs: Any,
 ) -> gr.Button:
-    val = benchmark.name
-    label = (
-        benchmark.display_name if benchmark.display_name is not None else benchmark.name
-    )
+    label = benchmark.display_name or benchmark.name
+    if benchmark.display_name and benchmark.version:
+        label = f"{label} ({benchmark.version})"
     label_to_value[label] = benchmark.name
     button = gr.Button(
         label,
         variant="secondary" if i != 0 else "primary",
         icon=benchmark.icon,
-        key=f"{i}_button_{val}",
+        key=f"{i}_button_{label}",
         elem_classes="text-white",
         **kwargs,
     )

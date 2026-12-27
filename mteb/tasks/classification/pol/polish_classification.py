@@ -95,7 +95,7 @@ class PolEmo2InClassification(AbsTaskClassification):
         date=("2004-01-01", "2019-05-30"),  # based on plot in paper
         domains=["Written", "Social"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

@@ -23,7 +23,7 @@ class CzechSoMeSentimentClassification(AbsTaskClassification):
         dialect=[],
         domains=["Reviews", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-nc-sa-4.0",
+        license="cc-by-nc-sa-3.0",
         annotations_creators="derived",
         sample_creation="found",
         bibtex_citation=r"""

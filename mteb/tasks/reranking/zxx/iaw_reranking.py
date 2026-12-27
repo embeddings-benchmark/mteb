@@ -12,7 +12,7 @@ _DATASET = {
 }
 _REFERENCE = "https://arxiv.org/abs/2303.13800"
 _BIBTEX = r"""
-@inproceedings{zhang2023aligning,
+@inproceedings{zhang_aligning_2023,
   author = {Zhang, Jiahao and Cherian, Anoop and Liu, Yanbin and Ben-Shabat, Yizhak and Rodriguez, Cristian and Gould, Stephen},
   booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   title = {Aligning Step-by-Step Instructional Diagrams to Video Demonstrations},

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import numpy as np
@@ -11,14 +12,17 @@ from torch.utils.data import DataLoader
 import mteb
 from mteb.abstasks import AbsTask
 from mteb.mocks.mock_tasks import (
+    MockAny2AnyRetrievalT2ITask,
     MockBitextMiningTask,
     MockPairClassificationTask,
+    MockRerankingTask,
     MockRetrievalTask,
 )
 from mteb.models import SearchEncoderWrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.hybrid_wrappers import HybridSearch
-from mteb.models.models_protocols import EncoderProtocol
+from mteb.models.models_protocols import EncoderProtocol, SearchProtocol
+from mteb.similarity_functions import max_sim, pairwise_max_sim
 from mteb.types import PromptType
 
 
@@ -139,3 +143,49 @@ def test_repeated_query_texts_encoded_once(make_array):
     # One query at a time, so that no text repeats
     for row, query_id in enumerate(queries["id"]):
         assert search(queries.select([row])) == {query_id: results[query_id]}
+
+
+@pytest.mark.parametrize(
+    "task", [MockRetrievalTask(), MockRerankingTask(), MockAny2AnyRetrievalT2ITask()]
+)
+@pytest.mark.parametrize("use_encoder", [False, True], ids=["custom-search", "encoder"])
+def test_repeated_queries_with_variable_length_embeddings(task, use_encoder, tmp_path):
+    baseline = mteb.get_model("mteb/baseline-random-colbert", num_tokens=(3, 12))
+    assert isinstance(baseline, SearchProtocol)
+    assert not isinstance(baseline, EncoderProtocol)
+
+    class RandomMultiVectorEncoder:
+        mteb_model_meta = baseline.mteb_model_meta
+
+        def encode(self, inputs: DataLoader, **kwargs: Any):
+            return baseline._encode(inputs)
+
+        @staticmethod
+        def similarity(embeddings1, embeddings2) -> torch.Tensor:
+            return max_sim(embeddings1, embeddings2)
+
+        @staticmethod
+        def similarity_pairwise(embeddings1, embeddings2) -> torch.Tensor:
+            return pairwise_max_sim(embeddings1, embeddings2)
+
+    model = RandomMultiVectorEncoder() if use_encoder else baseline
+    task.load_data()
+    split = task.dataset["default"]["test"]
+    queries = split["queries"]
+    first = queries[0]
+    split["queries"] = queries.add_item({**first, "id": "duplicate"})
+    split["relevant_docs"]["duplicate"] = split["relevant_docs"][first["id"]]
+    if split["top_ranked"] is not None:
+        split["top_ranked"]["duplicate"] = split["top_ranked"][first["id"]]
+
+    mteb.evaluate(
+        model,
+        task,
+        cache=None,
+        co2_tracker=False,
+        prediction_folder=tmp_path,
+    )
+    predictions = json.loads(task._predictions_path(tmp_path).read_text())["default"][
+        "test"
+    ]
+    assert predictions["duplicate"] == predictions[first["id"]]

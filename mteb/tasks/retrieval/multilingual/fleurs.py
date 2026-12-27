@@ -95,7 +95,7 @@ _FLEURS_EVAL_LANGS = {
     "sl_si": ["slv-Latn"],  # Slovenian
     "sn_zw": ["sna-Latn"],  # Shona
     "so_so": ["som-Latn"],  # Somali
-    "sr_rs": ["srp-Cyrl"],  # Serbian
+    "sr_rs": ["srp-Cyrl", "srp-Latn"],  # Serbian
     "sv_se": ["swe-Latn"],  # Swedish
     "sw_ke": ["swh-Latn"],  # Swahili
     "ta_in": ["tam-Taml"],  # Tamil

@@ -82,6 +82,7 @@ def test_langscripts(test_case: LangScriptTestCase):
         ("ur-Latn", "urd-Latn"),
         ("ps-Arab", "pus-Arab"),
         ("zh-Hant", "zho-Hant"),
+        ("om", "orm-Latn"),
     ],
 )
 def test_hf_iso_639_1_codes(hf_lang, expected):

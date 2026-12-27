@@ -11,7 +11,7 @@ from packaging.version import Version
 from sklearn import metrics as sk_metrics
 from sklearn.metrics import auc
 
-from mteb._ranking import rank_documents
+from mteb._ranking import check_scores, rank_documents
 from mteb.types import RetrievalEvaluationResult
 
 if TYPE_CHECKING:
@@ -273,6 +273,7 @@ def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
     if not sim_scores:
         return {"max": 0.0, "std": 0.0, "diff1": 0.0}
 
+    check_scores(sim_scores)
     sim_scores_sorted = sorted(sim_scores)[::-1]
 
     cs_max = sim_scores_sorted[0]
@@ -350,7 +351,12 @@ def nauc(
 
         return abst_curve
 
-    if metrics.size == 0 or np.all(metrics == metrics[0]):
+    if (
+        metrics.size == 0
+        or np.isnan(conf_scores).any()
+        or np.isnan(metrics).any()
+        or np.all(metrics == metrics[0])
+    ):
         return np.nan
 
     abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
@@ -607,6 +613,8 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         qrels,
         {map_string, ndcg_string, recall_string, precision_string, hit_rate_string},
     )
+    # Rank first so NaNs are rejected before trec_eval can silently score them.
+    mrr_scores = mrr(qrels, results, k_values)
     scores: dict[str, dict[str, float]] = evaluator.evaluate(results)
 
     (
@@ -620,12 +628,14 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         all_precisions,
         hit_rate,
     ) = parse_metrics_from_scores(scores, k_values)
-    mrr_scores = mrr(qrels, results, k_values)
 
+    # MRR shares the same query confidences but has a separate result field.
     naucs = evaluate_abstention(
-        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions}
+        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions, **mrr_scores}
     )
-    naucs_mrr = evaluate_abstention(results, mrr_scores)
+    naucs_mrr = {
+        key: naucs.pop(key) for key in list(naucs) if key.startswith("nAUC_MRR@")
+    }
 
     avg_mrr = {k: sum(mrr_scores[k]) / len(mrr_scores[k]) for k in mrr_scores}
     return RetrievalEvaluationResult(
@@ -655,8 +665,9 @@ def evaluate_abstention(
     Returns:
         A dictionary mapping metric names to their corresponding nAUC scores.
     """
-    all_sim_scores = [list(results[qid].values()) for qid in list(results.keys())]
-    all_conf_scores = [confidence_scores(sim_scores) for sim_scores in all_sim_scores]
+    all_conf_scores = [
+        confidence_scores(list(hits.values())) for hits in results.values()
+    ]
     conf_fcts = list(all_conf_scores[0].keys())
     all_conf_scores_ = {
         fct: np.array([x[fct] for x in all_conf_scores]) for fct in conf_fcts
@@ -679,7 +690,8 @@ def classification_scores(
 
     The class of a query is its relevant document. If the top-ranked document is relevant, the query counts as
     predicted correctly (so queries with several relevant documents are supported), otherwise the first relevant
-    document is the true class. Queries without results are always wrong.
+    document is the true class. Queries without results are always wrong. For binary AP, a missing positive
+    class ranks below retrieved scores, including zero and negative similarities.
 
     Args:
         qrels: Relevant documents of each query.
@@ -731,8 +743,9 @@ def classification_scores(
     classes = sorted(set(true_labels))
     if len(classes) == 2:
         positive_class = classes[1]
+        missing_score = float(np.finfo(np.float64).min)
         positive_scores = [
-            results.get(query_id, {}).get(positive_class, 0.0)
+            results.get(query_id, {}).get(positive_class, missing_score)
             for query_id, relevant in qrels.items()
             if any(score > 0 for score in relevant.values())
         ]

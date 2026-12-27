@@ -7,13 +7,23 @@ from mteb.get_tasks import _TASKS_REGISTRY, get_tasks
 
 # Historic datasets without filled metadata. Do NOT add new datasets to this list.
 # Tasks should be removed from this list once their metadata is filled.
-_HISTORIC_DATASETS = []
+_HISTORIC_DATASETS = [
+    # don't have references
+    "LexRetrieval.v1",
+    "GlobalNewsRetrieval",
+    "PublicNewsRetrieval",
+]
 
 
 # TODO https://github.com/embeddings-benchmark/mteb/issues/4378
 @pytest.mark.parametrize(
     "task",
-    get_tasks(exclude_superseded=False, exclude_aggregate=False, exclude_beta=False),
+    get_tasks(
+        exclude_superseded=False,
+        exclude_aggregate=False,
+        exclude_beta=False,
+        exclude_private=False,
+    ),
     ids=lambda x: x.metadata.name,
 )
 def test_all_metadata_is_filled_and_valid(task: AbsTask):

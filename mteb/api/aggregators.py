@@ -219,6 +219,12 @@ async def build_benchmark_summary(  # noqa: PLR0914
     if long_df.is_empty() or "model_name" not in long_df.columns:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
 
+    selected_cells = None
+    if languages and "language" in long_df.columns:
+        picks = set(languages)
+        selected_cells = bench._custom_group_cells(
+            language_matches=lambda code: code in picks or language_label(code) in picks
+        )
     filtered = _filter_long_df_by_languages(long_df, languages, bench.name)
     if filtered is None:
         return _empty_summary(bench.name, bench_schema, tasks_meta)
@@ -228,7 +234,11 @@ async def build_benchmark_summary(  # noqa: PLR0914
     # pre-compute the basic pivot only for the per-task table.
     pivot = await asyncio.to_thread(bench._build_per_task_pivot, long_df)
     summary, per_task_pl = await asyncio.gather(
-        asyncio.to_thread(bench._create_summary_table, long_df),
+        asyncio.to_thread(
+            bench._create_summary_table,
+            long_df,
+            selected_cells=selected_cells,
+        ),
         asyncio.to_thread(bench._create_per_task_table, long_df, pivot=pivot),
     )
     if summary.is_empty:
@@ -612,7 +622,8 @@ def build_task_scores(  # noqa: PLR0914
         # Same lookup as the benchmark scores and the zero-shot %: also counts the
         # source model's data and tasks adapted from a listed dataset.
         training = _training_datasets_cached(model_name)
-        trained_on: bool | None = name in training if training else None
+        # An empty set declares that the model was not trained on any task.
+        trained_on: bool | None = name in training if training is not None else None
         run_meta = variants.get((model_name, eid)) if eid else None
         rows.append(
             TaskScoreRowSchema.model_construct(

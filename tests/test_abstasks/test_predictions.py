@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from datasets import Dataset, DatasetDict
 from sklearn.metrics import v_measure_score
 
 import mteb
@@ -147,3 +148,65 @@ def test_predictions(tmp_path: Path, task, expected):
         assert v_measure_score(expected[0], predictions[0]) == 1.0
     else:
         assert predictions == expected
+
+
+def test_clustering_predictions_keep_skipped_cluster_sets(tmp_path: Path) -> None:
+    """A cluster set with a single label is not clustered, but still has a row in the predictions."""
+    task = MockClusteringTask()
+    task.dataset = DatasetDict(
+        {
+            "test": Dataset.from_dict(
+                {
+                    "sentences": [
+                        ["This is a test sentence", "This is another test sentence"],
+                        [
+                            "This is a test sentence",
+                            "This is another test sentence",
+                            "This is a third test sentence",
+                        ],
+                    ],
+                    "labels": [[0, 0], [0, 1, 2]],
+                }
+            )
+        }
+    )
+    task.data_loaded = True
+    model = mteb.get_model_meta("mteb/baseline-random-encoder")
+    mteb.evaluate(model, task, prediction_folder=tmp_path, cache=None)
+
+    with task._predictions_path(tmp_path).open(encoding="utf-8") as f:
+        predictions = json.load(f)["default"]["test"]
+
+    assert len(predictions) == 2
+    assert predictions[0] == [0, 0]
+    assert v_measure_score([0, 1, 2], predictions[1]) == 1.0
+
+
+def test_predictions_separate_runs(tmp_path: Path) -> None:
+    task = MockRetrievalTask()
+    models = [
+        mteb.get_model("mteb/baseline-random-encoder"),
+        mteb.get_model("mteb/baseline-random-sparse-encoder"),
+    ]
+    for model in models:
+        mteb.evaluate(model, task, prediction_folder=tmp_path, cache=None)
+
+    with pytest.raises(ValueError, match="Multiple predictions"):
+        task.convert_to_reranking(tmp_path)
+
+    for model in models:
+        meta = model.mteb_model_meta
+        path = (
+            tmp_path
+            / meta.model_name_as_path()
+            / str(meta.revision)
+            / task.prediction_file_name
+        )
+        predictions = json.loads(path.read_text())
+        assert predictions["mteb_model_meta"]["model_name"] == meta.name
+        assert {"test", "val"} <= predictions["default"].keys()
+        task = MockRetrievalTask().convert_to_reranking(path)
+        assert task._previous_results_model_meta == {
+            **predictions["mteb_model_meta"],
+            "top_k": 10,
+        }

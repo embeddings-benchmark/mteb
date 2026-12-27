@@ -68,7 +68,7 @@ class OpenAIModel(AbsEncoder):
         Returns:
             The truncated string.
         """
-        truncated_sentence = self._encoding.encode(text)[: self._max_tokens]
+        truncated_sentence = self._encoding.encode_ordinary(text)[: self._max_tokens]
         return self._encoding.decode(truncated_sentence)
 
     def encode(
@@ -91,7 +91,7 @@ class OpenAIModel(AbsEncoder):
         )
         trimmed_sentences = []
         for sentence in no_empty_sent:
-            encoded_sentence = self._encoding.encode(sentence)
+            encoded_sentence = self._encoding.encode_ordinary(sentence)
             if len(encoded_sentence) > self._max_tokens:
                 truncated_sentence = self.truncate_text_tokens(sentence)
                 trimmed_sentences.append(truncated_sentence)

@@ -157,7 +157,12 @@ class TimingStack:
             bar = " " * s_pos + "█" * b_len + " " * (bar_length - s_pos - b_len)
             lines.append(f"{label:<{max_label_len}} |{bar}| {duration:.1f}s")
 
-        tracked = sum(p["end"] - p["start"] for p in self.phases)
+        # count time covered by nested or overlapping phases once
+        tracked = 0.0
+        covered_until = float("-inf")
+        for start, end in sorted((p["start"], p["end"]) for p in self.phases):
+            tracked += max(0.0, end - max(start, covered_until))
+            covered_until = max(covered_until, end)
         lines.append(
             f"{' ' * max_label_len}  {total_time:.1f}s (untracked: {max(0.0, total_time - tracked):.1f}s)"
         )

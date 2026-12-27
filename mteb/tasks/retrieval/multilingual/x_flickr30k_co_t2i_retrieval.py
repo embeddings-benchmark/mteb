@@ -119,7 +119,7 @@ class XFlickr30kCoI2TRetrieval(AbsTaskRetrieval):
         date=("2022-01-01", "2022-12-31"),
         domains=["Encyclopaedic", "Written"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-sa-4.0",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],

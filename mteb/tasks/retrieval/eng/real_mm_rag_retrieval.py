@@ -29,6 +29,7 @@ def _load_data(
     revision: str,
     splits: list[str],
     num_proc: int | None,
+    query_column: str = "rephrase_level_3",
 ) -> dict[str, dict[str, RetrievalSplitData]]:
     dataset: dict[str, dict[str, RetrievalSplitData]] = {"default": {}}
 
@@ -43,7 +44,7 @@ def _load_data(
         queries = (
             queries.cast_column("query-id", Value("string"))
             .rename_column("query-id", "id")
-            .rename_column("rephrase_level_3", "text")
+            .rename_column(query_column, "text")
             .select_columns(["id", "text"])
         )
 
@@ -115,6 +116,7 @@ class RealMMRAGFinReportRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGFinReportRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -152,6 +154,7 @@ class RealMMRAGFinSlidesRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGFinSlidesRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -189,6 +192,7 @@ class RealMMRAGTechReportRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGTechReportRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -226,6 +230,7 @@ class RealMMRAGTechSlidesRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=_BIBTEX_CITATION,
+        superseded_by="RealMMRAGTechSlidesRetrieval.v2",
     )
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -236,5 +241,109 @@ class RealMMRAGTechSlidesRetrieval(AbsTaskRetrieval):
             revision=self.metadata.dataset["revision"],
             splits=self.metadata.eval_splits,
             num_proc=num_proc,
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGFinReportRetrievalV2(AbsTaskRetrieval):
+    metadata = RealMMRAGFinReportRetrieval.metadata.model_copy(
+        update={
+            "name": "RealMMRAGFinReportRetrieval.v2",
+            "description": RealMMRAGFinReportRetrieval.metadata.description.replace(
+                "the benchmark's most strongly rephrased (level 3) queries",
+                "the benchmark's original queries (level 0, no rephrasing)",
+            ),
+            "adapted_from": ["RealMMRAGFinReportRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_column="query",
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGFinSlidesRetrievalV2(AbsTaskRetrieval):
+    metadata = RealMMRAGFinSlidesRetrieval.metadata.model_copy(
+        update={
+            "name": "RealMMRAGFinSlidesRetrieval.v2",
+            "description": RealMMRAGFinSlidesRetrieval.metadata.description.replace(
+                "the benchmark's most strongly rephrased (level 3) queries",
+                "the benchmark's original queries (level 0, no rephrasing)",
+            ),
+            "adapted_from": ["RealMMRAGFinSlidesRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_column="query",
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGTechReportRetrievalV2(AbsTaskRetrieval):
+    metadata = RealMMRAGTechReportRetrieval.metadata.model_copy(
+        update={
+            "name": "RealMMRAGTechReportRetrieval.v2",
+            "description": RealMMRAGTechReportRetrieval.metadata.description.replace(
+                "the benchmark's most strongly rephrased (level 3) queries",
+                "the benchmark's original queries (level 0, no rephrasing)",
+            ),
+            "adapted_from": ["RealMMRAGTechReportRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_column="query",
+        )
+        self.data_loaded = True
+
+
+class RealMMRAGTechSlidesRetrievalV2(AbsTaskRetrieval):
+    metadata = RealMMRAGTechSlidesRetrieval.metadata.model_copy(
+        update={
+            "name": "RealMMRAGTechSlidesRetrieval.v2",
+            "description": RealMMRAGTechSlidesRetrieval.metadata.description.replace(
+                "the benchmark's most strongly rephrased (level 3) queries",
+                "the benchmark's original queries (level 0, no rephrasing)",
+            ),
+            "adapted_from": ["RealMMRAGTechSlidesRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_data(
+            path=self.metadata.dataset["path"],
+            revision=self.metadata.dataset["revision"],
+            splits=self.metadata.eval_splits,
+            num_proc=num_proc,
+            query_column="query",
         )
         self.data_loaded = True

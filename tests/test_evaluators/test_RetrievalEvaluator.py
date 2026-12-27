@@ -16,7 +16,11 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.retrieval import general_args
-from mteb.models.search_wrappers import SearchEncoderWrapper
+from mteb.models.search_wrappers import (
+    SearchCrossEncoderWrapper,
+    SearchEncoderWrapper,
+    _top_k_documents,
+)
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
 from mteb.timing import TimingStack
@@ -120,6 +124,19 @@ class TestRetrievalEvaluator:
         assert _map == expected_metrics["map"]
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
+
+    @pytest.mark.parametrize("order", [("a", "b"), ("b", "a")])
+    def test_ignore_identical_ids_with_shared_ranking(self, order):
+        # A query-independent baseline can return the same ranking for every query.
+        ranking = {"a": 1.0, "b": 1.0, "z": 0.5}
+        results = dict.fromkeys(order, ranking)
+        qrels = {"a": {"b": 1}, "b": {"a": 1}}
+
+        scores = self.evaluator.evaluate(qrels, results, [1], ignore_identical_ids=True)
+
+        assert scores.ndcg == {"NDCG@1": 1.0}
+        assert results == {"a": {"b": 1.0}, "b": {"a": 1.0}}
+        assert ranking == {"a": 1.0, "b": 1.0, "z": 0.5}
 
     def test_repeated_cutoffs_count_each_query_once(self):
         class RepeatedCutoffsTask(MockRetrievalTask):
@@ -377,6 +394,52 @@ def test_retrieval_without_cutoff_one() -> None:
     assert "accuracy" not in scores
 
 
+@pytest.mark.parametrize("top_k", [0, 2, 10])
+def test_top_k_documents_preserves_scores(top_k: int) -> None:
+    ids = ["a", "10", "2", "é"]
+    scores = torch.tensor(
+        [[2, -1, -1, -1], [2, 1 + 2**-30, 1, 0], [0, 0, 0, 0]], dtype=torch.float64
+    )
+
+    values, indices = _top_k_documents(scores, ids, top_k)
+
+    for row, (values_row, indices_row) in enumerate(zip(values, indices, strict=True)):
+        expected = sorted(zip(scores[row].tolist(), ids, strict=True), reverse=True)[
+            :top_k
+        ]
+        actual = [
+            (score, ids[i]) for score, i in zip(values_row, indices_row, strict=True)
+        ]
+        assert sorted(actual, reverse=True) == expected
+
+
+@pytest.mark.parametrize(
+    "chunk_size", [1, 6, 12, None], ids=["single", "partial", "full", "rerank"]
+)
+def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> None:
+    class RetrievalAtTen(MockRetrievalTask):
+        k_values = (10,)
+
+    task = RetrievalAtTen()
+    task.load_data()
+    split = task.dataset["default"]["test"]
+    ids = list("abcdefghijkl")
+    # Identical text gives every document the same baseline embedding.
+    split["corpus"] = Dataset.from_dict({"id": ids, "text": ["same"] * len(ids)})
+    split["relevant_docs"] = {
+        qid: dict.fromkeys(ids[2:], 1) for qid in split["queries"]["id"]
+    }
+    if chunk_size is None:
+        split["top_ranked"] = {"q1": ids, "q2": ids[::-1]}
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    if chunk_size is not None:
+        model = SearchEncoderWrapper(model, corpus_chunk_size=chunk_size)
+    result = mteb.evaluate(model, task, cache=None)[0]
+
+    assert result.scores["test"][0]["recall_at_10"] == 1.0
+
+
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
     timer = TimingStack()
     evaluator = RetrievalEvaluator(
@@ -519,6 +582,17 @@ def test_classification_scores_break_ties_like_accuracy():
     assert scores.classification["recall_weighted"] == pytest.approx(1 / 3)
 
 
+@pytest.mark.parametrize("score", [-0.2, 0.0, 0.2])
+def test_binary_ap_ranks_a_retrieved_class_above_a_missing_one(score: float):
+    qrels = {"q1": {"a": 1}, "q2": {"b": 1}}
+    results = {"q1": {"a": score}, "q2": {"b": score}}
+
+    scores = calculate_retrieval_scores(results, qrels, [1])
+
+    assert scores.classification["ap"] == 1.0
+    assert scores.classification["ap_weighted"] == 1.0
+
+
 def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
@@ -573,6 +647,12 @@ class _FixedResultsSearch:
         return self.output
 
 
+def test_custom_search_rejects_nan_before_saving_predictions():
+    results = {"q0": {"d0": float("nan")}, "q1": {}, "q2": {}}
+    with pytest.raises(ValueError, match="NaN.*q0"):
+        _run_retrieval(_FixedResultsSearch(results))
+
+
 def test_query_left_out_by_the_model_raises() -> None:
     """A query the model leaves out would otherwise drop out of every average."""
     queries = Dataset.from_dict({"id": ["q0", "q1"], "text": ["a", "b"]})
@@ -607,3 +687,148 @@ def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
 
     assert scores["ndcg_at_1"] == 1.0
     assert scores["mrr_at_1"] == 1.0
+
+
+def test_corpus_dataloader_handles_none_titles() -> None:
+    """Corpus rows with None titles must not crash mapping or batch collation."""
+    from mteb._create_dataloaders import _retrieval_texts, create_dataloader
+    from mteb.types import PromptType
+
+    corpus = Dataset.from_dict(
+        {
+            "id": ["d1", "d2", "d3"],
+            "title": ["First Title", None, ""],
+            "text": ["body one", "body two", "body three"],
+        }
+    )
+
+    assert _retrieval_texts(corpus, PromptType.document) == [
+        "First Title body one",
+        "body two",
+        "body three",
+    ]
+
+    loader = create_dataloader(
+        corpus,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        prompt_type=PromptType.document,
+        batch_size=3,
+    )
+    (batch,) = list(loader)
+    assert batch["id"] == ["d1", "d2", "d3"]
+    assert batch["title"] == ["First Title", "", ""]
+    assert batch["text"] == ["First Title body one", "body two", "body three"]
+    assert batch["body"] == ["body one", "body two", "body three"]
+
+
+def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:
+    """All-None title columns normalize to empty strings; absent title columns stay absent."""
+    from mteb._create_dataloaders import create_dataloader
+    from mteb.types import PromptType
+
+    all_none = Dataset.from_dict(
+        {"id": ["d1", "d2"], "title": [None, None], "text": ["body one", "body two"]}
+    )
+    (batch,) = list(
+        create_dataloader(
+            all_none,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.document,
+            batch_size=2,
+        )
+    )
+    assert batch["title"] == ["", ""]
+    assert batch["text"] == ["body one", "body two"]
+
+    no_title = Dataset.from_dict({"id": ["d1"], "text": ["body one"]})
+    (batch_no_title,) = list(
+        create_dataloader(
+            no_title,
+            task_metadata=TestRetrievalEvaluator.metadata,
+            prompt_type=PromptType.document,
+            batch_size=1,
+        )
+    )
+    assert "title" not in batch_no_title
+    assert batch_no_title["text"] == ["body one"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("hi", ["hi Find", "hi", "hi"]),
+        (
+            [{"role": "user", "content": "hi"}],
+            ["Find user: hi", "user: hi", "user: hi"],
+        ),
+    ],
+)
+def test_query_instructions(text, expected) -> None:
+    from mteb._create_dataloaders import _retrieval_texts, create_dataloader
+    from mteb.types import PromptType
+
+    queries = Dataset.from_dict({"text": [text] * 3, "instruction": ["Find", None, ""]})
+    (batch,) = create_dataloader(
+        queries,
+        task_metadata=TestRetrievalEvaluator.metadata,
+        prompt_type=PromptType.query,
+    )
+    assert batch["instruction"] == ["Find", "", ""]
+    assert batch["text"] == _retrieval_texts(queries, PromptType.query) == expected
+
+
+def test_empty_queries_and_invalid_conversations() -> None:
+    from mteb._create_dataloaders import _prepare_dataset
+    from mteb.types import PromptType
+
+    metadata = TestRetrievalEvaluator.metadata
+    empty = Dataset.from_dict({"text": []})
+    assert len(_prepare_dataset(empty, metadata, PromptType.query)) == 0
+
+    for text in ([], {"role": "user", "content": "hi"}):
+        queries = Dataset.from_dict({"text": [text]})
+        with pytest.raises(ValueError, match="Conversations must be a list"):
+            _prepare_dataset(queries, metadata, PromptType.query)
+
+
+def test_image_conversion() -> None:
+    import numpy as np
+
+    from mteb._create_dataloaders import _transform_image_to_rgb
+    from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
+
+    (image,) = create_mock_images(np.random.default_rng(42), n=1)
+    assert _transform_image_to_rgb(image).mode == "RGB"
+    tensor = torch.zeros(1, 2, 2)
+    assert _transform_image_to_rgb(tensor) is tensor
+
+
+@pytest.mark.parametrize("top_ranked", [None, TOP_RANKED])
+def test_encoder_rejects_nan_before_top_k(top_ranked):
+    class NanEncoder(_DenseEncoder):
+        def similarity(self, embeddings1, embeddings2):
+            scores = super().similarity(embeddings1, embeddings2)
+            scores[0, -1] = torch.nan
+            return scores
+
+    with pytest.raises(ValueError, match="NaN"):
+        _run_retrieval(SearchEncoderWrapper(NanEncoder()), top_ranked)
+
+
+def test_cross_encoder_rejects_nan_before_top_k():
+    class NanCrossEncoder:
+        mteb_model_meta = None
+
+        def predict(self, **kwargs: Any):
+            return torch.tensor([1.0, 0.5, torch.nan] * len(QUERIES))
+
+    with pytest.raises(ValueError, match="NaN"):
+        _run_retrieval(SearchCrossEncoderWrapper(NanCrossEncoder()), TOP_RANKED)
+
+
+@pytest.mark.parametrize("order", ["abcd", "abdc"])
+def test_retrieval_metrics_reject_nan_regardless_of_order(order):
+    scores = {"a": 3.0, "b": 1.0, "c": float("nan"), "d": 2.0}
+    results = {"q": {doc: scores[doc] for doc in order}}
+    with pytest.raises(ValueError, match="NaN"):
+        calculate_retrieval_scores(results, {"q": {"a": 1}}, [1])

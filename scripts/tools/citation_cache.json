@@ -61,6 +61,16 @@
                 "note": ""
             }
         },
+        "agirre_semeval-2014_2014|10.3115/v1/S14-2010||{s}em{e}val-2014 task 10: multilingual semantic textual similarity|2014": {
+            "stored_at": 1798366625.028862,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2014 Task 10: Multilingual Semantic Textual Similarity",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agirre_semeval-2014_2014|||semeval-2014 task 10: multilingual semantic textual similarity.|2014": {
             "stored_at": 1796921321.6710262,
             "value": {
@@ -71,12 +81,32 @@
                 "note": ""
             }
         },
+        "agirre_semeval-2015_2015|10.18653/v1/S15-2045||{s}em{e}val-2015 task 2: semantic textual similarity, {e}nglish, {s}panish and pilot on interpretability|2015": {
+            "stored_at": 1798366626.110461,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agirre_semeval-2015_2015|||semeval-2015 task 2: semantic textual similarity, english, spanish and pilot on interpretability|2015": {
             "stored_at": 1796921333.113489,
             "value": {
                 "verdict": "OK",
                 "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "agirre_semeval-2016_2016|10.18653/v1/S16-1081||{s}em{e}val-2016 task 1: semantic textual similarity, monolingual and cross-lingual evaluation|2016": {
+            "stored_at": 1798366627.3729181,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2016 Task 1: Semantic Textual Similarity, Monolingual and Cross-Lingual Evaluation",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -581,6 +611,26 @@
                 "note": ""
             }
         },
+        "baldrati_zero-shot_2023|||zero-shot composed image retrieval with textual inversion|2023": {
+            "stored_at": 1797641991.3686328,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Zero-Shot Composed Image Retrieval with Textual Inversion",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "banar_blleqa_2026|10.18653/v1/2026.knowfm-1.4||b{ll}e{qa}: benchmarking {llm}s for grounded legal question-answering in {f}rench and {d}utch|2026": {
+            "stored_at": 1797511833.3943949,
+            "value": {
+                "verdict": "OK",
+                "found_title": "bLLeQA: Benchmarking LLMs for Grounded Legal Question-Answering in French and Dutch",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "banar_mteb-nl_2026|10.18653/v1/2026.findings-acl.1236||{mteb}-{nl} and {e}5-{nl}: embedding benchmark and models for {d}utch|2026": {
             "stored_at": 1796920727.0468574,
             "value": {
@@ -736,6 +786,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Birdsnap: Large-Scale Fine-Grained Visual Categorization of Birds",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "bernd_yli-med_2015||1503.04250|the yli-med corpus: characteristics, procedures, and plans|2015": {
+            "stored_at": 1797654611.5535793,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The YLI-MED Corpus: Characteristics, Procedures, and Plans",
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
@@ -1631,6 +1691,16 @@
                 "note": ""
             }
         },
+        "damen_rescaling_2022|10.1007/s11263-021-01531-2||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
+            "stored_at": 1797671679.9303668,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Rescaling Egocentric Vision: Collection, Pipeline and Challenges for EPIC-KITCHENS-100",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "damen_rescaling_2022|||rescaling egocentric vision: collection, pipeline and challenges for epic-kitchens-100|2022": {
             "stored_at": 1796920751.3934643,
             "value": {
@@ -1649,6 +1719,16 @@
                 "source": "crossref:title",
                 "similarity": 0.95,
                 "note": "bib=datacanary vs agarwal"
+            }
+        },
+        "datologyai_luxical-two_2026||2612.17639|luxical 2.0: upgraded lexical-dense embeddings|2026": {
+            "stored_at": 1797631263.614768,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical 2.0: Upgraded Lexical-Dense Embeddings",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "david_swahili_2020|10.5281/zenodo.5514203||swahili : news classification dataset|2020": {
@@ -2411,6 +2491,16 @@
                 "note": ""
             }
         },
+        "goodfellow_challenges_2015|10.1016/j.neunet.2014.09.005||challenges in representation learning: a report on three machine learning contests|2015": {
+            "stored_at": 1798366629.006764,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Challenges in representation learning: A report on three machine learning contests",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "goodfellow_explaining_2015||1412.6572|explaining and harnessing adversarial examples|2015": {
             "stored_at": 1796920673.4377031,
             "value": {
@@ -2811,6 +2901,16 @@
                 "note": ""
             }
         },
+        "honicke_jina-embeddings-v5-omni_2026||2605.08384|jina-embeddings-v5-omni: geometry-preserving embeddings via locked aligned towers|2026": {
+            "stored_at": 1798027175.8939416,
+            "value": {
+                "verdict": "OK",
+                "found_title": "jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "hoogeveen_cqadupstack_2015|10.1145/2838931.2838934||cqadupstack: a benchmark data set for community question-answering research|2015": {
             "stored_at": 1794303995.44079,
             "value": {
@@ -3061,6 +3161,16 @@
                 "note": "bib=jha vs xiao"
             }
         },
+        "ji_omnicvr_2026|||omnicvr: a benchmark for omni-composed video retrieval with vision, audio, and text|2026": {
+            "stored_at": 1798197319.3054128,
+            "value": {
+                "verdict": "OK",
+                "found_title": "OmniCVR: A Benchmark for Omni-Composed Video Retrieval with Vision, Audio, and Text",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "jian_rzenembed_2025||2510.27350|rzenembed: towards comprehensive multimodal retrieval|2025": {
             "stored_at": 1796921375.4481506,
             "value": {
@@ -3239,16 +3349,6 @@
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
-            }
-        },
-        "kaver_extractive_2021|||extractive question answering for estonian language|2021": {
-            "stored_at": 1794305129.593961,
-            "value": {
-                "verdict": "AUTHOR_MISMATCH",
-                "found_title": "Extractive Question Answering for Kazakh Language",
-                "source": "crossref:title",
-                "similarity": 0.88,
-                "note": "bib=kaver vs shymbayev"
             }
         },
         "kay_kinetics_2017||1705.06950|the kinetics human action video dataset|2017": {
@@ -4431,6 +4531,16 @@
                 "note": ""
             }
         },
+        "ma_drama_2025||2502.18460|drama: diverse augmentation from large language models to smaller dense retrievers|2025": {
+            "stored_at": 1797601442.6189983,
+            "value": {
+                "verdict": "OK",
+                "found_title": "DRAMA: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "ma_fine-tuning_2024|10.1145/3626772.3657951||fine-tuning llama for multi-stage text retrieval|2024": {
             "stored_at": 1796921522.684784,
             "value": {
@@ -4746,6 +4856,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Embedding And Clustering Your Data Can Improve Contrastive Pretraining",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "merrick_luxical_2025||2512.09015|luxical: high-speed lexical-dense text embeddings|2025": {
+            "stored_at": 1797631270.7977817,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Luxical: High-Speed Lexical-Dense Text Embeddings",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -5611,6 +5731,16 @@
                 "note": "bib=p rib a n vs p\u0159ib\u00e1\u0148"
             }
         },
+        "psomas_instance-level_2025|||instance-level composed image retrieval|2025": {
+            "stored_at": 1798235500.1595151,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Instance-Level Composed Image Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pulikodan_vaani_2026||2603.28714|vaani: capturing the language landscape for an inclusive digital india|2026": {
             "stored_at": 1796921215.0152557,
             "value": {
@@ -5861,6 +5991,16 @@
                 "note": ""
             }
         },
+        "reunamo_pretraining_2026|10.3384/nejlt.2000-1533.2026.6770||pretraining finnish modernberts|2026": {
+            "stored_at": 1798228759.7702923,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Pretraining Finnish ModernBERTs",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "revaud_event_2013|||event retrieval in large video collections with circulant temporal encoding|2013": {
             "stored_at": 1796921263.363042,
             "value": {
@@ -6046,6 +6186,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Introduction to the CoNLL-2003 shared task: language-independent named entity recognition",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "sangkloy_sketchy_2016|||the sketchy database: learning to retrieve badly drawn bunnies|2016": {
+            "stored_at": 1798366625.8221178,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The sketchy database: learning to retrieve badly drawn bunnies",
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
@@ -6651,6 +6801,16 @@
                 "note": ""
             }
         },
+        "stolov_similar_2026||2612.19826|similar but not asserted: relever, a benchmark for relation evidence retrieval|2026": {
+            "stored_at": 1797525947.6001477,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Similar but Not Asserted: RELEVER, a Benchmark for Relation Evidence Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "stoter_classification_2018|10.1109/icassp.2018.8462159||classification vs. regression in supervised learning for single channel speaker count estimation|2018": {
             "stored_at": 1796920680.5409753,
             "value": {
@@ -6981,6 +7141,16 @@
                 "note": ""
             }
         },
+        "thomee_yfcc100m_2016|||{yfcc100m}: the new data in multimedia research|2016": {
+            "stored_at": 1797977111.0686944,
+            "value": {
+                "verdict": "OK",
+                "found_title": "YFCC100M: the new data in multimedia research",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "thorne_fever_2018|10.18653/v1/N18-1074||{fever}: a large-scale dataset for fact extraction and {ver}ification|2018": {
             "stored_at": 1796920854.7953432,
             "value": {
@@ -7151,6 +7321,16 @@
                 "note": ""
             }
         },
+        "tubitakbilgembilgeteam_bilge_2026|10.5281/zenodo.25545823||bilge: a family of turkish-first large language models|2026": {
+            "stored_at": 1798314093.287594,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Bilge: A Family of Turkish-First Large Language Models",
+                "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "tulkens_model2vec_2024|10.5281/zenodo.17270888||model2vec: fast state-of-the-art static embeddings|2024": {
             "stored_at": 1796326802.958317,
             "value": {
@@ -7169,6 +7349,16 @@
                 "source": "datacite:doi",
                 "similarity": 0.25,
                 "note": "identifier resolves to a different title"
+            }
+        },
+        "tzachor_vidvec_2026|||vidvec: unlocking video mllm embeddings for video-text retrieval|2026": {
+            "stored_at": 1797598461.7256079,
+            "value": {
+                "verdict": "OK",
+                "found_title": "VidVec: Unlocking Video MLLM Embeddings for Video-Text Retrieval",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "tzanetakis_musical_2002|10.1109/TSA.2002.800560||musical genre classification of audio signals|2002": {
@@ -7228,6 +7418,16 @@
                 "found_title": "The merits of Universal Language Model Fine-tuning for Small Datasets -- a case with Dutch book reviews",
                 "source": "arxiv:id",
                 "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "vandrie_quala-nl_2026|10.63317/5i9bqybga69e||{q}u{ala}-{nl}: question {\\&} answer with legal attribution in {d}utch|2026": {
+            "stored_at": 1797866605.989414,
+            "value": {
+                "verdict": "OK",
+                "found_title": "QuALA-NL: Question &amp; Answer with Legal Attribution in Dutch",
+                "source": "crossref:doi",
+                "similarity": 0.9655172413793104,
                 "note": ""
             }
         },
@@ -7367,6 +7567,16 @@
                 "verdict": "OK",
                 "found_title": "Retrieval of the Best Counterargument without Prior Topic Knowledge",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wadden_fact_2020|10.18653/v1/2020.emnlp-main.609||fact or fiction: verifying scientific claims|2020": {
+            "stored_at": 1798366625.030049,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Fact or Fiction: Verifying Scientific Claims",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -7951,16 +8161,6 @@
                 "note": ""
             }
         },
-        "xinghanlu_publichealth-qa_2024|10.57967/hf/2247||publichealth-qa (revision 3b67b6b)|2024": {
-            "stored_at": 1794305184.337088,
-            "value": {
-                "verdict": "TITLE_MISMATCH",
-                "found_title": "publichealth-qa",
-                "source": "datacite:doi",
-                "similarity": 0.6382978723404256,
-                "note": "identifier resolves to a different title"
-            }
-        },
         "xu_bmretriever_2024|||{bmr}etriever: tuning large language models as better biomedical text retrievers|2024": {
             "stored_at": 1796921399.951422,
             "value": {
@@ -8139,16 +8339,6 @@
                 "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
-            }
-        },
-        "yang_inf-retriever-v1_2025|10.57967/hf/4262||inf-retriever-v1 (revision 5f469d7)|2025": {
-            "stored_at": 1794305590.056727,
-            "value": {
-                "verdict": "AUTHOR_MISMATCH",
-                "found_title": "inf-retriever-v1",
-                "source": "datacite:doi",
-                "similarity": 0.95,
-                "note": "bib=yang vs infly-ai"
             }
         },
         "yang_language_2024|10.18653/v1/2024.mrl-1.23||language bias in multilingual information retrieval: the nature of the beast and mitigation methods|2024": {
@@ -8343,6 +8533,16 @@
         },
         "zhang2023aligning|||aligning step-by-step instructional diagrams to video demonstrations|2023": {
             "stored_at": 1797507136.0484731,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Aligning Step-by-Step Instructional Diagrams to Video Demonstrations",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhang_aligning_2023|||aligning step-by-step instructional diagrams to video demonstrations|2023": {
+            "stored_at": 1797518522.2545033,
             "value": {
                 "verdict": "OK",
                 "found_title": "Aligning Step-by-Step Instructional Diagrams to Video Demonstrations",
@@ -8757,6 +8957,16 @@
                 "verdict": "OK",
                 "found_title": "VISTA: Visualized Text Embedding For Universal Multi-Modal Retrieval",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "zhou_wemm-embedding-omni_2026||2612.15097|wemm-embedding-omni: pushing the embedding frontier across modalities, tasks, and scales|2026": {
+            "stored_at": 1797668541.128803,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }

@@ -10,7 +10,7 @@ class STS15STS(AbsTaskSTS):
             "revision": "ae752c7c21bf194d8b67fd573edf7ae58183cbe3",
         },
         description="SemEval STS 2015 dataset",
-        reference="https://www.aclweb.org/anthology/S15-2010",
+        reference="https://aclanthology.org/S15-2045",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -25,20 +25,32 @@ class STS15STS(AbsTaskSTS):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{bicici_rtm-dcu_2015,
+@inproceedings{agirre_semeval-2015_2015,
   address = {Denver, Colorado},
-  author = {Bi{\c{c}}ici, Ergun},
-  booktitle = {Proceedings of the 9th International Workshop on Semantic Evaluation ({S}em{E}val 2015)},
-  doi = {10.18653/v1/S15-2010},
+  author = {Agirre, Eneko  and
+Banea, Carmen  and
+Cardie, Claire  and
+Cer, Daniel  and
+Diab, Mona  and
+Gonzalez-Agirre, Aitor  and
+Guo, Weiwei  and
+Lopez-Gazpio, I{\~n}igo  and
+Maritxalar, Montse  and
+Mihalcea, Rada  and
+Rigau, German  and
+Uria, Larraitz  and
+Wiebe, Janyce},
+  booktitle = {Proceedings of the 9th {I}nternational {W}orkshop on {S}emantic {E}valuation ({S}em{E}val 2015)},
+  doi = {10.18653/v1/S15-2045},
   editor = {Nakov, Preslav  and
 Zesch, Torsten  and
 Cer, Daniel  and
 Jurgens, David},
   month = jun,
-  pages = {56--63},
+  pages = {252--263},
   publisher = {Association for Computational Linguistics},
-  title = {{RTM}-{DCU}: Predicting Semantic Similarity with Referential Translation Machines},
-  url = {https://aclanthology.org/S15-2010},
+  title = {{S}em{E}val-2015 Task 2: Semantic Textual Similarity, {E}nglish, {S}panish and Pilot on Interpretability},
+  url = {https://aclanthology.org/S15-2045/},
   year = {2015},
 }
 """,

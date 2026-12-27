@@ -253,77 +253,52 @@ _LATE_INTERACTION_NUM_TOKENS = 8
 
 
 def _batch_to_multi_vector_embeddings(
-    inputs: DataLoader[BatchedInput], num_tokens: int, embedding_dim: int
-) -> NDArray[np.floating]:
+    inputs: DataLoader[BatchedInput],
+    num_tokens: int | tuple[int, int],
+    embedding_dim: int,
+) -> NDArray[np.floating] | list[torch.Tensor]:
     """Convert batched text/image/audio/video inputs into per-token (late-interaction) embeddings.
 
     Args:
         inputs: A DataLoader yielding batches of inputs, where each batch is a dictionary
                 that may contain 'text', 'image', 'audio', and/or 'video' keys.
-        num_tokens: Number of token vectors to generate per input.
+        num_tokens: Fixed token count or inclusive bounds for a random count per input.
         embedding_dim: Dimensionality of each token vector.
 
     Returns:
-        A 3D numpy array of shape (num_samples, num_tokens, embedding_dim).
+        A 3D numpy array of shape (num_samples, num_tokens, embedding_dim), or a list of token tensors.
     """
+    import torch
+
     embeddings = []
     for batch in tqdm(inputs, desc="Encoding batches", unit="batch"):
-        text_embeddings = []
-        image_embeddings = []
-        audio_embeddings = []
-        video_embeddings = []
-
-        if "text" in batch:
-            text_embeddings = [
-                _key_to_multi_vector(
-                    hash_item({"text": txt}), num_tokens, embedding_dim
+        modality_keys = []
+        for modality in ("text", "image", "audio"):
+            if modality in batch:
+                modality_keys.append(
+                    [hash_item({modality: item}) for item in batch[modality]]
                 )
-                for txt in batch["text"]
-            ]
-        if "image" in batch:
-            image_embeddings = [
-                _key_to_multi_vector(
-                    hash_item({"image": img}), num_tokens, embedding_dim
-                )
-                for img in batch["image"]
-            ]
-        if "audio" in batch:
-            audio_embeddings = [
-                _key_to_multi_vector(
-                    hash_item({"audio": audio}), num_tokens, embedding_dim
-                )
-                for audio in batch["audio"]
-            ]
         if "video" in batch:
-            video_embeddings = [
-                _key_to_multi_vector(_video_key(video), num_tokens, embedding_dim)
-                for video in batch["video"]
-            ]
+            modality_keys.append([_video_key(video) for video in batch["video"]])
 
-        max_len = max(
-            [
-                len(text_embeddings),
-                len(image_embeddings),
-                len(audio_embeddings),
-                len(video_embeddings),
-            ]
-        )
-        for i in range(max_len):
-            combined_embedding = np.zeros((num_tokens, embedding_dim), dtype=np.float32)
-            count = 0
-            for embeddings_list in [
-                text_embeddings,
-                image_embeddings,
-                audio_embeddings,
-                video_embeddings,
-            ]:
-                if i < len(embeddings_list):
-                    combined_embedding += embeddings_list[i]
-                    count += 1
-            if count > 0:
-                combined_embedding /= count
+        for i in range(max(map(len, modality_keys))):
+            keys = [column[i] for column in modality_keys if i < len(column)]
+            if isinstance(num_tokens, tuple):
+                low, high = num_tokens
+                # A content-derived draw stays stable across batches and query deduplication.
+                digest = _sha256_digest("".join(keys).encode())
+                length = low + int(digest, 16) % (high - low + 1)
+            else:
+                length = num_tokens
+
+            combined_embedding = np.zeros((length, embedding_dim), dtype=np.float32)
+            for key in keys:
+                combined_embedding += _key_to_multi_vector(key, length, embedding_dim)
+            combined_embedding /= len(keys)
             embeddings.append(combined_embedding)
 
+    if isinstance(num_tokens, tuple):
+        return [torch.from_numpy(row) for row in embeddings]
     return np.stack(embeddings)
 
 
@@ -643,16 +618,11 @@ random_sparse_encoder_baseline = ModelMeta(
 
 
 class RandomColBERTBaseline:
-    """A random baseline that generates random per-token (late-interaction / ColBERT-style) embeddings.
-    Useful to establish a lower bound for retrieval/reranking performance with late-interaction
-    (multi-vector) models. The embeddings are conditioned on the input, so that the same input
-    always gets the same embedding. Supports text, image, audio, and video inputs.
+    """Generate deterministic random token embeddings for MaxSim retrieval and reranking.
 
-    This implements the SearchProtocol interface rather than the plain Encoder interface: real
-    late-interaction models produce a variable number of per-token embeddings per document, which
-    only supports retrieval-style search/reranking (via MaxSim over an indexed corpus), not the
-    fixed-size-vector operations (indexing into a corpus-wide array, sklearn fit/predict, ...) that
-    Classification/Clustering/etc. rely on.
+    An integer `num_tokens` gives a fixed-size array. A tuple `num_tokens=(low, high)`
+    gives a list of tensors with reproducible random lengths for all modalities.
+    Both bounds are inclusive.
     """
 
     mteb_model_meta: ModelMeta | None = None
@@ -663,7 +633,7 @@ class RandomColBERTBaseline:
         model_name: str,
         revision: str | None,
         embed_dim: int | None = None,
-        num_tokens: int | None = None,
+        num_tokens: int | tuple[int, int] | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
         # random baseline: never encoded
@@ -673,12 +643,17 @@ class RandomColBERTBaseline:
         self.rng_state = np.random.default_rng(42)
         self.embedding_dim = embed_dim or _LATE_INTERACTION_EMBEDDING_DIM
         self.num_tokens = num_tokens or _LATE_INTERACTION_NUM_TOKENS
+        if isinstance(num_tokens, tuple):
+            low, high = num_tokens
+            if not 1 <= low <= high:
+                raise ValueError("num_tokens bounds must satisfy 1 <= low <= high")
         self.fps = fps
         self.max_frames = max_frames
         self.num_frames = num_frames
         self.task_corpus = None
 
-    def _encode(self, inputs: DataLoader[BatchedInput]) -> Array:
+    def _encode(self, inputs: DataLoader[BatchedInput]) -> Array | list[torch.Tensor]:
+        """Encode each input as a sequence of token vectors."""
         _attach_modality_collator(
             inputs, fps=self.fps, max_frames=self.max_frames, num_frames=self.num_frames
         )
