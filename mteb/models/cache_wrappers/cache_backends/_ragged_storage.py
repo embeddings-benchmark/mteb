@@ -169,10 +169,30 @@ class _RaggedCacheBase:
             return
         with self.metadata_file.open(encoding="utf-8") as f:
             self._load_metadata(json.load(f))
-        with self.index_file.open(encoding="utf-8") as f:
-            for line in f:
-                item_hash, start, end = json.loads(line)
+        truncate_to: int | None = None
+        with self.index_file.open("rb") as f:
+            while True:
+                offset = f.tell()
+                line = f.readline()
+                if not line:
+                    break
+                if not line.endswith(b"\n"):
+                    truncate_to = offset
+                    break
+                try:
+                    item_hash, start, end = json.loads(line)
+                except ValueError:
+                    if f.read(1):
+                        raise
+                    truncate_to = offset
+                    break
                 self.hash_to_range[item_hash] = (start, end)
+        if truncate_to is not None:
+            logger.warning(
+                f"Truncating incomplete trailing entry in {self.index_file} at byte {truncate_to}"
+            )
+            with self.index_file.open("r+b") as f:
+                f.truncate(truncate_to)
         logger.info(
             f"Loaded {type(self).__name__} with {len(self.hash_to_range)} items from {self.directory}"
         )
