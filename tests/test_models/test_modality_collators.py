@@ -94,6 +94,61 @@ def test_audio_collator_rejects_non_positive_cap() -> None:
         AudioCollator.resample_audio(audio, target_sampling_rate=16_000, max_samples=0)
 
 
+@pytest.mark.parametrize(
+    ("orig_sr", "target_sr"),
+    [(48_000, 16_000), (44_100, 16_000), (8_000, 16_000), (32_000, 48_000)],
+)
+def test_audio_collator_stereo_and_truncated_matches_full_resample(
+    orig_sr: int, target_sr: int
+) -> None:
+    """Mono conversion and pre-trimming match resampling the full stereo clip first."""
+    torch = pytest.importorskip("torch")
+    torchaudio = pytest.importorskip("torchaudio")
+
+    rng = np.random.default_rng(0)
+    waveform = rng.standard_normal((2, orig_sr * 4)).astype(np.float32)
+    max_samples = target_sr
+
+    expected = (
+        torchaudio.transforms.Resample(orig_sr, target_sr)(torch.from_numpy(waveform))
+        .numpy()
+        .mean(axis=0)[:max_samples]
+    )
+    actual = AudioCollator.resample_audio(
+        {"audio": {"array": waveform, "sampling_rate": orig_sr}},
+        target_sampling_rate=target_sr,
+        max_samples=max_samples,
+    )
+
+    assert actual.shape == expected.shape
+    np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=1e-5)
+
+
+def test_audio_collator_caches_resampler(monkeypatch) -> None:
+    """Repeated calls with the same sample rates reuse one Resample transform."""
+    torchaudio = pytest.importorskip("torchaudio")
+    from mteb.models.modality_collators import _get_audio_resampler
+
+    _get_audio_resampler.cache_clear()
+    calls = 0
+    original = torchaudio.transforms.Resample
+
+    def counting_resample(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(torchaudio.transforms, "Resample", counting_resample)
+
+    clip = {
+        "audio": {"array": np.zeros(4_800, dtype=np.float32), "sampling_rate": 48_000}
+    }
+    AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
+    AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
+    assert calls == 1
+    _get_audio_resampler.cache_clear()
+
+
 def test_video_collator_orders_modalities() -> None:
     """Prompts built in row order see text, video, audio, whatever the column order."""
     pytest.importorskip("torchaudio")

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import functools
 import logging
+import math
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
 
@@ -13,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     import torch
+    import torchaudio
     from torch.utils.data import DataLoader
     from torchcodec.decoders import VideoDecoder  # type: ignore[attr-defined]
 
@@ -45,6 +48,15 @@ def frame_indices(n_source: int, target: int) -> list[int]:
         # back to the start, as linspace-based upstream samplers do
         return [i * n_source // target for i in range(target)]
     return [int(i) for i in np.linspace(0, n_source - 1, target).round()]
+
+
+@functools.lru_cache(maxsize=64)
+def _get_audio_resampler(
+    orig_freq: int, new_freq: int
+) -> torchaudio.transforms.Resample:
+    import torchaudio
+
+    return torchaudio.transforms.Resample(orig_freq=orig_freq, new_freq=new_freq)
 
 
 class AudioCollator:
@@ -129,26 +141,38 @@ class AudioCollator:
         if max_samples is not None and max_samples <= 0:
             raise ValueError(f"max_samples must be positive, got {max_samples}.")
         import torch
-        import torchaudio
 
         audio = audio["audio"]
-        if audio["sampling_rate"] != target_sampling_rate:
-            logger.debug(
-                f"Resampling audio from {audio['sampling_rate']} Hz to {target_sampling_rate} Hz."
-            )
-            resampler = torchaudio.transforms.Resample(
-                orig_freq=audio["sampling_rate"],
-                new_freq=target_sampling_rate,
-            )
-            audio_array = resampler(
-                torch.from_numpy(np.asarray(audio["array"])).float()
-            ).numpy()
-        else:
-            audio_array = np.asarray(audio["array"])
+        audio_array = np.asarray(audio["array"])
 
-        # Convert to mono if needed
+        # Convert to mono before resampling: resampling is linear, so averaging
+        # channels first avoids resampling each channel separately.
         if audio_array.ndim > 1 and audio_array.shape[0] > 1:
             audio_array = np.mean(audio_array, axis=0)
+
+        orig_sr = int(audio["sampling_rate"])
+        if orig_sr != target_sampling_rate:
+            logger.debug(
+                f"Resampling audio from {orig_sr} Hz to {target_sampling_rate} Hz."
+            )
+            resampler = _get_audio_resampler(orig_sr, target_sampling_rate)
+            if max_samples is not None:
+                # Trim long clips before resampling, keeping enough trailing
+                # source samples for the sinc filter window at the cutoff.
+                gcd = math.gcd(orig_sr, target_sampling_rate)
+                orig_f = orig_sr // gcd
+                new_f = target_sampling_rate // gcd
+                width = math.ceil(
+                    resampler.lowpass_filter_width * orig_f / min(orig_f, new_f)
+                )
+                src_limit = (
+                    math.ceil(max_samples * orig_sr / target_sampling_rate)
+                    + width
+                    + orig_f
+                )
+                if audio_array.shape[-1] > src_limit:
+                    audio_array = audio_array[..., :src_limit]
+            audio_array = resampler(torch.from_numpy(audio_array).float()).numpy()
 
         if max_samples is not None:
             num_samples = audio_array.shape[-1]
