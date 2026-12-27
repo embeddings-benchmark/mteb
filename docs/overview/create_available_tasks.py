@@ -145,13 +145,28 @@ def format_task_entry(task: mteb.AbsTask) -> str:  # noqa: PLR0914
         dataset_line += f" • **Superseded by:** [`{successor}`](./{page}.md#{slugify_anchor(successor)})"
 
     stats = task.metadata.descriptive_stats or {}
-    overlap = [
-        f"{split} ({count:,})"
-        for split in task.metadata.eval_splits
-        if (count := stats.get(split, {}).get("samples_in_train"))
-    ]
+    overlap = []
+    repeats = []
+    for split in task.metadata.eval_splits:
+        split_stats = stats.get(split, {})
+        if count := split_stats.get("samples_in_train"):
+            overlap.append(f"{split} ({count:,})")
+
+        unique = split_stats.get("unique_pairs")
+        if (
+            task.metadata.simplified_task_type in {"classification", "clustering"}
+            and len(task.metadata.modalities) == 1
+        ):
+            modality = task.metadata.modalities[0]
+            modality_stats = split_stats.get(f"{modality}_statistics") or {}
+            unique = modality_stats.get(f"unique_{modality}s")
+        if unique is not None and unique < split_stats["num_samples"]:
+            repeats.append(f"{split} ({split_stats['num_samples'] - unique:,})")
+
     if overlap:
         dataset_line += " • **Unique inputs also in training:** " + ", ".join(overlap)
+    if repeats:
+        dataset_line += " • **Repeated inputs within split:** " + ", ".join(repeats)
 
     entry = task_entry.format(
         task_name=task.metadata.name,
