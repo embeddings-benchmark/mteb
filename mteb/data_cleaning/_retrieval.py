@@ -15,6 +15,7 @@ from ._filtering import (
     _independent_copy,
     _iter_row_content,
     _normalize,
+    _reject_aggregate_task,
     _rename_as_cleaned,
     _row_key,
 )
@@ -46,9 +47,15 @@ def sample_retrieval_queries(task: T, *, max_queries: int, seed: int = 42) -> T:
 
     Returns:
         A copy of the task, with the limit and seed in its name if any queries were removed.
+
+    Raises:
+        NotImplementedError: If `task` aggregates other tasks. Sample each task in `task.tasks` instead.
+        TypeError: If `task` is not a retrieval or reranking task.
+        ValueError: If `max_queries` is less than one.
     """
     if max_queries < 1:
         raise ValueError("max_queries must be positive.")
+    _reject_aggregate_task(task)
     if not isinstance(task, AbsTaskRetrieval):
         raise TypeError("Expected a retrieval or reranking task.")
 

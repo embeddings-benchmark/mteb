@@ -581,6 +581,14 @@ def _filters_by_subset(
     }
 
 
+def _reject_aggregate_task(task: AbsTask) -> None:
+    if isinstance(task, AbsTaskAggregate):
+        raise NotImplementedError(
+            f"'{task.metadata.name}' aggregates other tasks and holds no data of its own. Filter the tasks it "
+            "aggregates instead, via its `tasks` attribute."
+        )
+
+
 def _filter_task_rows(
     task: T,
     cleaning_filter: _CleaningFilter,
@@ -619,11 +627,7 @@ def _filter_task_rows(
     """
     from ._retrieval import _filter_retrieval_split
 
-    if isinstance(task, AbsTaskAggregate):
-        raise NotImplementedError(
-            f"'{task.metadata.name}' aggregates other tasks and holds no data of its own. Filter the tasks it "
-            "aggregates instead, via its `tasks` attribute."
-        )
+    _reject_aggregate_task(task)
     if isinstance(task, AbsTaskRetrieval) and cleaning_filter.reference_splits:
         raise NotImplementedError(
             f"`{cleaning_filter.name}` does not support `reference_splits` on '{task.metadata.name}': a retrieval "

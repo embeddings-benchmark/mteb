@@ -366,6 +366,11 @@ def test_sample_retrieval_queries_keeps_corpus_and_matching_judgements() -> None
         assert data["top_ranked"] is None
 
 
+def test_sample_retrieval_queries_refuses_an_aggregate_task() -> None:
+    with pytest.raises(NotImplementedError, match="aggregates other tasks.*`tasks`"):
+        sample_retrieval_queries(MockAggregatedTask(), max_queries=1)
+
+
 def test_sample_retrieval_queries_skips_queries_without_candidates() -> None:
     task = MockRetrievalTask()
     task.load_data()
