@@ -50,7 +50,7 @@ def frame_indices(n_source: int, target: int) -> list[int]:
     return [int(i) for i in np.linspace(0, n_source - 1, target).round()]
 
 
-def _as_int_sampling_rate(rate: int | float) -> int:
+def _as_int_sampling_rate(rate: float) -> int:
     if isinstance(rate, bool) or (
         isinstance(rate, (float, np.floating)) and not float(rate).is_integer()
     ):
