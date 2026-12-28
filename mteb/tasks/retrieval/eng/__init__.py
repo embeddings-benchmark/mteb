@@ -565,6 +565,7 @@ from .vggsound_av_retrieval import (
     VGGSoundAVVA2TRetrieval,
     VGGSoundAVVT2ARetrieval,
 )
+from .vibe_bench_retrieval import VibeBenchRetrieval
 from .vidore_bench_retrieval import (
     VidoreArxivQARetrieval,
     VidoreDocVQARetrieval,
@@ -1109,6 +1110,7 @@ __all__ = [
     "VGGSoundAVVA2TRetrieval",
     "VGGSoundAVVT2ARetrieval",
     "VQA2IT2TRetrieval",
+    "VibeBenchRetrieval",
     "VidoreArxivQARetrieval",
     "VidoreDocVQARetrieval",
     "VidoreInfoVQARetrieval",
