@@ -1129,6 +1129,36 @@ def overlapping_result_cache(tmp_path: Path) -> ResultCache:
     return cache
 
 
+def test_submit_current_revision_requires_full_coverage(
+    overlapping_result_cache: ResultCache,
+) -> None:
+    cache = overlapping_result_cache
+    model = ModelMeta.create_empty({"name": "org/model", "revision": "rev"})
+    local = cache.get_task_result_path("STS12", model)
+    remote = cache.get_task_result_path("STS12", model, remote=True)
+    rerun = TaskResult.from_disk(local)
+    rerun.dataset_revision = rerun.task.metadata.revision
+    rerun.to_disk(local)
+
+    previous = TaskResult.from_disk(remote)
+    previous.scores["validation"] = previous.scores["test"]
+    previous.to_disk(remote)
+    assert not cache._get_unsubmitted_results([model])
+
+    del previous.scores["validation"]
+    previous.scores["test"][0]["languages"].append("deu-Latn")
+    previous.to_disk(remote)
+    assert not cache._get_unsubmitted_results([model])
+
+    rerun.scores["test"][0]["languages"].append("deu-Latn")
+    rerun.to_disk(local)
+    selected = cache._get_unsubmitted_results([model])
+    assert selected == {model: [local]}
+    CopyResultsAction(selected, cache.remote_results_path).do()
+    assert remote.read_bytes() == local.read_bytes()
+    assert not cache._get_unsubmitted_results([model])
+
+
 def test_overlapping_cache_results_prefer_local(
     overlapping_result_cache: ResultCache,
 ) -> None:
