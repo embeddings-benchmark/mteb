@@ -65,12 +65,22 @@ and de Paiva, Valeria},
         )
 
         for split in self.metadata.eval_splits:
-            # keep labels 0=entailment and 2=contradiction, and map them as 1 and 0 for binary classification
+            # stratified_subsampling encodes entailment_label as a ClassLabel whose
+            # ids follow the alphabetical order of the label names, so look the
+            # ids up by name instead of hard-coding them.
+            label_names = self.dataset[split].features["entailment_label"].names
+            entailment_id = label_names.index("ENTAILMENT")
+            contradiction_id = label_names.index("CONTRADICTION")
+
+            # keep entailment and contradiction, mapped as 1 and 0 for binary classification
+            keep_ids = {entailment_id, contradiction_id}
             hf_dataset = self.dataset[split].filter(
-                lambda x: x["entailment_label"] in [0, 2]  # noqa: PLR6201
+                lambda x, keep_ids=keep_ids: x["entailment_label"] in keep_ids
             )
             hf_dataset = hf_dataset.map(
-                lambda example: {"label": 0 if example["entailment_label"] == 2 else 1}
+                lambda example, positive_id=entailment_id: {
+                    "label": 1 if example["entailment_label"] == positive_id else 0
+                }
             )
             _dataset[split] = [
                 {
