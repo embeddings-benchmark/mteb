@@ -1518,6 +1518,43 @@ jina_embeddings_v3 = ModelMeta(
     ],
 )
 
+jina_embeddings_v2_base_de = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(
+        trust_remote_code=True,
+    ),
+    name="jinaai/jina-embeddings-v2-base-de",
+    model_type=["dense"],
+    languages=["deu-Latn", "eng-Latn"],
+    open_weights=True,
+    revision="3f9eede875721714945b6a99a3198299243cf2be",
+    release_date="2024-01-12",
+    n_parameters=160813824,
+    n_embedding_parameters=46_891_008,
+    memory_usage_mb=307,
+    embed_dim=768,
+    license="apache-2.0",
+    max_tokens=8192,
+    reference="https://huggingface.co/jinaai/jina-embeddings-v2-base-de",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
+    use_instructions=False,
+    superseded_by=None,
+    adapted_from=None,
+    training_datasets=None,
+    public_training_code=None,
+    public_training_data=None,
+    citation="""@misc{mohr_multitask_2024,
+      title={Multi-Task Contrastive Learning for 8192-Token Bilingual Text Embeddings},
+      author={Isabelle Mohr and Markus Krimmel and Saba Sturua and Mohammad Kalim Akram and Andreas Koukounas and Michael Günther and Georgios Mastrapas and Vinit Ravishankar and Joan Fontanals Martínez and Feng Wang and Qi Liu and Ziniu Yu and Jie Fu and Saahil Ognawala and Susana Guzman and Bo Wang and Maximilian Werk and Nan Wang and Han Xiao},
+      year={2024},
+      eprint={2402.17016},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL}
+}""",
+    extra_requirements_groups=["transformers<5"],
+)
+
 jina_embeddings_v2_base_en = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     loader_kwargs=dict(
