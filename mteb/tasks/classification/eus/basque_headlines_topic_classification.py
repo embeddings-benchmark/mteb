@@ -9,7 +9,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class BasqueHeadlinesTopicClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="BasqueHeadlinesTopicClassification",
-        description="Basque news headlines (short article descriptions) from the weekly Argia, classified into 12 topics. This is BHTC v2 from BasqueGLUE, without headlines that are only a period and without test headlines that are also in train.",
+        description="Basque news headlines (short article descriptions) from the weekly Argia, classified into 12 topics. This is BHTC v2 from BasqueGLUE, without headlines that are only a period and without validation and test headlines that are also in train.",
         reference="https://aclanthology.org/2022.lrec-1.172/",
         dataset={
             "path": "orai-nlp/basqueGLUE",
@@ -79,6 +79,7 @@ Soroa, Aitor},
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
         self.dataset = self.dataset.filter(lambda x: x["text"].strip() != ".")
         train_texts = {text.strip() for text in self.dataset["train"]["text"]}
-        self.dataset["test"] = self.dataset["test"].filter(
-            lambda x: x["text"].strip() not in train_texts
-        )
+        for split in ("validation", "test"):
+            self.dataset[split] = self.dataset[split].filter(
+                lambda x: x["text"].strip() not in train_texts
+            )
