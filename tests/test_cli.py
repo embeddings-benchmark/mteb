@@ -1,8 +1,10 @@
 """tests for the MTEB CLI"""
 
+import logging
 import os
 import subprocess
 import sys
+import warnings
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,8 @@ from mteb.cli.build_cli import (
     evaluate,
 )
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.models import model_meta
+from mteb.results import TaskResult, benchmark_results, task_result
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -335,6 +339,17 @@ def test_leaderboard_help():
     )
 
 
+@pytest.fixture
+def restore_leaderboard_loggers():
+    """`_leaderboard` changes logger levels for the whole process."""
+    loggers = [m.logger for m in (task_result, model_meta, benchmark_results)]
+    levels = [logger.level for logger in loggers]
+    yield
+    for logger, level in zip(loggers, levels, strict=True):
+        logger.setLevel(level)
+
+
+@pytest.mark.usefixtures("restore_leaderboard_loggers")
 @pytest.mark.parametrize(
     ("cache_path_input", "host", "port", "share", "test_description"),
     [
@@ -401,6 +416,37 @@ def test_leaderboard_cache_paths(
             share=share,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
+
+
+@pytest.mark.usefixtures("restore_leaderboard_loggers")
+def test_leaderboard_hides_incomplete_result_warnings(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+):
+    """Incomplete results are expected on the leaderboard and should not be reported."""
+    monkeypatch.setattr(task_result.log_once, "_seen", {task_result.logger.name: set()})
+    task = mteb.get_task("STS12")
+    incomplete = TaskResult.from_validated(task_name="STS12", scores={})
+
+    def get_leaderboard_app(cache, rebuild=False):
+        incomplete.validate_and_filter_scores(task)
+        return MagicMock()
+
+    args = Namespace(
+        cache_path=None, host="localhost", port=7860, share=False, rebuild=False
+    )
+    with (
+        patch.dict(
+            "sys.modules",
+            {"mteb.leaderboard": MagicMock(get_leaderboard_app=get_leaderboard_app)},
+        ),
+        caplog.at_level(logging.WARNING),
+        warnings.catch_warnings(record=True) as caught,
+    ):
+        warnings.simplefilter("always")
+        _leaderboard(args)
+
+    assert "Missing splits" not in caplog.text
+    assert not [w for w in caught if "Missing splits" in str(w.message)]
 
 
 def test_leaderboard_cli_integration():

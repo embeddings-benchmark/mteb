@@ -535,22 +535,25 @@ def _leaderboard(args: argparse.Namespace) -> None:
         cache = ResultCache()
         logger.info(f"Using default cache path: {cache.cache_path}")
 
+    # Loading the results warns about each incomplete result, so filter before building
+    # the app. Keep in sync with `mteb/leaderboard/app.py`.
+    logging.getLogger("mteb.results.task_result").setLevel(logging.ERROR)
+    logging.getLogger("mteb.models.model_meta").setLevel(logging.ERROR)
+    logging.getLogger("mteb.results.benchmark_results").setLevel(logging.ERROR)
+    warnings.filterwarnings("ignore", message="Couldn't get scores for .* due to .*")
+    warnings.filterwarnings("ignore", message="Could not get source model: .*")
+    warnings.filterwarnings(
+        "ignore", message="No scores data available. Returning empty DataFrame."
+    )
+    warnings.filterwarnings("ignore", message="Main score .* not found in scores")
+    warnings.filterwarnings("ignore", message=".*: Missing subsets .* for split .*")
+    warnings.filterwarnings("ignore", message=".*: Missing splits .*")
+
     app = get_leaderboard_app(cache, rebuild=args.rebuild)
 
     logger.info(f"Starting leaderboard on {args.host}:{args.port}")
     if args.share:
         logger.info("Creating public URL...")
-
-    logging.getLogger("mteb.load_results.task_results").setLevel(
-        logging.ERROR
-    )  # Warnings related to task split
-    logging.getLogger("mteb.model_meta").setLevel(
-        logging.ERROR
-    )  # Warning related to model metadata (fetch_from_hf=False)
-    logging.getLogger("mteb.load_results.benchmark_results").setLevel(
-        logging.ERROR
-    )  # Warning related to model metadata (fetch_from_hf=False)
-    warnings.filterwarnings("ignore", message="Couldn't get scores for .* due to .*")
 
     # Head content for Tailwind CSS
     head = """
