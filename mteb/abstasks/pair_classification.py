@@ -13,6 +13,7 @@ from mteb.abstasks._statistics_calculation import (
     calculate_label_statistics,
     calculate_pair_modality_statistics,
 )
+from mteb.abstasks._uncertainty import bootstrap_uncertainty
 from mteb.abstasks.abstask import (
     AbsTask,
     _input_column_modalities,
@@ -119,36 +120,81 @@ class AbsTaskPairClassification(AbsTask):
             similarity_scores, data_split[self.label_column_name]
         )
 
+    def _compute_metrics_from_arrays(
+        self,
+        score_specs: list[tuple[str, NDArray[np.float64], bool]],
+        np_labels: NDArray[np.int64],
+    ) -> dict[str, float]:
+        output_scores: dict[str, float] = {}
+        max_scores: dict[str, list[float]] = defaultdict(list)
+        for short_name, scores_arr, reverse in score_specs:
+            metrics = self._compute_metrics_values(
+                scores_arr.tolist(), np_labels, reverse
+            )
+            for metric_name, metric_value in metrics.items():
+                output_scores[f"{short_name}_{metric_name}"] = metric_value
+                max_scores[metric_name].append(metric_value)
+
+        for metric, values in max_scores.items():
+            if metric in {"f1", "ap", "precision", "recall", "accuracy"}:
+                output_scores[f"max_{metric}"] = max(values)
+        return output_scores
+
     def _compute_metrics(
         self, similarity_scores: PairClassificationDistances, labels: list[int]
     ) -> dict[str, float]:
         logger.info("Computing metrics...")
         np_labels: NDArray[np.int64] = np.asarray(labels, dtype=np.int64)
-        output_scores = {}
-        max_scores = defaultdict(list)
-        for short_name, scores, reverse in [
-            ("similarity", similarity_scores["similarity_scores"], True),
-            (ScoringFunction.COSINE.value, similarity_scores["cosine_scores"], True),
+        score_specs: list[tuple[str, NDArray[np.float64], bool]] = [
+            (
+                "similarity",
+                np.asarray(similarity_scores["similarity_scores"], dtype=np.float64),
+                True,
+            ),
+            (
+                ScoringFunction.COSINE.value,
+                np.asarray(similarity_scores["cosine_scores"], dtype=np.float64),
+                True,
+            ),
             (
                 ScoringFunction.MANHATTAN.value,
-                similarity_scores["manhattan_distances"],
+                np.asarray(similarity_scores["manhattan_distances"], dtype=np.float64),
                 False,
             ),
             (
                 ScoringFunction.EUCLIDEAN.value,
-                similarity_scores["euclidean_distances"],
+                np.asarray(similarity_scores["euclidean_distances"], dtype=np.float64),
                 False,
             ),
-            (ScoringFunction.DOT_PRODUCT.value, similarity_scores["dot_scores"], True),
-        ]:
-            metrics = self._compute_metrics_values(scores, np_labels, reverse)
-            for metric_name, metric_value in metrics.items():
-                output_scores[f"{short_name}_{metric_name}"] = metric_value
-                max_scores[metric_name].append(metric_value)
+            (
+                ScoringFunction.DOT_PRODUCT.value,
+                np.asarray(similarity_scores["dot_scores"], dtype=np.float64),
+                True,
+            ),
+        ]
+        output_scores = self._compute_metrics_from_arrays(score_specs, np_labels)
+        if self.compute_uncertainty:
 
-        for metric in max_scores:
-            if metric in ["f1", "ap", "precision", "recall", "accuracy"]:  # noqa: PLR6201
-                output_scores[f"max_{metric}"] = max(max_scores[metric])
+            def _boot_metrics(indices: NDArray[np.intp]) -> dict[str, float]:
+                boot_labels = np_labels[indices]
+                # Skip degenerate resamples containing only one class.
+                if int(np.min(boot_labels)) == int(np.max(boot_labels)):
+                    return {}
+                boot_specs = [
+                    (name, arr[indices], rev) for name, arr, rev in score_specs
+                ]
+                return self._compute_metrics_from_arrays(boot_specs, boot_labels)
+
+            output_scores.update(
+                bootstrap_uncertainty(
+                    _boot_metrics,
+                    len(np_labels),
+                    n_bootstrap=self.uncertainty_n_bootstrap,
+                    confidence_level=self.uncertainty_confidence_level,
+                    seed=self.seed,
+                    point_estimates=output_scores,
+                )
+            )
         return output_scores
 
     def _calculate_descriptive_statistics_from_split(

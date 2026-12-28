@@ -3,7 +3,7 @@ from __future__ import annotations
 import itertools
 import logging
 from collections import defaultdict
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 import numpy as np
 from datasets import DatasetDict
@@ -20,6 +20,7 @@ from mteb._fast_column import fast_column_to_list
 from mteb.models import EncoderProtocol
 from mteb.similarity_functions import _to_numpy_compatible
 
+from ._uncertainty import summarize_experiment_uncertainty
 from .abstask import _multilabel_subsampling
 from .classification import AbsTaskClassification
 
@@ -249,14 +250,24 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
                 hf_split=hf_split,
             )
 
-        avg_scores: dict[str, np.floating[Any]] = {
+        avg_scores: dict[str, Any] = {
             k: np.mean([s[k] for s in scores])  # type: ignore[literal-required]  # ty: ignore[non-literal-typed-dict-key]
             for k in scores[0]
         }
+        if self.compute_uncertainty:
+            avg_scores.update(
+                summarize_experiment_uncertainty(
+                    scores,
+                    confidence_level=self.uncertainty_confidence_level,
+                )
+            )
         logger.info("Running multilabel classification - Finished.")
-        return FullMultilabelClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
-            scores_per_experiment=scores,
-            **avg_scores,  # type: ignore[typeddict-item]
+        return cast(
+            "FullMultilabelClassificationMetrics",
+            {
+                "scores_per_experiment": scores,
+                **avg_scores,
+            },
         )
 
     def _calculate_scores(  # type: ignore[override]  # noqa: PLR6301

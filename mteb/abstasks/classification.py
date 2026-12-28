@@ -28,6 +28,7 @@ from ._statistics_calculation import (
     calculate_label_statistics,
     calculate_single_input_modality_statistics,
 )
+from ._uncertainty import summarize_experiment_uncertainty
 from .abstask import AbsTask
 
 if TYPE_CHECKING:
@@ -464,10 +465,20 @@ class AbsTaskClassification(AbsTask):
             )
             for k in scores[0]
         }
+        if self.compute_uncertainty:
+            avg_scores.update(
+                summarize_experiment_uncertainty(
+                    scores,
+                    confidence_level=self.uncertainty_confidence_level,
+                )
+            )
         logger.info(f"Running {self.metadata.name} - Finished.")
-        return FullClassificationMetrics(  # type: ignore[no-any-return]  # ty: ignore[missing-typed-dict-key]
-            scores_per_experiment=scores,
-            **avg_scores,  # type: ignore[typeddict-item]
+        return cast(
+            "FullClassificationMetrics",
+            {
+                "scores_per_experiment": scores,
+                **avg_scores,
+            },
         )
 
     def _calculate_scores(  # noqa: PLR6301

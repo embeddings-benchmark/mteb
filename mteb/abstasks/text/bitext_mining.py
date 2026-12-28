@@ -10,6 +10,7 @@ from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 from mteb._evaluators import BitextMiningEvaluator
 from mteb.abstasks._statistics_calculation import calculate_text_statistics
+from mteb.abstasks._uncertainty import bootstrap_uncertainty
 from mteb.abstasks.abstask import AbsTask
 from mteb.models import EncoderProtocol
 from mteb.timing import TimingStack
@@ -18,6 +19,8 @@ from mteb.types.statistics import BitextDescriptiveStatistics
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
+
+    from numpy.typing import NDArray
 
     from mteb.models import MTEBModels
     from mteb.types import EncodeKwargs, HFSubset, Modalities, ScoresDict
@@ -207,7 +210,64 @@ class AbsTaskBitextMining(AbsTask):
         self._add_main_score(metrics)
         return metrics
 
-    def _compute_metrics(  # noqa: PLR6301
+    @staticmethod
+    def _weighted_multiclass_metrics(
+        labels_arr: NDArray[np.intp],
+        predictions_arr: NDArray[np.intp],
+    ) -> dict[str, float]:
+        """Fast O(n) exact equivalent of sklearn weighted precision/recall/f1/accuracy."""
+        n = labels_arr.shape[0]
+        if n == 0:
+            return {"precision": 0.0, "recall": 0.0, "f1": 0.0, "accuracy": 0.0}
+        correct_mask = predictions_arr == labels_arr
+        accuracy = float(correct_mask.mean())
+        if int(np.min(labels_arr)) < 0 or int(np.min(predictions_arr)) < 0:
+            precision, recall, f1, _ = precision_recall_fscore_support(
+                labels_arr, predictions_arr, average="weighted", zero_division=0
+            )
+            return {
+                "precision": float(precision),
+                "recall": float(recall),
+                "f1": float(f1),
+                "accuracy": accuracy,
+            }
+        num_classes = max(int(np.max(labels_arr)), int(np.max(predictions_arr))) + 1
+        support = np.bincount(labels_arr, minlength=num_classes)
+        pred_count = np.bincount(predictions_arr, minlength=num_classes)
+        tp = np.bincount(labels_arr[correct_mask], minlength=num_classes)
+        precision = float(
+            np.sum(
+                support
+                * np.divide(
+                    tp,
+                    pred_count,
+                    out=np.zeros_like(tp, dtype=np.float64),
+                    where=pred_count > 0,
+                )
+            )
+            / n
+        )
+        denom = support + pred_count
+        f1 = float(
+            np.sum(
+                support
+                * np.divide(
+                    2.0 * tp,
+                    denom,
+                    out=np.zeros_like(tp, dtype=np.float64),
+                    where=denom > 0,
+                )
+            )
+            / n
+        )
+        return {
+            "precision": precision,
+            "recall": accuracy,
+            "f1": f1,
+            "accuracy": accuracy,
+        }
+
+    def _compute_metrics(
         self,
         nearest_neighbors: list[dict[str, float]],
         gold: list[tuple[int, int]],
@@ -231,21 +291,41 @@ class AbsTaskBitextMining(AbsTask):
                 if correct_mask.any()
                 else 0.0
             )
-            return BitextMiningMetrics(
-                precision=precision, recall=recall, f1=f1, accuracy=accuracy
+            result: dict[str, float] = {
+                "precision": precision,
+                "recall": recall,
+                "f1": f1,
+                "accuracy": accuracy,
+            }
+        else:
+            # General fallback (e.g. BUCC's non-identity gold mapping).
+            logger.info("Computing metrics...")
+            precision, recall, f1, _ = precision_recall_fscore_support(
+                labels, predictions, average="weighted", zero_division=0
             )
+            result = {
+                "precision": float(precision),
+                "recall": float(recall),
+                "f1": float(f1),
+                "accuracy": float(accuracy_score(labels, predictions)),
+            }
 
-        # General fallback (e.g. BUCC's non-identity gold mapping).
-        logger.info("Computing metrics...")
-        precision, recall, f1, _ = precision_recall_fscore_support(
-            labels, predictions, average="weighted", zero_division=0
-        )
-        return BitextMiningMetrics(
-            precision=precision,
-            recall=recall,
-            f1=f1,
-            accuracy=accuracy_score(labels, predictions),
-        )
+        if self.compute_uncertainty:
+            labels_arr = np.asarray(labels, dtype=np.intp)
+            preds_arr = np.asarray(predictions, dtype=np.intp)
+            result.update(
+                bootstrap_uncertainty(
+                    lambda idx: self._weighted_multiclass_metrics(
+                        labels_arr[idx], preds_arr[idx]
+                    ),
+                    n,
+                    n_bootstrap=self.uncertainty_n_bootstrap,
+                    confidence_level=self.uncertainty_confidence_level,
+                    seed=self.seed,
+                    point_estimates=result,
+                )
+            )
+        return cast("BitextMiningMetrics", result)
 
     def _calculate_descriptive_statistics_from_split(
         self,

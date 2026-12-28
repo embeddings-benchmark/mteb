@@ -141,6 +141,14 @@ class AbsTask(ABC):  # noqa: PLR0904
         fast_loading: **Deprecated**. Denotes if the task should be loaded using the fast loading method.
             This is only possible if the dataset have a "default" config. We don't recommend to use this method, and suggest to use different subsets for loading datasets.
             This was used only for historical reasons and will be removed in the future.
+        compute_uncertainty: Opt-in flag to compute per-metric uncertainty statistics
+            (standard error, confidence intervals, and across-experiment standard deviation
+            where applicable) alongside point estimates. Defaults to `False` for backward
+            compatibility.
+        uncertainty_n_bootstrap: Number of nonparametric bootstrap resamples for single-pass
+            tasks when `compute_uncertainty=True`. Defaults to `1000`.
+        uncertainty_confidence_level: Two-sided confidence interval level strictly in `(0, 1)`
+            when `compute_uncertainty=True`. Defaults to `0.95`.
     """
 
     metadata: TaskMetadata
@@ -150,18 +158,49 @@ class AbsTask(ABC):  # noqa: PLR0904
     data_loaded: bool = False
     hf_subsets: list[HFSubset]
     fast_loading: bool = False
+    compute_uncertainty: bool = False
+    uncertainty_n_bootstrap: int = 1000
+    uncertainty_confidence_level: float = 0.95
 
     _support_cross_encoder: bool = False
     _support_search: bool = False
 
-    def __init__(self, seed: int = 42, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        seed: int = 42,
+        *,
+        compute_uncertainty: bool | None = None,
+        uncertainty_n_bootstrap: int | None = None,
+        uncertainty_confidence_level: float | None = None,
+        **kwargs: Any,
+    ) -> None:
         """The init function. This is called primarily to set the seed.
 
         Args:
             seed: An integer seed.
+            compute_uncertainty: Optional override for `self.compute_uncertainty`.
+            uncertainty_n_bootstrap: Optional override for `self.uncertainty_n_bootstrap`.
+            uncertainty_confidence_level: Optional override for `self.uncertainty_confidence_level`.
             kwargs: arguments passed to subclasses.
         """
         self.seed = seed
+        if compute_uncertainty is not None:
+            self.compute_uncertainty = compute_uncertainty
+        if uncertainty_n_bootstrap is not None:
+            self.uncertainty_n_bootstrap = uncertainty_n_bootstrap
+        if uncertainty_confidence_level is not None:
+            self.uncertainty_confidence_level = uncertainty_confidence_level
+        if (
+            self.compute_uncertainty
+            or uncertainty_n_bootstrap is not None
+            or uncertainty_confidence_level is not None
+        ):
+            from ._uncertainty import validate_uncertainty_params
+
+            validate_uncertainty_params(
+                n_bootstrap=self.uncertainty_n_bootstrap,
+                confidence_level=self.uncertainty_confidence_level,
+            )
         self.rng_state, self.np_rng = _set_seed(seed)
         self.hf_subsets = self.metadata.hf_subsets
 
@@ -734,7 +773,13 @@ class AbsTask(ABC):  # noqa: PLR0904
         return {}
 
     def _add_main_score(self, scores: ScoresDict) -> None:
-        scores["main_score"] = scores[self.metadata.main_score]  # ty: ignore[invalid-assignment]
+        main_score_name = self.metadata.main_score
+        scores["main_score"] = scores[main_score_name]  # ty: ignore[invalid-assignment]
+        if self.compute_uncertainty:
+            for suffix in ("_std", "_stderr", "_ci_low", "_ci_high"):
+                key = f"{main_score_name}{suffix}"
+                if key in scores:
+                    scores[f"main_score{suffix}"] = scores[key]  # ty: ignore[invalid-assignment]
 
     def _upload_dataset_to_hub(
         self,

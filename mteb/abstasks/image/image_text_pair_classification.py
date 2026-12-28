@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 from datasets import concatenate_datasets
 
@@ -12,6 +12,7 @@ from mteb.abstasks._statistics_calculation import (
     calculate_image_statistics,
     calculate_text_statistics,
 )
+from mteb.abstasks._uncertainty import bootstrap_mean_uncertainty
 from mteb.abstasks.abstask import AbsTask
 from mteb.models.models_protocols import EncoderProtocol
 from mteb.types.statistics import ImageTextPairClassificationDescriptiveStatistics
@@ -219,11 +220,25 @@ class AbsTaskImageTextPairClassification(AbsTask):
             text_score.append(pred_text_is_correct)
             all_correct_scores.append(all_correct)
 
-        return ImageTextPairClassificationMetrics(
-            image_acc=torch.Tensor(image_score).float().mean().item(),
-            text_acc=torch.Tensor(text_score).float().mean().item(),
-            accuracy=torch.Tensor(all_correct_scores).float().mean().item(),
-        )
+        result: dict[str, float] = {
+            "image_acc": torch.Tensor(image_score).float().mean().item(),
+            "text_acc": torch.Tensor(text_score).float().mean().item(),
+            "accuracy": torch.Tensor(all_correct_scores).float().mean().item(),
+        }
+        if self.compute_uncertainty:
+            result.update(
+                bootstrap_mean_uncertainty(
+                    {
+                        "image_acc": image_score,
+                        "text_acc": text_score,
+                        "accuracy": all_correct_scores,
+                    },
+                    n_bootstrap=self.uncertainty_n_bootstrap,
+                    confidence_level=self.uncertainty_confidence_level,
+                    seed=self.seed,
+                )
+            )
+        return cast("ImageTextPairClassificationMetrics", result)
 
     def _push_dataset_to_hub(
         self,

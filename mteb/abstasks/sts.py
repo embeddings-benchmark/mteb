@@ -13,6 +13,7 @@ from ._statistics_calculation import (
     calculate_pair_modality_statistics,
     calculate_score_statistics,
 )
+from ._uncertainty import bootstrap_correlation_uncertainty
 from .abstask import AbsTask, _input_column_modalities, _pair_content_columns
 
 if TYPE_CHECKING:
@@ -141,7 +142,7 @@ class AbsTaskSTS(AbsTask):
 
         return self._calculate_scores(scores, normalized_scores)
 
-    def _calculate_scores(  # noqa: PLR6301
+    def _calculate_scores(
         self, scores: STSEvaluatorScores, normalized_scores: list[float]
     ) -> STSMetrics:
         def compute_corr(x: list[float], y: list[float]) -> tuple[float, float]:
@@ -166,18 +167,42 @@ class AbsTaskSTS(AbsTask):
             # if model does not have a similarity function, assume cosine similarity
             pearson, spearman = cosine_pearson, cosine_spearman
 
-        return STSMetrics(
+        result: dict[str, float] = {
             # using the models own similarity score
-            pearson=pearson,
-            spearman=spearman,
+            "pearson": pearson,
+            "spearman": spearman,
             # generic similarity scores
-            cosine_pearson=cosine_pearson,
-            cosine_spearman=cosine_spearman,
-            manhattan_pearson=manhattan_pearson,
-            manhattan_spearman=manhattan_spearman,
-            euclidean_pearson=euclidean_pearson,
-            euclidean_spearman=euclidean_spearman,
-        )
+            "cosine_pearson": cosine_pearson,
+            "cosine_spearman": cosine_spearman,
+            "manhattan_pearson": manhattan_pearson,
+            "manhattan_spearman": manhattan_spearman,
+            "euclidean_pearson": euclidean_pearson,
+            "euclidean_spearman": euclidean_spearman,
+        }
+        if self.compute_uncertainty:
+            predicted_by_prefix: dict[str, list[float]] = {
+                "cosine": scores["cosine_scores"],
+                "manhattan": scores["manhattan_distances"],
+                "euclidean": scores["euclidean_distances"],
+            }
+            if scores["similarity_scores"] is not None:
+                predicted_by_prefix[""] = scores["similarity_scores"]
+            uncertainty = bootstrap_correlation_uncertainty(
+                normalized_scores,
+                predicted_by_prefix,
+                n_bootstrap=self.uncertainty_n_bootstrap,
+                confidence_level=self.uncertainty_confidence_level,
+                seed=self.seed,
+                point_estimates=result,
+            )
+            if scores["similarity_scores"] is None:
+                for corr_name in ("pearson", "spearman"):
+                    for suffix in ("_stderr", "_ci_low", "_ci_high"):
+                        src_key = f"cosine_{corr_name}{suffix}"
+                        if src_key in uncertainty:
+                            uncertainty[f"{corr_name}{suffix}"] = uncertainty[src_key]
+            result.update(uncertainty)
+        return cast("STSMetrics", result)
 
     def _calculate_descriptive_statistics_from_split(
         self,

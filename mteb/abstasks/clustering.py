@@ -22,6 +22,7 @@ from ._statistics_calculation import (
     calculate_label_statistics,
     calculate_single_input_modality_statistics,
 )
+from ._uncertainty import summarize_metric_samples
 from .abstask import AbsTask
 
 if TYPE_CHECKING:
@@ -298,6 +299,19 @@ class AbsTaskClustering(AbsTask):
             result[scores_key] = scores_by_level
             result[metric] = float(np.mean(flat))
             result[f"{metric}_std"] = float(np.std(flat))
+        if self.compute_uncertainty:
+            result.update(
+                summarize_metric_samples(
+                    {
+                        metric: list(
+                            itertools.chain.from_iterable(scores_by_level.values())
+                        )
+                        for metric, scores_by_level in all_scores.items()
+                    },
+                    confidence_level=self.uncertainty_confidence_level,
+                    include_std=False,
+                )
+            )
         return result
 
     def _calculate_descriptive_statistics_from_split(
