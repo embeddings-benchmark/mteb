@@ -1817,6 +1817,39 @@ abhinand__medembed_small_v0_1 = ModelMeta(
     adapted_from="BAAI/bge-small-en-v1.5",
     superseded_by=None,
 )
+abhinand__medembed_large_v0_1 = ModelMeta(
+    name="abhinand/MedEmbed-large-v0.1",
+    model_type=["dense"],
+    revision="963121bfb9c625475f65b08fb54990ce9c4e7a1a",
+    release_date="2024-10-20",
+    languages=["eng-Latn"],
+    loader=SentenceTransformerEncoderWrapper,
+    n_parameters=335_141_888,
+    n_embedding_parameters=31_254_528,
+    memory_usage_mb=1278,
+    max_tokens=512,
+    embed_dim=1024,
+    license="apache-2.0",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["PyTorch", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/abhinand/MedEmbed-large-v0.1",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=None,
+    training_datasets={
+        "MedicalQARetrieval",
+        "NFCorpus",
+        "NFCorpus-NL",  # translation not trained on
+        "PublicHealthQA",
+        "TRECCOVID",
+        "ArguAna",
+        "TRECCOVID-NL",  # translation not trained on
+        "ArguAna-NL",  # translation not trained on
+    },
+    adapted_from="BAAI/bge-large-en-v1.5",
+    superseded_by=None,
+)
 brahmairesearch__slx_v0_1 = ModelMeta(
     name="brahmairesearch/slx-v0.1",
     model_type=["dense"],
