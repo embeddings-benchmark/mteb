@@ -10,6 +10,7 @@ from mteb._requires_package import _is_package_available
 from mteb.types import Modalities, PromptType
 
 from .abs_encoder import AbsEncoder, PromptSource
+from .model_meta import ModelMeta
 from .sentence_transformer_wrapper import _encode_batches, _setup_modality_collator
 
 if TYPE_CHECKING:
@@ -238,9 +239,19 @@ class InstructSentenceTransformerModel(AbsEncoder):
                 truncate_dim=embed_dim,
                 **kwargs,
             )
+            self.mteb_model_meta = ModelMeta.create_empty(
+                overwrites=dict(
+                    name=model_name,
+                    revision=revision,
+                    loader=type(self),
+                )
+            )
         else:
             self.model = model_name
             self.model_name = model_name.model_card_data.model_name
+            self.mteb_model_meta = ModelMeta.from_sentence_transformer_model(
+                self.model
+            ).model_copy(update={"loader": type(self)})
         if max_seq_length:
             # https://github.com/huggingface/sentence-transformers/issues/3575
             self.model.max_seq_length = max_seq_length

@@ -32,6 +32,7 @@ from mteb.mocks.mock_tasks import (
     MockRetrievalTask,
 )
 from mteb.models import ModelMeta, MultiVectorWrapper, SparseEncoderWrapper
+from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_implementations.random_baseline import RandomEncoderBaseline
 from mteb.models.model_meta import ScoringFunction
 from mteb.models.models_protocols import EncoderProtocol
@@ -940,6 +941,35 @@ def test_mrl_unsupported_dim():
             "intfloat/multilingual-e5-small",
             embed_dim=100,
         )
+
+
+def test_instruct_wrapper_results_are_kept_apart_by_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """Two models in the instruct wrapper must not share their cached results."""
+
+    class LoadedModel(MockSentenceTransformer):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__()
+
+    monkeypatch.setattr(sentence_transformers, "SentenceTransformer", LoadedModel)
+    cache = ResultCache(tmp_path)
+    task = MockClassificationTask()
+
+    for model, name, revision in [
+        ("org/model-a", "org/model-a", "1"),
+        ("org/model-b", "org/model-b", "2"),
+        (
+            MockSentenceTransformer(),
+            "mock/MockSentenceTransformer",
+            "no_revision_available",
+        ),
+    ]:
+        wrapper = InstructSentenceTransformerModel(model, revision=revision)
+        result = mteb.evaluate(wrapper, task, cache=cache, co2_tracker=False)
+
+        assert (result.model_name, result.model_revision) == (name, revision)
+    assert len(cache.get_models()) == 3
 
 
 def test_precision_arg(tmp_path: Path):
