@@ -131,6 +131,79 @@ class RetrievalEvaluator(Evaluator):
             results = model.search(**search_kwargs)
         return self._validate_results(results)
 
+    def search_multi_prompt(
+        self,
+        model: SearchProtocol,
+        query_task_metadatas: Sequence[TaskMetadata],
+        *,
+        encode_kwargs: EncodeKwargs,
+        num_proc: int | None = None,
+    ) -> list[RetrievalOutputType]:
+        """Run retrieval for multiple query prompt variants, encoding the corpus once when supported."""
+        if not query_task_metadatas:
+            raise ValueError("query_task_metadatas must be non-empty.")
+
+        if isinstance(model, SearchEncoderWrapper):
+            logger.info("Running multi-prompt retrieval - Indexing corpus once...")
+            start_time = time.monotonic()
+            model.index(
+                corpus=self.corpus,
+                task_metadata=self.task_metadata,
+                hf_split=self.hf_split,
+                hf_subset=self.hf_subset,
+                encode_kwargs=encode_kwargs,
+                num_proc=num_proc,
+                document_prompt_type=self.document_prompt_type,
+            )
+            end_time = time.monotonic()
+            if model.index_backend is not None:
+                self.timer.add_phase(
+                    "Encoding corpus",
+                    start=start_time,
+                    end=end_time,
+                    split=self.hf_split,
+                    subset=self.hf_subset,
+                )
+            raw_results = model.search_multi_prompt(
+                queries=self.queries,
+                task_metadata=self.task_metadata,
+                query_task_metadatas=query_task_metadatas,
+                hf_split=self.hf_split,
+                hf_subset=self.hf_subset,
+                top_k=self.top_k,
+                encode_kwargs=encode_kwargs,
+                top_ranked=self.top_ranked,
+                num_proc=num_proc,
+                timer=self.timer,
+                query_prompt_type=self.query_prompt_type,
+            )
+            return [self._validate_results(res) for res in raw_results]
+
+        # Fallback for cross-encoders or custom SearchProtocol models without multi-prompt corpus reuse.
+        all_results: list[RetrievalOutputType] = []
+        for query_metadata in query_task_metadatas:
+            prompt_evaluator = RetrievalEvaluator(
+                corpus=self.corpus,
+                queries=self.queries,
+                task_metadata=query_metadata,
+                hf_split=self.hf_split,
+                hf_subset=self.hf_subset,
+                top_k=self.top_k,
+                top_ranked=self.top_ranked,
+                qid=self.qid,
+                timer=self.timer,
+                query_prompt_type=self.query_prompt_type,
+                document_prompt_type=self.document_prompt_type,
+            )
+            all_results.append(
+                prompt_evaluator(
+                    model,
+                    encode_kwargs=encode_kwargs,
+                    num_proc=num_proc,
+                )
+            )
+        return all_results
+
     def _validate_results(self, results: RetrievalOutputType) -> RetrievalOutputType:
         """Reject missing queries and NaN scores before saving or filtering predictions.
 

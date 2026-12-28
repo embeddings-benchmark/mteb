@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+import numpy as np
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
 from mteb._create_dataloaders import _retrieval_texts
@@ -42,6 +44,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from typing import Self
 
+    from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.models import (
         MTEBModels,
     )
@@ -90,6 +93,49 @@ def _filter_queries_without_positives(
     return _relevant_docs, queries
 
 
+def _metadata_with_query_prompt(
+    metadata: TaskMetadata,
+    query_prompt: str,
+    query_prompt_type: PromptType | None,
+) -> TaskMetadata:
+    """Return a copy of `metadata` with only the query prompt overridden."""
+    if query_prompt_type is None:
+        return metadata.model_copy(update={"prompt": query_prompt})
+    base = dict(metadata.prompt) if isinstance(metadata.prompt, dict) else {}
+    base[query_prompt_type.value] = query_prompt
+    return metadata.model_copy(update={"prompt": base})
+
+
+def _aggregate_multi_prompt_scores(
+    prompt_score_dicts: Sequence[dict[str, Any]],
+    prompts: Sequence[str],
+    main_score: str,
+) -> dict[str, Any]:
+    """Aggregate per-prompt retrieval score dicts into mean scores plus prompt-sensitivity spread."""
+    aggregated: dict[str, Any] = {}
+    first = prompt_score_dicts[0]
+    for key, value in first.items():
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            vals = [float(d[key]) for d in prompt_score_dicts if key in d]
+            aggregated[key] = float(np.mean(vals))
+        else:
+            aggregated[key] = value
+
+    if main_score in first:
+        main_vals = [float(d[main_score]) for d in prompt_score_dicts]
+        prompt_std = float(np.std(main_vals, ddof=1)) if len(main_vals) > 1 else 0.0
+        aggregated[f"{main_score}_prompt_std"] = prompt_std
+        aggregated[f"{main_score}_prompt_stderr"] = prompt_std / math.sqrt(
+            len(main_vals)
+        )
+
+    aggregated["scores_per_prompt"] = [
+        {"prompt": prompt, **score_dict}
+        for prompt, score_dict in zip(prompts, prompt_score_dicts, strict=True)
+    ]
+    return aggregated
+
+
 class AbsTaskRetrieval(AbsTask):
     """The class which retrieval tasks inherit from.
 
@@ -121,6 +167,7 @@ class AbsTaskRetrieval(AbsTask):
     skip_first_result: bool = False
     query_prompt_type: PromptType | None = PromptType.query
     document_prompt_type: PromptType | None = PromptType.document
+    query_prompts: Sequence[str] | None = None
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -406,6 +453,20 @@ class AbsTaskRetrieval(AbsTask):
                 f"RetrievalEvaluator expects a SearchInterface, Encoder, or CrossEncoder, got {type(model)}"
             )
 
+        if self.query_prompts is not None:
+            return self._evaluate_multi_prompt_subset(
+                retriever=retriever,
+                search_model=search_model,
+                model=model,
+                relevant_docs=data_split["relevant_docs"],
+                encode_kwargs=encode_kwargs,
+                hf_split=hf_split,
+                hf_subset=hf_subset,
+                prediction_folder=prediction_folder,
+                num_proc=num_proc,
+                timer=timer,
+            )
+
         results = retriever(
             search_model,
             encode_kwargs=encode_kwargs,
@@ -428,33 +489,50 @@ class AbsTaskRetrieval(AbsTask):
             subset=hf_subset,
             log_message="Running retrieval task - Evaluating retrieval scores...",
         ):
-            (
-                all_scores,
-                ndcg,
-                _map,
-                recall,
-                precision,
-                naucs,
-                mrr,
-                naucs_mrr,
-                hit_rate,
-                classification,
-            ) = retriever.evaluate(
-                data_split["relevant_docs"],
-                results,
-                self.k_values,
-                ignore_identical_ids=self.ignore_identical_ids,
-                skip_first_result=self.skip_first_result,
+            score_dict = self._score_retrieval_results(
+                retriever=retriever,
+                relevant_docs=data_split["relevant_docs"],
+                results=results,
+                hf_split=hf_split,
+                hf_subset=hf_subset,
             )
+        logger.info("Running retrieval task - Finished.")
+        return score_dict
 
+    def _score_retrieval_results(
+        self,
+        *,
+        retriever: RetrievalEvaluator,
+        relevant_docs: RelevantDocumentsType,
+        results: RetrievalOutputType,
+        hf_split: str,
+        hf_subset: str,
+    ) -> dict[str, Any]:
+        (
+            all_scores,
+            ndcg,
+            _map,
+            recall,
+            precision,
+            naucs,
+            mrr,
+            naucs_mrr,
+            hit_rate,
+            classification,
+        ) = retriever.evaluate(
+            relevant_docs,
+            results,
+            self.k_values,
+            ignore_identical_ids=self.ignore_identical_ids,
+            skip_first_result=self.skip_first_result,
+        )
         task_specific_scores = self.task_specific_scores(
             all_scores,
-            data_split["relevant_docs"],
+            relevant_docs,
             results,
             hf_split=hf_split,
             hf_subset=hf_subset,
         )
-        logger.info("Running retrieval task - Finished.")
         return make_score_dict(
             ndcg=ndcg,
             _map=_map,
@@ -467,6 +545,65 @@ class AbsTaskRetrieval(AbsTask):
             task_scores=task_specific_scores,
             classification=classification,
             previous_results_model_meta=self._previous_results_model_meta,
+        )
+
+    def _evaluate_multi_prompt_subset(  # noqa: PLR0913
+        self,
+        *,
+        retriever: RetrievalEvaluator,
+        search_model: SearchProtocol,
+        model: MTEBModels,
+        relevant_docs: RelevantDocumentsType,
+        encode_kwargs: EncodeKwargs,
+        hf_split: str,
+        hf_subset: str,
+        prediction_folder: Path | None,
+        num_proc: int | None,
+        timer: TimingStack,
+    ) -> ScoresDict:
+        prompts = self.query_prompts
+        if not prompts:
+            raise ValueError("query_prompts must be non-empty when set.")
+        query_metadatas = [
+            _metadata_with_query_prompt(self.metadata, prompt, self.query_prompt_type)
+            for prompt in prompts
+        ]
+        per_prompt_results = retriever.search_multi_prompt(
+            search_model,
+            query_metadatas,
+            encode_kwargs=encode_kwargs,
+            num_proc=num_proc,
+        )
+        if prediction_folder:
+            self._save_task_predictions(
+                per_prompt_results[0],
+                model,
+                prediction_folder,
+                encode_kwargs=encode_kwargs,
+                hf_subset=hf_subset,
+                hf_split=hf_split,
+            )
+        with timer(
+            "Scoring",
+            split=hf_split,
+            subset=hf_subset,
+            log_message="Running retrieval task - Evaluating multi-prompt retrieval scores...",
+        ):
+            per_prompt_scores = [
+                self._score_retrieval_results(
+                    retriever=retriever,
+                    relevant_docs=relevant_docs,
+                    results=prompt_results,
+                    hf_split=hf_split,
+                    hf_subset=hf_subset,
+                )
+                for prompt_results in per_prompt_results
+            ]
+        logger.info("Running multi-prompt retrieval task - Finished.")
+        return _aggregate_multi_prompt_scores(
+            per_prompt_scores,
+            prompts,
+            self.metadata.main_score,
         )
 
     def task_specific_scores(  # noqa: PLR6301

@@ -832,3 +832,118 @@ def test_retrieval_metrics_reject_nan_regardless_of_order(order):
     results = {"q": {doc: scores[doc] for doc in order}}
     with pytest.raises(ValueError, match="NaN"):
         calculate_retrieval_scores(results, {"q": {"a": 1}}, [1])
+
+
+class _PromptAwareCountingEncoder:
+    """Deterministic encoder that varies query embeddings by prompt and counts corpus encodes."""
+
+    mteb_model_meta = None
+
+    def __init__(self) -> None:
+        self.corpus_encode_calls = 0
+        self.query_prompts_seen: list[str | None] = []
+
+    def encode(
+        self,
+        inputs: object,
+        *,
+        task_metadata: TaskMetadata,
+        prompt_type: object = None,
+        **kwargs: Any,
+    ) -> torch.Tensor:
+        from mteb.types import PromptType
+
+        ids = [item_id for batch in inputs for item_id in batch["id"]]  # type: ignore[attr-defined]
+        if prompt_type == PromptType.document:
+            self.corpus_encode_calls += 1
+            rows = [
+                [1.0, 0.0] if doc_id.endswith("1") else [0.0, 1.0] for doc_id in ids
+            ]
+            return torch.tensor(rows, dtype=torch.float32)
+
+        prompt = (
+            task_metadata.prompt.get("query")
+            if isinstance(task_metadata.prompt, dict)
+            else task_metadata.prompt
+        )
+        self.query_prompts_seen.append(prompt)
+        if prompt == "align":
+            rows = [[1.0, 0.0] if qid.endswith("1") else [0.0, 1.0] for qid in ids]
+        else:
+            rows = [[0.0, 1.0] if qid.endswith("1") else [1.0, 0.0] for qid in ids]
+        return torch.tensor(rows, dtype=torch.float32)
+
+    def similarity(self, e1: torch.Tensor, e2: torch.Tensor) -> torch.Tensor:
+        return cos_sim(e1, e2)
+
+    def similarity_pairwise(self, e1: torch.Tensor, e2: torch.Tensor) -> torch.Tensor:
+        return (e1 * e2).sum(dim=-1)
+
+
+@pytest.mark.parametrize(
+    ("use_index", "rerank"),
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["chunked", "indexed", "rerank", "indexed-rerank"],
+)
+def test_multi_prompt_retrieval_encodes_corpus_once_and_matches_single_prompt(
+    use_index: bool, rerank: bool
+) -> None:
+    prompts = ["align", "invert", "align"]
+
+    def _make_task() -> MockRetrievalTask:
+        task = MockRetrievalTask()
+        task.load_data()
+        if rerank:
+            split = task.dataset["default"]["test"]
+            doc_ids = list(split["corpus"]["id"])
+            split["top_ranked"] = dict.fromkeys(split["queries"]["id"], doc_ids)
+        return task
+
+    # Single-prompt ground truth
+    single_scores = []
+    for prompt in prompts:
+        enc = _PromptAwareCountingEncoder()
+        wrapper = SearchEncoderWrapper(
+            enc,
+            corpus_chunk_size=1,
+            index_backend=_InMemoryIndex() if use_index else None,
+        )
+        task = _make_task()
+        task.metadata = task.metadata.model_copy(update={"prompt": {"query": prompt}})
+        single_scores.append(task.evaluate(wrapper, encode_kwargs={})["default"])
+
+    # Multi-prompt single-pass evaluation
+    multi_enc = _PromptAwareCountingEncoder()
+    multi_wrapper = SearchEncoderWrapper(
+        multi_enc,
+        corpus_chunk_size=1,
+        index_backend=_InMemoryIndex() if use_index else None,
+    )
+    multi_task = _make_task()
+    multi_task.query_prompts = prompts
+    multi_scores = multi_task.evaluate(multi_wrapper, encode_kwargs={})["default"]
+
+    # Corpus encoded once (2 chunks of size 1 for chunked, or 1 call for indexed/rerank)
+    expected_corpus_calls = 2 if (not use_index and not rerank) else 1
+    assert multi_enc.corpus_encode_calls == expected_corpus_calls
+    assert multi_enc.query_prompts_seen == prompts
+
+    per_prompt = multi_scores["scores_per_prompt"]
+    assert len(per_prompt) == len(prompts)
+    for got, expected, prompt in zip(per_prompt, single_scores, prompts, strict=True):
+        assert got["prompt"] == prompt
+        assert got["ndcg_at_10"] == pytest.approx(expected["ndcg_at_10"])
+
+    expected_mean = sum(s["ndcg_at_10"] for s in single_scores) / len(single_scores)
+    assert multi_scores["ndcg_at_10"] == pytest.approx(expected_mean)
+    assert multi_scores["ndcg_at_10_prompt_std"] > 0.0
+    assert multi_scores["ndcg_at_10_prompt_stderr"] == pytest.approx(
+        multi_scores["ndcg_at_10_prompt_std"] / (len(prompts) ** 0.5)
+    )
+
+
+def test_multi_prompt_retrieval_empty_prompts_raises() -> None:
+    task = MockRetrievalTask()
+    task.query_prompts = []
+    with pytest.raises(ValueError, match="query_prompts must be non-empty"):
+        task.evaluate(_PromptAwareCountingEncoder(), encode_kwargs={})
