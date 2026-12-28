@@ -639,6 +639,8 @@ def test_download_from_remote_keeps_unpushed_submission_branch(results_source):
     cache, remote, old_revision = results_source
     repo = cache.remote_repo_path
     _git(cache.cache_path, "clone", remote, str(repo))
+    _git(repo, "config", "user.email", "test@mteb.com")
+    _git(repo, "config", "user.name", "MTEB Test")
     _git(repo, "checkout", "-b", "mteb-results-1", old_revision)
     submission = _git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "results")
     _git(repo, "reset", submission)
