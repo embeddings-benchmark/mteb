@@ -561,8 +561,11 @@ class ResultCache:
                     capture_output=True,
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
+                # Update the local default branch, not the current one: that may be a
+                # submission branch whose commit has not been pushed yet.
+                local_branch = default_branch.removeprefix("origin/")
                 subprocess.run(
-                    ["git", "reset", "--keep", default_branch],
+                    ["git", "checkout", "-B", local_branch, default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
