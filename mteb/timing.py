@@ -63,6 +63,10 @@ class TimingContext:
 class TimingStack:
     """A context manager to track the timing of different phases of evaluation.
 
+    Args:
+        parent: Another stack that also records every phase, relative to its own start time.
+        parent_prefix: Text put before the phase names recorded by the parent.
+
     Example:
         timing = TimingStack()
         with timing("load data"):
@@ -73,9 +77,16 @@ class TimingStack:
         timing.plot()
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self, parent: TimingStack | None = None, parent_prefix: str = ""
+    ) -> None:
         self.phases: list[PhaseTiming] = []
         self._start_time: float | None = None
+        self._parent = parent
+        self._parent_prefix = parent_prefix
+        if parent is not None and parent._start_time is None:
+            # the first phase to end can be nested in one that started earlier
+            parent._start_time = time.monotonic()
 
     def __call__(
         self,
@@ -111,6 +122,10 @@ class TimingStack:
             subset=subset,
         )
         self.phases.append(phase)
+        if self._parent is not None:
+            self._parent.add_phase(
+                f"{self._parent_prefix}{name}", start, end, split=split, subset=subset
+            )
 
     def plot(self) -> str:
         """Plots a text-based bar chart of the recorded timing phases.

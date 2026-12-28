@@ -92,3 +92,19 @@ def test_plot_counts_nested_phases_once():
 
     # nothing ran between 2s and 4s
     assert timer.plot().endswith("10.0s (untracked: 2.0s)")
+
+
+def test_timing_stack_parent():
+    """Test that a parent gets the phases of all its children on its own clock"""
+    parent = TimingStack()
+    for _ in range(2):
+        child = TimingStack(parent=parent)
+        with child("outer"):
+            time.sleep(0.05)
+            with child("inner"):
+                time.sleep(0.05)
+
+    assert [phase["name"] for phase in parent.phases] == ["inner", "outer"] * 2
+    first_inner, first_outer, _, second_outer = parent.phases
+    assert 0 <= first_outer["start"] < first_inner["start"]
+    assert second_outer["start"] >= first_outer["end"]
