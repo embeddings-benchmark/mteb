@@ -8,7 +8,10 @@ from mteb.tasks.classification.eng.common_language_language_classification impor
     CommonLanguageLanguageClassification,
 )
 from mteb.tasks.classification.eng.cremad import CREMAD
-from mteb.tasks.classification.eng.cstr_vctk_accent_id import CSTRVCTKAccentID
+from mteb.tasks.classification.eng.cstr_vctk_accent_id import (
+    CSTRVCTKAccentID,
+    CSTRVCTKAccentIDV2,
+)
 from mteb.tasks.classification.eng.cstr_vctk_gender_classification import (
     CSTRVCTKGenderClassification,
 )
@@ -358,6 +361,7 @@ __all__ = [
     "CIFAR10Classification",
     "CIFAR100Classification",
     "CSTRVCTKAccentID",
+    "CSTRVCTKAccentIDV2",
     "CSTRVCTKGenderClassification",
     "CUADAffiliateLicenseLicenseeLegalBenchClassification",
     "CUADAffiliateLicenseLicensorLegalBenchClassification",
