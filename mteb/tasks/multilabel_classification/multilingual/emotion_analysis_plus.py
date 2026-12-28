@@ -10,6 +10,12 @@ from mteb.abstasks.task_metadata import TaskMetadata
 # In label id order
 _EMOTIONS = ("anger", "disgust", "fear", "joy", "sadness", "surprise")
 
+# The release on the Hugging Face Hub is lowercased, this one is not
+_RELEASE_URL = (
+    "https://raw.githubusercontent.com/emotion-analysis-project/SemEval2025-Task11/"
+    "513a7e8bef7ef6370ac416ced97efba338c47c97/task-dataset/semeval-2025-task11-dataset"
+)
+
 
 class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
     """
@@ -155,19 +161,21 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
     ) -> None:
         if "chn" not in self.dataset:
             return
-        # The train splits of `mteb/EmotionAnalysis` are the dev splits of the release
-        for split, source_split in (("train", "dev"), ("test", "test")):
-            source = load_dataset(
-                "brighter-dataset/BRIGHTER-emotion-categories",
-                "chn",
-                split=source_split,
-                revision="419566ac8f46f951b51584be36c13e5363008144",
-            )
-            # The release repeats each text once per track
-            rows = {
-                row["text"]: [i for i, emotion in enumerate(_EMOTIONS) if row[emotion]]
-                for row in source
-            }
+        source = load_dataset(
+            "csv",
+            data_files={
+                # The train splits of `mteb/EmotionAnalysis` are the dev splits of the release
+                "train": f"{_RELEASE_URL}/track_a/dev/chn.csv",
+                "test": f"{_RELEASE_URL}/track_a/test/chn.csv",
+            },
+        )
+        for split, rows in source.items():
             self.dataset["chn"][split] = Dataset.from_dict(
-                {"text": list(rows), "label": list(rows.values())}
+                {
+                    "text": rows["text"],
+                    "label": [
+                        [i for i, emotion in enumerate(_EMOTIONS) if row[emotion]]
+                        for row in rows
+                    ],
+                }
             )
