@@ -17,6 +17,125 @@ def instruction_template(
     )
 
 
+def gte_qwen2_instruction_template(
+    instruction: str, prompt_type: PromptType | None = None
+) -> str:
+    # Only the documents in GTE_QWEN2_TASK_PROMPTS are already formatted, others get no instruction.
+    if prompt_type == PromptType.document:
+        return instruction if instruction.startswith("Instruct: ") else ""
+    return instruction_template(instruction, prompt_type)
+
+
+def _query_and_document(instruction: str) -> dict[str, str]:
+    return {"query": instruction, "document": instruction_template(instruction)}
+
+
+# Authors' evaluation (wording and spacing retained):
+# https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct/blob/a8d08b36ada9cacfe34c4d6f80957772a025daf2/scripts/eval_mteb.py
+# https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct/blob/a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644/scripts/eval_mteb.py
+GTE_QWEN2_TASK_PROMPTS: dict[str, str | dict[str, str]] = {
+    **dict.fromkeys(
+        [
+            "CQADupstackAndroidRetrieval",
+            "CQADupstackEnglishRetrieval",
+            "CQADupstackGamingRetrieval",
+            "CQADupstackGisRetrieval",
+            "CQADupstackMathematicaRetrieval",
+            "CQADupstackPhysicsRetrieval",
+            "CQADupstackProgrammersRetrieval",
+            "CQADupstackStatsRetrieval",
+            "CQADupstackTexRetrieval",
+            "CQADupstackUnixRetrieval",
+            "CQADupstackWebmastersRetrieval",
+            "CQADupstackWordpressRetrieval",
+        ],
+        _query_and_document(
+            "Given a question, retrieve detailed question descriptions from Stackexchange that are duplicates to the given question"
+        ),
+    ),
+    **dict.fromkeys(
+        [
+            "AFQMC",
+            "ATEC",
+            "BIOSSES",
+            "BQ",
+            "CDSC-E",
+            "CDSC-R",
+            "LCQMC",
+            "OpusparcusPC",
+            "PAWSX",
+            "PSC",
+            "PawsXPairClassification",
+            "PpcPC",
+            "QBQTC",
+            "SICK-E-PL",
+            "SICK-R",
+            "SICK-R-PL",
+            "SICKFr",
+            "STS12",
+            "STS13",
+            "STS14",
+            "STS15",
+            "STS16",
+            "STS17",
+            "STS22",
+            "STSB",
+            "STSBenchmark",
+            "STSBenchmarkMultilingualSTS",
+        ],
+        "Retrieve semantically similar text",
+    ),
+    **dict.fromkeys(
+        [
+            "AlloprofReranking",
+            "AlloprofRetrieval",
+            "BSARDRetrieval",
+            "MintakaRetrieval",
+            "SyntecReranking",
+            "SyntecRetrieval",
+            "XPQARetrieval",
+        ],
+        "Given a question, retrieve passages that answer the question",
+    ),
+    **dict.fromkeys(
+        [
+            "SummEval",
+            "SummEvalFr",
+        ],
+        "Given a news summary, retrieve other semantically similar summaries",
+    ),
+    "AllegroReviews": "Classify the sentiment of reviews from e-commerce marketplace Allegro",
+    "AlloProfClusteringP2P": "Identify the main category of Allo Prof document based on the titles and descriptions",
+    "AlloProfClusteringS2S": "Identify the main category of Allo Prof document based on the titles",
+    **dict.fromkeys(
+        ["ArguAna", "ArguAna-PL"],
+        _query_and_document("Given a claim, find documents that refute the claim"),
+    ),
+    "CBD": "Classify the sentiment of polish tweet reviews",
+    "DBPedia-PL": "Given a query, retrieve relevant entity descriptions from DBPedia",
+    "EightTagsClustering": "Identify of headlines from social media posts in Polish  into 8 categories: film, history, food, medicine, motorization, work, sport and technology",
+    "FiQA-PL": "Given a financial question, retrieve user replies that best answer the question",
+    "HALClusteringS2S": "Identify the main category of academic passage based on the titles and contents",
+    "HotpotQA-PL": "Given a multi-hop question, retrieve documents that can help answer the question",
+    "MLSUMClusteringP2P": "Identify the topic or theme of the given articles based on the titles and contents",
+    "MLSUMClusteringS2S": "Identify the topic or theme of the given articles based on the titles",
+    "MSMARCO-PL": "Given a web search query, retrieve relevant passages that answer the query",
+    "MasakhaNEWSClusteringP2P": "Identify the topic or theme of the given news articles based on the titles and contents",
+    "MasakhaNEWSClusteringS2S": "Identify the topic or theme of the given news articles based on the titles",
+    "NFCorpus-PL": "Given a question, retrieve relevant documents that best answer the question",
+    "NQ-PL": "Given a question, retrieve Wikipedia passages that answer the question",
+    "PAC": 'Classify the sentence into one of the two types: "BEZPIECZNE_POSTANOWIENIE_UMOWNE" and "KLAUZULA_ABUZYWNA"',
+    "PolEmo2.0-IN": "Classify the sentiment of in-domain (medicine and hotels) online reviews",
+    "PolEmo2.0-OUT": "Classify the sentiment of out-of-domain (products and school) online reviews",
+    "Quora-PL": "Given a question, retrieve questions that are semantically equivalent to the given question",
+    "QuoraRetrieval": _query_and_document(
+        "Given a question, retrieve questions that are semantically equivalent to the given question"
+    ),
+    "SCIDOCS-PL": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
+    "SciFact-PL": "Given a scientific claim, retrieve documents that support or refute the claim",
+    "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query",
+}
+
 GTE_CITATION = """
 @misc{li_general_2023,
   title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
@@ -32,8 +151,9 @@ GTE_CITATION = """
 gte_qwen2_7b_instruct = ModelMeta(
     loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
-        apply_instruction_to_passages=False,
+        instruction_template=gte_qwen2_instruction_template,
+        prompts_dict=GTE_QWEN2_TASK_PROMPTS,
+        apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.BF16},
         add_eos_token=True,
     ),
@@ -103,8 +223,9 @@ gte_qwen1_5_7b_instruct = ModelMeta(
 gte_qwen2_1_5b_instruct = ModelMeta(
     loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
-        apply_instruction_to_passages=False,
+        instruction_template=gte_qwen2_instruction_template,
+        prompts_dict=GTE_QWEN2_TASK_PROMPTS,
+        apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.FLOAT16},
         add_eos_token=True,
     ),
