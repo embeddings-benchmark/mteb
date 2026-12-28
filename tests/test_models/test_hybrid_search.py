@@ -10,6 +10,7 @@ import mteb
 from mteb import HybridSearch
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.models.hybrid_wrappers import fuse_dbsf, fuse_rrf
+from tests.mock_models import FixedResultsSearch
 
 
 def test_hybrid_search_init_and_meta():
@@ -135,18 +136,10 @@ def test_relative_score_fusion_logic():
     assert pytest.approx(fused["doc3"]) == 0.7
 
 
-def test_hybrid_search_distinguishes_missing_and_empty_results(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    models = [
-        mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim)
-        for dim in (32, 10)
-    ]
-    hybrid = HybridSearch(models, fusion_strategy="rrf")
-    first = {"q1": {}, "q2": {"doc": 1.0}}
-    second: dict[str, dict[str, float]] = {"q1": {}}
-    monkeypatch.setattr(hybrid.wrapped_models[0], "search", lambda **kwargs: first)
-    monkeypatch.setattr(hybrid.wrapped_models[1], "search", lambda **kwargs: second)
+def test_hybrid_search_distinguishes_missing_and_empty_results() -> None:
+    first = FixedResultsSearch({"q1": {}, "q2": {"doc": 1.0}})
+    second = FixedResultsSearch({"q1": {}})
+    hybrid = HybridSearch([first, second], fusion_strategy="rrf")
 
     def search():
         return hybrid.search(
@@ -161,7 +154,7 @@ def test_hybrid_search_distinguishes_missing_and_empty_results(
     with pytest.raises(ValueError, match="Sub-model 2.*q2"):
         search()
 
-    second["q2"] = {}
+    second.output["q2"] = {}
     assert search() == {"q1": {}, "q2": {"doc": 0.5 / 61}}
 
 
