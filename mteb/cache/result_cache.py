@@ -240,7 +240,7 @@ class ResultCache:
 
     def __init__(self, cache_path: Path | str | None = None) -> None:
         if cache_path is not None:
-            self.cache_path = Path(cache_path)
+            self.cache_path = Path(cache_path).expanduser()
         else:
             self.cache_path = self.default_cache_path
         self.cache_path.mkdir(parents=True, exist_ok=True)
@@ -476,7 +476,9 @@ class ResultCache:
 
         _cache_directory = os.environ.get("MTEB_CACHE", None)
         cache_directory = (
-            Path(_cache_directory) if _cache_directory else default_cache_directory
+            Path(_cache_directory).expanduser()
+            if _cache_directory
+            else default_cache_directory
         )
         return cache_directory
 
