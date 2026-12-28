@@ -104,7 +104,9 @@ def _iter_model_task_files(results_dir: Path) -> dict[str, dict[str, Path]]:
             continue
         task_map: dict[str, Path] = {}
         direct_jsons = [
-            p for p in mdir.iterdir() if p.suffix == ".json" and p.name != "model_meta.json"
+            p
+            for p in mdir.iterdir()
+            if p.suffix == ".json" and p.name != "model_meta.json"
         ]
         if direct_jsons:
             for p in direct_jsons:
@@ -211,14 +213,18 @@ def analyze_directional_asymmetry(
     model_files = _iter_model_task_files(results_dir)
     dstats = load_descriptive_stats(stats_dir)
 
-    model_class = {m: _classify_model(set(tmap.keys())) for m, tmap in model_files.items()}
+    model_class = {
+        m: _classify_model(set(tmap.keys())) for m, tmap in model_files.items()
+    }
     omni_models = sorted(m for m, c in model_class.items() if c == "omni")
     all_tasks = {t for m in omni_models for t in model_files[m]}
 
     pairs = discover_directional_pairs(all_tasks)
     kept_pairs = []
     for d1, d2, t1, t2 in pairs:
-        cov = sum(1 for m in omni_models if t1 in model_files[m] and t2 in model_files[m])
+        cov = sum(
+            1 for m in omni_models if t1 in model_files[m] and t2 in model_files[m]
+        )
         if cov >= min_omni_models:
             kept_pairs.append((d1, d2, t1, t2))
 
@@ -254,7 +260,11 @@ def analyze_directional_asymmetry(
             nd1 is not None
             and nd2 is not None
             and abs(nd1 - nd2) / max(nd1, nd2, 1) < 0.05
-            and (ar1 is None or ar2 is None or abs(ar1 - ar2) / max(ar1, ar2, 1e-6) < 0.05)
+            and (
+                ar1 is None
+                or ar2 is None
+                or abs(ar1 - ar2) / max(ar1, ar2, 1e-6) < 0.05
+            )
         )
         _, pval = stats.wilcoxon(arr) if np.any(arr != 0) else (0.0, 1.0)
         n_pos = int(np.sum(arr > 0))
@@ -271,7 +281,9 @@ def analyze_directional_asymmetry(
             "wilcoxon_p": float(pval),
             "ndoc_fwd": nd1,
             "ndoc_rev": nd2,
-            "pool_log_ratio": round(pool_log_ratio, 6) if pool_log_ratio is not None else None,
+            "pool_log_ratio": round(pool_log_ratio, 6)
+            if pool_log_ratio is not None
+            else None,
             "matched_pool": matched_pool,
             "per_model_delta": {k: round(v, 6) for k, v in deltas.items()},
         }
@@ -301,7 +313,11 @@ def analyze_directional_asymmetry(
             if len(vs) >= max(1, len(recs) // 2)
         }
         m_arr = np.asarray(list(mod_means.values()), dtype=float)
-        _, mod_p = stats.wilcoxon(m_arr) if len(m_arr) >= 5 and np.any(m_arr != 0) else (0.0, 1.0)
+        _, mod_p = (
+            stats.wilcoxon(m_arr)
+            if len(m_arr) >= 5 and np.any(m_arr != 0)
+            else (0.0, 1.0)
+        )
         orgs = sorted({m.split("__")[0] for m in mod_means})
         loo_means = [
             float(np.mean([v for m, v in mod_means.items() if m.split("__")[0] != o]))
@@ -309,24 +325,38 @@ def analyze_directional_asymmetry(
         ]
         matched = [r for r in recs if r["matched_pool"]]
         dual_vals = [
-            v for m, v in mod_means.items() if any(k in m for k in _DUAL_ENCODER_KEYWORDS)
+            v
+            for m, v in mod_means.items()
+            if any(k in m for k in _DUAL_ENCODER_KEYWORDS)
         ]
         llm_vals = [
-            v for m, v in mod_means.items() if not any(k in m for k in _DUAL_ENCODER_KEYWORDS)
+            v
+            for m, v in mod_means.items()
+            if not any(k in m for k in _DUAL_ENCODER_KEYWORDS)
         ]
         family_summary[fam] = {
             "n_task_pairs": len(recs),
             "n_matched_pool_pairs": len(matched),
             "n_models": len(mod_means),
-            "task_mean_delta": round(float(np.mean([r["mean_delta"] for r in recs])), 6),
+            "task_mean_delta": round(
+                float(np.mean([r["mean_delta"] for r in recs])), 6
+            ),
             "matched_pool_mean_delta": (
-                round(float(np.mean([r["mean_delta"] for r in matched])), 6) if matched else None
+                round(float(np.mean([r["mean_delta"] for r in matched])), 6)
+                if matched
+                else None
             ),
             "model_pos_count": int(np.sum(m_arr > 0)),
             "model_wilcoxon_p": float(mod_p),
-            "loo_org_range": [round(min(loo_means), 4), round(max(loo_means), 4)] if loo_means else None,
-            "dual_encoder_mean": round(float(np.mean(dual_vals)), 4) if dual_vals else None,
-            "llm_backbone_mean": round(float(np.mean(llm_vals)), 4) if llm_vals else None,
+            "loo_org_range": [round(min(loo_means), 4), round(max(loo_means), 4)]
+            if loo_means
+            else None,
+            "dual_encoder_mean": round(float(np.mean(dual_vals)), 4)
+            if dual_vals
+            else None,
+            "llm_backbone_mean": round(float(np.mean(llm_vals)), 4)
+            if llm_vals
+            else None,
         }
 
     # Cardinality confound correlation
