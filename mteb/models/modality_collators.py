@@ -153,39 +153,29 @@ class AudioCollator:
         audio = audio["audio"]
         audio_array = np.asarray(audio["array"])
 
-        orig_sr = audio["sampling_rate"]
-        needs_resample = orig_sr != target_sampling_rate
-
-        # Convert to mono before resampling: resampling is linear, so averaging
-        # channels first avoids resampling each channel separately. Accumulate
-        # in float32 when resampling to match the float32 cast before resample.
-        if audio_array.ndim > 1 and audio_array.shape[0] > 1:
-            audio_array = np.mean(
-                audio_array,
-                axis=0,
-                dtype=np.float32 if needs_resample else None,
-            )
-
-        if needs_resample:
-            orig_sr_int = _as_int_sampling_rate(orig_sr)
-            target_sr_int = _as_int_sampling_rate(target_sampling_rate)
-            logger.debug(
-                f"Resampling audio from {orig_sr_int} Hz to {target_sr_int} Hz."
-            )
-            resampler = _get_audio_resampler(orig_sr_int, target_sr_int)
+        if audio["sampling_rate"] != target_sampling_rate:
+            orig_sr = _as_int_sampling_rate(audio["sampling_rate"])
+            target_sr = _as_int_sampling_rate(target_sampling_rate)
+            logger.debug(f"Resampling audio from {orig_sr} Hz to {target_sr} Hz.")
+            resampler = _get_audio_resampler(orig_sr, target_sr)
             if max_samples is not None:
                 # Trim long clips before resampling, keeping enough trailing
                 # source samples for the sinc filter window at the cutoff.
-                orig_f = orig_sr_int // math.gcd(orig_sr_int, target_sr_int)
-                cap = int(max_samples)
+                orig_f = orig_sr // math.gcd(orig_sr, target_sr)
                 src_limit = (
-                    (cap * orig_sr_int + target_sr_int - 1) // target_sr_int
+                    (int(max_samples) * orig_sr + target_sr - 1) // target_sr
                     + resampler.width
                     + orig_f
                 )
                 if audio_array.shape[-1] > src_limit:
                     audio_array = audio_array[..., :src_limit]
-            audio_array = resampler(torch.from_numpy(audio_array).float()).numpy()
+            waveform = torch.from_numpy(audio_array).float()
+            # Resampling is linear, so mix to mono before resampling.
+            if waveform.ndim > 1 and waveform.shape[0] > 1:
+                waveform = waveform.mean(dim=0)
+            audio_array = resampler(waveform).numpy()
+        elif audio_array.ndim > 1 and audio_array.shape[0] > 1:
+            audio_array = np.mean(audio_array, axis=0)
 
         if max_samples is not None:
             num_samples = audio_array.shape[-1]
