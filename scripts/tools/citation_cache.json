@@ -7691,6 +7691,16 @@
                 "note": ""
             }
         },
+        "warner_smarter_2024||2412.13663|smarter, better, faster, longer: a modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference|2024": {
+            "stored_at": 1798498092.0250077,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "wasserman_real-mm-rag_2025|10.18653/v1/2025.acl-long.1528||{real}-{mm}-{rag}: a real-world multi-modal retrieval benchmark|2025": {
             "stored_at": 1796921078.444932,
             "value": {
