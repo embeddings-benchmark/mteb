@@ -416,6 +416,36 @@ nomic_modern_bert_embed_large = ModelMeta(
 }""",
 )
 
+nomic_modern_bert_embed_unsupervised = ModelMeta(
+    loader=NomicWrapper,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="nomic-ai/modernbert-embed-base-unsupervised",
+    extra_requirements_groups=["transformers>=4.48.0"],
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="69db3179cdf0b6107bcf0996bca1fde565409636",
+    release_date="2024-12-22",
+    n_parameters=149014272,
+    n_embedding_parameters=38682624,
+    memory_usage_mb=568,
+    max_tokens=8192,
+    embed_dim=768,
+    license="apache-2.0",
+    reference="https://huggingface.co/nomic-ai/modernbert-embed-base-unsupervised",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors"],
+    use_instructions=True,
+    adapted_from="answerdotai/ModernBERT-base",
+    public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_pretrain_modernbert.yaml",
+    superseded_by="nomic-ai/modernbert-embed-base",
+    training_datasets=nomic_training_data,
+    public_training_data=None,
+    citation=NOMIC_CITATION,
+)
+
 
 m_languages = [
     "eng-Latn",
