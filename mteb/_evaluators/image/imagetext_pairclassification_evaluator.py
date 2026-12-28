@@ -138,15 +138,12 @@ class ImageTextPairClassificationEvaluator(Evaluator):
             if isinstance(self.texts_column_names, str)
             else list(self.texts_column_names)
         )
-        if len(image_cols) == 1 and len(text_cols) == 1:
-            images = self.dataset[image_cols[0]]
-            texts = self.dataset[text_cols[0]]
-        else:
-            images = []
-            texts = []
-            for row in self.dataset:
-                images.extend(row[col] for col in image_cols)
-                texts.extend(row[col] for col in text_cols)
+
+        images: list[Image] = []
+        texts: list[str] = []
+        for row in self.dataset:
+            images.extend(row[col] for col in image_cols)
+            texts.extend(row[col] for col in text_cols)
 
         images = [_transform_image_to_rgb(img) for img in images]
 

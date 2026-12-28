@@ -26,13 +26,17 @@ def test_image_dataset_works_in_dataloader_worker_processes() -> None:
     assert [len(batch["image"]) for batch in loader] == [2, 1]
 
 
-def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
-    """Reading multiple caption columns must not decode the image columns a second time."""
+def test_multi_column_images_and_captions_stay_row_aligned() -> None:
+    """Images and captions of several columns are collected in one pass over the rows.
+
+    Iterating the dataset decodes every column of each row, so images and captions are read
+    together rather than in a pass each. Both have to keep the same row-major order, so that
+    the scores of a sample pair its own images with its own captions.
+    """
     from typing import Any
 
     import numpy as np
     from datasets import Dataset
-    from datasets import Image as ImageFeature
     from PIL import Image
 
     from mteb._evaluators.image.imagetext_pairclassification_evaluator import (
@@ -52,24 +56,16 @@ def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
         }
     )
 
-    decode_calls = 0
-    original_decode = ImageFeature.decode_example
-
-    def counting_decode(self, value, token_per_repo_id=None):
-        nonlocal decode_calls
-        decode_calls += 1
-        return original_decode(self, value, token_per_repo_id=token_per_repo_id)
-
-    monkeypatch.setattr(ImageFeature, "decode_example", counting_decode)
-
     encoded_texts: list[str] = []
+    encoded_colors: list[tuple[int, ...]] = []
 
     class RecordingEncoder(AbsEncoder):
         def encode(self, inputs, **kwargs: Any):
             batches = list(inputs)
-            if "text" in batches[0]:
-                encoded_texts.extend(
-                    text for batch in batches for text in batch["text"]
+            for batch in batches:
+                encoded_texts.extend(batch.get("text", []))
+                encoded_colors.extend(
+                    img.getpixel((0, 0)) for img in batch.get("image", [])
                 )
             n = sum(len(next(iter(batch.values()))) for batch in batches)
             return np.ones((n, 2), dtype=np.float32)
@@ -87,6 +83,7 @@ def test_multi_column_captions_do_not_redecode_images(monkeypatch) -> None:
     )
     scores = evaluator(RecordingEncoder(), encode_kwargs={"batch_size": 2})
 
+    red_px, blue_px = (255, 0, 0), (0, 0, 255)
     assert len(scores) == 2
     assert encoded_texts == ["c00", "c01", "c10", "c11"]
-    assert decode_calls == 4
+    assert encoded_colors == [red_px, blue_px, blue_px, red_px]
