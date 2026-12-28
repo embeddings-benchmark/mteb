@@ -12,6 +12,7 @@ from mteb._create_dataloaders import (
     _unique_text_rows,
     create_dataloader,
 )
+from mteb._fast_column import fast_column_to_list
 from mteb._ranking import check_scores, rank_documents
 from mteb.timing import TimingStack
 from mteb.types import (
@@ -82,7 +83,7 @@ def _top_k_documents(
     scores: torch.Tensor,
     doc_ids: list[str],
     top_k: int,
-) -> tuple[list[list[float]], list[list[int]]]:
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Return scores and column indices, breaking cutoff ties as in rank_documents.
 
     The merge can break ties among the documents it receives, but topk can
@@ -95,7 +96,7 @@ def _top_k_documents(
     width = min(top_k + 1, scores.shape[1])
     values, indices = scores.topk(width, dim=1)
     if top_k == 0 or top_k >= width:
-        return values[:, :top_k].tolist(), indices[:, :top_k].tolist()
+        return values[:, :top_k], indices[:, :top_k]
 
     # Only the suffix equal to the first excluded score needs replacing.
     cutoff = values[:, top_k]
@@ -116,10 +117,43 @@ def _top_k_documents(
                 indices[row, -count:] = chosen
                 values[row, -count:] = scores[row, chosen]
 
-    return values.tolist(), indices.tolist()
+    return values, indices
 
 
-def chunked_full_corpus_search(  # noqa: PLR0913
+def _merge_top_k(
+    values: torch.Tensor,
+    rows: torch.Tensor,
+    doc_ids: list[str],
+    top_k: int,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Keep the best `top_k` of each query's candidates, breaking cutoff ties as in rank_documents.
+
+    Args:
+        values: Candidate scores, one row per query.
+        rows: Row of each candidate in `doc_ids`, with the same shape as `values`.
+        doc_ids: IDs of the documents searched so far.
+        top_k: Number of candidates to keep per query.
+
+    Returns:
+        The scores and rows of the candidates that are kept.
+    """
+    if values.shape[1] <= top_k:
+        return values, rows
+
+    best, columns = values.topk(top_k + 1, dim=1)
+    tied_queries = (best[:, top_k - 1] == best[:, top_k]).nonzero().flatten().tolist()
+    best = best[:, :top_k]
+    best_rows = rows.gather(1, columns[:, :top_k])
+    # topk picks arbitrarily among equal scores, so only these queries need their IDs compared
+    for query in tied_queries:
+        tied = rows[query][values[query] == best[query, -1]].tolist()
+        tied.sort(key=doc_ids.__getitem__, reverse=True)
+        slots = best[query] == best[query, -1]
+        best_rows[query, slots] = best_rows.new_tensor(tied[: int(slots.sum())])
+    return best, best_rows
+
+
+def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
     *,
     task_corpus: CorpusDatasetType,
     corpus_chunk_size: int,
@@ -178,6 +212,9 @@ def chunked_full_corpus_search(  # noqa: PLR0913
     results: dict[str, list[tuple[float, str]]] = {
         qid: [] for qid in query_idx_to_id.values()
     }
+    corpus_ids: list[str] = []
+    candidate_values: list[torch.Tensor] = []
+    candidate_rows: list[torch.Tensor] = []
     itr = range(0, len(task_corpus), corpus_chunk_size)
     # Encoding and similarity alternate per chunk, so the timer gets a single phase for the
     # whole search (one row per chunk would bloat the saved results); the per-chunk split
@@ -222,19 +259,20 @@ def chunked_full_corpus_search(  # noqa: PLR0913
             # (possibly on the GPU, e.g. multi-vector models) are alive during the next encode.
             del sub_corpus_embeddings, scores
 
+            corpus_ids.extend(sub_corpus_ids)
+            candidate_values.append(values)
+            candidate_rows.append(indices + corpus_start_idx)
+            # Batch small chunks so we don't merge after every few documents.
+            n_candidates = sum(chunk.shape[1] for chunk in candidate_values)
             last_chunk = corpus_end_idx == len(task_corpus)
-            for q_idx, qid in query_idx_to_id.items():
-                candidates = results[qid]
-                candidates.extend(
-                    (score, sub_corpus_ids[idx])
-                    for score, idx in zip(values[q_idx], indices[q_idx], strict=True)
+            if n_candidates >= 2 * top_k or last_chunk:
+                merged_values, merged_rows = _merge_top_k(
+                    torch.cat(candidate_values, dim=1),
+                    torch.cat(candidate_rows, dim=1),
+                    corpus_ids,
+                    top_k,
                 )
-                # Batch small chunks so we don't sort after every few documents.
-                if len(candidates) >= 2 * top_k or (
-                    last_chunk and len(candidates) > top_k
-                ):
-                    candidates.sort(reverse=True)
-                    del candidates[top_k:]
+                candidate_values, candidate_rows = [merged_values], [merged_rows]
             chunk_done = time.monotonic()
 
             encoding_time += chunk_encoded - chunk_start
@@ -244,6 +282,18 @@ def chunked_full_corpus_search(  # noqa: PLR0913
                 f"{chunk_encoded - chunk_start:.1f}s, computing similarity took "
                 f"{chunk_done - chunk_encoded:.1f}s"
             )
+
+        if candidate_values:
+            best_values, best_rows = candidate_values[0].cpu(), candidate_rows[0].cpu()
+            for q_idx, qid in query_idx_to_id.items():
+                results[qid] = sorted(
+                    zip(
+                        best_values[q_idx].tolist(),
+                        [corpus_ids[row] for row in best_rows[q_idx].tolist()],
+                        strict=True,
+                    ),
+                    reverse=True,
+                )
     logger.info(
         f"Searched {len(itr)} corpus chunk(s): encoding took {encoding_time:.1f}s, "
         f"computing similarity took {similarity_time:.1f}s"
@@ -349,7 +399,9 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
             values, indices = _top_k_documents(scores, ranked_ids, top_k)
             results[qid] = [
                 (score, ranked_ids[idx])
-                for score, idx in zip(values[0], indices[0], strict=True)
+                for score, idx in zip(
+                    values[0].tolist(), indices[0].tolist(), strict=True
+                )
             ]
     return results
 
@@ -575,7 +627,7 @@ class SearchEncoderWrapper:
                     query_embeddings=query_embeddings,
                     cos_scores_top_k_idx=cos_scores_top_k_idx,
                     cos_scores_top_k_values=cos_scores_top_k_values,
-                    sub_corpus_ids=self.task_corpus["id"],
+                    sub_corpus_ids=fast_column_to_list(self.task_corpus, "id"),
                     top_k=top_k,
                 )
                 self.index_backend.clear()
