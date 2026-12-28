@@ -1,8 +1,8 @@
 {
     "test": {
-        "num_samples": 10289,
+        "num_samples": 5604,
         "num_queries": 289,
-        "num_documents": 10000,
+        "num_documents": 5315,
         "number_of_characters": 20129,
         "documents_text_statistics": null,
         "documents_image_statistics": {
@@ -12,7 +12,7 @@
             "min_image_height": 980,
             "average_image_height": 980.0,
             "max_image_height": 980,
-            "unique_images": 10000,
+            "unique_images": 5315,
             "black_or_white_images": 0
         },
         "documents_audio_statistics": null,

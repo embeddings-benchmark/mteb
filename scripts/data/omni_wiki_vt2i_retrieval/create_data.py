@@ -23,12 +23,12 @@ Curation filters (all recorded in output/stats.json):
      identifies and pairs for which another corpus page also answers. Dropped pages stay in the corpus.
 
 Corpus:
-  10,000 pages of (WikiVideoQA 200k KB INTERSECT Tevatron/wiki-ss-corpus) UNION gold target docs, listed in
-  corpus_docids.json: all gold pages, the top 10 pages of eight embedding models for every query, and 748
-  random pages (seed 0). The full 50,820 pages are at Hub revision 486e359c.
+  5,315 pages of (WikiVideoQA 200k KB INTERSECT Tevatron/wiki-ss-corpus) UNION gold target docs, listed in
+  corpus_docids.json: all gold pages and the top 5 pages of eight embedding models for every query.
+  The full 50,820 pages are at Hub revision 486e359c.
   Stays independent of Tevatron/wiki-ss-nq train while preserving WikiVideoQA's InfoSeek +
   CLIP visual-neighbor distractors. Reference counts (2026-12, validation+test): 289 queries /
-  276 unique videos / 289 qrels / 275 gold docs / 10,000 corpus pages.
+  276 unique videos / 289 qrels / 275 gold docs / 5,315 corpus pages.
 
 Usage:
   python create_data.py                      # writes mapping files under output/
@@ -96,7 +96,7 @@ EXPECTED = {
     "unique_videos": 276,
     "qrels_rows": 289,
     "gold_docs": 275,
-    "corpus": 10000,
+    "corpus": 5315,
 }
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
