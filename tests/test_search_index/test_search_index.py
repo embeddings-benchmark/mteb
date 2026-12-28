@@ -170,6 +170,45 @@ def test_reranking_without_any_candidates() -> None:
         task.evaluate(model, encode_kwargs={})
 
 
+@pytest.mark.parametrize(
+    ("shape", "ids", "error"),
+    [
+        ((2,), ["flat"], "one embedding row"),
+        ((1, 2), ["extra", "id"], "one embedding row"),
+        ((2, 2), ["missing"], "one embedding row"),
+        ((1, 3), ["wrong-dimension"], "dimension 2"),
+    ],
+)
+def test_faiss_rejected_batch_preserves_document_ids(
+    shape: tuple[int, ...], ids: list[str], error: str
+) -> None:
+    pytest.importorskip("faiss")
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    model.mteb_model_meta = model.mteb_model_meta.model_copy(
+        update={"similarity_fn_name": ScoringFunction.DOT_PRODUCT}
+    )
+    backend = FaissSearchIndex(model)
+    backend.add_documents(np.array([[1, 0]], dtype=np.float32), ["first"])
+    with pytest.raises(ValueError, match=error):
+        backend.add_documents(np.ones(shape, dtype=np.float32), ids)
+
+    query = np.array([[0, 1]], dtype=np.float32)
+    backend.add_documents(query, ["second"])
+    scores, indices = backend.search(query, 1, model.similarity)
+    assert backend.idxs[indices[0][0]] == "second"
+    assert scores == [[1.0]]
+
+    scores, indices = backend.search(
+        query,
+        top_k=2,
+        similarity_fn=model.similarity,
+        top_ranked={"q": ["second", "first"]},
+        query_idx_to_id={0: "q"},
+    )
+    assert indices == [[0, 1]]
+    assert scores == [[1.0, 0.0]]
+
+
 def test_faiss_rejects_nan_before_indexing() -> None:
     pytest.importorskip("faiss")
     model = mteb.get_model("mteb/baseline-random-encoder")
