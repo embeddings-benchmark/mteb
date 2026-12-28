@@ -2197,3 +2197,28 @@ amgix__static_retrieval_multilingual_69m_v1 = ModelMeta(
     adapted_from="ibm-granite/granite-embedding-97m-multilingual-r2",
     superseded_by=None,
 )
+
+taylorai__bge_micro_v2 = ModelMeta(
+    name="TaylorAI/bge-micro-v2",
+    model_type=["dense"],
+    revision="3edf6d7de0faa426b09780416fe61009f26ae589",
+    release_date="2023-10-11",
+    languages=["eng-Latn"],
+    loader=SentenceTransformerEncoderWrapper,
+    n_parameters=17_389_824,
+    n_embedding_parameters=11_720_448,
+    memory_usage_mb=33,
+    max_tokens=512,
+    embed_dim=384,
+    license="mit",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["PyTorch", "Sentence Transformers", "ONNX", "safetensors"],
+    reference="https://huggingface.co/TaylorAI/bge-micro-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    training_datasets=None,
+    adapted_from="BAAI/bge-small-en-v1.5",
+    superseded_by=None,
+)
