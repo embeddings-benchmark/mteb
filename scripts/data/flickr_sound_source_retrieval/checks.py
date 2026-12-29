@@ -87,10 +87,14 @@ def save(name, x):
 
 
 def ffmpeg(*args):
-    return subprocess.run(
+    r = subprocess.run(
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-threads", "2", *map(str, args)],
         capture_output=True,
-    ).stdout
+    )
+    # some videos have no soundtrack, create_data.py drops them
+    if r.returncode and b"does not contain any stream" not in r.stderr:
+        raise RuntimeError(r.stderr.decode())
+    return r.stdout
 
 
 def audio(vid):

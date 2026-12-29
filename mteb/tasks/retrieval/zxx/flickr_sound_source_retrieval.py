@@ -20,10 +20,9 @@ class FlickrSoundSourceI2VARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="FlickrSoundSourceI2VARetrieval",
         description=(
-            "Retrieval of videos in which the source shown in a photo can be heard. The query is a "
-            "photo of one of 23 sound sources, such as a dog, a church bell or a waterfall. The "
-            "relevant documents are Flickr videos with their original sound in which that source is "
-            "heard; in about a third of them it is not visible."
+            "Retrieve Flickr videos in which the source shown in a photo can be heard. There are 23 "
+            "sound sources, such as a dog, a church bell or a waterfall. The source is not always "
+            "visible in the video."
         ),
         reference="https://doi.org/10.1145/2812802",
         dataset={
@@ -40,8 +39,7 @@ class FlickrSoundSourceI2VARetrieval(AbsTaskRetrieval):
         date=("2008-04-10", "2014-03-29"),
         domains=["Web", "AudioScene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # per file, see attribution.csv on the Hub: CC BY 2.0 (267), CC BY-NC-SA 2.0 (82),
-        # CC BY-NC 2.0 (46), CC BY-SA 2.0 (18)
+        # the license of each file is in attribution.csv on the Hub
         license="multiple",
         annotations_creators="LM-generated",
         dialect=[],
@@ -57,10 +55,9 @@ class FlickrSoundSourceVA2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="FlickrSoundSourceVA2IRetrieval",
         description=(
-            "Retrieval of photos that show what can be heard in a video. The query is a Flickr video "
-            "with its original sound, in which one of 23 sound sources is heard, such as a dog, a "
-            "church bell or a waterfall; in about a third of the videos it is not visible. The "
-            "relevant documents are photos of that source."
+            "Retrieve photos of the source that can be heard in a Flickr video. There are 23 sound "
+            "sources, such as a dog, a church bell or a waterfall. The source is not always visible "
+            "in the video."
         ),
         reference="https://doi.org/10.1145/2812802",
         dataset={
@@ -77,8 +74,7 @@ class FlickrSoundSourceVA2IRetrieval(AbsTaskRetrieval):
         date=("2008-04-10", "2014-03-29"),
         domains=["Web", "AudioScene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # per file, see attribution.csv on the Hub: CC BY 2.0 (267), CC BY-NC-SA 2.0 (82),
-        # CC BY-NC 2.0 (46), CC BY-SA 2.0 (18)
+        # the license of each file is in attribution.csv on the Hub
         license="multiple",
         annotations_creators="LM-generated",
         dialect=[],

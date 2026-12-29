@@ -5,10 +5,11 @@
     python create_data.py download    # original videos, one request at a time
     python create_data.py photos      # candidate photos with a human-verified Open Images label
     python checks.py ...              # model checks on a GPU, see checks.py (written to WORK/checks/)
-    python create_data.py select      # apply the rules below and review.csv, write decisions.csv (looks up licences)
+    python create_data.py select      # apply the rules below and review.csv, write WORK/decisions.csv (looks up licences)
     python create_data.py export      # clips, photos and the two datasets in mteb layout
 
-review.csv is the second look at stills by Claude Opus 5.6 with the prompt in review_prompt.md.
+review.csv is the second look at stills by Claude Opus 5.6 with the prompt in review_prompt.md. It is stored with the
+dataset on the Hub.
 Needs ffmpeg on the PATH. Every random choice uses the hash of the item id, so a rerun gives the same files.
 """
 
@@ -25,6 +26,7 @@ import time
 import urllib.parse
 import urllib.request
 
+from huggingface_hub import hf_hub_download
 from sources import INSTRUMENTS, SOUND, SOURCES
 
 W = os.environ.get("WORK", "work")
@@ -261,6 +263,9 @@ def rows(url, path):
 
 def photos():
     """Photos whose human-verified labels name exactly one of our sources; the training split only for rare classes."""
+    for d in ("src", "photos"):
+        os.makedirs(f"{W}/{d}", exist_ok=True)
+    fetch(OI_META + "v7/oidv7-class-descriptions.csv", f"{W}/src/oi_classes.csv")
     names = {
         r[1]: r[0]
         for r in csv.reader(open(f"{W}/src/oi_classes.csv", encoding="utf-8"))
@@ -381,10 +386,11 @@ def select():
     from PIL import Image
 
     cand, tag = load("candidates.json"), load("checks/tagger.json")
-    review = {}
-    if os.path.exists("review.csv"):
-        with open("review.csv", newline="") as f:
-            review = {x["id"]: x for x in csv.DictReader(f)}
+    path = hf_hub_download(
+        "mteb/FlickrSoundSourceI2VARetrieval", "review.csv", repo_type="dataset"
+    )
+    with open(path, newline="") as f:
+        review = {x["id"]: x for x in csv.DictReader(f)}
     text, win, clip, ear = (
         load(f"checks/{x}.json") for x in ("texts", "windows", "clips", "listener")
     )
@@ -581,7 +587,7 @@ def select():
             "photo_model": look.get(i),
         }
     save("decisions.json", out)
-    with open("decisions.csv", "w", newline="") as f:
+    with open(f"{W}/decisions.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["kind", "id", "decision", "reason", "sources"])
         w.writerows(
@@ -621,13 +627,11 @@ def select():
     print(collections.Counter(r for r in reason.values() if r).most_common())
     print(collections.Counter(r for r in photo_reason.values() if r).most_common())
     print(
-        "not reviewed:",
-        [v for v in kept if v not in review],
-        [i for i, r in photo_reason.items() if not r and i not in review],
-    )
-    print(
         {s: (n[s], len(up[s]), len(chosen[s])) for s in sorted(ok, key=lambda s: -n[s])}
     )
+    chosen_ids = [*kept, *(i for i, r in photo_reason.items() if not r)]
+    if missing := [i for i in chosen_ids if i not in review]:
+        raise SystemExit(f"not in review.csv: {missing}")
 
 
 def export():
