@@ -233,30 +233,22 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
         for name in ("Audio", "Image", "Video")
         if isinstance(feature := getattr(datasets, name, None), type)
     )
+    features = dataset.features
+    is_media = [isinstance(features[c], media_features) for c in dataset.column_names]
     first_rows: dict[bytes, int] = {}
     positions: list[int] = []
     for batch in dataset.with_format("arrow").iter(batch_size=32):
-        columns = batch.columns
-        is_media = [
-            isinstance(dataset.features.get(name), media_features)
-            for name in batch.column_names
-        ]
-        for row_idx in range(batch.num_rows):
+        for row in range(batch.num_rows):
             digest = hashlib.sha256()
-            for col, media in zip(columns, is_media, strict=True):
-                scalar = col[row_idx]
-                if media and scalar.is_valid:
-                    bytes_scalar = scalar["bytes"]
-                    if bytes_scalar.is_valid:
-                        digest.update(b"B")
-                        digest.update(
-                            hashlib.sha256(
-                                memoryview(bytes_scalar.as_buffer())
-                            ).digest()
-                        )
-                        continue
-                digest.update(b"R")
-                digest.update(hashlib.sha256(repr(scalar.as_py()).encode()).digest())
+            for column, media in zip(batch.columns, is_media, strict=True):
+                value = column[row]
+                if media and value.is_valid and value["bytes"].is_valid:
+                    digest.update(b"B")
+                    content = value["bytes"].as_buffer()
+                else:
+                    digest.update(b"R")
+                    content = repr(value.as_py()).encode()
+                digest.update(hashlib.sha256(content).digest())
             positions.append(first_rows.setdefault(digest.digest(), len(positions)))
     unique = {row: i for i, row in enumerate(first_rows.values())}
     return list(unique), [unique[row] for row in positions]

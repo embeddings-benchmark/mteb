@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader
 import mteb
 from mteb.abstasks import AbsTask
 from mteb.mocks.mock_tasks import (
+    MockAny2AnyRetrievalI2TTask,
     MockAny2AnyRetrievalT2ITask,
     MockBitextMiningTask,
     MockPairClassificationTask,
@@ -205,9 +206,7 @@ def test_repeated_query_images_encoded_once():
             return np.asarray([image.getpixel((0, 0)) for image in images])[:, [0, 2]]
 
     red, blue = (Image.new("RGB", (4, 4), color) for color in ("red", "blue"))
-    task_metadata = MockRetrievalTask().metadata.model_copy(
-        update={"category": "i2t", "modalities": ["image", "text"]}
-    )
+    task_metadata = MockAny2AnyRetrievalI2TTask().metadata
     model = SearchEncoderWrapper(CountingEncoder())
     split = {"task_metadata": task_metadata, "hf_split": "test", "hf_subset": "default"}
     encode_kwargs = {"batch_size": 2}
