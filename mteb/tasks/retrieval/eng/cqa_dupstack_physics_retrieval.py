@@ -5,7 +5,11 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class CQADupstackPhysicsRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CQADupstackPhysicsRetrieval",
-        description="CQADupStack: A Benchmark Data Set for Community Question-Answering Research",
+        description=(
+            "CQADupStack: A Benchmark Data Set for Community Question-Answering Research. "
+            "Note: candidate documents may contain Stack Exchange 'Possible Duplicate:' "
+            "notices quoting test query titles, which can inflate scores (see #6117)."
+        ),
         reference="http://nlp.cis.unimelb.edu.au/resources/cqadupstack/",
         dataset={
             "path": "mteb/cqadupstack-physics",

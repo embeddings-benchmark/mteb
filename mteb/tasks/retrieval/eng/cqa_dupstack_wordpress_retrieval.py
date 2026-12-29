@@ -9,7 +9,11 @@ class CQADupstackWordpressRetrieval(AbsTaskRetrieval):
             "path": "mteb/cqadupstack-wordpress",
             "revision": "4ffe81d471b1924886b33c7567bfb200e9eec5c4",
         },
-        description="CQADupStack: A Benchmark Data Set for Community Question-Answering Research",
+        description=(
+            "CQADupStack: A Benchmark Data Set for Community Question-Answering Research. "
+            "Note: candidate documents may contain Stack Exchange 'Possible Duplicate:' "
+            "notices quoting test query titles, which can inflate scores (see #6117)."
+        ),
         reference="http://nlp.cis.unimelb.edu.au/resources/cqadupstack/",
         type="Retrieval",
         category="t2t",

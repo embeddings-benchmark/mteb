@@ -34,7 +34,11 @@ task_list_cqa = [
 class CQADupstackRetrieval(AbsTaskAggregate):
     metadata = AggregateTaskMetadata(
         name="CQADupstackRetrieval",
-        description="CQADupStack: A Benchmark Data Set for Community Question-Answering Research",
+        description=(
+            "CQADupStack: A Benchmark Data Set for Community Question-Answering Research. "
+            "Note: candidate documents may contain Stack Exchange 'Possible Duplicate:' "
+            "notices quoting test query titles, which can inflate scores (see #6117)."
+        ),
         reference="http://nlp.cis.unimelb.edu.au/resources/cqadupstack/",
         tasks=task_list_cqa,
         main_score="ndcg_at_10",
