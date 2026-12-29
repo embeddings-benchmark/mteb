@@ -23,7 +23,8 @@ Only `dev` has an answer key: the `test` configs ship the options pre-shuffled w
 label. Rows missing their photograph, question, answer or distractors, or listing their
 answer among their own distractors, are dropped, as are rows without the recording a
 subset needs. The same question asked twice about the same photograph is kept once.
-Photographs and recordings are kept as the source ships them.
+Recordings are kept as the source ships them, and so are RGB photographs. Other photographs
+(transparent, grayscale or palette) are converted to RGB, with transparency on white.
 
 Each subset is published in the standard retrieval layout: `<subset>-queries`,
 `<subset>-corpus`, `<subset>-qrels` and `<subset>-top_ranked`.
@@ -40,16 +41,19 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 
 import pyarrow.parquet as pq
 from datasets import Audio, Dataset, Image
 from huggingface_hub import HfApi, HfFileSystem
+from PIL import Image as PILImage
+from PIL import ImageOps
 
 _SOURCE_REPO = "Atnafu/Afri-MCQA"
 _SOURCE_REV = "8b8c53df57b0c2cf9d9798c53515ba1dd14df669"
-_TARGET = "vnahata/AfriMCQA-multiple-choice"
+_TARGET = "mteb/AfriMCQA-multiple-choice"
 _LICENSE = "cc-by-nc-4.0"
 _SPLIT = "dev"
 _MIN_ROWS = 20
@@ -100,6 +104,18 @@ def _clean(value: object) -> str:
 
 def _blob(cell: object) -> bytes | None:
     return cell.get("bytes") if isinstance(cell, dict) else None
+
+
+def _to_rgb(data: bytes) -> bytes:
+    """Return RGB images unchanged, others as an RGB PNG with transparency on white."""
+    image = PILImage.open(io.BytesIO(data))
+    if image.mode == "RGB":
+        return data
+    image = ImageOps.exif_transpose(image).convert("RGBA")
+    white = PILImage.new("RGBA", image.size, "white")
+    out = io.BytesIO()
+    PILImage.alpha_composite(white, image).convert("RGB").save(out, format="PNG")
+    return out.getvalue()
 
 
 def _read(name: str) -> list[dict]:
@@ -162,7 +178,7 @@ def _write(
         )
         row = {
             "id": qid,
-            "image": {"bytes": it["image"], "path": None},
+            "image": {"bytes": _to_rgb(it["image"]), "path": None},
             "audio": {"bytes": it["audio"], "path": None} if it["audio"] else None,
         }
         if with_text:
@@ -240,7 +256,7 @@ def _card(subsets: list[str]) -> str:
         "where recorded, native recording; the corpus pools the language's answer",
         "options. `<lang>_eng` subsets hold the English recordings with the English",
         "options. A question's relevant document is its correct option, and",
-        "`<subset>-top_ranked` lists the question's own four options.",
+        "`<subset>-top_ranked` lists the question's own four options. All photographs are RGB.",
         "",
         f"Built from `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}, from",
         "the official `dev` split, the only one where the correct answer is labelled.",
