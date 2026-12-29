@@ -116,55 +116,21 @@ class VCDBCoreAudioVideoRetrieval(AbsTaskRetrieval):
     )
 
 
-class VCDBCoreMiniAudioVideoRetrieval(AbsTaskRetrieval):
+class VCDBCoreMiniAudioVideoRetrieval(VCDBCoreAudioVideoRetrieval):
     """VCDBCoreAudioVideoRetrieval without the videos longer than three minutes."""
 
-    ignore_identical_ids = True
-
-    metadata = TaskMetadata(
-        name="VCDBCoreMiniAudioVideoRetrieval",
-        description=(
-            "Smaller version of VCDBCoreAudioVideoRetrieval: joint audio-video retrieval "
-            "of videos that share a copied segment, built from the VCDB core video "
-            "copy-detection dataset. It keeps the 341 of 527 videos that are at most "
-            "three minutes long, which is 28% of the footage. Queries without another "
-            "relevant video among them are dropped, which leaves 336."
-        ),
-        reference="https://doi.org/10.1007/978-3-319-10590-1_24",
-        dataset={
-            "path": "pranitchawla/VCDB-Core-AudioVideo",
-            "revision": "bbe7611e17dab01c7f937b858ae15c5cb979e94f",
-        },
-        type="Any2AnyRetrieval",
-        category="va2va",
-        modalities=["video", "audio"],
-        eval_splits=["test"],
-        eval_langs=["zxx-Zxxx"],
-        main_score="map_at_10",
-        date=("2014-01-01", "2014-12-31"),
-        domains=["Web"],
-        task_subtypes=["Duplicate Detection"],
-        license="not specified",
-        annotations_creators="human-annotated",
-        dialect=[],
-        sample_creation="found",
-        bibtex_citation=r"""
-@inproceedings{jiang_vcdb_2014,
-  author = {Jiang, Yu-Gang and Jiang, Yudong and Wang, Jiajun},
-  booktitle = {Computer Vision -- ECCV 2014},
-  pages = {357--371},
-  publisher = {Springer},
-  title = {VCDB: A Large-Scale Database for Partial Copy Detection in Videos},
-  year = {2014},
-}
-""",
-        prompt={
-            "query": (
-                "Retrieve another video and its audio that contain an annotated "
-                "copied segment in common with this item."
-            )
-        },
-        adapted_from=["VCDBCoreAudioVideoRetrieval"],
+    metadata = VCDBCoreAudioVideoRetrieval.metadata.model_copy(
+        update={
+            "name": "VCDBCoreMiniAudioVideoRetrieval",
+            "description": (
+                "Retrieve videos that share a copied segment, using audio and video. The corpus "
+                "has the 341 of 527 VCDB core videos that last at most three minutes, and the "
+                "queries are the 336 of them with a relevant video left."
+            ),
+            "reference": "https://doi.org/10.1007/978-3-319-10593-2_24",
+            "license": "https://web.archive.org/web/20251123150707/https://fvl.fudan.edu.cn/dataset/vcdb/list.htm",
+            "adapted_from": ["VCDBCoreAudioVideoRetrieval"],
+        }
     )
 
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:

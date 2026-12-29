@@ -1151,7 +1151,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OmniCVRVT2VRetrieval",  # multiple rows reuse the same source video with different modification instructions
         "StanfordI2VRetrieval",  # official 3,401-ID manifest contains 3,325 unique video contents
         "StanfordI2VVisualRetrieval",  # same official manifest as StanfordI2VRetrieval
-        "VCDBCoreMiniAudioVideoRetrieval",  # copy detection: some copies show exactly the same video
+        "VCDBCoreMiniAudioVideoRetrieval",  # copy detection: some copies have the same frames
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
         "WorldSenseAudioVideoZeroShot",
         "WorldSenseVideoClassification",  # multiple QA rows share the same underlying video/audio
