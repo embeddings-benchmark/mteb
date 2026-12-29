@@ -107,7 +107,7 @@ class ACMComposedAudioRetrievalV2(ACMComposedAudioRetrieval):
         update={
             "name": "ACMComposedAudioRetrieval.v2",
             "description": ACMComposedAudioRetrieval.metadata.description
-            + " Version 2 follows the authors' evaluation, where the corpus only has the target clips. In v1 it also has the source clips of the queries.",
+            + " Version 2 only has the target clips in the corpus, as in the authors' evaluation.",
             "adapted_from": ["ACMComposedAudioRetrieval"],
             "superseded_by": None,
         }
