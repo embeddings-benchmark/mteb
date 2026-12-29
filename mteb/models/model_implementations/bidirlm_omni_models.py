@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from mteb.models.abs_encoder import AbsEncoder
+from mteb.models.abs_encoder import AbsEncoder, get_prompt_task_name
 from mteb.models.modality_collators import (
     AudioCollator,
     VideoCollator,
@@ -157,7 +157,7 @@ class BidirLMOmniEncoder(AbsEncoder):
         if task_type == "Summarization":
             return None
 
-        entry = self.task_prompts.get(task_metadata.name)
+        entry = self.task_prompts.get(get_prompt_task_name(task_metadata.name))
 
         # Asymmetric retrieval: documents get no instruction unless the prompt
         # dict explicitly provides a "document" key.

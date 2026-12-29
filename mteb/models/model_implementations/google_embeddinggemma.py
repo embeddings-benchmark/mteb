@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mteb.languages import PROGRAMMING_LANGS
+from mteb.models.abs_encoder import get_prompt_task_name
 from mteb.models.model_implementations.google_gemini import GECKO_TRAINING_DATA
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import (
@@ -556,7 +557,7 @@ class EmbeddingGemma2Wrapper(SentenceTransformerEncoderWrapper):
         prompt_type: PromptType | None = None,
         **kwargs: Any,
     ) -> Array:
-        name = task_metadata.name
+        name = get_prompt_task_name(task_metadata.name)
         instruction = EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS.get(
             name
         ) or _task_type_instruction(task_metadata)

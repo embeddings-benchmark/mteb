@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
-from mteb.models.abs_encoder import AbsEncoder
+from mteb.models.abs_encoder import AbsEncoder, get_prompt_task_name
 from mteb.models.modality_collators import AudioCollator, VideoCollator
 from mteb.models.model_implementations.bge_models import bge_m3_training_data
 from mteb.models.model_implementations.colpali_models import COLPALI_TRAINING_DATA
@@ -257,7 +257,7 @@ class Omni2VecWrapper(AbsEncoder):
         )
         candidate_prompts = {
             "image": OMNI2VEC_DOCUMENT_PROMPTS.get(
-                task_metadata.name,
+                get_prompt_task_name(task_metadata.name),
                 OMNI2VEC_DOCUMENT_PROMPTS.get(task_metadata.type, IMAGE_PROMPT),
             ),
             "video": VIDEO_PROMPT,

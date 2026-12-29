@@ -5,7 +5,12 @@ import pytest
 
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import MockRetrievalTask
-from mteb.models.abs_encoder import AbsEncoder, PromptSource, _get_prompt_prefix
+from mteb.models.abs_encoder import (
+    AbsEncoder,
+    PromptSource,
+    _get_prompt_prefix,
+    get_prompt_name,
+)
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.types import PromptType
 
@@ -127,6 +132,16 @@ def test_get_instruction_prompt_priority(
         enc.prompt_priority = prompt_priority
     meta = _meta(prompt={"query": QUERY_INSTR})
     assert enc.get_instruction(meta, prompt_type) == expected
+
+
+def test_smaller_version_uses_prompt_of_full_task():
+    meta = MockRetrievalTask.metadata.model_copy(
+        update={"name": "TRECCOVIDHardNegatives"}
+    )
+    enc = _FakeEncoder(instruction_template=None)
+    enc.prompts_dict = {"TRECCOVID": "custom", "Retrieval": "task type"}
+    assert enc.get_instruction(meta, PromptType.query) == "custom"
+    assert get_prompt_name(enc.prompts_dict, meta, PromptType.query) == "TRECCOVID"
 
 
 def test_instruct_wrapper_invalid_prompt_priority():

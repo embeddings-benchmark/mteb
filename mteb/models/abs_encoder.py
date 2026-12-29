@@ -35,6 +35,22 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Smaller versions of slow tasks use the prompts that models define for the full task.
+# `adapted_from` is not used for this: it also lists translations and other rewrites, and
+# following it would change the scores of existing tasks.
+_SMALLER_VERSION_OF = {
+    "CIRRIT2IHardNegatives": "CIRRIT2IRetrieval",
+    "CommonVoiceMicro21T2ARetrieval": "CommonVoiceMini21T2ARetrieval",
+    "CovidRetrievalHardNegatives": "CovidRetrieval",
+    "TRECCOVIDHardNegatives": "TRECCOVID",
+    "VisualNewsI2THardNegatives": "VisualNewsI2TRetrieval",
+}
+
+
+def get_prompt_task_name(task_name: str) -> str:
+    """Get the task name under which models define their prompt for a task."""
+    return _SMALLER_VERSION_OF.get(task_name, task_name)
+
 
 class PromptSource(HelpfulStrEnum):
     """Source of an instruction used by `AbsEncoder.get_instruction`.
@@ -227,7 +243,7 @@ class AbsEncoder(ABC):
         """
         prompt = task_metadata.prompt
         prompt_dict_keys: dict[PromptSource, str | None] = {
-            PromptSource.CUSTOM_PROMPT: task_metadata.name,
+            PromptSource.CUSTOM_PROMPT: get_prompt_task_name(task_metadata.name),
             PromptSource.TASK_TYPE_PROMPT: task_metadata.type,
             PromptSource.ENCODE_TYPE_PROMPT: prompt_type.value if prompt_type else None,
         }
@@ -441,7 +457,7 @@ def get_prompt_name(  # noqa: PLR0911
         return None
     task_type = task_metadata.type
     prompt_type_value = prompt_type.value if prompt_type else None
-    task_name = task_metadata.name
+    task_name = get_prompt_task_name(task_metadata.name)
 
     if (
         task_name
