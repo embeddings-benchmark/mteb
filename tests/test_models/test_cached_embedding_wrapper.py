@@ -827,23 +827,11 @@ def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
         cached_model.close()
 
 
-def test_wrapper_does_not_keep_decoded_images(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+def test_wrapper_does_not_keep_decoded_images(tmp_path: Path):
     """The decoded images of a large task don't fit in memory together."""
-    decode_example = Image.decode_example
-    references: list[weakref.ref[PILImage.Image]] = []
-    alive: list[int] = []
-
-    def counting_decode(self: Image, *args: Any, **kwargs: Any) -> PILImage.Image:
-        image = decode_example(self, *args, **kwargs)
-        references.append(weakref.ref(image))
-        alive.append(sum(reference() is not None for reference in references))
-        return image
-
-    monkeypatch.setattr(Image, "decode_example", counting_decode)
+    batch_size = 2
     images = [
-        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(21)
+        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(5)
     ]
     dataset = Dataset.from_dict({"image": images}).cast_column("image", Image())
     model = DummyModel("image_test_model", revision=None)
@@ -851,23 +839,30 @@ def test_wrapper_does_not_keep_decoded_images(
 
     def encode(encoder: EncoderProtocol) -> Array:
         return encoder.encode(
-            DataLoader(dataset, batch_size=2, collate_fn=_custom_collate_fn),
+            DataLoader(dataset, batch_size=batch_size, collate_fn=_custom_collate_fn),
             task_metadata=task_metadata,
             hf_split="test",
             hf_subset="default",
         )
 
+    lookups: list[weakref.ref[PILImage.Image]] = []
+
     class ListCache(NumpyCache):
+        def get_vector(self, item: dict[str, Any]) -> Array | None:
+            lookups.append(weakref.ref(item["image"]))
+            return super().get_vector(item)
+
         def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
             assert isinstance(item, list)
+            assert len(item) <= batch_size
+            # The lookup loop may still hold its last row.
+            assert all(ref() is None for ref in lookups[:-1])
             super().add(item, vectors)
 
     expected = encode(model)
     cached_model = CachedEmbeddingWrapper(model, tmp_path, ListCache)
     try:
-        alive.clear()
         np.testing.assert_array_equal(encode(cached_model), expected)
-        assert max(alive) < 10
 
         model.call_count = 0
         np.testing.assert_array_equal(encode(cached_model), expected)
