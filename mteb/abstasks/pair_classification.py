@@ -67,6 +67,22 @@ class AbsTaskPairClassification(AbsTask):
             (self.input1_column_name, self.input2_column_name), self.modalities
         )
 
+    def _legacy_pair_columns(self, data_split: object) -> dict[str, Any] | None:
+        if isinstance(data_split, list):
+            if len(data_split) != 1:
+                return None
+            row = data_split[0]
+        elif isinstance(data_split, Dataset) and len(data_split) == 1:
+            row = data_split[0]
+        elif isinstance(data_split, dict):
+            row = data_split
+        else:
+            return None
+        labels = row[self.label_column_name]
+        if isinstance(labels, list):
+            return dict(row)
+        return None
+
     def _evaluate_subset(
         self,
         model: MTEBModels,
@@ -85,9 +101,9 @@ class AbsTaskPairClassification(AbsTask):
 
         if self.metadata.modalities == ["text"]:
             # for compatibility with v1 version where datasets were stored in a single row
-            data_split = (
-                Dataset.from_dict(data_split[0]) if len(data_split) == 1 else data_split
-            )
+            legacy_columns = self._legacy_pair_columns(data_split)
+            if legacy_columns is not None:
+                data_split = Dataset.from_dict(legacy_columns)
         evaluator = PairClassificationEvaluator(
             data_split,
             input1_column_name=self.input1_column_name,
@@ -165,25 +181,23 @@ class AbsTaskPairClassification(AbsTask):
             dataset = defaultdict(list)
             for hf_subset in self.metadata.eval_langs:  # noqa: PLR1704
                 cur_dataset = self.dataset[hf_subset][split]
-                # for compatibility with v1 version where datasets were stored in a single row
-                if isinstance(cur_dataset, list) or len(cur_dataset) == 1:
-                    cur_dataset = cur_dataset[0]
-                if isinstance(cur_dataset, Dataset):
+                legacy_columns = self._legacy_pair_columns(cur_dataset)
+                if legacy_columns is not None:
+                    for key, value in legacy_columns.items():
+                        dataset[key].extend(value)
+                else:
                     for row in cur_dataset:
                         for k, v in row.items():
                             dataset[k].append(v)
-                else:
-                    for key, value in cur_dataset.items():
-                        dataset[key].extend(value[0] if len(value) == 1 else value)
         else:
             dataset = self.dataset[split]
 
-        if isinstance(dataset, list):
-            dataset = dataset[0]
+        legacy_columns = self._legacy_pair_columns(dataset)
+        if legacy_columns is not None:
+            dataset = legacy_columns
 
         def _get_col_data(col: str) -> list[Any]:
-            raw: list[Any] = dataset[col]  # ty: ignore[invalid-assignment]
-            return raw[0] if len(raw) == 1 else raw
+            return list(dataset[col])
 
         labels = _get_col_data(self.label_column_name)
         n = len(labels)
@@ -249,9 +263,10 @@ class AbsTaskPairClassification(AbsTask):
         )
         for splits in subsets:
             for split, data in splits.items():
-                if len(data) == 1:
+                legacy_columns = self._legacy_pair_columns(data)
+                if legacy_columns is not None:
                     # the single row holds each column as a list
-                    splits[split] = Dataset.from_dict(data[0])
+                    splits[split] = Dataset.from_dict(legacy_columns)
         if isinstance(self.input1_column_name, str):
             cols1 = [self.input1_column_name]
         else:
