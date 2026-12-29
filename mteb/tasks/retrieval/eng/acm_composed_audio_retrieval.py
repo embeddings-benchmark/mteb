@@ -20,7 +20,7 @@ class ACMComposedAudioRetrieval(AbsTaskRetrieval):
 
     metadata = TaskMetadata(
         name="ACMComposedAudioRetrieval",
-        description="Composed audio retrieval task evaluating multimodal audio-text embeddings using source audio and text modification instructions.",
+        description="Composed audio retrieval task evaluating multimodal audio-text embeddings using source audio and text modification instructions. A query's own source clip is not one of its candidates.",
         reference="https://arxiv.org/abs/2603.02098",
         dataset={
             "path": "deep9539/ACM-processed",
@@ -92,10 +92,19 @@ class ACMComposedAudioRetrieval(AbsTaskRetrieval):
                 tgt_id = str(item["tgt_audio_id"])
                 relevant_docs[query_id] = {tgt_id: 1}
 
+        # Several queries share a source clip, so `ignore_identical_ids` can't remove it.
+        corpus_ids = corpus["id"]
+        top_ranked = {
+            query_id: [doc_id for doc_id in corpus_ids if doc_id != source_id]
+            for query_id, source_id in zip(
+                queries["id"], map(str, queries_ds["src_audio_id"]), strict=True
+            )
+        }
+
         self.dataset["default"][split] = RetrievalSplitData(
             queries=queries,
             corpus=corpus,
             relevant_docs=relevant_docs,
-            top_ranked=None,
+            top_ranked=top_ranked,
         )
         self.data_loaded = True
