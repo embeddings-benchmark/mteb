@@ -381,6 +381,7 @@ TASK_PROMPTS = {
     "LEMBPasskeyRetrieval": "Given a question, retrieve passages that answer the question",
     "BelebeleRetrieval": "Given a question, retrieve passages that answer the question",
     "MLQARetrieval": "Given a question, retrieve passages that answer the question",
+    "MLQARetrieval.v2": "Given a question, retrieve passages that answer the question",
     "StatcanDialogueDatasetRetrieval": "Given a question, retrieve passages that answer the question",
     "WikipediaRetrievalMultilingual": "Given a question, retrieve passages that answer the question",
     "Core17InstructionRetrieval": "Given a question, retrieve passages that answer the question",

@@ -300,6 +300,7 @@ bidirlm_task_prompts = {
     "LegalBenchCorporateLobbying": "Given a query, retrieve documents that answer the query.",
     "MIRACLRetrievalHardNegatives": "Given a question, retrieve passages that answer the question",
     "MLQARetrieval": "Given a query, retrieve documents that answer the query.",
+    "MLQARetrieval.v2": "Given a query, retrieve documents that answer the query.",
     "MLSUMClusteringP2P": "Identify the topic or theme of Reddit posts based on the titles and posts",
     "MLSUMClusteringS2S": "Identify the topic or theme of Reddit posts based on the titles",
     "MMarcoRetrieval": "Given a web search query, retrieve relevant passages that answer the query",

@@ -153,6 +153,7 @@ GEMINI_EMBEDDING_2_PROMPTS = {
     "JSICK": "FACT_VERIFICATION",
     "LEMBPasskeyRetrieval": "CLUSTERING",
     "MLQARetrieval": "QUESTION_ANSWERING",
+    "MLQARetrieval.v2": "QUESTION_ANSWERING",
     "MalteseNewsClassification": "CLUSTERING",
     "MasakhaNEWSClassification": "CLUSTERING",
     "MultiEURLEXMultilabelClassification": "CLUSTERING",

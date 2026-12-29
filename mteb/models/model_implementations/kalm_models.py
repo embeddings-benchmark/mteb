@@ -760,6 +760,7 @@ KaLM_Embedding_gemma_3_12b_task_prompts = {
     "LEMBPasskeyRetrieval-query": "Retrieval the relevant passage for the given query",
     "BelebeleRetrieval-query": "Retrieval the relevant passage for the given query",
     "MLQARetrieval-query": "Retrieval the relevant passage for the given query",
+    "MLQARetrieval.v2-query": "Retrieval the relevant passage for the given query",
     "StatcanDialogueDatasetRetrieval-query": "Retrieval the relevant passage for the given query",
     "WikipediaRetrievalMultilingual-query": "Retrieval the relevant passage for the given query",
     "Core17InstructionRetrieval-query": "Retrieval the relevant passage for the given query with conditions",
