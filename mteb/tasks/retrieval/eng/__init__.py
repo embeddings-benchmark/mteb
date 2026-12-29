@@ -1,4 +1,7 @@
-from .acm_composed_audio_retrieval import ACMComposedAudioRetrieval
+from .acm_composed_audio_retrieval import (
+    ACMComposedAudioRetrieval,
+    ACMComposedAudioRetrievalV2,
+)
 from .activitynet_captions_retrieval import (
     ActivityNetCaptionsT2VRetrieval,
     ActivityNetCaptionsV2TRetrieval,
@@ -630,6 +633,7 @@ __all__ = [
     "TRECDL2019",
     "TRECDL2020",
     "ACMComposedAudioRetrieval",
+    "ACMComposedAudioRetrievalV2",
     "ADVANCEA2IRetrieval",
     "ADVANCEI2ARetrieval",
     "AILACasedocs",
