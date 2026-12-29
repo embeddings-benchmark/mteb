@@ -4,7 +4,7 @@ import json
 import logging
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
@@ -39,7 +39,7 @@ from .retrieval_dataset_loaders import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
     from typing import Self
 
     from mteb.models import (
@@ -677,86 +677,51 @@ class AbsTaskRetrieval(AbsTask):
     ) -> None:
         self.convert_v1_dataset_format_to_v2(num_proc)
 
-        def _push_section(
-            data: dict[str, RetrievalSplitData],
-            subset_item: Literal["corpus", "queries", "relevant_docs", "top_ranked"],
-            hf_subset_name: str,
-            converter: Callable[[Any, Any], dict[str, Any]] | None = None,
-        ) -> None:
-            """Helper function to push dataset
-
-            Args:
-                data: Dataset with all items
-                subset_item: Select which part to take. E. g. corpus, queries etc
-                hf_subset_name: Name of the current item on HF
-                converter: Function to convert dict to datasets format
-            """
-            sections = DatasetDict()
-            for split, split_data in data.items():
-                subset_data = split_data.get(subset_item)
-                # skip empty instructions and top ranked
-                if subset_data is None:
-                    continue
-                if isinstance(subset_data, Dataset):
-                    sections[split] = subset_data
-                elif converter is not None:
-                    sections[split] = Dataset.from_list(
-                        [converter(idx, item) for idx, item in subset_data.items()]
-                    )
-                else:
-                    raise ValueError(
-                        f"Unexpected subset item type {subset_item} without converter"
-                    )
-            if len(sections) > 0:
-                sections.push_to_hub(
-                    repo_name,
-                    hf_subset_name,
-                    commit_message=f"Add {hf_subset_name}-{subset_item}",
-                    num_proc=num_proc,
-                    **kwargs,
-                )
-
-        for subset in self.dataset:
-            logger.info(f"Converting {subset} of {self.metadata.name}")
-            _push_section(
-                self.dataset[subset],
-                "queries",
-                f"{subset}-queries" if subset != "default" else "queries",
-            )
-            _push_section(
-                self.dataset[subset],
-                "corpus",
-                f"{subset}-corpus" if subset != "default" else "corpus",
-            )
-            # Handle relevant_docs separately since one entry expands to multiple records.
-            relevant_sections = DatasetDict()
-            for split, values in self.dataset[subset].items():
-                relevant_docs = values["relevant_docs"]
-                entries = []
-                for query_id, docs in relevant_docs.items():
-                    for doc_id, score in docs.items():
-                        entries.append(
-                            {
-                                "query-id": query_id,
-                                "corpus-id": doc_id,
-                                "score": score,
-                            }
-                        )
-                relevant_sections[split] = Dataset.from_list(entries)
-            relevant_sections.push_to_hub(
+        def push(subset: str, section: str, splits: DatasetDict) -> None:
+            config = section if subset == "default" else f"{subset}-{section}"
+            splits.push_to_hub(
                 repo_name,
-                f"{subset}-qrels" if subset != "default" else "qrels",
-                commit_message=f"Add {subset}-qrels",
+                config,
+                commit_message=f"Add {config}",
                 num_proc=num_proc,
                 **kwargs,
             )
 
-            _push_section(
-                self.dataset[subset],
-                "top_ranked",
-                f"{subset}-top_ranked" if subset != "default" else "top_ranked",
-                lambda idx, docs: {"query-id": idx, "corpus-ids": docs},
-            )
+        for subset, data in self.dataset.items():
+            logger.info(f"Converting {subset} of {self.metadata.name}")
+            queries = DatasetDict()
+            corpus = DatasetDict()
+            qrels = DatasetDict()
+            top_ranked = DatasetDict()
+            for split, values in data.items():
+                queries[split] = values["queries"]
+                corpus[split] = values["corpus"]
+
+                query_ids: list[str] = []
+                corpus_ids: list[str] = []
+                scores: list[int] = []
+                for query_id, docs in values["relevant_docs"].items():
+                    query_ids.extend([query_id] * len(docs))
+                    corpus_ids.extend(docs)
+                    scores.extend(docs.values())
+                qrels[split] = Dataset.from_dict(
+                    {"query-id": query_ids, "corpus-id": corpus_ids, "score": scores}
+                )
+
+                candidates = values.get("top_ranked")
+                if candidates is not None:
+                    top_ranked[split] = Dataset.from_dict(
+                        {
+                            "query-id": list(candidates),
+                            "corpus-ids": list(candidates.values()),
+                        }
+                    )
+
+            push(subset, "queries", queries)
+            push(subset, "corpus", corpus)
+            push(subset, "qrels", qrels)
+            if top_ranked:
+                push(subset, "top_ranked", top_ranked)
 
     def convert_to_reranking(
         self,
