@@ -6,6 +6,9 @@ from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
 _CARPCHOI_ETTIN_RERANKER_TRAINING_DATA = {
     "ArXivHierarchicalClusteringP2P",
     "ArXivHierarchicalClusteringS2S",
+    "COIRCodeSearchNetRetrieval",
+    "CodeSearchNetCCRetrieval",
+    "CodeSearchNetRetrieval",
     "HotpotQA",
     "HotpotQAHardNegatives.v2",
     "MSMARCO",
@@ -17,8 +20,10 @@ _CARPCHOI_ETTIN_RERANKER_TRAINING_DATA = {
     "NanoNQRetrieval",
     "RedditClustering.v2",
     "RedditClusteringP2P.v2",
-    # Non-MTEB training corpora: GooAQ, PAQ, S2ORC abstract-citation pairs.
-    # Distilled from Alibaba-NLP/gte-reranker-modernbert-base and mixedbread-ai/mxbai-rerank-base-v1.
+    # Non-MTEB training corpora: GooAQ, PAQ, S2ORC abstract-citation pairs,
+    # WikiAnswers duplicate questions, All-NLI, AGNews, TriviaQA, SQuAD.
+    # Distilled from cross-encoder/ettin-reranker-400m-v1, mixedbread-ai/mxbai-rerank-large-v1,
+    # Alibaba-NLP/gte-reranker-modernbert-base, and mixedbread-ai/mxbai-rerank-base-v1.
 }
 
 _CARPCHOI_ETTIN_COMMON = dict(
@@ -27,7 +32,7 @@ _CARPCHOI_ETTIN_COMMON = dict(
     model_type=["cross-encoder"],
     languages=["eng-Latn"],
     open_weights=True,
-    release_date="2026-12-27",
+    release_date="2026-12-29",
     max_tokens=1024,
     embed_dim=None,
     license="apache-2.0",
@@ -43,7 +48,7 @@ _CARPCHOI_ETTIN_COMMON = dict(
 carpchoi_ettin_reranker_32m = ModelMeta(
     **_CARPCHOI_ETTIN_COMMON,
     name="CarpChoi/ettin-reranker-32m",
-    revision="bd3108be913f11f114e2645e3d131612a975acd9",
+    revision="ea40fea01fb75f5dc16dc8341fff3c50a6d41d6b",
     n_parameters=32_031_361,
     n_embedding_parameters=19_341_312,
     memory_usage_mb=122,
@@ -54,7 +59,7 @@ carpchoi_ettin_reranker_32m = ModelMeta(
 carpchoi_ettin_reranker_68m = ModelMeta(
     **_CARPCHOI_ETTIN_COMMON,
     name="CarpChoi/ettin-reranker-68m",
-    revision="c9e057d018dd4ebaa6a44943a714b51fd1cc75f0",
+    revision="be25e5143513fb3b751b7f3a9705ac4a287cedd9",
     n_parameters=68_407_809,
     n_embedding_parameters=25_788_416,
     memory_usage_mb=261,
