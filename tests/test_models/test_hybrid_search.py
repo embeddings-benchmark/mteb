@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -89,6 +89,24 @@ def test_dbsf_keeps_order_of_scores_beyond_three_sigma():
     fused = fuse_dbsf([scores, {"second": 1.0, "best": 1.0}], [0.5, 0.5])
 
     assert fused["best"] > fused["second"] > fused["weak0"]
+
+
+@pytest.mark.parametrize("strategy", ["dbsf", "rrf", "rsf"])
+def test_zero_weight_does_not_add_candidates(
+    strategy: Literal["dbsf", "rrf", "rsf"],
+) -> None:
+    models = [
+        mteb.get_model("mteb/baseline-random-encoder", embed_dim=dim)
+        for dim in (32, 10)
+    ]
+    hybrid = HybridSearch(models, weights=[1.0, 0.0], fusion_strategy=strategy)
+    active = {"best": 1.0, "a": 0.0}
+    disabled = {"best": 2.0, "z": 1.0}
+
+    fused = hybrid.fuse([active, disabled])
+    assert set(fused) == set(active)
+    assert fused == hybrid.fuse([active, {}])
+    assert hybrid.fuse([{}, disabled]) == {}
 
 
 def test_rrf_fusion_logic():

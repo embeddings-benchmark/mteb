@@ -254,7 +254,7 @@ def fuse_dbsf(
     """Fuse the query scores using Distribution-Based Score Fusion. (https://arxiv.org/html/2410.20878v1)"""
     fused: dict[str, float] = {}
     for scores, weight in zip(query_scores_list, weights, strict=True):
-        if not scores:
+        if not scores or weight == 0:
             continue
 
         doc_ids = list(scores.keys())
@@ -290,6 +290,8 @@ def fuse_rrf(
     """
     fused: dict[str, float] = {}
     for scores, weight in zip(query_scores_list, weights, strict=True):
+        if weight == 0:
+            continue
         for rank, (doc_id, _) in enumerate(rank_documents(scores.items()), start=1):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * (1.0 / (rrf_k + rank))
     return fused
@@ -301,7 +303,7 @@ def fuse_relative_score_fusion(
     """Fuse the query scores using Relative Score MinMax normalisation."""
     fused: dict[str, float] = {}
     for scores, weight in zip(query_scores_list, weights, strict=True):
-        if not scores:
+        if not scores or weight == 0:
             continue
 
         doc_ids = list(scores.keys())
