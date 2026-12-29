@@ -43,8 +43,8 @@ class WikiVideoCaptionMiniIT2VRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WikiVideoCaptionMiniIT2VRetrieval",
         description=(
-            "A smaller version of WikiVideoCaptionIT2VRetrieval with 1,000 random queries (of"
-            " 1,675) and their 985 videos. All photos are RGB."
+            "Retrieve the video of a subject from a photo of it and a caption, using 1,000 random "
+            "queries and their 985 Wikimedia Commons videos."
         ),
         reference="https://huggingface.co/datasets/mteb/WikiVideoCaptionMiniIT2VRetrieval",
         dataset={
@@ -60,9 +60,7 @@ class WikiVideoCaptionMiniIT2VRetrieval(AbsTaskRetrieval):
         date=("1880-01-01", "2026-12-13"),
         domains=["Encyclopaedic", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # Per file (attribution.csv on the Hub), videos / photos: CC BY-SA 1,076 / 990,
-        # CC BY 482 / 290, public domain 338 / 311, CC0 106 / 69, FAL 2 / 3,
-        # "Attribution" 0 / 11, "Copyrighted free use" 0 / 1. Captions: CC BY-SA 4.0.
+        # The license of each file is in attribution.csv on the Hub.
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],

@@ -51,9 +51,8 @@ class TRECCOVIDHardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="TRECCOVIDHardNegatives",
         description=(
-            "A smaller version of TRECCOVID with all 50 queries. The corpus has the relevant "
-            "documents and the top 50 documents of eight embedding models for each query "
-            "(21,194 of 171,332 documents)."
+            "Retrieve scientific articles for the 50 TREC-COVID topics. The 21,194 documents are the "
+            "relevant ones and the top 50 of eight embedding models for each query."
         ),
         reference="https://ir.nist.gov/covidSubmit/index.html",
         dataset={

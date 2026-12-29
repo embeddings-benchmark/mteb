@@ -50,10 +50,10 @@ class CoVRRVT2VHardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CoVRRVT2VHardNegatives",
         description=(
-            "A smaller version of CoVRRVT2VRetrieval with 500 random queries that each have a"
-            " different reference video. The corpus has their relevant videos and the top 3 "
-            "videos of seven embedding models for each query (2,598 of 4,425 videos). The "
-            "reference video of a query is not counted as a result for that query."
+            "Retrieve the video that matches a reference video and a requested change. The subset has "
+            "500 random queries with different reference videos. Its 2,598 videos are the relevant ones "
+            "and the top 3 of seven embedding models for each query. A query's own reference video is "
+            "not counted as a result."
         ),
         reference="https://arxiv.org/abs/2603.20190",
         dataset={

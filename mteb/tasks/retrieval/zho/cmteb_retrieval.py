@@ -185,11 +185,10 @@ class CovidRetrievalHardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CovidRetrievalHardNegatives",
         description=(
-            "A smaller version of CovidRetrieval with all 949 queries. The corpus has the relevant "
-            "articles and the top 10 articles of ten embedding models for each query (11,055 of "
-            "100,001 articles). Articles under 10 characters are left out."
+            "Retrieve COVID-19 news articles that answer a question. The 11,055 articles are the "
+            "relevant ones and the top 10 of ten embedding models for each of the 949 queries."
         ),
-        reference="https://arxiv.org/abs/2203.03367",
+        reference="https://aclanthology.org/2022.emnlp-main.357.pdf",
         dataset={
             "path": "mteb/CovidRetrievalHardNegatives",
             "revision": "f395b1149ec764793e34922333c3a3c4481624a6",
@@ -200,21 +199,25 @@ class CovidRetrievalHardNegatives(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["cmn-Hans"],
         main_score="ndcg_at_10",
-        date=("2022-03-03", "2022-03-18"),
-        domains=["Medical", "Entertainment"],
+        date=("2020-01-01", "2022-03-19"),
+        domains=["Medical", "News", "Written"],
         task_subtypes=[],
         license="not specified",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{long_multi-cpr_2022,
-  archiveprefix = {arXiv},
-  author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
-  eprint = {2203.03367},
-  primaryclass = {cs.IR},
-  title = {Multi-CPR: A Multi Domain Chinese Dataset for Passage Retrieval},
-  url = {https://arxiv.org/abs/2203.03367},
+@inproceedings{qiu_dureader-retrieval_2022,
+  address = {Abu Dhabi, United Arab Emirates},
+  author = {Qiu, Yifu and Li, Hongyu and Qu, Yingqi and Chen, Ying and She, QiaoQiao and Liu, Jing and Wu, Hua and Wang, Haifeng},
+  booktitle = {Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/v1/2022.emnlp-main.357},
+  editor = {Goldberg, Yoav and Kozareva, Zornitsa and Zhang, Yue},
+  month = {dec},
+  pages = {5326--5338},
+  publisher = {Association for Computational Linguistics},
+  title = {{D}u{R}eader-Retrieval: A Large-scale {C}hinese Benchmark for Passage Retrieval from Web Search Engine},
+  url = {https://aclanthology.org/2022.emnlp-main.357/},
   year = {2022},
 }
 """,

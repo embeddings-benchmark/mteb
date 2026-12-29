@@ -121,10 +121,7 @@ class ActivityNetCaptionsT2VRetrieval(AbsTaskRetrieval):
 class ActivityNetCaptionsMiniT2VRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="ActivityNetCaptionsMiniT2VRetrieval",
-        description=(
-            "A smaller version of ActivityNetCaptionsT2VRetrieval with 1,500 random videos "
-            "and their captions (of 4,884)."
-        ),
+        description="Retrieve the video that matches a caption, using 1,500 random ActivityNet Captions videos.",
         reference="https://huggingface.co/datasets/mteb/ActivityNet_Captions_val2",
         dataset={
             "path": "mteb/ActivityNetCaptionsMiniT2VRetrieval",

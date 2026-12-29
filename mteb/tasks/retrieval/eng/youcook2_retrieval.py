@@ -189,10 +189,7 @@ class YouCook2T2VARetrieval(AbsTaskRetrieval):
 class YouCook2MiniT2VARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="YouCook2MiniT2VARetrieval",
-        description=(
-            "A smaller version of YouCook2T2VARetrieval with 1,000 random clips and their "
-            "captions (of 3,104)."
-        ),
+        description="Retrieve the cooking clip that matches a caption, using 1,000 random YouCook2 clips.",
         reference="https://arxiv.org/abs/1703.09788",
         dataset={
             "path": "mteb/YouCook2MiniT2VARetrieval",

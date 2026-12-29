@@ -526,8 +526,8 @@ class CommonVoiceMicro21T2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CommonVoiceMicro21T2ARetrieval",
         description=(
-            "A smaller version of CommonVoiceMini21T2ARetrieval with up to 50 random "
-            "recordings and their transcriptions for each of the 117 languages."
+            "Retrieve the recording that matches a transcription, using 50 random recordings from "
+            "each of 117 Common Voice locales."
         ),
         reference="https://commonvoice.mozilla.org/",
         dataset={

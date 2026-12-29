@@ -46,10 +46,10 @@ class CIRRIT2IHardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="CIRRIT2IHardNegatives",
         description=(
-            "A smaller version of CIRRIT2IRetrieval with 1,000 random queries that each have "
-            "a different reference image. The corpus has their relevant images and the top 5 "
-            "images of ten embedding models for each query (11,069 of 21,551 images). The "
-            "reference image of a query is not counted as a result for that query."
+            "Retrieve the image that matches a reference image and a requested change. The subset has "
+            "1,000 random queries with different reference images. Its 11,069 images are the relevant "
+            "ones and the top 5 of ten embedding models for each query. A query's own reference image "
+            "is not counted as a result."
         ),
         reference="https://openaccess.thecvf.com/content/ICCV2021/html/Liu_Image_Retrieval_on_Real-Life_Images_With_Pre-Trained_Vision-and-Language_Models_ICCV_2021_paper.html",
         dataset={
@@ -64,7 +64,7 @@ class CIRRIT2IHardNegatives(AbsTaskRetrieval):
         date=("2018-01-01", "2018-12-31"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-sa-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["text", "image"],

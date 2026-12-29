@@ -359,6 +359,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
 
 # MIEB tasks encoded asymmetrically (query template vs. "title: ... | text: ..." template).
 _MIEB_ASYMMETRIC_TASKS = {
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CUB200I2IRetrieval",
     "Fashion200kI2TRetrieval",
@@ -384,6 +385,7 @@ _MIEB_ASYMMETRIC_TASKS = {
 # (image-only inputs -> image only; image+text inputs -> image + raw text).
 _MIEB_NO_PROMPT_ON_IMAGE_INPUTS = {
     "AROFlickrOrder",
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CUB200I2IRetrieval",
     "CVBenchCount",
