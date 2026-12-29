@@ -142,7 +142,6 @@ class _CachedEncoderBase:
             all_items: Dataset = inputs.dataset  # ty: ignore[invalid-assignment]
             cached_vectors: list[Array] = []
             cached_indices: list[int] = []
-            uncached_items: list[dict[str, Any]] = []
             uncached_indices: list[int] = []
             for i, item in enumerate(all_items):
                 vector = cache.get_vector(item)
@@ -150,12 +149,11 @@ class _CachedEncoderBase:
                     cached_vectors.append(vector)
                     cached_indices.append(i)
                 else:
-                    uncached_items.append(item)
                     uncached_indices.append(i)
 
             new_vectors = None
-            if uncached_items:
-                logger.info(f"Encoding {len(uncached_items)} new items")
+            if uncached_indices:
+                logger.info(f"Encoding {len(uncached_indices)} new items")
                 new_vectors = _to_cpu(
                     encode_fn(
                         _select_loader_rows(inputs, uncached_indices),
@@ -166,7 +164,9 @@ class _CachedEncoderBase:
                         **kwargs,
                     )
                 )
-                cache.add(uncached_items, new_vectors)
+                # A dataset decodes one row at a time. A list would keep every decoded image in memory.
+                new_items = all_items.select(uncached_indices)
+                cache.add(cast("list[dict[str, Any]]", new_items), new_vectors)
                 cache.save()
             else:
                 logger.info("All items found in cache")
