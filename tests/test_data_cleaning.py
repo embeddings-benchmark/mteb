@@ -416,6 +416,31 @@ def test_sample_retrieval_queries_caps_documents_even_when_all_queries_fit() -> 
         sample_retrieval_queries(task, max_queries=2, max_documents=0)
 
 
+def test_sample_documents_only_preserves_queries_and_all_references() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+    subset, split = _retrieval_split(task)
+    original = task.dataset[subset][split]
+    ids = ["d1", "d2", "d3", "d4", "d5", "d6"]
+    original["corpus"] = Dataset.from_dict({"id": ids, "text": ids})
+    original["relevant_docs"] = {"q1": {"d2": 2, "d4": 0}, "q2": {}}
+    original["top_ranked"] = {"q1": ["d5", "d2"], "q2": ["d3"]}
+
+    sampled = sample_retrieval_queries(task, max_documents=4)
+    data = sampled.dataset[subset][split]
+    assert data["corpus"]["id"] == ["d2", "d3", "d4", "d5"]
+    assert data["queries"]["id"] == ["q1", "q2"]
+    assert data["relevant_docs"] == original["relevant_docs"]
+    assert data["top_ranked"] == original["top_ranked"]
+    assert original["corpus"]["id"] == ids
+    assert sampled.metadata.name != task.metadata.name
+
+    with pytest.raises(ValueError, match="max_documents"):
+        sample_retrieval_queries(task, max_documents=3)
+    with pytest.raises(ValueError, match="max_queries or max_documents"):
+        sample_retrieval_queries(task)
+
+
 def test_sample_retrieval_queries_refuses_an_aggregate_task() -> None:
     with pytest.raises(NotImplementedError, match="aggregates other tasks.*`tasks`"):
         sample_retrieval_queries(MockAggregatedTask(), max_queries=1)

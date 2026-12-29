@@ -188,9 +188,9 @@ cleaned = remove_unlabeled(task)  # samples carrying no label
 
 Choose which part of the run you want to speed up. Fewer queries reduce search and scoring time. Fewer documents reduce indexing time, but also change which documents compete for each query.
 
-### Keep the full corpus
+### Downsample documents without changing the queries
 
-Use [`sample_retrieval_queries`][mteb.data_cleaning.sample_retrieval_queries] to try a retrieval pipeline on a reproducible sample. This example selects up to 50 queries per split of each subset. It leaves the original task unchanged.
+Pass only `max_documents` to [`sample_retrieval_queries`][mteb.data_cleaning.sample_retrieval_queries] to build a smaller index for the same queries. The limit applies separately to each split of each subset. The original task stays unchanged.
 
 ```python
 import mteb
@@ -198,6 +198,24 @@ from mteb.data_cleaning import sample_retrieval_queries
 
 task = mteb.get_task("SciFact")
 task.load_data()
+smaller_index = sample_retrieval_queries(task, max_documents=2000, seed=42)
+
+original = task.dataset["default"]["test"]
+reduced = smaller_index.dataset["default"]["test"]
+assert len(reduced["corpus"]) <= 2000
+assert list(reduced["queries"]["id"]) == list(original["queries"]["id"])
+assert reduced["relevant_docs"] == original["relevant_docs"]
+kept = set(reduced["corpus"]["id"])
+assert all(kept.issuperset(docs) for docs in reduced["relevant_docs"].values())
+```
+
+The helper first keeps every judged document, including those with a score of zero, and every reranking candidate. It fills remaining slots by sampling without replacement. If these required documents exceed the limit, increase `max_documents` or also limit the queries.
+
+### Downsample queries with the full corpus
+
+To keep the same search space, limit only the queries.
+
+```python
 sampled = sample_retrieval_queries(task, max_queries=50, seed=42)
 split = sampled.dataset["default"]["test"]
 print(len(split["queries"]), len(split["corpus"]))
@@ -205,7 +223,7 @@ print(len(split["queries"]), len(split["corpus"]))
 
 Each selected query keeps its relevance judgements and, for reranking, its ordered candidates. For an aggregate such as `CQADupstackRetrieval`, apply the helper to each member of `task.tasks`.
 
-### Limit the corpus too
+### Downsample both queries and documents
 
 If building the index is expensive, set `max_documents`. Use the same task revision, query limit and seed to keep the same queries while reducing the corpus.
 
@@ -215,8 +233,6 @@ reduced = small.dataset["default"]["test"]
 assert list(reduced["queries"]["id"]) == list(split["queries"]["id"])
 print(len(reduced["corpus"]), small.metadata.name)
 ```
-
-The document limit includes **all** documents judged for the selected queries, even those with a score of zero, and every reranking candidate. The helper fills any remaining slots with a random sample without replacement. If the required documents exceed the limit, increase `max_documents` or lower `max_queries`.
 
 Sampling happens after the task loads, so it does not reduce the initial download. A smaller corpus can make retrieval easier. Use the sampled task for local experiments and the full task for leaderboard submissions.
 

@@ -35,16 +35,21 @@ logger = logging.getLogger(__name__)
 
 
 def sample_retrieval_queries(
-    task: T, *, max_queries: int, max_documents: int | None = None, seed: int = 42
+    task: T,
+    *,
+    max_queries: int | None = None,
+    max_documents: int | None = None,
+    seed: int = 42,
 ) -> T:
-    """Sample retrieval queries and optionally limit the corpus per split and subset.
+    """Downsample queries, documents or both per retrieval split and subset.
 
-    Sample without replacement from the queries that evaluation can score. Keep their
-    judgements and reranking candidates. Preserve the original query and document order.
+    Specify at least one limit. With only a document limit, keep every query and
+    all judgements and reranking candidates. With a query limit, sample without
+    replacement from queries that evaluation can score. Preserve the original order.
 
     Args:
         task: A retrieval or reranking task.
-        max_queries: Positive upper bound on the number of queries in each split.
+        max_queries: Optional positive upper bound on queries in each split.
         max_documents: Optional positive limit on the corpus size. Keep every document
             judged or ranked for a sampled query, then sample the remaining documents
             to fill the limit. By default, keep the full corpus.
@@ -56,10 +61,12 @@ def sample_retrieval_queries(
     Raises:
         NotImplementedError: If `task` aggregates other tasks. Sample each task in `task.tasks` instead.
         TypeError: If `task` is not a retrieval or reranking task.
-        ValueError: If a limit is less than one or the reduced corpus cannot retain
+        ValueError: If neither limit is set, a limit is below one or the corpus cannot retain
             all the documents referenced by the selected queries.
     """
-    if max_queries < 1:
+    if max_queries is None and max_documents is None:
+        raise ValueError("Set max_queries or max_documents.")
+    if max_queries is not None and max_queries < 1:
         raise ValueError("max_queries must be positive.")
     if max_documents is not None and max_documents < 1:
         raise ValueError("max_documents must be positive.")
@@ -77,18 +84,24 @@ def sample_retrieval_queries(
     changed = False
     for splits in sampled.dataset.values():
         for split, data in splits.items():
-            if len(data["queries"]) <= max_queries and (
+            if (max_queries is None or len(data["queries"]) <= max_queries) and (
                 max_documents is None or len(data["corpus"]) <= max_documents
             ):
                 continue
             rng = random.Random(seed)
-            selected = _sample_queries(data, max_queries, rng)
+            selected = (
+                data.copy()
+                if max_queries is None
+                else _sample_queries(data, max_queries, rng)
+            )
             if max_documents is not None and len(data["corpus"]) > max_documents:
                 selected["corpus"] = _sample_corpus(selected, max_documents, rng)
             splits[split] = selected
             changed = True
     if changed:
-        limits = f"sample_retrieval_queries_{max_queries}"
+        limits = "sample_retrieval"
+        if max_queries is not None:
+            limits += f"_queries_{max_queries}"
         if max_documents is not None:
             limits += f"_documents_{max_documents}"
         _rename_as_cleaned(sampled, task.metadata, f"{limits}_seed_{seed}")
