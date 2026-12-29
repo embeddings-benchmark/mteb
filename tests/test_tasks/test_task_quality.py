@@ -1098,6 +1098,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_audio": [
         "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
+        "ACMComposedAudioRetrieval.v2",  # same queries as v1
         "AmbientAcousticContext",
         "AmbientAcousticContextClustering",
         "BioVITAA2IReranking",  # the species and genus subsets share one audio index, so the cross-subset aggregate counts each clip twice
