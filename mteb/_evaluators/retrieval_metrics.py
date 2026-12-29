@@ -707,8 +707,7 @@ def classification_scores(
         relevant_ids = [doc_id for doc_id, score in relevant.items() if score > 0]
         if not relevant_ids:
             continue
-        retrieved = results.get(query_id, {})
-        ranked = rank_documents(retrieved.items(), 1)
+        ranked = rank_documents(results.get(query_id, {}).items(), 1)
         top = ranked[0][0] if ranked else None
         true_labels.append(
             top if top is not None and top in relevant_ids else relevant_ids[0]
@@ -719,25 +718,16 @@ def classification_scores(
         # no query has a relevant document, so there are no classes to score
         return {}
 
+    precision, recall, f1, support = sk_metrics.precision_recall_fscore_support(
+        true_labels, predictions, average=None, zero_division=0
+    )
     scores: dict[str, float] = {
-        "f1": sk_metrics.f1_score(
-            true_labels, predictions, average="macro", zero_division=0
-        ),
-        "f1_weighted": sk_metrics.f1_score(
-            true_labels, predictions, average="weighted", zero_division=0
-        ),
-        "precision": sk_metrics.precision_score(
-            true_labels, predictions, average="macro", zero_division=0
-        ),
-        "precision_weighted": sk_metrics.precision_score(
-            true_labels, predictions, average="weighted", zero_division=0
-        ),
-        "recall": sk_metrics.recall_score(
-            true_labels, predictions, average="macro", zero_division=0
-        ),
-        "recall_weighted": sk_metrics.recall_score(
-            true_labels, predictions, average="weighted", zero_division=0
-        ),
+        "f1": float(f1.mean()),
+        "f1_weighted": float(np.average(f1, weights=support)),
+        "precision": float(precision.mean()),
+        "precision_weighted": float(np.average(precision, weights=support)),
+        "recall": float(recall.mean()),
+        "recall_weighted": float(np.average(recall, weights=support)),
     }
 
     classes = sorted(set(true_labels))
