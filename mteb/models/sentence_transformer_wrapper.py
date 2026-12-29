@@ -430,6 +430,31 @@ def _encode_batches(
     return cast("Array", embeddings)
 
 
+def _reset_nomic_rotary_tables(
+    module: Any,  # noqa: ANN401
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> None:
+    # NomicBertDynamicNTKRotaryEmbedding scales inv_freq and caches cos/sin tables
+    # when seqlen > max_position_embeddings, and never resets them for shorter inputs.
+    # https://huggingface.co/nomic-ai/nomic-bert-2048/blob/7710840340a098cfb869c4f65e87cf2b1b70caca/modeling_hf_nomic_bert.py#L1398
+    qkv = args[0] if args else kwargs.get("qkv")
+    if qkv is None:
+        return
+    seqlen = qkv.shape[1]
+    if (
+        module._seq_len_cached > module.max_position_embeddings
+        and seqlen != module._seq_len_cached
+    ):
+        inv_freq = module._compute_inv_freq(device=module.inv_freq.device).to(
+            dtype=module.inv_freq.dtype
+        )
+        module.register_buffer("inv_freq", inv_freq, persistent=False)
+        module._seq_len_cached = 0
+        module._cos_cached = None
+        module._sin_cached = None
+
+
 class SentenceTransformerEncoderWrapper(AbsEncoder):
     """Wrapper for SentenceTransformer models.
 
@@ -515,6 +540,13 @@ class SentenceTransformerEncoderWrapper(AbsEncoder):
         self.num_frames = num_frames
         self.target_sampling_rate = target_sampling_rate
         self.max_samples = max_samples
+
+        if hasattr(self.model, "modules"):
+            for module in self.model.modules():
+                if type(module).__name__ == "NomicBertDynamicNTKRotaryEmbedding":
+                    module.register_forward_pre_hook(
+                        _reset_nomic_rotary_tables, with_kwargs=True
+                    )
 
     def similarity(self, embeddings1: Array, embeddings2: Array) -> Array:
         """Compute the similarity between two collections of embeddings."""
