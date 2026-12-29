@@ -258,6 +258,10 @@ _WEMM_OMNI_MAEB_INSTRUCTIONS: dict[str, dict[str, str]] = {
         "query": "Retrieve speech recordings that match the words in this transcription.",
         "document": "Represent the words spoken in this audio.",
     },
+    "CommonVoiceMicro21T2ARetrieval": {
+        "query": "Retrieve speech recordings that match the words in this transcription.",
+        "document": "Represent the words spoken in this audio.",
+    },
     "FleursT2ARetrieval": {
         "query": "Retrieve speech recordings that match the words in this transcription.",
         "document": "Represent the words spoken in this audio.",

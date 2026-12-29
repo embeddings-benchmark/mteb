@@ -138,6 +138,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "CEDRClassification": "classification",
     "CIFAR100ZeroShot": "sentence similarity",
     "CIRRIT2IRetrieval": "search result",  # originally submitted as "clustering"
+    "CIRRIT2IHardNegatives": "search result",
     "ClimateFEVERHardNegatives": "question answering",
     "ClothoT2ARetrieval": "search result",
     "CLSClusteringP2P.v2": "clustering",  # originally submitted as "code retrieval"
@@ -151,11 +152,13 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "COIRCodeSearchNetRetrieval": "code retrieval",
     "CommonLanguageAgeDetection": "clustering",
     "CommonVoiceMini21T2ARetrieval": "sentence similarity",
+    "CommonVoiceMicro21T2ARetrieval": "sentence similarity",
     "Core17InstructionRetrieval": "question answering",
     "CosQA": "code retrieval",
     "Country211": "clustering",
     "Country211ZeroShot": "classification",  # originally submitted as "code retrieval"
     "CovidRetrieval": "search result",
+    "CovidRetrievalHardNegatives": "search result",
     "CQADupstackGamingRetrieval": "search result",
     "CQADupstackUnixRetrieval": "question answering",
     "CREMA_D": "clustering",
@@ -316,6 +319,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "Touche2020Retrieval.v3": "question answering",
     "ToxicConversationsClassification": "classification",
     "TRECCOVID": "search result",
+    "TRECCOVIDHardNegatives": "search result",
     "TswanaNewsClassification": "classification",  # originally submitted as "search result"
     "TweetSentimentExtractionClassification": "classification",
     "TweetTopicSingleClassification": "clustering",
