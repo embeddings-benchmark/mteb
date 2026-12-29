@@ -13,7 +13,7 @@ from mteb.models.cache_wrappers.cache_backends.multi_vector_cache import (
 )
 from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
 from mteb.models.model_meta import ModelMeta
-from mteb.models.search_wrappers import _select_loader_rows
+from mteb.models.search_wrappers import _select_embedding_rows, _select_loader_rows
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import _to_numpy_compatible, max_sim, pairwise_max_sim
 
@@ -92,6 +92,26 @@ def _to_cpu(vectors: Array) -> Array:
     return vectors
 
 
+def _add_to_cache(
+    cache: CacheBackendProtocol, loader: DataLoader[BatchedInput], vectors: Array
+) -> None:
+    """Pass lists to cache backends without retaining all decoded media at once."""
+    dataset = cast("Dataset", loader.dataset)
+    # Keep text writes in one batch because repeatedly indexing sparse embeddings is expensive.
+    media = {"image", "audio", "video"}.intersection(dataset.features)
+    if not media or len(loader) == 1:
+        cache.add(list(dataset), vectors)
+        return
+
+    if len(vectors) != len(dataset):
+        raise ValueError(f"Expected {len(dataset)} embeddings, got {len(vectors)}.")
+    batches = loader.batch_sampler or ([i] for i in range(len(dataset)))
+    for indices in batches:
+        cache.add(
+            [dataset[i] for i in indices], _select_embedding_rows(vectors, indices)
+        )
+
+
 class _CachedEncoderBase:
     """Shared caching logic for the cached encoder wrappers."""
 
@@ -154,9 +174,10 @@ class _CachedEncoderBase:
             new_vectors = None
             if uncached_indices:
                 logger.info(f"Encoding {len(uncached_indices)} new items")
+                uncached_loader = _select_loader_rows(inputs, uncached_indices)
                 new_vectors = _to_cpu(
                     encode_fn(
-                        _select_loader_rows(inputs, uncached_indices),
+                        uncached_loader,
                         task_metadata=task_metadata,
                         hf_split=hf_split,
                         hf_subset=hf_subset,
@@ -164,9 +185,7 @@ class _CachedEncoderBase:
                         **kwargs,
                     )
                 )
-                # A dataset decodes one row at a time. A list would keep every decoded image in memory.
-                new_items = all_items.select(uncached_indices)
-                cache.add(cast("list[dict[str, Any]]", new_items), new_vectors)
+                _add_to_cache(cache, uncached_loader, new_vectors)
                 cache.save()
             else:
                 logger.info("All items found in cache")

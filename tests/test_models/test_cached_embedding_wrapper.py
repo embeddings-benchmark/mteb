@@ -843,7 +843,7 @@ def test_wrapper_does_not_keep_decoded_images(
 
     monkeypatch.setattr(Image, "decode_example", counting_decode)
     images = [
-        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(20)
+        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(21)
     ]
     dataset = Dataset.from_dict({"image": images}).cast_column("image", Image())
     model = DummyModel("image_test_model", revision=None)
@@ -857,8 +857,13 @@ def test_wrapper_does_not_keep_decoded_images(
             hf_subset="default",
         )
 
+    class ListCache(NumpyCache):
+        def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+            assert isinstance(item, list)
+            super().add(item, vectors)
+
     expected = encode(model)
-    cached_model = CachedEmbeddingWrapper(model, tmp_path)
+    cached_model = CachedEmbeddingWrapper(model, tmp_path, ListCache)
     try:
         alive.clear()
         np.testing.assert_array_equal(encode(cached_model), expected)
