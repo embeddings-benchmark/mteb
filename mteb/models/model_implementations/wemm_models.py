@@ -205,6 +205,13 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                     row["text"] = instruction
                 elif instruction:
                     row["instruction"] = instruction
+                if {"image", "audio"} <= row.keys():
+                    # the processor takes an image together with audio only as a media list
+                    # https://github.com/Tencent/WeMM-Embedding#transformers
+                    row["media"] = [
+                        {"type": "image", "image": row.pop("image")},
+                        {"type": "audio", "array": row.pop("audio")[0]},
+                    ]
                 rows.append(row)
             all_embeddings.append(self.model.encode(rows, **batch_kwargs))
 
