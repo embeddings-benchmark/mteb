@@ -16,7 +16,7 @@ One dataset serves three tasks, each scored as retrieval over a pooled corpus:
   the English options pooled as the corpus. Sesotho and Zulu recorded no English.
 
 A question's relevant document is its correct option, and `<subset>-top_ranked` lists
-the question's own options (its answer and its distractors), so each question is
+the question's own options (its answer and its distractors, shuffled), so each question is
 ranked against its own four candidates, as in the source's multiple choice setup.
 
 Only `dev` has an answer key: the `test` configs ship the options pre-shuffled with no
@@ -43,6 +43,7 @@ import argparse
 import hashlib
 import io
 import json
+import random
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -146,12 +147,15 @@ def _items(source: list[dict], fields: tuple, need_audio: bool) -> list[dict]:
         if key in seen:
             continue
         seen.add(key)
+        # The source lists the correct option first, so shuffle to not reveal it.
+        options = [correct, *wrong]
+        random.Random(question).shuffle(options)
         items.append(
             {
                 "image": image,
                 "audio": audio,
                 "question": question,
-                "options": [correct, *wrong],
+                "options": options,
                 "answer": correct,
             }
         )

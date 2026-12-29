@@ -11,7 +11,7 @@ from .afri_mcqa_retrieval import _BIBTEX
 
 _DATASET = {
     "path": "mteb/AfriMCQA-multiple-choice",
-    "revision": "83fcf1b11fada57e254acf890803cc9aa7095bb0",
+    "revision": "2b33381dd467d03e8f12d17a3eae871944919b6d",
 }
 
 _LANGUAGES = {
