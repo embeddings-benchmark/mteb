@@ -44,18 +44,19 @@ def mrr(
     mrr_metrics = defaultdict(list)
 
     k_max = max(k_values)
-    top_hits = _top_hits_per_query(results, k_max)
-
-    for query_id in top_hits:
-        query_relevant_docs = {
-            doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0
-        }
+    for query_id, doc_scores in results.items():
+        hits = rank_documents(doc_scores.items(), k_max)
+        relevant = qrels[query_id]
+        first_rank = next(
+            (
+                rank
+                for rank, (doc_id, _) in enumerate(hits, 1)
+                if relevant.get(doc_id, 0) > 0
+            ),
+            None,
+        )
         for k in k_values:
-            rr = 0.0
-            for rank, hit in enumerate(top_hits[query_id][0:k]):
-                if hit[0] in query_relevant_docs:
-                    rr = 1.0 / (rank + 1)
-                    break
+            rr = 1.0 / first_rank if first_rank is not None and first_rank <= k else 0.0
             mrr_metrics[f"MRR@{k}"].append(rr)
     return mrr_metrics
 

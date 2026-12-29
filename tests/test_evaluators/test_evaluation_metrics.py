@@ -29,6 +29,17 @@ def test_recall_cap_counts_capped_relevant_hits():
     assert recall_cap(qrels, results, [10]) == {"R_cap_at_10": [1.0]}
 
 
+def test_mrr_first_hit_across_cutoffs():
+    qrels = {"q1": {"b": 1, "c": 0, "a": 2}, "q2": {"x": 1}, "q3": {"y": 1}}
+    results = {"q1": {"a": 0.5, "b": 0.5, "c": 0.5}, "q2": {}, "q3": {"x": 1.0}}
+
+    assert mrr(qrels, results, [3, 1, 2]) == {
+        "MRR@3": [0.5, 0.0, 0.0],
+        "MRR@1": [0.0, 0.0, 0.0],
+        "MRR@2": [0.5, 0.0, 0.0],
+    }
+
+
 def test_mrr_tiebreak_independent_of_insertion_order():
     # regression for #5092: with tied scores a stable score-only sort ranked docs by
     # dict insertion order, so a constant scorer scored MRR@10 = 1.0 on tasks that list
