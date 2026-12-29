@@ -20,7 +20,7 @@ Three constraints narrow what is usable:
 - CREMA-D and RAVDESS are dropped because mteb already evaluates both on their own, and
   reusing them here would score the same recordings twice.
 
-Recordings are re-encoded to 16 kHz Opus, which keeps the published data small.
+Italian keeps the original recordings. The other languages use 16 kHz Opus.
 
 Examples:
   # Build the reshaped tables locally.
@@ -33,10 +33,12 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 from math import gcd
 from pathlib import Path
+from typing import Any
 
 import pyarrow.parquet as pq
 import soundfile as sf
@@ -65,6 +67,38 @@ _LABEL_OF = {name: i for i, name in enumerate(_EMOTIONS)}
 _TEST_FRACTION = 0.35
 _PER_LANGUAGE = 1500  # keeps the published audio near a few hundred megabytes
 _TARGET_RATE = 16000
+
+
+def _sample_italian(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # The source is grouped by emotion. A prefix drops entire classes in Italian.
+    groups = [
+        [row for row in rows if row["label"] == label]
+        for label in range(len(_EMOTIONS))
+    ]
+    if len(rows) < _PER_LANGUAGE or not all(groups):
+        raise ValueError("Expected all six emotions and at least 1,500 Italian clips")
+
+    # Preserve the untruncated class proportions with largest-remainder rounding.
+    quotas, remainders = zip(
+        *(divmod(len(g) * _PER_LANGUAGE, len(rows)) for g in groups), strict=True
+    )
+    by_remainder = sorted(range(len(groups)), key=lambda i: -remainders[i])
+    extra = set(by_remainder[: _PER_LANGUAGE - sum(quotas)])
+
+    def key(row: dict[str, Any]) -> bytes:
+        return hashlib.sha256(
+            f"{_SOURCE_REV}/emozionalmente/{row['index']}".encode()
+        ).digest()
+
+    chosen = [
+        row
+        for label, group in enumerate(groups)
+        for row in sorted(group, key=key)[: quotas[label] + (label in extra)]
+    ]
+    if len({row["label"] for row in chosen}) != len(_EMOTIONS):
+        raise ValueError("Italian subsampling lost an emotion")
+    chosen.sort(key=key)
+    return chosen
 
 
 def _to_opus(raw: bytes) -> bytes:
@@ -130,28 +164,30 @@ def stage_build(work: Path) -> dict:
         wanted = {
             split: [
                 r for r in rows if (r["speaker"] in test_speakers) == (split == "test")
-            ][:_PER_LANGUAGE]
+            ]
             for split in ("train", "test")
         }
 
         counts[code] = {}
         for split, want in wanted.items():
+            want = _sample_italian(want) if code == "ita" else want[:_PER_LANGUAGE]
             out = []
             for corpus, path in local.items():
                 need = [r for r in want if r["corpus"] == corpus]
                 if not need:
                     continue
                 audio = pq.read_table(path, columns=["audio"]).column("audio")
-                out += [
-                    {
-                        "audio": {
-                            "bytes": _to_opus(audio[r["index"]].as_py()["bytes"]),
-                            "path": None,
-                        },
-                        "label": r["label"],
-                    }
-                    for r in need
-                ]
+                for r in need:
+                    raw = audio[r["index"]].as_py()["bytes"]
+                    out.append(
+                        {
+                            "audio": {
+                                "bytes": raw if code == "ita" else _to_opus(raw),
+                                "path": None,
+                            },
+                            "label": r["label"],
+                        }
+                    )
             Dataset.from_list(out).cast_column(
                 "audio", Audio(sampling_rate=_TARGET_RATE)
             ).to_parquet(str(paths[split]))
@@ -197,7 +233,7 @@ def _card(codes: list[str]) -> str:
         "",
         f"Source: `{_SOURCE_REPO}` at revision `{_SOURCE_REV[:7]}`, {_LICENSE}. Split by",
         "speaker so no speaker appears in both train and test. Only the six emotions common",
-        "to every included language are kept. Audio is 16 kHz Opus.",
+        "to every included language are kept. Audio is loaded at 16 kHz.",
         "",
         "Built by `scripts/data/cameo_emotion/create_data.py` in the MTEB repo.",
     ]
