@@ -147,8 +147,8 @@ def _items(source: list[dict], fields: tuple, need_audio: bool) -> list[dict]:
         if key in seen:
             continue
         seen.add(key)
-        # The source lists the correct option first, so shuffle to not reveal it.
-        options = [correct, *wrong]
+        # Sort first, so that the order before the shuffle does not depend on the answer.
+        options = sorted([correct, *wrong])
         random.Random(question).shuffle(options)
         items.append(
             {
@@ -282,8 +282,8 @@ def stage_push(work: Path, only_small: bool = False) -> None:
             folder_path=str(work),
             repo_id=_TARGET,
             repo_type="dataset",
-            allow_patterns=["*-top_ranked.parquet", "README.md"],
-            commit_message="Add top_ranked: each question's own four options",
+            allow_patterns=["*.parquet", "README.md"],
+            commit_message="Update corpus, qrels and top_ranked",
         )
     else:
         api.upload_folder(
