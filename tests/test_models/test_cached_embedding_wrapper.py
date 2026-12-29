@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import warnings
+import weakref
 from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -11,11 +12,13 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 import torch
-from datasets import Dataset
+from datasets import Dataset, Image
+from PIL import Image as PILImage
 from torch.utils.data import DataLoader
 
 import mteb
 from mteb._content_hashes import hash_item
+from mteb._create_dataloaders import _custom_collate_fn
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
@@ -846,6 +849,50 @@ def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
         model.encoded_rows.clear()
         assert evaluate(cached_model, "full-hit") == expected
         assert model.encoded_rows == []
+    finally:
+        cached_model.close()
+
+
+def test_wrapper_does_not_keep_decoded_images(tmp_path: Path):
+    """The decoded images of a large task don't fit in memory together."""
+    batch_size = 2
+    images = [
+        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(5)
+    ]
+    dataset = Dataset.from_dict({"image": images}).cast_column("image", Image())
+    model = DummyModel("image_test_model", revision=None)
+    task_metadata = MockImageTextPairClassificationTask().metadata
+
+    def encode(encoder: EncoderProtocol) -> Array:
+        return encoder.encode(
+            DataLoader(dataset, batch_size=batch_size, collate_fn=_custom_collate_fn),
+            task_metadata=task_metadata,
+            hf_split="test",
+            hf_subset="default",
+        )
+
+    lookups: list[weakref.ref[PILImage.Image]] = []
+
+    class ListCache(NumpyCache):
+        def get_vector(self, item: dict[str, Any]) -> Array | None:
+            lookups.append(weakref.ref(item["image"]))
+            return super().get_vector(item)
+
+        def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+            assert isinstance(item, list)
+            assert len(item) <= batch_size
+            # The lookup loop may still hold its last row.
+            assert all(ref() is None for ref in lookups[:-1])
+            super().add(item, vectors)
+
+    expected = encode(model)
+    cached_model = CachedEmbeddingWrapper(model, tmp_path, ListCache)
+    try:
+        np.testing.assert_array_equal(encode(cached_model), expected)
+
+        model.call_count = 0
+        np.testing.assert_array_equal(encode(cached_model), expected)
+        assert model.call_count == 0
     finally:
         cached_model.close()
 
