@@ -1,5 +1,6 @@
 """tests for the MTEB CLI"""
 
+import io
 import os
 import subprocess
 import sys
@@ -20,8 +21,10 @@ from mteb.cli.build_cli import (
     _mock_run,
     build_cli,
     evaluate,
+    main,
 )
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.mocks.mock_run import MockRunResults
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -479,6 +482,25 @@ def test_mock_run_cli(tmp_path: Path):
         )
     finally:
         os.chdir(orig_cwd)
+
+
+def test_mock_run_with_redirected_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """The summary can be written to a file or pipe that defaults to a legacy code page."""
+    output = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(output, encoding="cp1252"))
+    monkeypatch.setattr(
+        sys, "argv", ["mteb", "mock-run", "-m", "mteb/baseline-random-encoder"]
+    )
+    monkeypatch.chdir(tmp_path)
+
+    results = MockRunResults(model_name="my-model", task_results={})
+    with patch("mteb.cli.build_cli.mock_run", return_value=results):
+        main()
+    sys.stdout.flush()
+
+    assert "✓ `my-model` passed" in output.getvalue().decode("utf-8")
 
 
 def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
