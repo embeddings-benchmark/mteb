@@ -79,7 +79,7 @@ class MLQARetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/facebook/mlqa",
         dataset={
             "path": "mteb/MLQARetrieval",
-            "revision": "5bef8b6e2601af974fb1a1cca03fd702229be4b6",
+            "revision": "8c1ec53d7d8f5435d45bdecfa0454824c22ce187",
         },
         type="Retrieval",
         category="t2t",
