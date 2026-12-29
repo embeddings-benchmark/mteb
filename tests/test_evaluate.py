@@ -80,6 +80,7 @@ def test_sanitize_model(
     # Keep both isinstance checks true even on versions with separate encoder classes.
     class MockEncoder(MockSentenceTransformer, encoder):
         truncate_dim = None
+        modalities = ["text", "image", ("image", "text"), "message"]
 
         def get_max_seq_length(self):
             return 10
@@ -90,6 +91,7 @@ def test_sanitize_model(
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
     assert meta.model_type == [model_type]
+    assert meta.modalities == ["text", "image"]
 
 
 @pytest.mark.parametrize(
