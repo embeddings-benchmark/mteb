@@ -47,6 +47,7 @@ dependencies = [
     "pytrec-eval-terrier>=0.5.6",
     "pydantic>=2.11.0",
     "polars>=1.0.0",
+    "tabulate>=0.9.0", # used by pandas for the results table of model cards
 ]
 
 
@@ -212,7 +213,6 @@ test = [
     "pytest-rerunfailures>=15.0,<16.0",
     "iso639>=0.1.4", # used for tests/scripts/test_generate_model_meta.py
     "GitPython>=3.0.0",
-    "tabulate>=0.9.0",
     "bibtexparser>=2.0.0,<3.0.0", # used for tests/test_citation_formatting.py
     "av>=17.0.0",
 ]
