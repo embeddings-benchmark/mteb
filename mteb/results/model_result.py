@@ -4,6 +4,7 @@ import json
 import logging
 import tempfile
 import warnings
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
@@ -334,12 +335,16 @@ class ModelResult(BaseModel):
 
         Args:
             tasks: A sequence of AbsTask objects to select from the ModelResult.
+                Repeated tasks retain the split and subset pairs from each selection.
         """
-        task_name_to_task = {task.metadata.name: task for task in tasks}
+        task_selections: dict[str, list[AbsTask]] = defaultdict(list)
+        for task in tasks:
+            task_selections[task.metadata.name].append(task)
+
         new_task_results = [
-            task_res.validate_and_filter_scores(task_name_to_task[task_res.task_name])
+            task_res._filter_task_selections(task_selections[task_res.task_name])
             for task_res in self.task_results
-            if task_res.task_name in task_name_to_task
+            if task_res.task_name in task_selections
         ]
         return self.model_copy(update={"task_results": new_task_results})
 

@@ -890,6 +890,17 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         data["scores"] = new_scores
         return type(self).model_construct(**data)
 
+    def _filter_task_selections(self, selections: Sequence[AbsTask]) -> TaskResult:
+        """Keep the union of the requested (split, subset) pairs from one evaluation."""
+        filtered = self.validate_and_filter_scores(selections[0])
+        for task in selections[1:]:
+            other = self.validate_and_filter_scores(task)
+            for split, scores in other.scores.items():
+                filtered.scores[split] = self._merge_split_scores(
+                    filtered.scores.get(split, []), scores
+                )
+        return filtered
+
     def is_mergeable(
         self,
         result: TaskResult | AbsTask,

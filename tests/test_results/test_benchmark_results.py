@@ -92,6 +92,25 @@ def test_select_tasks(benchmark_results: BenchmarkResults, by_name: bool) -> Non
 
 
 @pytest.mark.core
+def test_select_tasks_preserves_shared_subsets(cache_path: Path) -> None:
+    from mteb.mocks.mock_tasks.clustering import MockMultilingualClusteringTask
+
+    results = ResultCache(cache_path).load_results(
+        tasks=[MockMultilingualClusteringTask()]
+    )
+    eng = MockMultilingualClusteringTask().filter_languages(["eng"])
+    fra = MockMultilingualClusteringTask().filter_languages(["fra"])
+
+    selected = results.select_tasks([eng, fra, eng])
+
+    (task_result,) = selected.model_results[0].task_results
+    assert sorted(score["hf_subset"] for score in task_result.scores["test"]) == [
+        "eng",
+        "fra",
+    ]
+
+
+@pytest.mark.core
 def test_select_tasks_rejects_single_string(
     benchmark_results: BenchmarkResults,
 ) -> None:

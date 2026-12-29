@@ -1569,21 +1569,12 @@ class ResultCache:
                         logger.info("Skipping unregistered task: %s", e)
                         continue
                 try:
-                    filtered = [
-                        task_result.validate_and_filter_scores(task=task)
-                        for task in selections
-                    ]
+                    task_result = task_result._filter_task_selections(selections)
                 except ValidationError as e:
                     logger.info(
                         f"Validation failed for {task_result.task_name} in {model_meta.name} {model_meta.revision}: {e}"
                     )
                     continue
-                task_result = filtered[0]
-                for other in filtered[1:]:
-                    for split, scores in other.scores.items():
-                        task_result.scores[split] = TaskResult._merge_split_scores(
-                            task_result.scores.get(split, []), scores
-                        )
 
             # Local paths come first, so keep the first score for each task.
             runs[model_meta].setdefault(task_result.task_name, task_result)
