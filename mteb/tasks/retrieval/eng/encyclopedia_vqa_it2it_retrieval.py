@@ -45,10 +45,9 @@ class EncyclopediaVQAIT2ITHardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="EncyclopediaVQAIT2ITHardNegatives",
         description=(
-            "Retrieval Wiki passage and image and passage to answer query about an image. A smaller version of "
-            "EncyclopediaVQAIT2ITRetrieval with 1,000 random queries. The corpus has their documents and the top 5 "
-            "documents of seven embedding models for each query (10,513 of 68,313 documents). Identical documents "
-            "are merged and all images are RGB."
+            "Retrieve an illustrated Wikipedia passage that answers a question about an image. "
+            "The subset has 1,000 random queries. Its 10,513 documents are the relevant ones and "
+            "the top 5 of seven embedding models for each query, without duplicates."
         ),
         reference="https://github.com/google-research/google-research/tree/master/encyclopedic_vqa",
         dataset={
@@ -63,7 +62,7 @@ class EncyclopediaVQAIT2ITHardNegatives(AbsTaskRetrieval):
         date=("2023-01-01", "2023-07-20"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],

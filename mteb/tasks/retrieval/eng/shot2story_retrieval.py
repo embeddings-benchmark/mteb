@@ -327,12 +327,8 @@ class Shot2Story20KMiniV2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Shot2Story20KMiniV2ARetrieval",
         description=(
-            "Retrieve the audio track that matches a given video clip from the "
-            "Shot2Story dataset. Tests cross-modal alignment between video frames "
-            "and audio."
-            " A smaller version of Shot2Story20KV2ARetrieval with 1,000 of its 4,023 test"
-            " clips. They are 10.0 to 12.2 seconds long, so that the clip length says less"
-            " about the matching audio."
+            "Match 1,000 silent video clips to their audio tracks. The clips last 10.0 to 12.2 "
+            "seconds, to reduce matching by length."
         ),
         reference="https://arxiv.org/abs/2312.10300",
         dataset={

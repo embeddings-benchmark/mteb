@@ -54,9 +54,8 @@ class VisualNewsI2THardNegatives(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="VisualNewsI2THardNegatives",
         description=(
-            "Retrieval entity-rich captions for news images. A smaller version of VisualNewsI2TRetrieval with 1,500 "
-            "random queries. The corpus has their captions and the top 10 captions of ten embedding models for each "
-            "query (82,001 of 537,568 captions). Captions under 10 characters are left out."
+            "Retrieve the matching news caption for each of 1,500 random photographs. The 82,001 "
+            "candidates are the correct captions and the top 10 of ten embedding models for each photograph."
         ),
         reference="https://aclanthology.org/2021.emnlp-main.542/",
         dataset={
@@ -71,7 +70,7 @@ class VisualNewsI2THardNegatives(AbsTaskRetrieval):
         date=("2020-01-01", "2020-12-31"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-sa-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],
