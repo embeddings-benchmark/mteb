@@ -332,6 +332,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "VidoreTabfquadRetrieval": "question answering",
     "VidoreTatdqaRetrieval": "search result",
     "VisualNewsI2TRetrieval": "search result",  # originally submitted as "fact checking"
+    "VisualNewsI2THardNegatives": "search result",
     "VisualSTS-b-Multilingual": "sentence similarity",
     "VisualSTS17Multilingual": "sentence similarity",
     "VoxCelebSA": "classification",
