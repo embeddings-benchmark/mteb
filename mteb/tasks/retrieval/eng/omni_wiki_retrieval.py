@@ -121,23 +121,10 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="OmniWikiVT2IRetrieval",
         description=(
-            "Retrieve the English Wikipedia page screenshot answering an encyclopedic question "
-            "about an entity in a Wikimedia Commons video. Queries pair a .webm video with a "
-            "question from the validation and test splits of WikiVideoQA ([Morini et al., 2026]"
-            "(https://arxiv.org/abs/2612.04507)), and the corpus consists of Wikipedia page "
-            "screenshots from Wiki-SS ([Ma et al., 2024]"
-            "(https://aclanthology.org/2024.emnlp-main.373/)). Upstream QA pairs were generated "
-            "with Claude Sonnet 4.5, filtered with a multimodal LLM judge (calibrated on 1,000 "
-            "human annotations) and LlavaGuard, and audited on 1,500 pairs by humans. We retain 10-180s, <=100 MiB videos not "
-            "embedded on the target page (re-encoding AV1 to VP9), keeping one "
-            "question per (video, entity) pair. Two independent passes of an LLM judge (Claude) compared "
-            "video frames, screenshot and all upstream questions of each pair: a question is used only if "
-            "both found that it needs the video, that the video identifies the entity and that the "
-            "screenshot shows the answer. Pairs that another highly ranked page also answers are dropped. "
-            "The corpus has 5,315 of the 50,820 Wiki-SS pages that overlap with WikiVideoQA's 200k KB: all "
-            "gold pages and the top 5 pages of eight embedding models for each query. Upstream QA annotations are "
-            "[CC BY 4.0](https://huggingface.co/datasets/aimagelab/WikiVideoQA#license-and-attribution), "
-            "Wikipedia screenshots CC BY-SA 4.0, and videos retain their Wikimedia Commons licenses."
+            "Retrieve the Wikipedia page that answers a question about an entity in a video. The "
+            "289 questions and Wikimedia Commons videos are from WikiVideoQA, and the 5,315 page "
+            "screenshots are from Wiki-SS. The questions were written by Claude Sonnet 4.5 and "
+            "checked by Claude."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
@@ -153,10 +140,11 @@ class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
         date=("2001-01-15", "2026-12-09"),
         domains=["Encyclopaedic", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
-        license="cc-by-sa-4.0",
+        # Screenshots CC BY-SA 4.0, questions CC BY 4.0, videos: see attribution.csv on the Hub.
+        license="multiple",
         annotations_creators="LM-generated",
         dialect=[],
-        sample_creation="found",
+        sample_creation="LM-generated and verified",
         bibtex_citation=_BIBTEX_VT2I,
         prompt={
             "query": "Find the Wikipedia page screenshot that answers the question about the relevant entity shown in this video."

@@ -15,9 +15,7 @@ Curation filters (all recorded in output/stats.json):
   3. Query video (exact filename or stem) is NOT embedded on the target Wikipedia page (no frame overlap).
   4. Supporting `evidence` appears inside the wiki-ss-corpus top-500-word screenshot `text`.
   5. Purely visual appearance questions (what color/shape/look like) are excluded.
-  6. One representative question per unique (video, target_doc) pair is kept (exact evidence
-     match preferred; duplicate questions avoided within multi-entity videos).
-  7. The query of each pair is then the one in reviewed_questions.json. Two independent passes of an LLM
+  6. The query of each (video, target page) pair is the one in reviewed_questions.json. Two independent passes of an LLM
      judge saw 12 video frames, the page screenshot and every upstream question of the pair; a question is
      used only if both passes approved it. Pairs without one are dropped, as are pairs that only a face
      identifies and pairs for which another corpus page also answers. Dropped pages stay in the corpus.
@@ -58,6 +56,7 @@ from urllib.parse import unquote
 
 import requests
 from datasets import Dataset, Features, Image, Value, Video, load_dataset
+from huggingface_hub import hf_hub_download
 
 # --------------------------------------------------------------------------------------
 # Config
@@ -100,8 +99,6 @@ EXPECTED = {
 }
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-REVIEWED_PATH = os.path.join(_HERE, "reviewed_questions.json")
-CORPUS_PATH = os.path.join(_HERE, "corpus_docids.json")
 CACHE = os.environ.get("OMNI_WIKI_VT2I_CACHE", os.path.join(_HERE, "cache"))
 OUT_DIR = os.environ.get("OMNI_WIKI_VT2I_OUT", os.path.join(_HERE, "output"))
 os.makedirs(CACHE, exist_ok=True)
@@ -123,6 +120,12 @@ def _write_json(path: str, obj) -> None:
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False)
     os.replace(tmp, path)
+
+
+def _read_hub_json(name: str) -> dict:
+    """The reviewed questions and the corpus pages are stored next to the dataset."""
+    path = hf_hub_download("mteb/OmniWikiVT2IRetrieval", name, repo_type="dataset")
+    return _read_json(path)
 
 
 def _norm_text(s: str) -> str:
@@ -375,7 +378,7 @@ def resolve_wvqa_entities(qids: list[str]) -> dict[str, dict]:
                 return out
             except Exception:
                 time.sleep(1.5 * (attempt + 1))
-        return {}
+        raise RuntimeError(f"request failed for {batch}")
 
     q2t = {}
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -425,7 +428,7 @@ def resolve_wvqa_entities(qids: list[str]) -> dict[str, dict]:
                 }
             except Exception:
                 time.sleep(1.5 * (attempt + 1))
-        return {}
+        raise RuntimeError(f"request failed for {batch}")
 
     t2p = {}
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -650,7 +653,7 @@ def sweep_page_embedded_videos(titles: list[str]) -> dict[str, list[str]]:
                 return {k: sorted(v) for k, v in out.items()}
             except Exception:
                 time.sleep(1.5 * (attempt + 1))
-        return {}
+        raise RuntimeError(f"request failed for {batch}")
 
     page_vids: dict[str, list[str]] = {}
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -690,9 +693,6 @@ def build(
     kb_200k_titles: dict[str, str],
     matched_texts: dict[str, str],
     page_embedded: dict[str, list[str]],
-    *,
-    all_qas: bool = False,
-    multi_entity_only: bool = False,
 ):
     docids = wiki_ss_meta["docids"]
     titles = wiki_ss_meta["titles"]
@@ -794,47 +794,11 @@ def build(
         vid_to_docs[r["split_video_id"]].add(r["_row_idx"])
     multi_entity_vids = {v for v, ds in vid_to_docs.items() if len(ds) >= 2}
 
-    pool = (
-        [r for r in s7 if r["split_video_id"] in multi_entity_vids]
-        if multi_entity_only
-        else s7
-    )
-
-    selected: list[dict] = []
-    if all_qas:
-        seen_vq = set()
-        for r in sorted(pool, key=lambda x: x["sample_id"]):
-            key = (r["split_video_id"], r["question"].strip().lower())
-            if key not in seen_vq:
-                seen_vq.add(key)
-                selected.append(r)
-    else:
-        by_pair: dict[tuple[str, int], list[dict]] = defaultdict(list)
-        for r in pool:
-            by_pair[(r["split_video_id"], r["_row_idx"])].append(r)
-        used_q_per_vid: dict[str, set[str]] = defaultdict(set)
-        for vid, row_idx in sorted(by_pair):
-            cands = sorted(
-                by_pair[(vid, row_idx)],
-                key=lambda x: (not x["_ev_exact"], x["sample_id"]),
-            )
-            chosen = next(
-                (
-                    c
-                    for c in cands
-                    if c["question"].strip().lower() not in used_q_per_vid[vid]
-                ),
-                cands[0],
-            )
-            used_q_per_vid[vid].add(chosen["question"].strip().lower())
-            selected.append(chosen)
-
     queries: dict[str, dict] = {}
     qrels: dict[str, dict[str, int]] = {}
     gold_row_idxs: set[int] = set()
-    with open(REVIEWED_PATH, encoding="utf-8") as f:
-        reviewed = set(json.load(f)["selected"])
-    pairs = {(r["split_video_id"], r["_row_idx"]) for r in selected}
+    reviewed = set(_read_hub_json("reviewed_questions.json")["selected"])
+    pairs = {(r["split_video_id"], r["_row_idx"]) for r in s7}
     # taken from s4: the judges read the screenshot itself, so the text-based filters 5-6 don't apply
     chosen = [
         r
@@ -884,10 +848,11 @@ def build(
             if row is not None:
                 kb_200k_matched_rows.add(row)
 
-    with open(CORPUS_PATH, encoding="utf-8") as f:
-        corpus_row_idxs = sorted(int(d) for d in json.load(f)["doc_ids"])
+    corpus_row_idxs = sorted(
+        int(d) for d in _read_hub_json("corpus_docids.json")["doc_ids"]
+    )
     if missing := gold_row_idxs - set(corpus_row_idxs):
-        raise ValueError(f"gold pages missing from {CORPUS_PATH}: {missing}")
+        raise ValueError(f"gold pages missing from corpus_docids.json: {missing}")
     corpus = {str(i): titles[i] for i in corpus_row_idxs}
 
     me_queries = sum(1 for q in queries.values() if q["is_multi_entity_video"])
@@ -951,7 +916,7 @@ def emit(queries, corpus, qrels, stats, out_dir=OUT_DIR):
             print(f"{k:32s} = {v:,}")
     drift = {k: (stats[k], v) for k, v in EXPECTED.items() if stats.get(k) != v}
     if drift:
-        print(f"NOTE: stats differ from reference (got, expected): {drift}")
+        raise RuntimeError(f"counts differ from the dataset (got, expected): {drift}")
 
 
 # --------------------------------------------------------------------------------------
@@ -1018,7 +983,7 @@ def materialize_query_videos(queries: dict[str, dict], out_dir: str) -> dict[str
         ]
         r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         if r.returncode != 0:
-            cmd[-3] = "libopus"
+            cmd[-2] = "libopus"
             subprocess.run(
                 cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
             )
@@ -1076,7 +1041,7 @@ def materialize_query_videos(queries: dict[str, dict], out_dir: str) -> dict[str
                 if os.path.exists(tmp):
                     os.remove(tmp)
                 time.sleep(2.0 * (attempt + 1))
-        return vid, vfile, dest, False
+        raise RuntimeError(f"download failed: {url}")
 
     failed: set[str] = set()
     if todo:
@@ -1267,16 +1232,6 @@ def main():
         description="Build the OmniWikiVT2IRetrieval dataset (video + text -> Wikipedia page screenshot)."
     )
     ap.add_argument(
-        "--all-qas",
-        action="store_true",
-        help="keep all passing QAs instead of 1 per (video, doc).",
-    )
-    ap.add_argument(
-        "--multi-entity-only",
-        action="store_true",
-        help="restrict queries to multi-entity videos.",
-    )
-    ap.add_argument(
         "--materialize",
         action="store_true",
         help="download/verify videos & extract corpus screenshots.",
@@ -1327,8 +1282,6 @@ def main():
         kb_200k_titles,
         matched_texts,
         page_embedded,
-        all_qas=args.all_qas,
-        multi_entity_only=args.multi_entity_only,
     )
     emit(queries, corpus, qrels, stats, out_dir=args.out_dir)
 
@@ -1342,8 +1295,6 @@ def main():
             kb_200k_titles,
             matched_texts,
             page_embedded,
-            all_qas=args.all_qas,
-            multi_entity_only=args.multi_entity_only,
         )
         emit(queries, corpus, qrels, stats, out_dir=args.out_dir)
         corpus_shards = materialize_corpus_parquet(
