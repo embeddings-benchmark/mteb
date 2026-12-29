@@ -111,6 +111,24 @@ def test_select_tasks_preserves_shared_subsets(cache_path: Path) -> None:
 
 
 @pytest.mark.core
+def test_select_tasks_preserves_split_subset_pairs(
+    benchmark_results: BenchmarkResults,
+) -> None:
+    results = benchmark_results.select_models(["mteb/baseline-random-encoder"])
+    name = "CataloniaTweetClassification"
+    spanish = mteb.get_task(name, eval_splits=["test"], hf_subsets=["spanish"])
+    catalan = mteb.get_task(name, eval_splits=["validation"], hf_subsets=["catalan"])
+
+    selected = results.select_tasks([spanish, catalan])
+
+    (task_result,) = selected.model_results[0].task_results
+    assert {
+        split: [score["hf_subset"] for score in scores]
+        for split, scores in task_result.scores.items()
+    } == {"test": ["spanish"], "validation": ["catalan"]}
+
+
+@pytest.mark.core
 def test_select_tasks_rejects_single_string(
     benchmark_results: BenchmarkResults,
 ) -> None:
