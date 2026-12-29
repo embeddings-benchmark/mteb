@@ -1,20 +1,9 @@
 from __future__ import annotations
 
-from datasets import Dataset, load_dataset
-
 from mteb.abstasks.multilabel_classification import (
     AbsTaskMultilabelClassification,
 )
 from mteb.abstasks.task_metadata import TaskMetadata
-
-# In label id order
-_EMOTIONS = ("anger", "disgust", "fear", "joy", "sadness", "surprise")
-
-# The release on the Hugging Face Hub is lowercased, this one is not
-_RELEASE_URL = (
-    "https://raw.githubusercontent.com/emotion-analysis-project/SemEval2025-Task11/"
-    "513a7e8bef7ef6370ac416ced97efba338c47c97/task-dataset/semeval-2025-task11-dataset"
-)
 
 
 class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
@@ -103,7 +92,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         reference="https://github.com/emotion-analysis-project/SemEval2025-Task11",
         dataset={
             "path": "mteb/EmotionAnalysis",
-            "revision": "685471a409449f8f8c6337dabac334ecb762d4f0",
+            "revision": "d8694c19064a755b51f9801d39a86e73d4c5af14",
         },
         type="MultilabelClassification",
         category="t2c",
@@ -154,28 +143,3 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         bibtex_citation=None,
     )
     max_eval_samples = 3000
-
-    def dataset_transform(
-        self,
-        num_proc: int | None = None,
-    ) -> None:
-        if "chn" not in self.dataset:
-            return
-        source = load_dataset(
-            "csv",
-            data_files={
-                # The train splits of `mteb/EmotionAnalysis` are the dev splits of the release
-                "train": f"{_RELEASE_URL}/track_a/dev/chn.csv",
-                "test": f"{_RELEASE_URL}/track_a/test/chn.csv",
-            },
-        )
-        for split, rows in source.items():
-            self.dataset["chn"][split] = Dataset.from_dict(
-                {
-                    "text": rows["text"],
-                    "label": [
-                        [i for i, emotion in enumerate(_EMOTIONS) if row[emotion]]
-                        for row in rows
-                    ],
-                }
-            )
