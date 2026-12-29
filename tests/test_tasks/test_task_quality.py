@@ -612,7 +612,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
         "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
-        "MMDocIRMiniT2ITRetrieval",  # some pages repeat, and a few questions are asked about several documents
+        "MMDocIRMiniT2ITRetrieval",  # some pages repeat; five generic news questions are asked about several newspapers of one PDF
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
