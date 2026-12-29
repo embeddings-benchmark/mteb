@@ -38,6 +38,7 @@ from .google_svq import (
 from .indic_qa_retrieval import IndicQARetrieval
 from .jam_alt import (
     JamAltArtistA2ARetrieval,
+    JamAltArtistA2ARetrievalV2,
     JamAltLyricA2TRetrieval,
     JamAltLyricT2ARetrieval,
 )
@@ -224,6 +225,7 @@ __all__ = [
     "GoogleSVQT2ARetrievalV2",
     "IndicQARetrieval",
     "JamAltArtistA2ARetrieval",
+    "JamAltArtistA2ARetrievalV2",
     "JamAltLyricA2TRetrieval",
     "JamAltLyricT2ARetrieval",
     "JinaVDRAirbnbSyntheticRetrieval",

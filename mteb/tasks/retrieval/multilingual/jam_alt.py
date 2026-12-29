@@ -151,6 +151,7 @@ Music Information Retrieval Conference},
         prompt={
             "query": "Retrieve all songs created by the same artist as the following audio clip: {query}"
         },
+        superseded_by="JamAltArtistA2ARetrieval.v2",
     )
 
     def load_data(self, **kwargs: Any):
@@ -167,6 +168,34 @@ Music Information Retrieval Conference},
         )
 
         self.data_loaded = True
+
+
+class JamAltArtistA2ARetrievalV2(JamAltArtistA2ARetrieval):
+    ignore_identical_ids = True
+    metadata = JamAltArtistA2ARetrieval.metadata.model_copy(
+        update={
+            "name": "JamAltArtistA2ARetrieval.v2",
+            "description": JamAltArtistA2ARetrieval.metadata.description
+            + ". Version 2 ignores the query's own clip, which v1 counted as a correct result.",
+            "adapted_from": ["JamAltArtistA2ARetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+
+        super().load_data(**kwargs)
+        for splits in self.dataset.values():
+            for data in splits.values():
+                # Queries and corpus are the same clips, so give them the same IDs.
+                data["queries"] = data["corpus"]
+                relevant_docs = {}
+                for query_id, docs in data["relevant_docs"].items():
+                    clip_id = f"corpus-{query_id.removeprefix('query-')}"
+                    relevant_docs[clip_id] = {d: 1 for d in docs if d != clip_id}
+                data["relevant_docs"] = relevant_docs
 
 
 class JamAltLyricT2ARetrieval(AbsTaskRetrieval):
