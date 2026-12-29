@@ -110,9 +110,15 @@ class FaissCache:
         """Load FAISS index and mapping from disk."""
         import faiss
 
+        self.hash_to_index = {}
         if self.map_file.exists():
-            with self.map_file.open(encoding="utf-8") as f:
-                self.hash_to_index = json.load(f)
+            try:
+                with self.map_file.open(encoding="utf-8") as f:
+                    self.hash_to_index = json.load(f)
+            except json.JSONDecodeError as e:
+                logger.warning(
+                    "Ignoring invalid FAISS cache mapping %s: %s", self.map_file, e
+                )
         if self.index_file.exists():
             try:
                 self.index = faiss.read_index(str(self.index_file))

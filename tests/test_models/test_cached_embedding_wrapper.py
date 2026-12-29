@@ -603,7 +603,9 @@ def test_cache_preserves_vectors_after_invalid_batch(
         np.testing.assert_array_equal(reopened.get_vector(new), [3, 4])
 
 
-@pytest.mark.parametrize("stopped", ["during the index", "before index.json"])
+@pytest.mark.parametrize(
+    "stopped", ["during vectors.faiss", "before index.json", "during index.json"]
+)
 def test_faiss_cache_after_interrupted_save(tmp_path: Path, stopped: str) -> None:
     pytest.importorskip("faiss")
     index_file, map_file = tmp_path / "vectors.faiss", tmp_path / "index.json"
@@ -613,15 +615,18 @@ def test_faiss_cache_after_interrupted_save(tmp_path: Path, stopped: str) -> Non
         cache.save()
         saved_map = map_file.read_text()
         cache.add([lost], np.array([[3.0, 4.0]]))
-    if stopped == "during the index":
+    if stopped == "during vectors.faiss":
         index_file.write_bytes(index_file.read_bytes()[:20])
-    map_file.write_text(saved_map)
+    map_file.write_text(saved_map[:-1] if stopped == "during index.json" else saved_map)
 
-    with closing(FaissCache(tmp_path)) as cache:
-        cache.add([new], np.array([[5.0, 6.0]]))
-        np.testing.assert_array_equal(cache.get_vector(new), [5, 6])
-        vector = cache.get_vector(old)
-        assert vector is None or vector.tolist() == [1, 2]
+    with closing(FaissCache(tmp_path)) as recovered:
+        recovered.add([new], np.array([[5.0, 6.0]]))
+        np.testing.assert_array_equal(recovered.get_vector(new), [5, 6])
+        assert recovered.get_vector(lost) is None
+        if stopped == "before index.json":
+            np.testing.assert_array_equal(recovered.get_vector(old), [1, 2])
+        else:
+            assert recovered.get_vector(old) is None
 
 
 def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
