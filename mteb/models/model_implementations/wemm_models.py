@@ -274,6 +274,10 @@ _WEMM_OMNI_MAEB_INSTRUCTIONS: dict[str, dict[str, str]] = {
         "query": "Retrieve songs performed by the same artist as this audio clip.",
         "document": "Represent the performing artist characteristics of this song audio.",
     },
+    "JamAltArtistA2ARetrieval.v2": {
+        "query": "Retrieve songs performed by the same artist as this audio clip.",
+        "document": "Represent the performing artist characteristics of this song audio.",
+    },
     "JamAltLyricA2TRetrieval": {
         "query": "Retrieve the lyrics sung in this song audio.",
         "document": "Represent the words of these song lyrics.",

@@ -214,6 +214,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "IsiZuluNewsClassification": "classification",  # originally submitted as "fact checking"
     "ItaCaseholdClassification": "clustering",
     "JamAltArtistA2ARetrieval": "search result",  # originally submitted as "fact checking"
+    "JamAltArtistA2ARetrieval.v2": "search result",
     "JamAltLyricA2TRetrieval": "search result",
     "JSICK": "sentence similarity",
     "KorHateSpeechMLClassification": "classification",  # originally submitted as "search result"
