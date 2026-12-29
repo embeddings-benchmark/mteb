@@ -118,7 +118,7 @@ class MLQARetrievalV2(AbsTaskRetrieval):
         update={
             "name": "MLQARetrieval.v2",
             "description": MLQARetrieval.metadata.description
-            + " Version 2 corrects the relevance judgments of ara-deu, which linked almost every question to the wrong passage in v1.",
+            + " Version 2 corrects the relevance judgments of ara-deu.",
             "dataset": {
                 "path": "mteb/MLQARetrieval",
                 "revision": "8c1ec53d7d8f5435d45bdecfa0454824c22ce187",
