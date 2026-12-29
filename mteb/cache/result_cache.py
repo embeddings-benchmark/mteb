@@ -1569,7 +1569,7 @@ class ResultCache:
                         logger.info("Skipping unregistered task: %s", e)
                         continue
                 try:
-                    task_result = task_result._filter_task_selections(selections)
+                    task_result = task_result.validate_and_filter_scores(selections)
                 except ValidationError as e:
                     logger.info(
                         f"Validation failed for {task_result.task_name} in {model_meta.name} {model_meta.revision}: {e}"

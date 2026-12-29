@@ -342,7 +342,7 @@ class ModelResult(BaseModel):
             task_selections[task.metadata.name].append(task)
 
         new_task_results = [
-            task_res._filter_task_selections(task_selections[task_res.task_name])
+            task_res.validate_and_filter_scores(task_selections[task_res.task_name])
             for task_res in self.task_results
             if task_res.task_name in task_selections
         ]
