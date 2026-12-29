@@ -606,6 +606,11 @@ def _mock_run(args: argparse.Namespace) -> None:
 
     _print_terminal_summary(results, output_path)
 
+    if not results.all_passed:
+        # The subcommand exists to verify a model, so a caller must be able to
+        # tell a failed check from a pass without reading the table.
+        raise SystemExit(1)
+
 
 def _print_terminal_summary(results: MockRunResults, output_path: Path) -> None:
     console = Console()

@@ -500,3 +500,35 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
         "mock-run",
     ):
         assert subcommand in captured.err
+
+
+@pytest.mark.parametrize(("all_passed", "expected_exit"), [(True, None), (False, 1)])
+def test_mock_run_exit_code_follows_the_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, all_passed: bool, expected_exit: int | None
+):
+    """`mteb mock-run` must fail like a check, not only print a red row."""
+    import importlib
+
+    cli_module = importlib.import_module("mteb.cli.build_cli")
+
+    results = MagicMock()
+    results.all_passed = all_passed
+    results.to_markdown.return_value = "| Pass |\n| --- |"
+    # The subcommand imports torch before it runs; the checks themselves are mocked.
+    monkeypatch.setitem(sys.modules, "torch", MagicMock())
+    monkeypatch.setattr(cli_module, "_requires_full_installation", lambda *a, **k: None)
+    monkeypatch.setattr(cli_module, "mock_run", lambda model: results)
+    monkeypatch.setattr(cli_module.mteb, "get_model", lambda *a, **k: MagicMock())
+
+    args = Namespace(model="dummy", model_revision=None, device="cpu", verbosity=0)
+    orig_cwd = Path.cwd()
+    try:
+        os.chdir(tmp_path)
+        if expected_exit is None:
+            cli_module._mock_run(args)
+        else:
+            with pytest.raises(SystemExit) as exc:
+                cli_module._mock_run(args)
+            assert exc.value.code == expected_exit
+    finally:
+        os.chdir(orig_cwd)
