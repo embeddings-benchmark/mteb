@@ -7,9 +7,11 @@ EPIC-KITCHENS-100 annotations and the EPIC-KITCHENS videos. Both use the same 36
 1. Rules: the sound annotation agrees with an EPIC-KITCHENS-100 action, no other annotated sound overlaps, and the clip
    is audible, free of speech and music, and not dark or frozen. This leaves 2,047 clips.
 2. Frame check: Claude Fable 5.2 looked at 4 frames of 910 clips, without the label. 611 were kept, where it named the
-   labelled action, saw it clearly and saw no second action (`frame_check_verdicts.csv`). The other 1,137 clips were
-   not looked at and are not used.
-3. Spectrogram check: the same model removed 16 of the 611 with no usable sound (`spectrogram_check_verdicts.csv`).
+   labelled action, saw it clearly and saw no second action ([verdicts](https://huggingface.co/datasets/mteb/EPICSoundsA2VReranking/blob/main/frame_check_verdicts.csv)).
+   The other 1,137 clips were not looked at and are not used.
+3. Spectrogram check: the same model removed 16 of the 611 with no usable sound
+   ([verdicts](https://huggingface.co/datasets/mteb/EPICSoundsA2VReranking/blob/main/spectrogram_check_verdicts.csv)).
+   No fixed prompt was kept for these two checks.
 4. Caps: 2 clips per video and 8 per participant in each class, so that no single kitchen dominates. `pour` is dropped
    because only 15 clips are left, and the other classes are cut to 61, the size of the smallest one.
 

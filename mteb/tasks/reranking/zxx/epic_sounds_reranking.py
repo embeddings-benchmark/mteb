@@ -33,10 +33,8 @@ class EPICSoundsA2VReranking(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="EPICSoundsA2VReranking",
         description=(
-            "Measures whether a model can match the sound of a kitchen action to silent "
-            "video of the same kind of action filmed in another kitchen. Queries are "
-            "one-second EPIC-SOUNDS audio clips, candidates are silent one-second clips "
-            "of other participants, and relevance is the EPIC-SOUNDS class (one of six)."
+            "Match the sound of a kitchen action to silent video of the same kind of action "
+            "filmed in another kitchen. Clips last one second and show one of six actions."
         ),
         reference="https://epic-kitchens.github.io/epic-sounds/",
         dataset={
@@ -65,11 +63,8 @@ class EPICSoundsV2AReranking(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="EPICSoundsV2AReranking",
         description=(
-            "Measures whether a model can match silent video of a kitchen action to the "
-            "sound of the same kind of action recorded in another kitchen. Queries are "
-            "silent one-second EPIC-KITCHENS clips, candidates are one-second EPIC-SOUNDS "
-            "audio clips of other participants, and relevance is the EPIC-SOUNDS class "
-            "(one of six)."
+            "Match silent video of a kitchen action to the sound of the same kind of action "
+            "recorded in another kitchen. Clips last one second and show one of six actions."
         ),
         reference="https://epic-kitchens.github.io/epic-sounds/",
         dataset={

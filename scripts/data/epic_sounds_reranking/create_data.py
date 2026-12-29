@@ -13,10 +13,9 @@ SRC must hold clones of
     python create_data.py --src SRC --work WORK --out OUT
 
 Each step writes its result to WORK and is skipped when that file exists. The download step fetches 415 source
-videos (about 1 TB in total, one at a time, deleted after cutting). `frame_check_verdicts.csv` and
-`spectrogram_check_verdicts.csv` hold the results of the frame and spectrogram checks made by Claude Fable 5.2, a
-vision-language model (see README.md).
-Needs pandas, numpy, pyarrow, soundfile, librosa, torch, torchcodec, transformers, curl and ffmpeg.
+videos (about 1 TB in total, one at a time, deleted after cutting). The results of the frame and spectrogram checks
+made by Claude Fable 5.2, a vision-language model (see README.md), are read from the dataset on the Hub.
+Needs huggingface_hub, pandas, numpy, pyarrow, soundfile, librosa, torch, torchcodec, transformers, curl and ffmpeg.
 """
 
 from __future__ import annotations
@@ -30,8 +29,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from huggingface_hub import hf_hub_download
 
-HERE = Path(__file__).resolve().parent
 VIDEO_BASES = {  # EPIC-KITCHENS-55 and the EPIC-KITCHENS-100 extension
     55: "https://data.bris.ac.uk/datasets/3h91syskeag572hl6tvuovwv4d/",
     100: "https://data.bris.ac.uk/datasets/2g1n6qdydwa9u22shpxqzp0t8m/",
@@ -157,8 +156,15 @@ def run(cmd: list) -> subprocess.CompletedProcess:
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
 
 
-def ffmpeg(*args) -> subprocess.CompletedProcess:
-    return run(["ffmpeg", "-nostdin", "-v", "error", "-y", *args])
+def ffmpeg(*args) -> None:
+    r = run(["ffmpeg", "-nostdin", "-v", "error", "-y", *args])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr)
+
+
+def read_verdicts(name: str) -> pd.Series:
+    path = hf_hub_download("mteb/EPICSoundsA2VReranking", name, repo_type="dataset")
+    return pd.read_csv(path).set_index("annotation_id").verdict
 
 
 def md5sum(path: Path) -> str:
@@ -440,9 +446,7 @@ def fetch_video(v, candidates: pd.DataFrame, work: Path) -> None:
     # mono 48 kHz audio of the whole video; sample 0 is container time 0
     flac = work / "full_audio" / f"{v.video_id}.flac"
     args = "-vn -map 0:a:0 -af aresample=async=1:first_pts=0 -ac 1 -ar 48000"
-    r = ffmpeg("-i", raw, *args.split(), "-c:a", "flac", "-sample_fmt", "s16", flac)
-    if r.returncode != 0:
-        raise RuntimeError(r.stderr)
+    ffmpeg("-i", raw, *args.split(), "-c:a", "flac", "-sample_fmt", "s16", flac)
 
     mine = candidates[candidates.video_id == v.video_id]
     todo = pd.concat(
@@ -455,11 +459,10 @@ def fetch_video(v, candidates: pd.DataFrame, work: Path) -> None:
         # near-lossless 640x360 intermediate at the source frame timing
         args = "-an -sn -dn -map 0:v:0 -vf scale=640:360:flags=lanczos -c:v libx264"
         args += " -preset fast -crf 10 -pix_fmt yuv420p -map_metadata -1 -threads 4"
-        r = ffmpeg(
+        ffmpeg(
             "-ss", f"{t0:.6f}", "-i", raw, "-t", f"{t1 - t0:.6f}", *args.split(), out
         )
-        ok = r.returncode == 0 and out.exists() and out.stat().st_size > 0
-        clips.append({"annotation_id": c.annotation_id, "ok": ok, "t0": t0, "t1": t1})
+        clips.append({"annotation_id": c.annotation_id, "t0": t0, "t1": t1})
     streams = json.loads(probe.stdout)["streams"]
     log.write_text(
         json.dumps({"video_id": v.video_id, "streams": streams, "clips": clips})
@@ -468,7 +471,7 @@ def fetch_video(v, candidates: pd.DataFrame, work: Path) -> None:
     print(f"{v.video_id}: {len(clips)} cuts")
 
 
-def encode_clip(cut: Path, rel: float, out: Path) -> bool:
+def encode_clip(cut: Path, rel: float, out: Path) -> None:
     """CLIP_FRAMES frames from time rel of the cut, at a constant bit rate, padded to MP4_BYTES.
 
     The bit rate is lowered in steps until the file fits.
@@ -482,15 +485,14 @@ def encode_clip(cut: Path, rel: float, out: Path) -> bool:
         args += f" -x264-params nal-hrd=cbr:force-cfr=1:keyint={CLIP_FRAMES}:scenecut=0"
         args += " -threads 1 -pix_fmt yuv420p -video_track_timescale 15360"
         args += " -movflags +faststart -map_metadata -1 -fflags +bitexact -flags:v +bitexact"
-        if ffmpeg("-copyts", "-i", cut, "-vf", select, *args.split(), tmp).returncode:
-            return False
+        ffmpeg("-copyts", "-i", cut, "-vf", select, *args.split(), tmp)
         pad = MP4_BYTES - tmp.stat().st_size
         if pad >= 8:  # filled with an ISO 'free' box
             with open(tmp, "ab") as f:
                 f.write(pad.to_bytes(4, "big") + b"free" + b"\0" * (pad - 8))
             tmp.replace(out)
-            return True
-    return False
+            return
+    raise RuntimeError(f"{out} does not fit in {MP4_BYTES} bytes")
 
 
 def window_video(job):
@@ -511,16 +513,17 @@ def window_video(job):
     for _, c in events.iterrows():
         row = {"annotation_id": c.annotation_id, "ok": False}
         s0 = rec.loudest_window(*cut_span(c)[:2])
-        if cuts[c.annotation_id]["ok"] and source_ok and s0 is not None:
+        if source_ok and s0 is not None:
             row["win_start"] = s0 / rec.sr
             row.update(rec.levels(s0, c.start, c.stop))
             wav = rec.x32[s0 : s0 + CLIP_SAMPLES]
             sf.write(work / "clips" / f"{c.annotation_id}.wav", wav, rec.sr, "PCM_16")
-            row["ok"] = encode_clip(
+            encode_clip(
                 work / "cuts" / f"{c.annotation_id}.mp4",
                 row["win_start"] - cuts[c.annotation_id]["t0"],
                 work / "clips" / f"{c.annotation_id}.mp4",
             )
+            row["ok"] = True
         rows.append(row)
     return rows
 
@@ -656,13 +659,12 @@ def select_clips(d: pd.DataFrame) -> pd.DataFrame:
     # no second sounding action is in view. Spectrogram check of the clips that pass: the
     # clip is not plainly unusable. Clips were checked in sampling order; clips that were
     # never checked are not used.
-    frames = pd.read_csv(HERE / "frame_check_verdicts.csv").set_index("annotation_id")
-    spectrogram = pd.read_csv(HERE / "spectrogram_check_verdicts.csv")
-    spectrogram = spectrogram.set_index("annotation_id")
+    frames = read_verdicts("frame_check_verdicts.csv")
+    spectrogram = read_verdicts("spectrogram_check_verdicts.csv")
     kept = set(
         d.annotation_id[
-            d.annotation_id.map(frames.verdict).eq("keep")
-            & d.annotation_id.map(spectrogram.verdict).eq("ok")
+            d.annotation_id.map(frames).eq("keep")
+            & d.annotation_id.map(spectrogram).eq("ok")
         ]
     )
 
@@ -684,7 +686,10 @@ def select_clips(d: pd.DataFrame) -> pd.DataFrame:
         if len(out) >= MIN_CLASS_CLIPS:
             selected[label] = out
     n = min(len(v) for v in selected.values())
-    print(f"{len(selected)} classes, {n} clips each")
+    if (len(selected), n) != (6, 61):
+        raise RuntimeError(
+            f"expected 6 classes of 61 clips, got {len(selected)} of {n}"
+        )
     ids = {a for v in selected.values() for a in v[:n]}
     return (
         d[d.annotation_id.isin(ids)].sort_values("annotation_id").reset_index(drop=True)
