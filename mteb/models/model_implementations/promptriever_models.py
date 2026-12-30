@@ -8,12 +8,9 @@ from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
 from .repllama_models import RepLLaMAModel, model_prompts
@@ -46,17 +43,6 @@ class PromptrieverModel(RepLLaMAModel, AbsEncoder):
         )
 
 
-def _loader(
-    wrapper: type[PromptrieverModel], **kwargs: Any
-) -> Callable[..., EncoderProtocol]:
-    _kwargs = kwargs
-
-    def loader_inner(**kwargs: Any) -> EncoderProtocol:
-        return wrapper(**_kwargs, **kwargs)
-
-    return loader_inner
-
-
 PROMPTRIEVER_CITATION = """
 @inproceedings{weller_promptriever_2025,
   archiveprefix = {arXiv},
@@ -71,10 +57,9 @@ PROMPTRIEVER_CITATION = """
 
 
 promptriever_llama2 = ModelMeta(
-    loader=_loader(
-        PromptrieverModel,
+    loader=PromptrieverModel,
+    loader_kwargs=dict(
         base_model_name_or_path="meta-llama/Llama-2-7b-hf",
-        peft_model_name_or_path="samaya-ai/promptriever-llama2-7b-v1",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
         model_prompts=model_prompts,
@@ -105,10 +90,9 @@ promptriever_llama2 = ModelMeta(
 )
 
 promptriever_llama3 = ModelMeta(
-    loader=_loader(
-        PromptrieverModel,
+    loader=PromptrieverModel,
+    loader_kwargs=dict(
         base_model_name_or_path="meta-llama/Meta-Llama-3.1-8B",
-        peft_model_name_or_path="samaya-ai/promptriever-llama3.1-8b-v1",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
         model_prompts=model_prompts,
@@ -139,10 +123,9 @@ promptriever_llama3 = ModelMeta(
 )
 
 promptriever_llama3_instruct = ModelMeta(
-    loader=_loader(
-        PromptrieverModel,
+    loader=PromptrieverModel,
+    loader_kwargs=dict(
         base_model_name_or_path="meta-llama/Meta-Llama-3.1-8B-Instruct",
-        peft_model_name_or_path="samaya-ai/promptriever-llama3.1-8b-instruct-v1",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
         model_prompts=model_prompts,
@@ -173,10 +156,9 @@ promptriever_llama3_instruct = ModelMeta(
 )
 
 promptriever_mistral_v1 = ModelMeta(
-    loader=_loader(
-        PromptrieverModel,
+    loader=PromptrieverModel,
+    loader_kwargs=dict(
         base_model_name_or_path="mistralai/Mistral-7B-v0.1",
-        peft_model_name_or_path="samaya-ai/promptriever-mistral-v0.1-7b-v1",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
         model_prompts=model_prompts,

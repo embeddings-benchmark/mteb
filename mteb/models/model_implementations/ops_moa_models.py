@@ -13,13 +13,13 @@ if TYPE_CHECKING:
 
 
 class OPSWrapper(AbsEncoder):
-    def __init__(self, model_name: str, revision: str):
+    def __init__(self, model_name: str, revision: str, device: str | None = None):
         from sentence_transformers import SentenceTransformer
 
         super().__init__()
 
         self.model = SentenceTransformer(
-            model_name, revision=revision, trust_remote_code=True
+            model_name, revision=revision, device=device, trust_remote_code=True
         )
         self.output_dim = 1536
 
