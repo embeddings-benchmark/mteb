@@ -305,6 +305,16 @@ def test_get_tasks_warning_with_beta_tasks():
         get_tasks(exclude_beta=False)
 
 
+def test_get_task_warning_with_beta_subtasks():
+    """Test that an aggregate of beta tasks counts as a beta task"""
+    name = "MomentSeekerGlobalLevelReranking"
+    with pytest.warns(UserWarning, match="is currently in beta"):
+        get_task(name)
+
+    tasks = get_tasks(exclude_aggregate=False)
+    assert name not in {task.metadata.name for task in tasks}
+
+
 @pytest.mark.parametrize("language", ["zho-Hant", "srp-Latn"])
 def test_get_tasks_language_with_script_filter_regression_5720(language: str):
     """Raised in https://github.com/embeddings-benchmark/mteb/pull/5720/"""

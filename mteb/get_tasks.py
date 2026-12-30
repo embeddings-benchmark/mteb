@@ -352,6 +352,7 @@ def get_tasks(  # noqa: PLR0913, PLR0917
                 script,
                 exclusive_language_filter=exclusive_language_filter,
             )
+            filtered.check_if_dataset_is_beta()
             _tasks.append(filtered.filter_eval_splits(eval_splits))
         except ValueError as e:
             log_once.warning(f"Skipping task '{cls.metadata.name}': {e}")
@@ -405,6 +406,7 @@ def get_task(
             )
         raise KeyError(suggestion)
     task = _TASKS_REGISTRY[task_name]()
+    task.check_if_dataset_is_beta()
     if eval_splits:
         task.filter_eval_splits(eval_splits=eval_splits)
     return task.filter_languages(

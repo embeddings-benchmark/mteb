@@ -94,6 +94,8 @@ class AggregateTaskMetadata(TaskMetadata):
             self.modalities = self._compute_modalities()
         if not self.category:
             self.category = self._compute_category()
+        if not self.is_beta:
+            self.is_beta = any(task.metadata.is_beta for task in self.tasks)
 
         return self
 

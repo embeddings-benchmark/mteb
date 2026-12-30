@@ -181,3 +181,15 @@ spec.loader.exec_module(mod)
 """
     err = _subprocess_import_check(script, "datasets")
     assert err is None, err
+
+
+def test_import_does_not_warn_about_beta_tasks() -> None:
+    """Aggregate tasks create their subtasks at import, which must not warn users who never asked for them."""
+    result = subprocess.run(
+        [sys.executable, "-c", "import mteb"],
+        capture_output=True,
+        text=True,
+        cwd=str(REPO_ROOT),
+        check=True,
+    )
+    assert "is currently in beta" not in result.stderr

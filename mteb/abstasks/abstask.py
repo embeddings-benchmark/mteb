@@ -165,6 +165,8 @@ class AbsTask(ABC):  # noqa: PLR0904
         self.rng_state, self.np_rng = _set_seed(seed)
         self.hf_subsets = self.metadata.hf_subsets
 
+    def check_if_dataset_is_beta(self) -> None:
+        """Check if the dataset is in beta."""
         if self.metadata.is_beta:
             msg = f"The task '{self.metadata.name}' is currently in beta. This means that the dataset is still being tested and may be subject to changes. This means that the scores of this dataset is liable to change and should be used with caution."
             logger.warning(msg)
