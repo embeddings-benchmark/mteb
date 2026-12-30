@@ -9,7 +9,8 @@ class WikiVideoQAMiniVT2TRetrieval(AbsTaskRetrieval):
             "Retrieve the Wikipedia passage that answers a question about the subject of a short "
             "silent video. The question does not name the subject, for example 'What is the "
             "wingspan range of this bird?', and passages about other subjects answer the same kind "
-            "of question."
+            "of question. A small, filtered version of WikiVideoQA (validation and test splits) with "
+            "passages instead of whole articles."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
