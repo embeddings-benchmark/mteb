@@ -21,7 +21,7 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from datasets import Dataset, Image, Video, concatenate_datasets
+from datasets import Dataset, Image, concatenate_datasets
 from PIL import Image as PILImage
 
 import mteb
@@ -213,7 +213,7 @@ def main() -> None:
     queries = select(data["queries"], picked)
     corpus = select(data["corpus"], relevant | (negatives - left_out))
     qrels = {own.get(query_id, query_id): qrels[query_id] for query_id in picked}
-    if own:  # the query gets the id of its own image or video, which is then ignored
+    if own:  # the query gets the id of its own image, which is then ignored
         ids = [own[i] for i in queries["id"]]
         queries = queries.remove_columns("id").add_column("id", ids)
     if args.task == "WikiVideoCaptionMiniIT2VRetrieval":
