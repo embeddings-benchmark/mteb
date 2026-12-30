@@ -8,12 +8,12 @@ class FSCOCOIT2IRetrieval(AbsTaskRetrieval):
         description=(
             "Find a photo from a freehand sketch of it and a short description. Both were made from memory by the "
             "same person, one of 100 people without art training. The documents are the MS-COCO photos of the "
-            "FS-COCO dataset."
+            "FS-COCO test split, without those that have a NoDerivs licence."
         ),
         reference="https://fscoco.github.io/",
         dataset={
             "path": "mteb/FSCOCOIT2IRetrieval",
-            "revision": "2cf69ec23c095018551f27d35130f1933b8a0bf7",
+            "revision": "e816cf49fc0202322e9cb60fa13975440fd8336c",
         },
         type="Any2AnyRetrieval",
         category="it2i",
