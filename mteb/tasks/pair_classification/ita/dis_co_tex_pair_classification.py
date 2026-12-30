@@ -20,7 +20,7 @@ class DisCoTexPairClassification(AbsTaskPairClassification):
         main_score="max_ap",
         domains=["Social", "Written"],
         task_subtypes=[],
-        license="not specified",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

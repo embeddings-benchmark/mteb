@@ -19,7 +19,7 @@ class VehicleSoundClustering(AbsTaskClustering):
         date=("2024-06-20", "2024-06-20"),
         domains=["Scene"],
         task_subtypes=["Vehicle Clustering"],
-        license="not specified",
+        license="gpl-2.0",
         annotations_creators="derived",
         dialect=[],
         modalities=["audio"],

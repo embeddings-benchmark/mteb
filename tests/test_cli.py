@@ -1,5 +1,6 @@
 """tests for the MTEB CLI"""
 
+import io
 import os
 import subprocess
 import sys
@@ -20,8 +21,10 @@ from mteb.cli.build_cli import (
     _mock_run,
     build_cli,
     evaluate,
+    main,
 )
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.mocks.mock_run import MockRunResults
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -479,6 +482,30 @@ def test_mock_run_cli(tmp_path: Path):
         )
     finally:
         os.chdir(orig_cwd)
+
+
+@pytest.mark.parametrize(
+    ("encoding", "errors"), [("cp1252", "strict"), ("utf-8", "surrogateescape")]
+)
+def test_mock_run_with_redirected_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, encoding: str, errors: str
+):
+    """Redirected summaries use UTF-8 and preserve the stream's error handler."""
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding=encoding, errors=errors)
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(
+        sys, "argv", ["mteb", "mock-run", "-m", "mteb/baseline-random-encoder"]
+    )
+    monkeypatch.chdir(tmp_path)
+
+    results = MockRunResults(model_name="my-model", task_results={})
+    with patch("mteb.cli.build_cli.mock_run", return_value=results):
+        main()
+    sys.stdout.flush()
+
+    assert stream.errors == errors
+    assert "✓ `my-model` passed" in output.getvalue().decode("utf-8")
 
 
 def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):

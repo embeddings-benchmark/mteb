@@ -75,6 +75,14 @@ class RetrievalDatasetLoader:
         self.split = split
         self.config = config if config != "default" else None
         self.dataset_configs = get_dataset_config_names(self.hf_repo, self.revision)
+        # `datasets` lists only "default" for a cached dataset if it cannot reach the Hub
+        # (https://github.com/huggingface/datasets/issues/7947). A retrieval dataset
+        # always has a corpus config as well, so that list is incomplete.
+        if self.dataset_configs == ["default"]:
+            raise ConnectionError(
+                f"Could not list the configs of {self.hf_repo}, because the Hugging Face Hub is unavailable or offline mode is on. "
+                "The candidates (top_ranked) or instructions of the task could be missing, which would give wrong scores."
+            )
 
     def load(
         self,

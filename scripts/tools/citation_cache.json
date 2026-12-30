@@ -61,6 +61,16 @@
                 "note": ""
             }
         },
+        "agirre_semeval-2014_2014|10.3115/v1/S14-2010||{s}em{e}val-2014 task 10: multilingual semantic textual similarity|2014": {
+            "stored_at": 1798366625.028862,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2014 Task 10: Multilingual Semantic Textual Similarity",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agirre_semeval-2014_2014|||semeval-2014 task 10: multilingual semantic textual similarity.|2014": {
             "stored_at": 1796921321.6710262,
             "value": {
@@ -71,12 +81,32 @@
                 "note": ""
             }
         },
+        "agirre_semeval-2015_2015|10.18653/v1/S15-2045||{s}em{e}val-2015 task 2: semantic textual similarity, {e}nglish, {s}panish and pilot on interpretability|2015": {
+            "stored_at": 1798366626.110461,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agirre_semeval-2015_2015|||semeval-2015 task 2: semantic textual similarity, english, spanish and pilot on interpretability|2015": {
             "stored_at": 1796921333.113489,
             "value": {
                 "verdict": "OK",
                 "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "agirre_semeval-2016_2016|10.18653/v1/S16-1081||{s}em{e}val-2016 task 1: semantic textual similarity, monolingual and cross-lingual evaluation|2016": {
+            "stored_at": 1798366627.3729181,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2016 Task 1: Semantic Textual Similarity, Monolingual and Cross-Lingual Evaluation",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -2376,6 +2406,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Vocalsound: A Dataset for Improving Human Vocal Sounds Recognition",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "goodfellow_challenges_2015|10.1016/j.neunet.2014.09.005||challenges in representation learning: a report on three machine learning contests|2015": {
+            "stored_at": 1798366629.006764,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Challenges in representation learning: A report on three machine learning contests",
                 "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
@@ -6051,6 +6091,16 @@
                 "note": ""
             }
         },
+        "sangkloy_sketchy_2016|||the sketchy database: learning to retrieve badly drawn bunnies|2016": {
+            "stored_at": 1798366625.8221178,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The sketchy database: learning to retrieve badly drawn bunnies",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "santhanam_colbertv2_2022|10.18653/v1/2022.naacl-main.272||{c}ol{bert}v2: effective and efficient retrieval via lightweight late interaction|2022": {
             "stored_at": 1796921017.8514788,
             "value": {
@@ -7421,6 +7471,16 @@
                 "note": ""
             }
         },
+        "wadden_fact_2020|10.18653/v1/2020.emnlp-main.609||fact or fiction: verifying scientific claims|2020": {
+            "stored_at": 1798366625.030049,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Fact or Fiction: Verifying Scientific Claims",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "walke_bridgedata_2024||2308.12952|bridgedata v2: a dataset for robot learning at scale|2024": {
             "stored_at": 1796921254.6038527,
             "value": {
@@ -7626,6 +7686,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "warner_smarter_2024||2412.13663|smarter, better, faster, longer: a modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference|2024": {
+            "stored_at": 1798498092.0250077,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""

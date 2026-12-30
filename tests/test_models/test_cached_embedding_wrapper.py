@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import warnings
+import weakref
 from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -11,11 +12,13 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 import torch
-from datasets import Dataset
+from datasets import Dataset, Image
+from PIL import Image as PILImage
 from torch.utils.data import DataLoader
 
 import mteb
 from mteb._content_hashes import hash_item
+from mteb._create_dataloaders import _custom_collate_fn
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
@@ -603,6 +606,32 @@ def test_cache_preserves_vectors_after_invalid_batch(
         np.testing.assert_array_equal(reopened.get_vector(new), [3, 4])
 
 
+@pytest.mark.parametrize(
+    "stopped", ["during vectors.faiss", "before index.json", "during index.json"]
+)
+def test_faiss_cache_after_interrupted_save(tmp_path: Path, stopped: str) -> None:
+    pytest.importorskip("faiss")
+    index_file, map_file = tmp_path / "vectors.faiss", tmp_path / "index.json"
+    old, lost, new = {"text": "old"}, {"text": "lost"}, {"text": "new"}
+    with closing(FaissCache(tmp_path)) as cache:
+        cache.add([old], np.array([[1.0, 2.0]]))
+        cache.save()
+        saved_map = map_file.read_text()
+        cache.add([lost], np.array([[3.0, 4.0]]))
+    if stopped == "during vectors.faiss":
+        index_file.write_bytes(index_file.read_bytes()[:20])
+    map_file.write_text(saved_map[:-1] if stopped == "during index.json" else saved_map)
+
+    with closing(FaissCache(tmp_path)) as recovered:
+        recovered.add([new], np.array([[5.0, 6.0]]))
+        np.testing.assert_array_equal(recovered.get_vector(new), [5, 6])
+        assert recovered.get_vector(lost) is None
+        if stopped == "before index.json":
+            np.testing.assert_array_equal(recovered.get_vector(old), [1, 2])
+        else:
+            assert recovered.get_vector(old) is None
+
+
 def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
     a, b = {"text": "a"}, {"text": "b"}
     vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
@@ -820,6 +849,50 @@ def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
         model.encoded_rows.clear()
         assert evaluate(cached_model, "full-hit") == expected
         assert model.encoded_rows == []
+    finally:
+        cached_model.close()
+
+
+def test_wrapper_does_not_keep_decoded_images(tmp_path: Path):
+    """The decoded images of a large task don't fit in memory together."""
+    batch_size = 2
+    images = [
+        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(5)
+    ]
+    dataset = Dataset.from_dict({"image": images}).cast_column("image", Image())
+    model = DummyModel("image_test_model", revision=None)
+    task_metadata = MockImageTextPairClassificationTask().metadata
+
+    def encode(encoder: EncoderProtocol) -> Array:
+        return encoder.encode(
+            DataLoader(dataset, batch_size=batch_size, collate_fn=_custom_collate_fn),
+            task_metadata=task_metadata,
+            hf_split="test",
+            hf_subset="default",
+        )
+
+    lookups: list[weakref.ref[PILImage.Image]] = []
+
+    class ListCache(NumpyCache):
+        def get_vector(self, item: dict[str, Any]) -> Array | None:
+            lookups.append(weakref.ref(item["image"]))
+            return super().get_vector(item)
+
+        def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+            assert isinstance(item, list)
+            assert len(item) <= batch_size
+            # The lookup loop may still hold its last row.
+            assert all(ref() is None for ref in lookups[:-1])
+            super().add(item, vectors)
+
+    expected = encode(model)
+    cached_model = CachedEmbeddingWrapper(model, tmp_path, ListCache)
+    try:
+        np.testing.assert_array_equal(encode(cached_model), expected)
+
+        model.call_count = 0
+        np.testing.assert_array_equal(encode(cached_model), expected)
+        assert model.call_count == 0
     finally:
         cached_model.close()
 

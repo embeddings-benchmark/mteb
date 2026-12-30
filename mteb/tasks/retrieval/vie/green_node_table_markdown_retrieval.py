@@ -22,7 +22,7 @@ class GreenNodeTableMarkdownRetrieval(AbsTaskRetrieval):
         date=("2025-03-16", "2025-03-16"),
         domains=["Financial", "Encyclopaedic", "Non-fiction"],
         task_subtypes=["Article retrieval"],
-        license="mit",
+        license="apache-2.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import os
+import sys
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -717,6 +719,10 @@ def build_cli() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Main entry point for the MTEB CLI."""
+    # On Windows, redirected output defaults to a legacy code page without e.g. the ✓ of `mock-run`.
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors=sys.stdout.errors)
+
     logging.basicConfig(
         level=logging.WARNING,
         format="%(message)s",
