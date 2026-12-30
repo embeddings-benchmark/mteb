@@ -8,12 +8,12 @@ class ExplainerClipI2VARetrieval(AbsTaskRetrieval):
         description=(
             "Find the explainer clip about the subject of a picture. The queries are the pictures that Wikipedia and "
             "Wikidata use for a subject, such as an animal, a building, a machine or a natural phenomenon. The "
-            "documents are 30-second excerpts, with German narration, of clips of the German broadcaster ZDF (series Terra X). "
+            "documents are excerpts of up to 30 seconds, with German narration, of clips of the German broadcaster ZDF (series Terra X). "
             "A clip is relevant if a Wikipedia article about the subject embeds it or its title names the subject."
         ),
         dataset={
             "path": "mteb/ExplainerClipI2VARetrieval",
-            "revision": "6824192d33000ebaf4623854ae8737ce372e216f",
+            "revision": "08f66d73008f43065b9e3c3a18eae4b53bce06d4",
         },
         category="i2va",
         modalities=["image", "video", "audio"],
@@ -42,7 +42,7 @@ class ExplainerClipVA2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="ExplainerClipVA2IRetrieval",
         description=(
-            "Find a picture of the subject of an explainer clip. The queries are 30-second excerpts, with German "
+            "Find a picture of the subject of an explainer clip. The queries are excerpts of up to 30 seconds, with German "
             "narration, of clips of the German broadcaster ZDF (series Terra X). The documents are the pictures that Wikipedia "
             "and Wikidata use for subjects such as an animal, a building, a machine or a natural phenomenon. A picture "
             "is relevant if a Wikipedia article about its subject embeds the clip or the clip title names the subject."
