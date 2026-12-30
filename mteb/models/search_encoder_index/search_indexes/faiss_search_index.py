@@ -83,18 +83,18 @@ class FaissSearchIndex:
         """Add all document embeddings and their IDs to FAISS index."""
         if embeddings.ndim != 2 or embeddings.shape[0] != len(idxs):
             raise ValueError("Expected one embedding row per document ID.")
-        dim = embeddings.shape[1]
-        if self.index is not None and self.index.d != dim:
-            raise ValueError(
-                f"Expected embeddings of dimension {self.index.d}, got {dim}."
-            )
 
-        embeddings_f32 = self._prepare_embeddings(embeddings)
-        index = self.index if self.index is not None else self.index_type(dim)
-        index.add(embeddings_f32)
+        dim = embeddings.shape[1]
+        index = self.index
+        if index is None:
+            index = self.index_type(dim)
+        elif index.d != dim:
+            raise ValueError(f"Expected embeddings of dimension {index.d}, got {dim}.")
+
+        index.add(self._prepare_embeddings(embeddings))
         self.index = index
         self.idxs.extend(idxs)
-        logger.info(f"FAISS index built with {len(idxs)} vectors of dim {dim}.")
+        logger.info(f"Added {len(idxs)} vectors of dimension {dim} to FAISS.")
 
     def search(
         self,
