@@ -591,6 +591,7 @@ from .web_qa_t2it_retrieval import WebQAT2ITRetrieval
 from .web_qa_t2t_retrieval import WebQAT2TRetrieval
 from .webvid_covr_retrieval import WebVidCoVRIT2VRetrieval
 from .wiki_video_caption_retrieval import WikiVideoCaptionIT2VRetrieval
+from .wiki_video_qa_mini_vt2t_retrieval import WikiVideoQAMiniVT2TRetrieval
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
@@ -1132,6 +1133,7 @@ __all__ = [
     "WebQAT2TRetrieval",
     "WebVidCoVRIT2VRetrieval",
     "WikiVideoCaptionIT2VRetrieval",
+    "WikiVideoQAMiniVT2TRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",
