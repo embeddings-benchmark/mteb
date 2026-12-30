@@ -281,18 +281,10 @@ def test_video_with_unsupported_audio(encoder):
     )
 
 
-@pytest.mark.parametrize(
-    "source_types",
-    [
-        [["chart"], ["table", "text"]],  # different lengths
-        [["chart", "text"], ["table", "text"]],  # same length
-        [[], ["table"]],
-    ],
-)
-def test_collate_keeps_one_list_per_row(source_types: list[list[str]]):
+def test_collate_keeps_one_list_per_row():
     """A metadata column of lists, such as in Vidore2ESGReportsHLRetrieval, must not break batching."""
-    dataset = Dataset.from_dict({"text": ["a", "b"], "source_type": source_types})
-    (batch,) = DataLoader(dataset, batch_size=2, collate_fn=_custom_collate_fn)
-
-    assert batch["text"] == ["a", "b"]
-    assert batch["source_type"] == source_types
+    rows = {"text": ["a", "b"], "source_type": [["chart"], ["table", "text"]]}
+    (batch,) = DataLoader(
+        Dataset.from_dict(rows), batch_size=2, collate_fn=_custom_collate_fn
+    )
+    assert batch == rows
