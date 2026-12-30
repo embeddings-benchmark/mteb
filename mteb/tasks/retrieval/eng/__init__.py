@@ -190,6 +190,7 @@ from .didemo_retrieval import (
     DiDeMoVT2ARetrievalV2,
 )
 from .droid_retrieval import DROIDIT2VRetrieval
+from .droid_vt2v_retrieval import DROIDVT2VRetrieval
 from .edir_it2i_retrieval import EDIRIT2IRetrieval
 from .edis_t2it_retrieval import EDIST2ITRetrieval
 from .elastic_kb_retrieval import ElasticKBRetrieval
@@ -777,6 +778,7 @@ __all__ = [
     "DBPediaHardNegatives",
     "DBPediaHardNegativesV2",
     "DROIDIT2VRetrieval",
+    "DROIDVT2VRetrieval",
     "DeepPlanning",
     "DenseWebVidCoVRVT2VRetrieval",
     "DiDeMoA2VRetrieval",
