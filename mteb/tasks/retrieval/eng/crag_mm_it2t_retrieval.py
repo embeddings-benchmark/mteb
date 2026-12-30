@@ -8,7 +8,8 @@ class CRAGMMIT2TRetrieval(AbsTaskRetrieval):
         description=(
             "Find the answer to a question about a photo taken with smart glasses. The questions point at something "
             "in the photo ('what is the horsepower of this car?') and the documents are the answer sentences of the "
-            "CRAG-MM benchmark, which usually name the subject."
+            "CRAG-MM benchmark, which usually name the subject. Only part of the CRAG-MM questions is used: those "
+            "whose words do not single out the answer without the photo."
         ),
         reference="https://arxiv.org/abs/2510.26160",
         dataset={
