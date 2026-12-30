@@ -49,7 +49,7 @@ class ExplainerClipVA2IRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/ExplainerClipVA2IRetrieval",
-            "revision": "a6882e59d7eeae8f24848ecf86897e0496c3d7c4",
+            "revision": "2940e0beb8a535f09b17e7b49d644dc453834e51",
         },
         category="va2i",
         modalities=["video", "audio", "image"],
