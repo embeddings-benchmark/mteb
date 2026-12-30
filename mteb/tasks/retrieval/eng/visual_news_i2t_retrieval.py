@@ -68,7 +68,7 @@ class VisualNewsI2THardNegatives(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
         date=("2020-01-01", "2020-12-31"),
-        domains=["Encyclopaedic"],
+        domains=["News"],
         task_subtypes=["Image Text Retrieval"],
         license="not specified",
         annotations_creators="derived",
