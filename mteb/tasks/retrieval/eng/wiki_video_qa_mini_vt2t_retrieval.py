@@ -14,7 +14,7 @@ class WikiVideoQAMiniVT2TRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
             "path": "mteb/WikiVideoQAMiniVT2TRetrieval",
-            "revision": "b9e4f12aff647b74dc0040f9e9e396dd07ddc66e",
+            "revision": "b46cc1f476e012faa39d81c74077e30870b4b9a3",
         },
         type="Any2AnyRetrieval",
         category="vt2t",
@@ -22,6 +22,7 @@ class WikiVideoQAMiniVT2TRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
+        # start of Wikipedia to the article versions that were used
         date=("2001-01-15", "2026-12-30"),
         domains=["Encyclopaedic"],
         task_subtypes=["Question answering"],
