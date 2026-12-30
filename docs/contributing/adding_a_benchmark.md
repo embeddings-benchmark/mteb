@@ -46,7 +46,7 @@ custom_bench = mteb.Benchmark(
 
 ## Submitting a Benchmark
 
-To submit a benchmark to MTEB, you need to add your benchmark to [benchmarks.py](https://github.com/embeddings-benchmark/mteb/blob/main/mteb/benchmarks/benchmarks/benchmarks.py) and then open a pull request (PR).
+To submit a benchmark to MTEB, you need to add your benchmark to the file it fits best in [mteb/benchmarks/benchmarks](https://github.com/embeddings-benchmark/mteb/tree/main/mteb/benchmarks/benchmarks), export it in the `__init__.py` there and then open a pull request (PR).
 
 Once submitted the PR will be reviewed by one of the organizers or contributors who might ask you to change things. The reviewer review both the implementation of the benchmark, but also quality and relevance of the tasks.
 Once the PR is approved the benchmark will be added into mteb and will be fetchable using [`mteb.get_benchmark(name)`][mteb.get_benchmark]. Note this does not automatically add the benchmark to the leaderboard, see next section for instructions on how to do that.

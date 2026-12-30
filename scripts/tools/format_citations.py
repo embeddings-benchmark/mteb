@@ -300,42 +300,43 @@ def tasks(args: argparse.Namespace) -> None:
 
 
 def benchmarks(args: argparse.Namespace) -> None:
-    benchmarks_file = Path(args.benchmarks_file)
+    benchmarks_dir = Path(args.benchmarks_dir)
     dry_run = args.dry_run
     error_on_change = args.error_on_change
 
-    logger.info(f"Processing {benchmarks_file}...")
+    modified_files = error_files = bibtex_modified = 0
+    benchmark_files = sorted(benchmarks_dir.glob("*.py"))
 
-    file_modified, file_error, num_modified, no_keyword, no_locations = process_file(
-        benchmarks_file, "Benchmark", "citation", dry_run
+    if not benchmark_files:
+        logger.error(f"No Python files found in {benchmarks_dir}")
+        raise RuntimeError
+
+    logger.info(
+        f"Found {len(benchmark_files)} Python files in {benchmarks_dir}. Processing..."
     )
 
-    if no_keyword:
-        logger.info(f"SKIPPED: No 'citation' keyword found in {benchmarks_file.name}.")
-        return
-    if no_locations:
-        logger.info(
-            f"SKIPPED: 'citation' keyword found, but no valid string literals detected in {benchmarks_file.name}."
+    for file_path in benchmark_files:
+        file_modified, file_error, num_modified, _, _ = process_file(
+            file_path, "Benchmark", "citation", dry_run
         )
-        return
+        modified_files += file_modified
+        error_files += file_error
+        bibtex_modified += num_modified
 
     logger.info("\n--- Summary ---")
-    logger.info(f"Processed File: {benchmarks_file.name}")
-    logger.info(f"Modified:        {'Yes' if file_modified else 'No'}")
-    logger.info(f"Errors Occurred: {'Yes' if file_error else 'No'}")
-    logger.info(f"Citations Modified: {num_modified}")
+    logger.info(f"Processed Files: {len(benchmark_files)}")
+    logger.info(f"Modified Files:  {modified_files}")
+    logger.info(f"Error Files:     {error_files}")
+    logger.info(f"Total BibTeX Instances Modified: {bibtex_modified}")
 
-    if dry_run and file_modified:
-        logger.info("\nNOTE: Dry run mode was enabled. File was not actually changed.")
+    if dry_run:
+        logger.info("\nNOTE: Dry run mode was enabled. No files were actually changed.")
 
-    if file_modified and error_on_change:
+    if modified_files and error_on_change:
         raise Exception("Files are modified")
 
-    if file_error:
+    if error_files > 0:
         logger.warning("Errors occurred during processing. Check logs above.")
-        return
-    if not file_modified and not file_error:
-        logger.info("No changes needed.")
 
 
 def main():
@@ -364,18 +365,18 @@ def main():
     tasks_parser.set_defaults(func=tasks)
 
     benchmarks_parser = subparsers.add_parser(
-        "benchmarks", help="Process benchmarks file"
+        "benchmarks", help="Process benchmarks directory"
     )
     benchmarks_parser.add_argument(
-        "--benchmarks_file",
+        "--benchmarks_dir",
         type=str,
-        default=str(Path("mteb/benchmarks/benchmarks/benchmarks.py")),
-        help="Path to the benchmarks.py file.",
+        default=str(Path("mteb/benchmarks/benchmarks")),
+        help="Directory containing MTEB benchmark Python files.",
     )
     benchmarks_parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Perform parsing and formatting but do not modify the file.",
+        help="Perform parsing and formatting but do not modify files.",
     )
     benchmarks_parser.add_argument(
         "--error-on-change",
