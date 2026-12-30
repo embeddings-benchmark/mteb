@@ -133,3 +133,13 @@ def test_p_mrr_ranks_each_run_once_for_multiple_changed_documents():
     # The tied documents swap ranks. Missing c drops from rank 3 to rank 4.
     assert score == (0.5 - 0.5 + 0.25) / 3
     assert rank.call_count == 2
+
+
+def test_p_mrr_weights_queries_equally_and_keeps_repeated_judgments():
+    original = {"q1-og": {"a": 2.0, "b": 1.0}, "q2-og": {"a": 1.0}}
+    changed = {"q1-changed": {"b": 2.0, "a": 1.0}, "q2-changed": {"a": 1.0}}
+    judgments = {"q1": ["a", "b", "a"], "q2": ["a"]}
+
+    assert (
+        calculate_pmrr(original, changed, judgments) == ((0.5 - 0.5 + 0.5) / 3 + 0) / 2
+    )
