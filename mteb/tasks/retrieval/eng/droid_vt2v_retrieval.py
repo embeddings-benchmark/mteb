@@ -11,7 +11,10 @@ class DROIDVT2VRetrieval(AbsTaskRetrieval):
             "instruction in the same place, filmed by a second camera."
         ),
         reference="https://droid-dataset.github.io/",
-        dataset={"path": "mteb/DROIDVT2VRetrieval", "revision": "c939d56f5666b0995c0c416f4b4258ddc0b76dea"},
+        dataset={
+            "path": "mteb/DROIDVT2VRetrieval",
+            "revision": "c939d56f5666b0995c0c416f4b4258ddc0b76dea",
+        },
         type="Any2AnyRetrieval",
         category="vt2v",
         modalities=["video", "text"],
