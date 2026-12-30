@@ -8,7 +8,10 @@ class PhotoWikiQAIT2TRetrieval(AbsTaskRetrieval):
         description="Find the Wikipedia passage that answers a question about the animal, plant, fungus or landmark in "
         "a photo. The question does not name the subject. Questions are from Encyclopedic-VQA.",
         reference="https://github.com/google-research/google-research/tree/master/encyclopedic_vqa",
-        dataset={"path": "mteb/PhotoWikiQAIT2TRetrieval", "revision": "60753efec392104c563c8f5c16c82c14cc7b96b5"},
+        dataset={
+            "path": "mteb/PhotoWikiQAIT2TRetrieval",
+            "revision": "60753efec392104c563c8f5c16c82c14cc7b96b5",
+        },
         type="Any2AnyRetrieval",
         category="it2t",
         modalities=["image", "text"],
