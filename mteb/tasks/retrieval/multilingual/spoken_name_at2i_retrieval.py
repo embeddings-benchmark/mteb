@@ -14,7 +14,7 @@ class SpokenNameAT2IRetrieval(AbsTaskRetrieval):
         reference="https://www.wikidata.org/wiki/Property:P443",
         dataset={
             "path": "mteb/SpokenNameAT2IRetrieval",
-            "revision": "eb54f7239198bee07bfd9072df84566134fbed9a",
+            "revision": "3869823593fe3fd867b63d599982d531684dd0f5",
         },
         type="Any2AnyRetrieval",
         category="at2i",

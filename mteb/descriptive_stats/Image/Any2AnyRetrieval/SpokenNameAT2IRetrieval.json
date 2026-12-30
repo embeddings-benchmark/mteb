@@ -38,9 +38,9 @@
         },
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 841,
+            "num_relevant_docs": 836,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 1.055207026348808,
+            "average_relevant_docs_per_query": 1.0489335006273526,
             "max_relevant_docs_per_query": 3,
             "unique_relevant_docs": 816,
             "num_missing_query_ids": 0,
