@@ -268,6 +268,7 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
     """Custom collate function for DataLoader.
 
     - For the "image", "conversation" key, leave the images as a list (to avoid stacking errors).
+    - For columns that hold a list per row, keep one list per row, as the lists can have different lengths.
     - For other keys, use the default collate.
 
     Args:
@@ -290,7 +291,11 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
         else:
             if any(item[key] is None for item in batch):
                 raise ValueError(f"Found None in batch for key '{key}'")
-            collated[key] = default_collate([item[key] for item in batch])
+            values = [item[key] for item in batch]
+            # default_collate needs lists of equal length, and would transpose them
+            collated[key] = (
+                values if isinstance(values[0], list) else default_collate(values)
+            )
     return cast("BatchedInput", collated)
 
 
