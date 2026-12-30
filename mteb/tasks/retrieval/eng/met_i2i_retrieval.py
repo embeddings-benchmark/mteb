@@ -58,8 +58,8 @@ class METVisitorPhotosI2IRetrieval(AbsTaskRetrieval):
         date=("2020-09-01", "2021-09-30"),
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        # the labels; the photos are public domain, CC0, CC BY 2.0 or CC BY-SA 2.0, listed in attribution.csv on the Hub
-        license="cc-by-4.0",
+        # labels CC BY 4.0; photos public domain, CC0, CC BY 2.0 or CC BY-SA 2.0, per file in attribution.csv on the Hub
+        license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
