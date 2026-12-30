@@ -14,7 +14,7 @@ class WikimediaSpeciesVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaSpeciesVT2IRetrieval",
-            "revision": "fe06c8adc4c2d04b3e45c19787839f7637a4fb1b",
+            "revision": "main",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
