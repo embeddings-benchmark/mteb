@@ -8,6 +8,7 @@ import numpy as np
 import torch
 from sentence_transformers import (
     CrossEncoder,
+    CrossEncoderModelCardData,
     SentenceTransformer,
     SentenceTransformerModelCardData,
 )
@@ -20,7 +21,13 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from sentence_transformers.base.modality_types import SingleInput
+    from collections.abc import Sequence
+
+    from sentence_transformers.base.modality_types import (
+        Modality,
+        PairInput,
+        SingleInput,
+    )
 
     from mteb.types import (
         Array,
@@ -87,6 +94,37 @@ class MockSentenceTransformer(SentenceTransformer):
 
     def max_seq_length(self) -> int:
         return 10
+
+
+class MockCrossEncoder(CrossEncoder):
+    """Score input pairs deterministically without downloading weights."""
+
+    def __init__(self, modalities: list[Modality] | None = None):
+        from transformers import BertConfig, BertForSequenceClassification
+
+        config = BertConfig(
+            vocab_size=10,
+            hidden_size=8,
+            num_hidden_layers=0,
+            num_attention_heads=1,
+        )
+        config.name_or_path = "mock/MockCrossEncoder"
+        config.num_labels = 1
+        super().__init__(
+            modules=[BertForSequenceClassification(config)],
+            model_card_data=CrossEncoderModelCardData(model_name=config.name_or_path),
+            device="cpu",
+        )
+        self._modalities = ["text"] if modalities is None else modalities
+
+    @property
+    def modalities(self) -> list[Modality]:
+        return self._modalities
+
+    def predict(
+        self, inputs: Sequence[PairInput] | PairInput, *args: Any, **kwargs: Any
+    ):
+        return np.random.RandomState(42).rand(len(inputs))
 
 
 class MockSentenceTransformersbf16Encoder(MockSentenceTransformer):

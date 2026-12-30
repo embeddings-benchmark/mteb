@@ -38,7 +38,7 @@ from mteb.models.models_protocols import EncoderProtocol
 from mteb.results.task_result import TaskResult
 from mteb.timing import TimingStack
 from mteb.types import Array, BatchedInput, OutputDType
-from tests.mock_models import MockSentenceTransformer
+from tests.mock_models import MockCrossEncoder, MockSentenceTransformer
 
 mock_classification = (MockSentenceTransformer(), MockClassificationTask(), 1)
 mock_retrieval = (
@@ -92,6 +92,15 @@ def test_sanitize_model(
     assert wrapped.model is model
     assert meta.model_type == [model_type]
     assert meta.modalities == ["text", "image"]
+
+
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [(["image"], ["image"]), (["message"], ["text"]), ([], ["text"])],
+)
+def test_sanitize_cross_encoder_modalities(reported, expected):
+    _, meta = _sanitize_model(MockCrossEncoder(modalities=reported))
+    assert meta.modalities == expected
 
 
 @pytest.mark.parametrize(

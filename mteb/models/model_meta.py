@@ -918,13 +918,16 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
     def _get_modalities_from_sentence_transformers(
         model: SentenceTransformer | CrossEncoder | SparseEncoder | MultiVectorEncoder,
     ) -> list[Modalities]:
-        """Modalities of a loaded model, or text if the model does not report them."""
+        """Return the modalities MTEB recognizes, defaulting to text."""
         try:
             supported = model.modalities
         except (AttributeError, IndexError):
             # sentence-transformers < 5.4, or a subclass without modules
-            supported = ["text"]
-        return [modality for modality in get_args(Modalities) if modality in supported]
+            return ["text"]
+        detected = [
+            modality for modality in get_args(Modalities) if modality in supported
+        ]
+        return detected or ["text"]
 
     @classmethod
     def _from_sentence_transformer_model(cls, model: SentenceTransformer) -> Self:
