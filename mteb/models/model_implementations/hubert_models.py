@@ -42,7 +42,9 @@ class HubertWrapper(AbsEncoder):
         self.max_audio_length_seconds = max_audio_length_seconds
 
         # HuBERT uses the same feature extractor as Wav2Vec2
-        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+        self.feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(
+            model_name, revision=revision
+        )
         self.model = HubertModel.from_pretrained(model_name, revision=revision).to(
             self.device
         )
@@ -152,7 +154,7 @@ hubert_base = ModelMeta(
     n_embedding_parameters=0,
     memory_usage_mb=360,
     embed_dim=768,
-    license="mit",
+    license="apache-2.0",
     reference="https://huggingface.co/facebook/hubert-base-ls960",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
@@ -191,7 +193,7 @@ hubert_large_ft = ModelMeta(
     n_embedding_parameters=0,
     memory_usage_mb=1203,
     embed_dim=1024,
-    license="mit",
+    license="apache-2.0",
     reference="https://huggingface.co/facebook/hubert-large-ls960-ft",
     similarity_fn_name="cosine",
     framework=["PyTorch"],

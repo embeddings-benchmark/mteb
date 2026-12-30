@@ -10,7 +10,7 @@ class NorwegianCourtsBitextMining(AbsTaskBitextMining):
             "revision": "ddf68e49e8d393964288ad5b498f1d61cca7b23f",
         },
         description="Nynorsk and Bokmål parallel corpus from Norwegian courts. Norwegian courts have two standardised written languages. Bokmål is a variant closer to Danish, while Nynorsk was created to resemble regional dialects of Norwegian.",
-        reference="https://opus.nlpl.eu/index.php",
+        reference="https://opus.nlpl.eu/",
         type="BitextMining",
         category="t2t",
         modalities=["text"],

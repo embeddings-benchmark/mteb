@@ -91,7 +91,8 @@ colmodernvbert = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLMODERNVBERT_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 
@@ -122,7 +123,7 @@ bimodernvbert = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLMODERNVBERT_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 # Generalist model, trained for single-vector embeddings.
@@ -153,5 +154,5 @@ modernvbert_embed = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLMODERNVBERT_CITATION,
-    extra_requirements_groups=["colpali_engine"],
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )

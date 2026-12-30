@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import logging
-import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -182,8 +181,7 @@ class BenchmarkAggregation(HelpfulStrEnum):
     def aggregate(self, task_results: list[TaskResult]) -> dict[str, float | None]:
         """Compute this aggregation's per-model scores in Python.
 
-        Mirrors the polars branch that
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
+        Mirrors the polars branch that _create_summary_table
         would take for this enum value, so
         [Benchmark.get_score][mteb.benchmarks.benchmark.Benchmark.get_score]
         and the leaderboard summary stay numerically consistent on the same
@@ -283,10 +281,13 @@ def _get_benchmarks_on_leaderboard() -> set[str]:
 
 @dataclass
 class Benchmark:
+    # Docstring convention: dataclass constructor fields go under Args;
+    # ClassVars go under Attributes because they are not constructor parameters.
     """A benchmark object intended to run a certain benchmark within MTEB.
 
     Args:
         name: The name of the benchmark
+        version: The benchmark release label, e.g. `"v2"` or `"beta"`, if available.
         aliases: Alternative names for the benchmark
         tasks: The tasks within the benchmark.
         description: A description of the benchmark, should include its intended goal and potentially a description of its construction
@@ -301,7 +302,9 @@ class Benchmark:
             [CustomGrouping][mteb.benchmarks.benchmark.CustomGrouping]
             instances — a `CustomGrouping`'s mere presence in this sequence
             turns on its dynamic per-group columns, no separate field needed.
-        summary_sort_column: The column to sort benchmarks by on leaderboard
+
+    Attributes:
+        summary_sort_column: The column or columns to sort benchmarks by on the leaderboard.
 
     Examples:
         >>> Benchmark(
@@ -332,6 +335,7 @@ class Benchmark:
         BenchmarkAggregation.TASK_TYPES,
     )
     show_zero_shot: bool = True
+    version: str | None = None
     # Sort column(s) for the leaderboard summary. ``None`` keeps the default
     # ``Rank (Borda)`` sort; a string or tuple of strings sorts by those
     # columns descending and adds a 1-indexed ``summary_rank_column`` rank.
@@ -342,6 +346,7 @@ class Benchmark:
 
     def __post_init__(self) -> None:
         seen_names: set[str] = set()
+        task_names = {task.metadata.name for task in self.tasks}
         for aggregation in self.aggregations:
             if not isinstance(aggregation, CustomGrouping):
                 continue
@@ -351,6 +356,13 @@ class Benchmark:
                     "Custom grouping names must be unique within a benchmark."
                 )
             seen_names.add(aggregation.name)
+            for group in aggregation.groups:
+                for task in group.tasks:
+                    if task.metadata.name not in task_names:
+                        raise ValueError(
+                            f"Custom group {aggregation.name}::{group.label} references "
+                            f"task {task.metadata.name!r} outside benchmark {self.name!r}."
+                        )
 
     @property
     def display_on_leaderboard(self) -> bool:
@@ -382,23 +394,42 @@ class Benchmark:
 
         return _build_per_task_pivot(pl_df)
 
-    def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
-        """Create summary table from a long polars pre-agg frame.
+    def _custom_group_cells(
+        self,
+        *,
+        task_names: set[str] | None = None,
+        language_matches: Callable[[str], bool] | None = None,
+    ) -> set[tuple[str, str, str]]:
+        """Selected benchmark cells, independent of which models have scores."""
+        if not any(isinstance(a, CustomGrouping) for a in self.aggregations):
+            return set()
+        return {
+            (task.metadata.name, subset, split)
+            for task in self.tasks
+            if task_names is None or task.metadata.name in task_names
+            for subset in task.hf_subsets
+            if language_matches is None
+            or any(
+                language_matches(code)
+                for code in task.metadata.hf_subsets_to_langscripts[subset]
+            )
+            for split in task.eval_splits
+        }
 
-        Thin wrapper around
-        [_create_summary_table][mteb.benchmarks._create_table._create_summary_table]
-        that forwards
-        [aggregations][mteb.benchmarks.benchmark.Benchmark.aggregations],
-        [summary_sort_column][mteb.benchmarks.benchmark.Benchmark.summary_sort_column],
-        and
-        [summary_rank_column][mteb.benchmarks.benchmark.Benchmark.summary_rank_column].
-        Called by the leaderboard app.
-        """
+    def _create_summary_table(
+        self,
+        pl_df: pl.DataFrame,
+        *,
+        selected_cells: set[tuple[str, str, str]] | None = None,
+    ) -> SummaryTable:
         from mteb.benchmarks._create_table import _create_summary_table
 
         return _create_summary_table(
             pl_df,
             aggregations=self.aggregations,
+            selected_cells=self._custom_group_cells()
+            if selected_cells is None
+            else selected_cells,
             sort_by=self.summary_sort_column,
             rank_column_name=self.summary_rank_column,
         )
@@ -469,7 +500,9 @@ class Benchmark:
                 collection_slug=existing_collection.slug
             )
 
-        existing_items = {item.item_id for item in collection.items}
+        existing_items = {
+            item.item_id for item in collection.items if item.item_type == "dataset"
+        }
 
         for task in self.tasks:
             tasks = (
@@ -580,18 +613,14 @@ class Benchmark:
             benchmark_config.merge(existing_eval) if existing_eval else benchmark_config
         )
 
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
-            tmp_file.write(benchmark_config.to_yaml())
-            tmp_file.flush()
-
-            huggingface_hub.upload_file(
-                path_or_fileobj=tmp_file.name,
-                path_in_repo=eval_file_name,
-                repo_id=self.benchmark_hf_repo,
-                repo_type="dataset",
-                commit_message="Add eval config",
-                create_pr=create_pr,
-            )
+        huggingface_hub.upload_file(
+            path_or_fileobj=benchmark_config.to_yaml().encode("utf-8"),
+            path_in_repo=eval_file_name,
+            repo_id=self.benchmark_hf_repo,
+            repo_type="dataset",
+            commit_message="Add eval config",
+            create_pr=create_pr,
+        )
 
     def _to_hf_eval_config(self) -> HFEvalMeta:
         return HFEvalMeta(
@@ -764,10 +793,15 @@ class RtebBenchmark(Benchmark):
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
 
-    def _create_summary_table(self, pl_df: pl.DataFrame) -> SummaryTable:
+    def _create_summary_table(
+        self,
+        pl_df: pl.DataFrame,
+        *,
+        selected_cells: set[tuple[str, str, str]] | None = None,
+    ) -> SummaryTable:
         if "is_public" in pl_df.columns:
             pl_df = pl_df.filter(pl.col("is_public"))
-        return super()._create_summary_table(pl_df)
+        return super()._create_summary_table(pl_df, selected_cells=selected_cells)
 
 
 @dataclass

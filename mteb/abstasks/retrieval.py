@@ -4,13 +4,14 @@ import json
 import logging
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from datasets import Dataset, DatasetDict, concatenate_datasets
 
 from mteb._create_dataloaders import _retrieval_texts
 from mteb._evaluators import RetrievalEvaluator
 from mteb._evaluators.retrieval_metrics import make_score_dict
+from mteb._ranking import rank_documents
 from mteb.models import (
     CrossEncoderProtocol,
     EncoderProtocol,
@@ -38,7 +39,7 @@ from .retrieval_dataset_loaders import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
     from typing import Self
 
     from mteb.models import (
@@ -52,20 +53,36 @@ if TYPE_CHECKING:
         RelevantDocumentsType,
         RetrievalOutputType,
         ScoresDict,
+        TopRankedDocumentsType,
     )
 
 logger = logging.getLogger(__name__)
 
 
 def _filter_queries_without_positives(
-    relevant_docs: RelevantDocumentsType, queries: QueryDatasetType
+    relevant_docs: RelevantDocumentsType,
+    queries: QueryDatasetType,
+    top_ranked: TopRankedDocumentsType | None = None,
 ) -> tuple[RelevantDocumentsType, QueryDatasetType]:
+    """Keep split queries with judgments and, for reranking, nonempty candidates."""
+    query_ids = set(queries["id"])
     _relevant_docs = {}
+    missing_candidates = 0
     for idx in relevant_docs:
         if len(relevant_docs[idx]) == 0:  # no relevant docs
             continue
+        if idx not in query_ids:  # not one of this split's queries
+            continue
+        if top_ranked is not None and not top_ranked.get(idx):
+            missing_candidates += 1
+            continue
         _relevant_docs[idx] = relevant_docs[idx]
 
+    if missing_candidates:
+        logger.warning(
+            "Queries excluded from scoring due to missing reranking candidates: %d",
+            missing_candidates,
+        )
     ids_to_keep = set(_relevant_docs.keys())
     indices = [i for i, id_ in enumerate(queries["id"]) if id_ in ids_to_keep]
     queries = queries.select(indices)
@@ -88,6 +105,10 @@ class AbsTaskRetrieval(AbsTask):
         k_values: A sequence of integers representing the k values for evaluation metrics.
         skip_first_result: If True, the first result is skipped during evaluation
         abstask_prompt: Prompt to use for the task for instruction model if not prompt is provided in TaskMetadata.prompt.
+        query_prompt_type: Prompt type the model gets when encoding queries. Set it to `PromptType.document` (or
+            `document_prompt_type` to `PromptType.query`) for symmetric tasks, or to `None` to encode without a
+            prompt type. Passed to the model's `index` and `search`; cross-encoders ignore it.
+        document_prompt_type: Prompt type the model gets when encoding documents. See `query_prompt_type`.
     """
 
     ignore_identical_ids: bool = False
@@ -98,9 +119,12 @@ class AbsTaskRetrieval(AbsTask):
     _support_search: bool = True
     _previous_results_model_meta: dict[str, Any] | None = None
     skip_first_result: bool = False
+    query_prompt_type: PromptType | None = PromptType.query
+    document_prompt_type: PromptType | None = PromptType.document
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.k_values = tuple(sorted(set(self.k_values)))
         self._top_k: int = max(self.k_values)
 
     def convert_v1_dataset_format_to_v2(
@@ -334,12 +358,20 @@ class AbsTaskRetrieval(AbsTask):
         Returns:
             Dictionary of evaluation scores
         """
-        # ensure queries format (see #3030)
+        # Keep the original split intact for evaluations with different candidates.
+        data_split = data_split.copy()
         data_split["relevant_docs"], data_split["queries"] = (
             _filter_queries_without_positives(
-                data_split["relevant_docs"], data_split["queries"]
+                data_split["relevant_docs"],
+                data_split["queries"],
+                data_split["top_ranked"],
             )
         )
+        if not data_split["relevant_docs"]:
+            raise ValueError(
+                f"No queries remain for {self.metadata.name} ({hf_subset=}, {hf_split=}) "
+                "after filtering empty judgments and missing reranking candidates."
+            )
         retriever = RetrievalEvaluator(
             corpus=data_split["corpus"],
             queries=data_split["queries"],
@@ -356,6 +388,8 @@ class AbsTaskRetrieval(AbsTask):
                 + int(self.skip_first_result)
             ),
             timer=timer,
+            query_prompt_type=self.query_prompt_type,
+            document_prompt_type=self.document_prompt_type,
             **kwargs,
         )
 
@@ -383,6 +417,7 @@ class AbsTaskRetrieval(AbsTask):
                 results,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -403,6 +438,7 @@ class AbsTaskRetrieval(AbsTask):
                 mrr,
                 naucs_mrr,
                 hit_rate,
+                classification,
             ) = retriever.evaluate(
                 data_split["relevant_docs"],
                 results,
@@ -429,6 +465,7 @@ class AbsTaskRetrieval(AbsTask):
             naucs_mrr=naucs_mrr,
             hit_rate=hit_rate,
             task_scores=task_specific_scores,
+            classification=classification,
             previous_results_model_meta=self._previous_results_model_meta,
         )
 
@@ -473,7 +510,7 @@ class AbsTaskRetrieval(AbsTask):
             queries = None
             corpus = None
             relevant_docs = {}
-            top_ranked = {}
+            top_ranked = None
             query_ids = set()
             corpus_id_list = []
             corpus_ids = set()
@@ -505,10 +542,14 @@ class AbsTaskRetrieval(AbsTask):
                 )
 
                 if "top_ranked" in split_data and split_data["top_ranked"] is not None:
+                    if top_ranked is None:
+                        top_ranked = {}
                     top_ranked.update(
                         {
-                            f"{split}_{hf_subset}_{k}": v
-                            for k, v in split_data["top_ranked"].items()
+                            f"{split}_{hf_subset}_{qid}": [
+                                f"{split}_{hf_subset}_{doc_id}" for doc_id in candidates
+                            ]
+                            for qid, candidates in split_data["top_ranked"].items()
                         }
                     )
             if queries is None or corpus is None:
@@ -606,8 +647,8 @@ class AbsTaskRetrieval(AbsTask):
             relevant_docs, query_ids, corpus_ids, black_or_white_doc_ids
         )
         top_ranked_statistics = (
-            calculate_top_ranked_statistics(top_ranked, num_queries)
-            if top_ranked is not None and num_queries and len(top_ranked) > 0
+            calculate_top_ranked_statistics(top_ranked, query_ids, relevant_docs)
+            if top_ranked is not None and query_ids
             else None
         )
 
@@ -636,85 +677,51 @@ class AbsTaskRetrieval(AbsTask):
     ) -> None:
         self.convert_v1_dataset_format_to_v2(num_proc)
 
-        def _push_section(
-            data: dict[str, RetrievalSplitData],
-            subset_item: Literal["corpus", "queries", "relevant_docs", "top_ranked"],
-            hf_subset_name: str,
-            converter: Callable[[Any, Any], dict[str, Any]] | None = None,
-        ) -> None:
-            """Helper function to push dataset
+        def push(subset: str, section: str, splits: DatasetDict) -> None:
+            config = section if subset == "default" else f"{subset}-{section}"
+            splits.push_to_hub(
+                repo_name,
+                config,
+                commit_message=f"Add {config}",
+                num_proc=num_proc,
+                **kwargs,
+            )
 
-            Args:
-                data: Dataset with all items
-                subset_item: Select which part to take. E. g. corpus, queries etc
-                hf_subset_name: Name of the current item on HF
-                converter: Function to convert dict to datasets format
-            """
-            sections = DatasetDict()
-            for split, split_data in data.items():
-                subset_data = split_data.get(subset_item)
-                # skip empty instructions and top ranked
-                if subset_data is None:
-                    continue
-                if isinstance(subset_data, Dataset):
-                    sections[split] = subset_data
-                elif converter is not None:
-                    sections[split] = Dataset.from_list(
-                        [converter(idx, item) for idx, item in subset_data.items()]
-                    )
-                else:
-                    raise ValueError(
-                        f"Unexpected subset item type {subset_item} without converter"
-                    )
-            if len(sections) > 0:
-                sections.push_to_hub(
-                    repo_name,
-                    hf_subset_name,
-                    commit_message=f"Add {hf_subset_name}-{subset_item}",
-                    num_proc=num_proc,
-                    **kwargs,
+        for subset, data in self.dataset.items():
+            logger.info(f"Converting {subset} of {self.metadata.name}")
+            queries = DatasetDict()
+            corpus = DatasetDict()
+            qrels = DatasetDict()
+            top_ranked = DatasetDict()
+            for split, values in data.items():
+                queries[split] = values["queries"]
+                corpus[split] = values["corpus"]
+
+                query_ids: list[str] = []
+                corpus_ids: list[str] = []
+                scores: list[int] = []
+                for query_id, docs in values["relevant_docs"].items():
+                    query_ids.extend([query_id] * len(docs))
+                    corpus_ids.extend(docs)
+                    scores.extend(docs.values())
+                qrels[split] = Dataset.from_dict(
+                    {"query-id": query_ids, "corpus-id": corpus_ids, "score": scores}
                 )
 
-        for subset in self.dataset:
-            logger.info(f"Converting {subset} of {self.metadata.name}")
-            _push_section(
-                self.dataset[subset],
-                "queries",
-                f"{subset}-queries" if subset != "default" else "queries",
-            )
-            _push_section(
-                self.dataset[subset],
-                "corpus",
-                f"{subset}-corpus" if subset != "default" else "corpus",
-            )
-            # Handle relevant_docs separately since one entry expands to multiple records.
-            relevant_sections = DatasetDict()
-            for split, values in self.dataset[subset].items():
-                relevant_docs = values["relevant_docs"]
-                entries = []
-                for query_id, docs in relevant_docs.items():
-                    for doc_id, score in docs.items():
-                        entries.append(
-                            {
-                                "query-id": query_id,
-                                "corpus-id": doc_id,
-                                "score": score,
-                            }
-                        )
-                relevant_sections[split] = Dataset.from_list(entries)
-            relevant_sections.push_to_hub(
-                repo_name,
-                f"{subset}-qrels" if subset != "default" else "qrels",
-                commit_message=f"Add {subset}-qrels",
-                num_proc=num_proc,
-            )
+                candidates = values.get("top_ranked")
+                if candidates is not None:
+                    top_ranked[split] = Dataset.from_dict(
+                        {
+                            "query-id": list(candidates),
+                            "corpus-ids": list(candidates.values()),
+                        }
+                    )
 
-            _push_section(
-                self.dataset[subset],
-                "top_ranked",
-                f"{subset}-top_ranked" if subset != "default" else "top_ranked",
-                lambda idx, docs: {"query-id": idx, "corpus-ids": docs},
-            )
+            push(subset, "queries", queries)
+            push(subset, "corpus", corpus)
+            push(subset, "qrels", qrels)
+            if top_ranked:
+                push(subset, "top_ranked", top_ranked)
 
     def convert_to_reranking(
         self,
@@ -724,7 +731,7 @@ class AbsTaskRetrieval(AbsTask):
         """Converts a reranking task to re-ranking by loading predictions from previous model run where the `prediction_folder` was specified.
 
         Args:
-            top_ranked_path: Path to file or folder with the top ranked predictions.
+            top_ranked_path: Path to a prediction file or a folder containing exactly one matching file for this task, including subfolders.
             top_k: Number of results to load.
 
         Returns:
@@ -751,8 +758,14 @@ class AbsTaskRetrieval(AbsTask):
         if not self.data_loaded:
             self.load_data()
 
-        self._previous_results_model_meta = previous_results["mteb_model_meta"]
+        # `top_k` is included so that the cache can tell reranking depths apart
+        self._previous_results_model_meta = {
+            **previous_results["mteb_model_meta"],
+            "top_k": top_k,
+        }
 
+        # The first result is dropped after reranking, when the order may change.
+        candidate_limit = top_k + int(self.skip_first_result)
         for subset in self.dataset:
             for split in self.dataset[subset]:
                 top_ranked: RetrievalOutputType = previous_results[subset][split]
@@ -761,8 +774,16 @@ class AbsTaskRetrieval(AbsTask):
 
                 top_k_sorted = defaultdict(list)
                 for query_id, values in top_ranked.items():
-                    sorted_keys = sorted(values, key=lambda k: values[k], reverse=True)
-                    top_k_sorted[query_id] = sorted_keys[: self._top_k]
+                    # scoring drops a query's own id, so it must not take a slot here
+                    candidates = values
+                    if self.ignore_identical_ids:
+                        candidates = {k: v for k, v in values.items() if k != query_id}
+                    top_k_sorted[query_id] = [
+                        doc_id
+                        for doc_id, _ in rank_documents(
+                            candidates.items(), candidate_limit
+                        )
+                    ]
 
                 self.dataset[subset][split]["top_ranked"] = top_k_sorted
         return self

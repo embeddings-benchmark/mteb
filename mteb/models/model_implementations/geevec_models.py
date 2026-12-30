@@ -701,6 +701,7 @@ geevec_embeddings_1_0_lite = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     citation=None,
+    extra_requirements_groups=["transformers<5"],
 )
 
 geevec_embeddings_1_0 = ModelMeta(

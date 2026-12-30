@@ -74,38 +74,6 @@ def test_bf16_compression():
 
 
 @pytest.mark.parametrize(
-    ("level", "bits"), [(OutputDType.INT8, 8), (OutputDType.INT4, 4)]
-)
-def test_int_compression(level: OutputDType, bits: int):
-    model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = CompressionWrapper(model, level)
-    embeddings = wrapper.encode(
-        task_texts,
-        task_metadata=task_metadata,
-        hf_split="test",
-        hf_subset="test",
-    )
-    assert torch.max(embeddings) <= 2**bits / 2
-    assert torch.min(embeddings) >= -(2**bits) / 2
-
-
-@pytest.mark.parametrize(
-    ("level", "bits"), [(OutputDType.UINT8, 8), (OutputDType.UINT4, 4)]
-)
-def test_uint_compression(level: OutputDType, bits: int):
-    model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = CompressionWrapper(model, level)
-    embeddings = wrapper.encode(
-        task_texts,
-        task_metadata=task_metadata,
-        hf_split="test",
-        hf_subset="test",
-    )
-    assert torch.max(embeddings) <= 2**bits
-    assert torch.min(embeddings) >= 0
-
-
-@pytest.mark.parametrize(
     "level",
     [OutputDType.INT8, OutputDType.UINT8, OutputDType.INT4, OutputDType.UINT4],
 )
@@ -138,6 +106,44 @@ def test_integer_compression_constant_dimension(level: OutputDType):
         quantized = wrapper._quantize_embeddings(embeddings)
 
     assert torch.isfinite(quantized[:, 1]).all()
+
+
+@pytest.mark.parametrize(
+    ("level", "bits"),
+    [
+        (OutputDType.INT8, 8),
+        (OutputDType.UINT8, 8),
+        (OutputDType.INT4, 4),
+        (OutputDType.UINT4, 4),
+    ],
+)
+def test_integer_compression_keeps_embedding_scale(level: OutputDType, bits: int):
+    """Each call uses its own thresholds, so results must be comparable across calls."""
+    wrapper = CompressionWrapper(mteb.get_model("mteb/baseline-random-encoder"), level)
+    rng = torch.Generator().manual_seed(0)
+    # an offset and a different spread per dimension, as in real embeddings
+    embeddings = torch.randn(1000, 8, generator=rng) * torch.arange(1, 9) + 3
+
+    quantized = wrapper._quantize_embeddings(embeddings)
+
+    value_range = embeddings.max(dim=0).values - embeddings.min(dim=0).values
+    half_step = value_range / (2**bits - 1) / 2
+    assert ((quantized - embeddings).abs() <= half_step + 1e-4).all()
+    assert all(len(dim.unique()) <= 2**bits for dim in quantized.T)
+
+
+@pytest.mark.parametrize(
+    "level",
+    [OutputDType.INT8, OutputDType.UINT8, OutputDType.INT4, OutputDType.UINT4],
+)
+def test_integer_compression_single_input_is_unchanged(level: OutputDType):
+    """The last corpus chunk can hold one document, which must stay searchable."""
+    wrapper = CompressionWrapper(mteb.get_model("mteb/baseline-random-encoder"), level)
+    embeddings = torch.tensor([[0.3, -0.2, 0.9]])
+
+    quantized = wrapper._quantize_embeddings(embeddings)
+
+    torch.testing.assert_close(quantized, embeddings)
 
 
 def test_binary_compression():

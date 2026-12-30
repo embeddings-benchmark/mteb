@@ -146,7 +146,7 @@ CLIP_ViT_L_14_DataComp_XL_s13B_b90K = ModelMeta(
         # DataComp-1B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_B_32_DataComp_XL_s13B_b90K = ModelMeta(
@@ -174,7 +174,7 @@ CLIP_ViT_B_32_DataComp_XL_s13B_b90K = ModelMeta(
         # DataComp-1B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_B_16_DataComp_XL_s13B_b90K = ModelMeta(
@@ -202,7 +202,7 @@ CLIP_ViT_B_16_DataComp_XL_s13B_b90K = ModelMeta(
         # DataComp-1B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_bigG_14_laion2B_39B_b160k = ModelMeta(
@@ -230,7 +230,7 @@ CLIP_ViT_bigG_14_laion2B_39B_b160k = ModelMeta(
         # 2 Billion sample English subset of LAION-5B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_g_14_laion2B_s34B_b88K = ModelMeta(
@@ -258,7 +258,7 @@ CLIP_ViT_g_14_laion2B_s34B_b88K = ModelMeta(
         # 2 Billion sample English subset of LAION-5B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_H_14_laion2B_s32B_b79K = ModelMeta(
@@ -286,7 +286,7 @@ CLIP_ViT_H_14_laion2B_s32B_b79K = ModelMeta(
         # 2 Billion sample English subset of LAION-5B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_L_14_laion2B_s32B_b82K = ModelMeta(
@@ -314,7 +314,7 @@ CLIP_ViT_L_14_laion2B_s32B_b82K = ModelMeta(
         # 2 Billion sample English subset of LAION-5B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )
 
 CLIP_ViT_B_32_laion2B_s34B_b79K = ModelMeta(
@@ -342,5 +342,5 @@ CLIP_ViT_B_32_laion2B_s34B_b79K = ModelMeta(
         # 2 Billion sample English subset of LAION-5B
     ),
     citation=OPENCLIP_CITATION,
-    extra_requirements_groups=["open_clip_torch"],
+    extra_requirements_groups=["open_clip_torch>=2.31.0,<5"],
 )

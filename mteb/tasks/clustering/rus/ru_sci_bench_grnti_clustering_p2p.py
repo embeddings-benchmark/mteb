@@ -24,7 +24,7 @@ class RuSciBenchGRNTIClusteringP2P(AbsTaskClustering):
         date=("1999-01-01", "2024-01-01"),
         domains=["Academic", "Written"],
         task_subtypes=["Thematic clustering"],
-        license="not specified",
+        license="mit",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

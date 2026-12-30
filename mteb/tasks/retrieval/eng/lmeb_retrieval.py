@@ -320,7 +320,7 @@ class ReMe(AbsTaskRetrieval):
             for variant, subsets in _REME_VARIANTS.items()
             for subset in subsets
         },
-        reference="https://github.com/agentscope-ai/ReMe/tree/main/docs/library/paper_data/task",
+        reference="https://github.com/agentscope-ai/ReMe",
         license="apache-2.0",
         domains=_PROCEDURAL_DOMAINS,
         task_subtypes=["Code retrieval"],

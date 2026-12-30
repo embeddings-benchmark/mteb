@@ -46,7 +46,8 @@ embedding_nandi_150m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-150M",
-    extra_requirements_groups=["embedding-nandi"],
+    # versions the model card was tested with
+    extra_requirements_groups=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
 )
 
 embedding_nandi_450m = ModelMeta(
@@ -73,5 +74,5 @@ embedding_nandi_450m = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="FrontiersMind/NandiBERT-450M",
-    extra_requirements_groups=["embedding-nandi"],
+    extra_requirements_groups=["sentence-transformers>=6.1.0", "transformers>=5.20.2"],
 )

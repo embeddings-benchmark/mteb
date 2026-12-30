@@ -185,7 +185,7 @@ class ChopperWrapper:
 
 
 chopper_031b = ModelMeta(
-    extra_requirements_groups=["chopper"],
+    extra_requirements_groups=["chopper-rag>=0.1.10,<0.2.0"],
     loader=ChopperWrapper,
     name="wiiiktor/chopper-0.31B",
     revision="d551e53419da0169ebfea7b1eb99177c788c4f2d",

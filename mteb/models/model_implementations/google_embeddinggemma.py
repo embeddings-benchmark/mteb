@@ -77,7 +77,7 @@ embedding_gemma_300m = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=1155,
     citation=EMBEDDING_GEMMA_CITATION,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
 )
 
 
@@ -502,6 +502,9 @@ class EmbeddingGemma2Wrapper(SentenceTransformerEncoderWrapper):
             max_frames=max_frames,
             **kwargs,
         )
+        # The collator already samples the frames; sampling again indexes past them.
+        processing_kwargs = self.model[0].processing_kwargs
+        processing_kwargs.setdefault("video", {})["do_sample_frames"] = False
         # Templates are written into the batch text in encode(). Disable both mteb's
         # model_prompts and the model's built-in "query"/"document" prompts, which
         # SentenceTransformer.encode_query/encode_document would otherwise prepend as well.
@@ -668,5 +671,5 @@ embedding_gemma_2 = ModelMeta(
       url={https://arxiv.org/abs/2610.37364},
 }
 """,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
 )

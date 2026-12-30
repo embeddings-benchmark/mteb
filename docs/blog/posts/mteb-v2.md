@@ -30,7 +30,7 @@ While all of these contributions to the package naturally had a huge positive im
 
 ### So what has changed?
 
-This section gives an overview of the new features added in v2. Below we give an overview of changes following by detailed examples. If you are hungering for more information, do check out the [documentation](https://embeddings-benchmark.github.io/mteb/)
+This section gives an overview of the new features added in v2. Below we give an overview of changes following by detailed examples. If you are hungering for more information, do check out the [documentation](../../index.md)
 
 - [Easier evaluation using `mteb.evaluate`](#easier-evaluation)
 - [Easier caching and results loading using the `ResultCache`](#better-local-and-online-caching)
@@ -54,7 +54,7 @@ This section gives an overview of the new features added in v2. Below we give an
 
 ### Easier evaluation
 
-Evaluations are now a lot easier using [`mteb.evaluate`](https://embeddings-benchmark.github.io/mteb/api/evaluation/#mteb.evaluate),
+Evaluations are now a lot easier using [`mteb.evaluate`][mteb.evaluate],
 
 ```py
 model = mteb.get_model("model_name")  # load reference implementation if it exists
@@ -64,7 +64,7 @@ results = mteb.evaluate(model, tasks)
 ```
 
 ### Better local and online caching
-The new [`mteb.ResultCache`](https://embeddings-benchmark.github.io/mteb/api/results/#mteb.cache.ResultCache) makes managing the cache notably easier:
+The new [`mteb.ResultCache`][mteb.cache.ResultCache] makes managing the cache notably easier:
 ```py
 from mteb.cache import ResultCache
 
@@ -87,7 +87,7 @@ results = mteb.evaluate(model, tasks, cache=cache)
 
 ### Multimodal Input format
 
-Models in mteb who implements the [`Encoder`](https://embeddings-benchmark.github.io/mteb/api/model/#mteb.models.EncoderProtocol) protocol now supports multimodal input With the model protocol roughly looking like so:
+Models in mteb who implements the [`Encoder`][mteb.models.EncoderProtocol] protocol now supports multimodal input With the model protocol roughly looking like so:
 
 ```py
 class EncoderProtocol(Protocol): # simplified
@@ -101,25 +101,25 @@ Not only does this allow more efficient loading using the torch dataloader, but 
 batch_input: BatchedInput = {
     "text": list[str],
     "images": list[PIL.Image],
-    "audio": list[list[audio]],  # upcoming
+    "audio": list[list[audio]],
     # + optional fields such as document title
 }
 ```
 
 Where `text` is a batch of texts and `list[images]` is a batch for that texts. This e.g. allows markdown documents with multiple figures like so:
 
-> As you see in the following figure [figure 1](image_1) there is a correlation between A and B.
+> As you see in the following figure `[figure 1](image_1)` there is a correlation between A and B.
 
 <details>
 <summary>More examples of inputs</summary>
 
-1. **[`TextInput`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.TextInput)**
+1. **[`TextInput`][mteb.types._encoder_io.TextInput]**
    For pure text inputs.
 
    ```python
    {"text": ["This is a sample text.", "Another text."]}
    ```
-2. **[`CorpusInput`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.CorpusInput)**
+2. **[`CorpusInput`][mteb.types._encoder_io.CorpusInput]**
    For corpus-style inputs with titles and bodies.
 
    ```python
@@ -129,7 +129,7 @@ Where `text` is a batch of texts and `list[images]` is a batch for that texts. T
        "body": ["Body 1", "Body 2"],
    }
    ```
-3. **[`QueryInput`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.QueryInput)**
+3. **[`QueryInput`][mteb.types._encoder_io.QueryInput]**
    For query–instruction pairs, typically used in retrieval or question answering tasks. Queries and instructions are combined with the model's instruction template.
 
    ```python
@@ -145,13 +145,13 @@ Where `text` is a batch of texts and `list[images]` is a batch for that texts. T
        ],
    }
    ```
-4. **[`ImageInput`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.ImageInput)**
+4. **[`ImageInput`][mteb.types._encoder_io.ImageInput]**
    For visual inputs consisting of images.
 
    ```python
    {"image": [PIL.Image1, PIL.Image2]}
    ```
-5. **[`MultimodalInput`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.MultimodalInput)**
+5. **[`MultimodalInput`][mteb.types._encoder_io.MultimodalInput]**
    For combined text–image (multimodal) inputs.
 
    ```python
@@ -165,7 +165,7 @@ To see how to convert a legacy model see the [converting model](#converting-mode
 
 ### Better support for CrossEncoders
 
-Also, we've introduced a new [`CrossEncoderProtocol`](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types._encoder_io.MultimodalInput) for cross-encoders and now all cross-encoders have better support for evaluation:
+Also, we've introduced a new [`CrossEncoderProtocol`][mteb.models.CrossEncoderProtocol] for cross-encoders and now all cross-encoders have better support for evaluation:
 
 ```python
 
@@ -207,7 +207,7 @@ On HuggingFace this dataset should these subsets:
 
 ### Search Interface
 
-To make it easier to use MTEB for search, we have added a simple search interface using the new [`SearchProtocol`](https://embeddings-benchmark.github.io/mteb/api/model/#mteb.models.SearchProtocol):
+To make it easier to use MTEB for search, we have added a simple search interface using the new [`SearchProtocol`][mteb.models.SearchProtocol]:
 
 ```py
 class SearchProtocol(Protocol):
@@ -242,13 +242,13 @@ We're automatically wrapping `Encoder` and `CrossEncoder` models support `Search
 
 We've added a lot of new documentation to make it easier to get started with MTEB.
 
-- You can see api of our models in tasks in [API documentation](https://embeddings-benchmark.github.io/mteb/api/).
-- We've added a [getting started guide](https://embeddings-benchmark.github.io/mteb/) to help you get started with MTEB.
-- You can see implemented [tasks](https://embeddings-benchmark.github.io/mteb/overview/available_tasks/retrieval/) and [models](https://embeddings-benchmark.github.io/mteb/overview/available_models/text/) in MTEB.
+- You can see api of our models in tasks in [API documentation](../../api/index.md).
+- We've added a [getting started guide](../../index.md) to help you get started with MTEB.
+- You can see implemented [tasks](../../overview/available_tasks/retrieval.md) and [models](../../overview/available_models/text.md) in MTEB.
 
 ### Better support for loading and comparing results
 
-The new [`ResultCache`](https://embeddings-benchmark.github.io/mteb/api/results/#mteb.cache.ResultCache) also makes it easier to load, inspect and compare both local and online results:
+The new [`ResultCache`][mteb.cache.ResultCache] also makes it easier to load, inspect and compare both local and online results:
 
 ```py
 from mteb.cache import ResultCache
@@ -316,7 +316,7 @@ Example for reranking task:
 }
 ```
 
-Documentation for [the descriptive statistics types](https://embeddings-benchmark.github.io/mteb/api/types/#mteb.types.statistics).
+Documentation for [the descriptive statistics types][mteb.types.statistics].
 
 ### Saving Predictions
 
@@ -351,7 +351,7 @@ Result of prediction will be saved in `path/to/model_predictions/{task_name}_pre
 
 ### Support datasets v4
 
-With the new functionality for [reuploading datasets](https://embeddings-benchmark.github.io/mteb/api/task/?h=push_dataset_to_hub#mteb.AbsTask.push_dataset_to_hub) to the standard datasets Parquet format, we’ve reuploaded all tasks with `trust_remote_code`, and MTEB now fully supports Datasets v4.
+With the new functionality for [reuploading datasets][mteb.AbsTask.push_dataset_to_hub] to the standard datasets Parquet format, we’ve reuploaded all tasks with `trust_remote_code`, and MTEB now fully supports Datasets v4.
 
 ## Upgrading from v1
 
@@ -440,7 +440,7 @@ Of course, it will be more efficient if you work directly with the dataloader.
 
 ### Reuploading datasets
 
-If your dataset is in old format, or you want to reupload it to the new Parquet format, you can do so using the new [`push_dataset_to_hub`](https://embeddings-benchmark.github.io/mteb/api/task/?h=push_dataset_to_hub#mteb.AbsTask.push_dataset_to_hub) method:
+If your dataset is in old format, or you want to reupload it to the new Parquet format, you can do so using the new [`push_dataset_to_hub`][mteb.AbsTask.push_dataset_to_hub] method:
 
 ```py
 import mteb

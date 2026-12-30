@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field, model_validator
 
 from mteb.types import (
     Languages,
+    Modalities,
 )
 
 from .abstask import AbsTask
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
     from mteb.types import (
         ISOLanguageScript,
         Licenses,
-        Modalities,
         StrDate,
         StrURL,
     )
@@ -68,6 +68,7 @@ class AggregateTaskMetadata(TaskMetadata):
     type: TaskType
     eval_splits: list[str]
     eval_langs: Languages = Field(default_factory=list)
+    modalities: list[Modalities] = Field(default_factory=list)
     prompt: None = None  # ty: ignore[incompatible-mutable-override]
     reference: str | None = None
 
@@ -99,7 +100,7 @@ class AggregateTaskMetadata(TaskMetadata):
     def _compute_eval_langs(self) -> list[ISOLanguageScript]:
         langs = set()
         for task in self.tasks:
-            langs.update(set(task.metadata.bcp47_codes))
+            langs.update(task.bcp47_codes)
         return list(langs)
 
     def _compute_date(self) -> tuple[StrDate, StrDate] | None:

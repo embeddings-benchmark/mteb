@@ -168,6 +168,7 @@ def latex_to_text(s: str) -> str:
 def transliterate(s: str) -> str:
     s = s.replace("ø", "o").replace("Ø", "O").replace("ł", "l").replace("Ł", "L")
     s = s.replace("ß", "ss").replace("æ", "ae").replace("Æ", "AE").replace("đ", "d")
+    s = s.replace("ı", "i")
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
 
 
@@ -180,7 +181,7 @@ def first_author_family(authors: str) -> str:
     first = re.split(r"\s+and\s+", authors.strip(), maxsplit=1)[0].strip()
     if first.lower() == "others":
         return ""
-    if first.startswith("{") and first.endswith("}"):  # corporate author
+    if _is_braced(first):  # corporate author
         return latex_to_text(first)
     if "," in first:
         return latex_to_text(first.split(",", 1)[0])
@@ -297,18 +298,16 @@ def main() -> None:
         }
     )
 
-    # Reserve repository citation keys, excluding test fixtures and snapshots.
+    # Reserve keys across mteb and docs even when formatting a subset of files.
     repo_root = Path(__file__).resolve().parents[2]
     registry_files = set(files)
-    for directory, subdirs, filenames in os.walk(repo_root):
-        subdirs[:] = [
-            name for name in subdirs if not name.startswith(".") and name != "tests"
-        ]
-        registry_files.update(
-            Path(directory) / name
-            for name in filenames
-            if Path(name).suffix in {".py", ".bib", ".md"}
-        )
+    for root in (repo_root / "mteb", repo_root / "docs"):
+        for directory, _, filenames in os.walk(root):
+            registry_files.update(
+                Path(directory) / name
+                for name in filenames
+                if Path(name).suffix in {".py", ".bib", ".md"}
+            )
     # pass 1: (old key, title) -> proposed key
     proposed: dict[tuple[str, str], str] = {}
     skipped: dict[str, str] = {}
@@ -381,6 +380,21 @@ def _letters(i: int) -> str:
         i, r = divmod(i - 1, 26)
         s = chr(97 + r) + s
     return s
+
+
+def _is_braced(s: str) -> bool:
+    """Whether s is a single brace group, as in {World Health Organization}."""
+    if not s.startswith("{"):
+        return False
+    depth = 0
+    for i, char in enumerate(s):
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return i == len(s) - 1
+    return False
 
 
 if __name__ == "__main__":

@@ -242,7 +242,7 @@ videomae_base = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 videomae_large = ModelMeta(
@@ -271,7 +271,7 @@ videomae_large = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 videomae_base_finetuned_kinetics = ModelMeta(
@@ -300,5 +300,5 @@ videomae_base_finetuned_kinetics = ModelMeta(
     model_type=["dense"],
     citation=_VIDEOMAE_CITATION,
     contacts=None,
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

@@ -1,0 +1,112 @@
+{
+    "test": {
+        "num_samples": 375,
+        "num_queries": 216,
+        "num_documents": 159,
+        "number_of_characters": 2376,
+        "documents_text_statistics": null,
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": {
+            "total_duration_seconds": 4479.182893592489,
+            "total_frames": 125791,
+            "min_width": 134,
+            "average_width": 415.5974842767296,
+            "max_width": 426,
+            "min_height": 240,
+            "average_height": 240.0,
+            "max_height": 240,
+            "min_duration_seconds": 1,
+            "average_duration_seconds": 28.170961594921312,
+            "max_duration_seconds": 166.0326993660327,
+            "unique_videos": 159,
+            "average_fps": 28.11949685534591,
+            "fps": {
+                "30": 107,
+                "24": 28,
+                "25": 23,
+                "14": 1
+            },
+            "min_resolution": [
+                134,
+                240
+            ],
+            "average_resolution": [
+                415.5974842767296,
+                240.0
+            ],
+            "max_resolution": [
+                426,
+                240
+            ],
+            "resolutions": {
+                "426x240": 150,
+                "134x240": 2,
+                "360x240": 1,
+                "136x240": 2,
+                "320x240": 4
+            }
+        },
+        "queries_text_statistics": {
+            "total_text_length": 2376,
+            "min_text_length": 8,
+            "average_text_length": 11.0,
+            "max_text_length": 13,
+            "unique_texts": 4
+        },
+        "queries_image_statistics": null,
+        "queries_audio_statistics": null,
+        "queries_video_statistics": {
+            "total_duration_seconds": 6937.434449816483,
+            "total_frames": 194716,
+            "min_width": 320,
+            "average_width": 424.037037037037,
+            "max_width": 426,
+            "min_height": 240,
+            "average_height": 240.0,
+            "max_height": 240,
+            "min_duration_seconds": 2.002,
+            "average_duration_seconds": 32.11775208248372,
+            "max_duration_seconds": 166.0326993660327,
+            "unique_videos": 54,
+            "average_fps": 27.944444444444443,
+            "fps": {
+                "30": 136,
+                "24": 44,
+                "25": 36
+            },
+            "min_resolution": [
+                320,
+                240
+            ],
+            "average_resolution": [
+                424.037037037037,
+                240.0
+            ],
+            "max_resolution": [
+                426,
+                240
+            ],
+            "resolutions": {
+                "426x240": 212,
+                "320x240": 4
+            }
+        },
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 225,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0416666666666667,
+            "max_relevant_docs_per_query": 2,
+            "unique_relevant_docs": 94,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 864,
+            "min_top_ranked_per_query": 4,
+            "average_top_ranked_per_query": 4.0,
+            "max_top_ranked_per_query": 4
+        }
+    }
+}

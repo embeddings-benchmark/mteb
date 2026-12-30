@@ -183,7 +183,8 @@ openembed_0p8b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
+    # transformers<5.15 carries rotary offsets from an image batch into the next text-only batch
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )
 
 openembed_2b = ModelMeta(
@@ -215,7 +216,7 @@ openembed_2b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )
 
 openembed_4b = ModelMeta(
@@ -247,7 +248,7 @@ openembed_4b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )
 
 openembed_9b = ModelMeta(
@@ -279,5 +280,5 @@ openembed_9b = ModelMeta(
     training_datasets=OPENEMBED_TRAINING_DATASETS,
     citation=OPENEMBED_CITATION,
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["openembed"],
+    extra_requirements_groups=["sentence-transformers>=5.7.0", "transformers>=5.15.0"],
 )

@@ -146,7 +146,7 @@ mocov3_vit_base = ModelMeta(
     use_instructions=False,
     training_datasets=mocov3_training_datasets,
     citation=MOCOV3_CITATION,
-    extra_requirements_groups=["timm"],
+    extra_requirements_groups=["timm>=1.0.18,<1.1.0"],
 )
 
 mocov3_vit_large = ModelMeta(
@@ -172,5 +172,5 @@ mocov3_vit_large = ModelMeta(
     use_instructions=False,
     training_datasets=mocov3_training_datasets,
     citation=MOCOV3_CITATION,
-    extra_requirements_groups=["timm"],
+    extra_requirements_groups=["timm>=1.0.18,<1.1.0"],
 )

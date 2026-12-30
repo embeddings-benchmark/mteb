@@ -111,6 +111,7 @@ class AbsTaskPairClassification(AbsTask):
                 similarity_scores,
                 model,
                 prediction_folder,
+                encode_kwargs=encode_kwargs,
                 hf_subset=hf_subset,
                 hf_split=hf_split,
             )
@@ -282,15 +283,18 @@ class AbsTaskPairClassification(AbsTask):
         Returns:
             The metrics for the given scores and labels.
         """
-        acc, acc_threshold = self._find_best_acc_and_threshold(
-            scores, labels, high_score_more_similar
+        rows = sorted(
+            zip(scores, labels, strict=True),
+            key=lambda x: x[0],
+            reverse=high_score_more_similar,
         )
+        acc, acc_threshold = self._find_best_acc_and_threshold(rows, labels)
         (
             f1,
             precision,
             recall,
             f1_threshold,
-        ) = self._find_best_f1_and_threshold(scores, labels, high_score_more_similar)
+        ) = self._find_best_f1_and_threshold(rows, labels)
         ap = average_precision_score(
             labels, np.array(scores) * (1 if high_score_more_similar else -1)
         )
@@ -305,13 +309,9 @@ class AbsTaskPairClassification(AbsTask):
 
     def _find_best_acc_and_threshold(  # noqa: PLR6301
         self,
-        scores: list[float],
+        rows: list[tuple[float, Any]],
         labels: NDArray[np.int64],
-        high_score_more_similar: bool,
     ) -> tuple[float, float]:
-        rows = list(zip(scores, labels, strict=True))
-        rows = sorted(rows, key=lambda x: x[0], reverse=high_score_more_similar)
-
         positive_so_far = 0
         remaining_negatives = sum(labels == 0)
         # start from the threshold that predicts every pair as negative
@@ -339,14 +339,9 @@ class AbsTaskPairClassification(AbsTask):
 
     def _find_best_f1_and_threshold(  # noqa: PLR6301
         self,
-        scores: list[float],
+        rows: list[tuple[float, Any]],
         labels: NDArray[np.int64],
-        high_score_more_similar: bool,
     ) -> tuple[float, float, float, float]:
-        rows = list(zip(scores, labels, strict=True))
-
-        rows = sorted(rows, key=lambda x: x[0], reverse=high_score_more_similar)
-
         best_f1 = best_precision = best_recall = 0.0
         threshold = 0.0
         ncorrect = 0

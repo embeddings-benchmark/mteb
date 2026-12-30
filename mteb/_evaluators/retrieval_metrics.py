@@ -8,8 +8,10 @@ import numpy as np
 import pandas as pd
 import pytrec_eval
 from packaging.version import Version
+from sklearn import metrics as sk_metrics
 from sklearn.metrics import auc
 
+from mteb._ranking import check_scores, rank_documents
 from mteb.types import RetrievalEvaluationResult
 
 if TYPE_CHECKING:
@@ -25,6 +27,15 @@ logger = logging.getLogger(__name__)
 _DEFAULT_ABSTENTION_RATES = np.linspace(0, 1, 11)[:-1]
 
 
+def _top_hits_per_query(
+    results: Mapping[str, Mapping[str, float]], k_max: int
+) -> dict[str, list[tuple[str, float]]]:
+    return {
+        query_id: rank_documents(doc_scores.items(), k_max)
+        for query_id, doc_scores in results.items()
+    }
+
+
 def mrr(
     qrels: RelevantDocumentsType,
     results: Mapping[str, Mapping[str, float]],
@@ -32,14 +43,8 @@ def mrr(
 ) -> dict[str, list[float]]:
     mrr_metrics = defaultdict(list)
 
-    k_max, top_hits = max(k_values), {}
-
-    for query_id, doc_scores in results.items():
-        # tie-break by doc id descending to match pytrec_eval; a score-only sort is
-        # stable, so tied docs kept dict insertion order and leaked into the rank (#5092)
-        top_hits[query_id] = sorted(
-            doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    k_max = max(k_values)
+    top_hits = _top_hits_per_query(results, k_max)
 
     for query_id in top_hits:
         query_relevant_docs = {
@@ -63,11 +68,9 @@ def recall_cap(
     capped_recall: dict[str, list[float | None]] = defaultdict(list)
 
     k_max = max(k_values)
+    top_hits_by_query = _top_hits_per_query(results, k_max)
 
-    for query_id, doc_scores in results.items():
-        top_hits = sorted(
-            doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    for query_id, top_hits in top_hits_by_query.items():
         query_relevant_docs = [
             doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0
         ]
@@ -96,11 +99,9 @@ def hole(
             annotated_corpus.add(doc_id)
 
     k_max = max(k_values)
+    top_hits_by_query = _top_hits_per_query(results, k_max)
 
-    for _, scores in results.items():
-        top_hits = sorted(
-            scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0:k_max]
+    for top_hits in top_hits_by_query.values():
         for k in k_values:
             hole_docs = [
                 row[0] for row in top_hits[0:k] if row[0] not in annotated_corpus
@@ -116,15 +117,11 @@ def top_k_accuracy(
 ) -> dict[str, list[float]]:
     top_k_acc = defaultdict(list)
 
-    k_max, top_hits = max(k_values), {}
-
-    for query_id, doc_scores in results.items():
-        top_hits[query_id] = [
-            item[0]
-            for item in sorted(
-                doc_scores.items(), key=lambda item: (item[1], item[0]), reverse=True
-            )[0:k_max]
-        ]
+    k_max = max(k_values)
+    top_hits = {
+        query_id: [item[0] for item in hits]
+        for query_id, hits in _top_hits_per_query(results, k_max).items()
+    }
 
     for query_id in top_hits:
         query_relevant_docs = {
@@ -141,18 +138,11 @@ def top_k_accuracy(
 def get_rank_from_dict(
     dict_of_results: dict[str, float], doc_id: str
 ) -> tuple[int, float]:
-    tuple_of_id_score = dict_of_results.items()
-    # tie-break by doc id descending, matching the other rank computations in this module
-    # (#5092); a score-only sort is stable, so a tied doc's rank followed dict insertion
-    # order and leaked into p-MRR, which weights rank as 1/rank
-    sorted_by_score = sorted(
-        tuple_of_id_score, key=lambda x: (x[1], x[0]), reverse=True
-    )
-    for i, (cur_doc_id, score) in enumerate(sorted_by_score):
+    for i, (cur_doc_id, score) in enumerate(rank_documents(dict_of_results.items())):
         if cur_doc_id == doc_id:
             return i + 1, score
 
-    return len(sorted_by_score) + 1, 0
+    return len(dict_of_results) + 1, 0
 
 
 def calculate_pmrr(
@@ -243,6 +233,7 @@ def evaluate_p_mrr_change(
             avg_mrr,
             naucs_mrr,
             hit_rate,
+            classification,
         ) = calculate_retrieval_scores(group, qrels_sep[name], k_values)
         # add these to the followir_scores with name prefix
         followir_scores[name] = make_score_dict(
@@ -255,6 +246,7 @@ def evaluate_p_mrr_change(
             naucs_mrr=naucs_mrr,
             hit_rate=hit_rate,
             task_scores={},
+            classification=classification,
         )
 
     return followir_scores
@@ -281,6 +273,7 @@ def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
     if not sim_scores:
         return {"max": 0.0, "std": 0.0, "diff1": 0.0}
 
+    check_scores(sim_scores)
     sim_scores_sorted = sorted(sim_scores)[::-1]
 
     cs_max = sim_scores_sorted[0]
@@ -358,7 +351,12 @@ def nauc(
 
         return abst_curve
 
-    if metrics.size == 0 or np.all(metrics == metrics[0]):
+    if (
+        metrics.size == 0
+        or np.isnan(conf_scores).any()
+        or np.isnan(metrics).any()
+        or np.all(metrics == metrics[0])
+    ):
         return np.nan
 
     abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
@@ -444,7 +442,7 @@ def robustness_at_10(
     return sum(robustness_scores) / len(robustness_scores)
 
 
-def make_score_dict(
+def make_score_dict(  # noqa: PLR0913
     *,
     ndcg: dict[str, float],
     _map: dict[str, float],
@@ -455,6 +453,7 @@ def make_score_dict(
     naucs_mrr: dict[str, float],
     hit_rate: dict[str, float],
     task_scores: dict[str, float],
+    classification: dict[str, float],
     previous_results_model_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     return {
@@ -463,7 +462,7 @@ def make_score_dict(
         **{f"recall_at_{k.split('@')[1]}": v for (k, v) in recall.items()},
         # For MTEB multichoice tasks, we report recall@1 as the main metric.
         # This follows how MTEB implements these tasks, and recall@1 here is equivalent to accuracy.
-        "accuracy": recall["Recall@1"],
+        **({"accuracy": recall["Recall@1"]} if "Recall@1" in recall else {}),
         **{f"precision_at_{k.split('@')[1]}": v for (k, v) in precision.items()},
         **{f"mrr_at_{k.split('@')[1]}": v for (k, v) in mrr.items()},
         **{
@@ -475,6 +474,7 @@ def make_score_dict(
             for k, v in naucs_mrr.items()
         },
         **{f"hit_rate_at_{k.split('@')[1]}": v for k, v in hit_rate.items()},
+        **classification,
         **task_scores,
         **(
             {"previous_results_model_meta": previous_results_model_meta}
@@ -571,9 +571,18 @@ def max_over_subqueries(
         new_qrels[query_id_base] = qrels[query_ids[-1]]  # all the same
 
     # now we have the new results, we can compute the scores
-    _, ndcg, _map, recall, precision, naucs, mrr, naucs_mrr, hit_rate = (
-        calculate_retrieval_scores(new_results, new_qrels, k_values)
-    )
+    (
+        _,
+        ndcg,
+        _map,
+        recall,
+        precision,
+        naucs,
+        mrr,
+        naucs_mrr,
+        hit_rate,
+        classification,
+    ) = calculate_retrieval_scores(new_results, new_qrels, k_values)
     score_dict = make_score_dict(
         ndcg=ndcg,
         _map=_map,
@@ -584,6 +593,7 @@ def max_over_subqueries(
         naucs_mrr=naucs_mrr,
         hit_rate=hit_rate,
         task_scores={},
+        classification=classification,
     )
     return {"max_over_subqueries_" + k: v for k, v in score_dict.items()}
 
@@ -603,6 +613,8 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         qrels,
         {map_string, ndcg_string, recall_string, precision_string, hit_rate_string},
     )
+    # Rank first so NaNs are rejected before trec_eval can silently score them.
+    mrr_scores = mrr(qrels, results, k_values)
     scores: dict[str, dict[str, float]] = evaluator.evaluate(results)
 
     (
@@ -616,12 +628,14 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         all_precisions,
         hit_rate,
     ) = parse_metrics_from_scores(scores, k_values)
-    mrr_scores = mrr(qrels, results, k_values)
 
+    # MRR shares the same query confidences but has a separate result field.
     naucs = evaluate_abstention(
-        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions}
+        results, {**all_ndcgs, **all_aps, **all_recalls, **all_precisions, **mrr_scores}
     )
-    naucs_mrr = evaluate_abstention(results, mrr_scores)
+    naucs_mrr = {
+        key: naucs.pop(key) for key in list(naucs) if key.startswith("nAUC_MRR@")
+    }
 
     avg_mrr = {k: sum(mrr_scores[k]) / len(mrr_scores[k]) for k in mrr_scores}
     return RetrievalEvaluationResult(
@@ -634,6 +648,7 @@ def calculate_retrieval_scores(  # noqa: PLR0914
         mrr=avg_mrr,
         naucs_mrr=naucs_mrr,
         hit_rate=hit_rate,
+        classification=classification_scores(qrels, results),
     )
 
 
@@ -650,8 +665,9 @@ def evaluate_abstention(
     Returns:
         A dictionary mapping metric names to their corresponding nAUC scores.
     """
-    all_sim_scores = [list(results[qid].values()) for qid in list(results.keys())]
-    all_conf_scores = [confidence_scores(sim_scores) for sim_scores in all_sim_scores]
+    all_conf_scores = [
+        confidence_scores(list(hits.values())) for hits in results.values()
+    ]
     conf_fcts = list(all_conf_scores[0].keys())
     all_conf_scores_ = {
         fct: np.array([x[fct] for x in all_conf_scores]) for fct in conf_fcts
@@ -664,3 +680,80 @@ def evaluate_abstention(
             naucs[f"nAUC_{metric_name}_{fct}"] = nauc(conf_scores, scores)
 
     return naucs
+
+
+def classification_scores(
+    qrels: RelevantDocumentsType,
+    results: Mapping[str, Mapping[str, float]],
+) -> dict[str, float]:
+    """Classification metrics treating the top-ranked document of each query as its predicted class.
+
+    The class of a query is its relevant document. If the top-ranked document is relevant, the query counts as
+    predicted correctly (so queries with several relevant documents are supported), otherwise the first relevant
+    document is the true class. Queries without results are always wrong. For binary AP, a missing positive
+    class ranks below retrieved scores, including zero and negative similarities.
+
+    Args:
+        qrels: Relevant documents of each query.
+        results: Scores of the retrieved documents of each query.
+
+    Returns:
+        `f1`, `precision`, `recall` (macro and weighted) and, if there are exactly two classes, `ap`. Empty if no
+        query has a relevant document.
+    """
+    true_labels: list[str] = []
+    predictions: list[str] = []
+    for query_id, relevant in qrels.items():
+        relevant_ids = [doc_id for doc_id, score in relevant.items() if score > 0]
+        if not relevant_ids:
+            continue
+        retrieved = results.get(query_id, {})
+        ranked = rank_documents(retrieved.items(), 1)
+        top = ranked[0][0] if ranked else None
+        true_labels.append(
+            top if top is not None and top in relevant_ids else relevant_ids[0]
+        )
+        predictions.append(top if top is not None else "")
+
+    if not true_labels:
+        # no query has a relevant document, so there are no classes to score
+        return {}
+
+    scores: dict[str, float] = {
+        "f1": sk_metrics.f1_score(
+            true_labels, predictions, average="macro", zero_division=0
+        ),
+        "f1_weighted": sk_metrics.f1_score(
+            true_labels, predictions, average="weighted", zero_division=0
+        ),
+        "precision": sk_metrics.precision_score(
+            true_labels, predictions, average="macro", zero_division=0
+        ),
+        "precision_weighted": sk_metrics.precision_score(
+            true_labels, predictions, average="weighted", zero_division=0
+        ),
+        "recall": sk_metrics.recall_score(
+            true_labels, predictions, average="macro", zero_division=0
+        ),
+        "recall_weighted": sk_metrics.recall_score(
+            true_labels, predictions, average="weighted", zero_division=0
+        ),
+    }
+
+    classes = sorted(set(true_labels))
+    if len(classes) == 2:
+        positive_class = classes[1]
+        missing_score = float(np.finfo(np.float64).min)
+        positive_scores = [
+            results.get(query_id, {}).get(positive_class, missing_score)
+            for query_id, relevant in qrels.items()
+            if any(score > 0 for score in relevant.values())
+        ]
+        binary_labels = [label == positive_class for label in true_labels]
+        scores["ap"] = sk_metrics.average_precision_score(
+            binary_labels, positive_scores, average="macro"
+        )
+        scores["ap_weighted"] = sk_metrics.average_precision_score(
+            binary_labels, positive_scores, average="weighted"
+        )
+    return scores

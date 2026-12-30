@@ -286,6 +286,7 @@ TaskCategory = Literal[
     "v2i",
     "it2c",
     "ia2c",
+    "ia2t",
 ]
 """The category of the task.
 
@@ -337,6 +338,7 @@ TaskCategory = Literal[
 46. v2i: video to image
 47. it2c: image+text to category
 48. ia2c: image+audio to category
+49. ia2t: image+audio to text
 """
 
 _MODALITY_CODES: dict[str, str] = {
@@ -725,6 +727,8 @@ class TaskMetadata(BaseModel):
             "i": "image",
             "a": "audio",
             "v": "video",
+            # categories (labels) are represented as text, e.g. the candidate labels of zero-shot classification
+            "c": "text",
         }
         if prompt_type == PromptType.query:
             return [

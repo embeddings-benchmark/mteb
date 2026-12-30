@@ -611,7 +611,8 @@ def _filter_task_rows(
         A copy of the task holding the filtered data.
 
     Raises:
-        NotImplementedError: If `task` aggregates other tasks, which hold the data instead.
+        NotImplementedError: If `task` aggregates other tasks, which hold the data instead, or if `task` is a
+            retrieval task and `cleaning_filter` compares against `reference_splits`.
         ValueError: If `task` holds none of the content `cleaning_filter` applies to, or if `splits` and `subsets`
             together match none of the task's splits.
         KeyError: If `columns` names a column the task does not declare.
@@ -622,6 +623,11 @@ def _filter_task_rows(
         raise NotImplementedError(
             f"'{task.metadata.name}' aggregates other tasks and holds no data of its own. Filter the tasks it "
             "aggregates instead, via its `tasks` attribute."
+        )
+    if isinstance(task, AbsTaskRetrieval) and cleaning_filter.reference_splits:
+        raise NotImplementedError(
+            f"`{cleaning_filter.name}` does not support `reference_splits` on '{task.metadata.name}': a retrieval "
+            "task commonly shares its corpus between splits by design."
         )
 
     # copy before loading, so that a task whose data is not loaded yet is left that way

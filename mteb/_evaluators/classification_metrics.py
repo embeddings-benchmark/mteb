@@ -58,6 +58,8 @@ def hamming_score(
     union = (y_true_bool | y_pred_bool).sum(axis=1)
 
     # Handle division by zero: when union is 0, both are all zeros, so score is 1.0
-    scores = np.where(union == 0, 1.0, intersection / union)
+    scores = np.divide(
+        intersection, union, out=np.ones_like(union, dtype=float), where=union != 0
+    )
 
     return float(scores.mean())

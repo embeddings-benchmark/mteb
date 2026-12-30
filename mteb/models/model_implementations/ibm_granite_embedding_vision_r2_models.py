@@ -218,6 +218,7 @@ class GraniteEmbeddingVisionR2(AbsEncoder):
 
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self._mteb_model_meta.modalities,
             fps=None,
             max_frames=None,
             num_frames=None,
@@ -283,5 +284,5 @@ granite_embedding_vision_r2 = ModelMeta(
     citation=GRANITE_VISION_R2_CITATION,
     contacts=["aashka-trivedi", "pawasthy", "hansolosan"],
     output_dtypes=OutputDType.BF16,
-    extra_requirements_groups=["image", "transformers-v5", "sentence-transformers-v6"],
+    extra_requirements_groups=["image", "transformers>=5", "sentence-transformers>=6"],
 )

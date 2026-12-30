@@ -43,6 +43,7 @@ MODALITIES: tuple[Modalities, ...] = get_args(Modalities)
 _DEPENDENCY_ERROR_PATTERNS = (
     "importerror",
     "modulenotfounderror",
+    "no module named",
     "dependencies",
     "install '",
 )

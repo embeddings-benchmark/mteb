@@ -190,5 +190,5 @@ wav2clip_zero = ModelMeta(
   url = {https://doi.org/10.1109/icassp43922.2022.9747669},
   year = {2022},
 }""",
-    extra_requirements_groups=["wav2clip"],
+    extra_requirements_groups=["wav2clip==0.1.0", "accelerate>=0.26.0"],
 )

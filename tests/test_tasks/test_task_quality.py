@@ -5,9 +5,15 @@ These tests are not perfect, but should encourage contributors to re-examine the
 
 import math
 import warnings
+from collections import Counter
 from typing import Any, cast
 
+import pytest
+
 from mteb.abstasks import AbsTask
+from mteb.abstasks.image.image_text_pair_classification import (
+    AbsTaskImageTextPairClassification,
+)
 from mteb.get_tasks import get_tasks
 from mteb.types.statistics import (
     AudioStatistics,
@@ -23,6 +29,9 @@ from mteb.types.statistics import (
 
 KNOWN_ISSUES: dict[str, list[str]] = {
     "short_text": [
+        "AfriMCQAIA2TEngRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIA2TRetrieval",  # a correct answer can be one character, such as a count
+        "AfriMCQAIT2TRetrieval",  # a correct answer can be one character, such as a count
         "ARCChallenge",
         "AVMemeExamVideoAudioCentricQA",
         "AVMemeExamVideoCentricQA",
@@ -121,6 +130,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "ESCIReranking",
         "EcomRetrieval",
         "EmitClassification",
+        "EnglishFinance4Retrieval",
         "FEVER",
         "FEVER-NL",
         "FEVER-VN",
@@ -163,6 +173,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HindiDiscourseClassification",
         "HotpotQA-Fa",
         "HumanConceptsClustering",  # single-word concept items (e.g. "Bat", "Cat") are intentionally short by design
+        "HumanConceptsClustering.v2",
         "IFIRFiQA",
         "IFIRFire",
         "IN22ConvBitextMining",
@@ -397,6 +408,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3FinanceFrRetrieval.v2",
         "Vidore3HrRetrieval.v2",
         "Vidore3IndustrialRetrieval.v2",
+        "Vidore3TelecomRetrieval.v2",
         # Vidore3*Reranking.v2: some pages have no extracted text (as Vidore3*Retrieval.v2)
         "Vidore3ComputerScienceBGEm3Reranking.v2",
         "Vidore3ComputerScienceBM25sReranking.v2",
@@ -416,12 +428,16 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "VisualNewsI2TRetrieval",
         "VisualNewsT2IRetrieval",
         "VizWizIT2TRetrieval",
@@ -436,6 +452,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WinoGrande",
         "WisesightSentimentClassification",
         "WisesightSentimentClassification.v2",
+        "MMAUProMiniAT2TReranking",  # original options include counts, single words and note names
+        "MMAUProAT2TReranking",  # original options include counts, single words and note names
         "XModBenchAT2TReranking",
         "XModBenchIT2TReranking",
         "XGlueWPRReranking",
@@ -457,6 +475,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
+        "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
@@ -513,6 +534,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CodeSearchNetRetrieval",
         "CodeTransOceanDL",
         "ColDeRReranking",  # controlled document pairs intentionally reuse text
+        "ConViSBenchVT2VReranking",  # the query text is one of four concept names, each paired with a different anchor video
         "Core17InstructionRetrieval",
         "CosQA",
         "CrisisMMDHumanitarianClassification",  # one tweet can pair with several separately annotated images
@@ -549,9 +571,12 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HiFiTTST2ARetrieval",
         "HinDialectClassification",
         "HumanConceptsClustering",  # small, fixed vocabulary of concept words repeats across categories
+        "HumanConceptsClustering.v2",
+        "ICIRIT2IRetrieval",  # one modification text is applied to many instances; every (image, text) query is unique
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
+        "INSPIREExpressoAT2ARetrieval",  # instructions recur across distinct reference recordings
         "IndicNLPNewsClassification",
         "IndonesianMongabayConservationClassification",
         "InfoSeekIT2ITRetrieval",
@@ -609,6 +634,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MintakaRetrieval",
         "MoisesDBStemCategoryAT2ARetrieval",  # query text is the stem's category (11), paired with a different song mix
         "MoisesDBStemInstrumentAT2ARetrieval",  # query text is the stem's instrument (38), paired with a different song mix
+        "MomentSeekerT2VEventLevelFullVideoRetrieval",  # MomentSeeker same question text asked about different target videos
+        "MomentSeekerT2VEventLevelReranking",  # MomentSeeker same question text asked about different target videos
+        "MomentSeekerTV2VEventLevelFullVideoRetrieval",  # MomentSeeker same question text asked about different target videos
+        "MomentSeekerTV2VEventLevelReranking",  # MomentSeeker same question text asked about different target videos
         "Moroco",
         "MultiSWEbenchRR",
         "MultilingualNanoDBPediaRetrieval",
@@ -741,20 +770,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "VizWizIT2TRetrieval",
         "VoyageMMarcoReranking",
         "WebFAQRetrieval",
@@ -769,6 +806,8 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
+        "MMAUProMiniAT2TReranking",  # short options and generic question wordings recur across distinct clips
+        "MMAUProAT2TReranking",  # short options and generic question wordings recur across distinct clips
         "XModBenchAT2IReranking",
         "XModBenchAT2TReranking",
         "XModBenchAT2VReranking",
@@ -930,10 +969,9 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
-        "AROCocoOrder",
-        "AROFlickrOrder",
-        "AROVisualAttribution",
-        "AROVisualRelation",
+        "AfriMCQAIA2TEngRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIA2TRetrieval",  # several questions are asked about one photograph by design
+        "AfriMCQAIT2TRetrieval",  # several questions are asked about one photograph by design
         "BioVITAA2IReranking",  # the species and genus subsets share one image index, so the cross-subset aggregate counts each image twice
         "BioVITAI2AReranking",
         "BioVITAI2TReranking",
@@ -949,6 +987,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FashionIQIT2IRetrieval",
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
+        "ICIRIT2IRetrieval",  # a query image is paired with several texts, and the release shares identical hard negatives between instances
         "ImageCoDeT2IRetrieval",
         "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
@@ -957,6 +996,12 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
+        "MomentSeekerTI2VEventLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions
+        "MomentSeekerTI2VEventLevelReranking",  # MomentSeeker same reference image reused for different questions
+        "MomentSeekerTI2VGlobalLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions
+        "MomentSeekerTI2VGlobalLevelReranking",  # MomentSeeker same reference image reused for different questions
+        "MomentSeekerTI2VObjectLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions
+        "MomentSeekerTI2VObjectLevelReranking",  # MomentSeeker same reference image reused for different questions
         "MomentSeekerTI2VRetrieval",
         "Multi30kI2TRetrieval",  # same 1k images are shared across the four language subsets by design
         "Multi30kT2IRetrieval",  # same 1k images are shared across the four language subsets by design
@@ -968,10 +1013,10 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "RParisMediumI2IRetrieval",
         "ReMuQIT2TRetrieval",
         "RealMMRAGFinSlidesRetrieval",
+        "RealMMRAGFinSlidesRetrieval.v2",
         "SOPI2IRetrieval",
         "SoundingEarthA2IRetrieval",
         "SoundingEarthI2ARetrieval",
-        "SugarCrepe",
         "VQA2IT2TRetrieval",
         # Vidore3*Reranking.v2: corpus is shared across the 6 language subsets
         "Vidore3ComputerScienceBGEm3Reranking.v2",
@@ -992,20 +1037,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
         "WebQAT2ITRetrieval",
         "WebVidCoVRIT2VRetrieval",
         "WITI2TRetrieval",  # images can recur across WIT records and languages
@@ -1043,6 +1096,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "VoxPopuliAccentPairClassification",  # pairs constructed combinatorially from a small pool of audio clips
     ],
     "duplicate_audio": [
+        "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
         "AmbientAcousticContext",
         "AmbientAcousticContextClustering",
@@ -1056,12 +1110,15 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "FSD2019Kaggle.v2",
         "GTZANGenre",  # repeated short clips sampled from the same tracks
         "GTZANGenreClustering",  # repeated short clips sampled from the same tracks
+        "INSPIREExpressoAT2ARetrieval",  # each reference recording has four different instructions
         "Kinetics400VA",  # multiple clips can share the same soundtrack/source video
         "Kinetics400VAZeroShot",
         "Kinetics600VA",
         "Kinetics600VAZeroShot",
         "Kinetics700VA",
         "Kinetics700VAZeroShot",
+        "MMAUProMiniAT2TReranking",  # the source asks several distinct questions about some clips
+        "MMAUProAT2TReranking",  # the source asks several distinct questions about some clips
         "NSynth",  # repeated notes across instrument/pitch/velocity combinations
         "NSynthInstrumentFamilyClustering",  # same upstream duplicate notes as NSynth
         "SpeechCommands",  # many repeated recordings of the same short command word
@@ -1081,10 +1138,16 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_video": [
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
+        "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
         "DenseWebVidCoVRVT2VRetrieval",  # multiple rows have same video with different instruction
         "InsAVE80KVT2VRetrieval",  # reverse couples re-release the same clip under two names
         "MMVUVideoCentricQA",
+        "MomentSeekerTV2VEventLevelFullVideoRetrieval",  # MomentSeeker same reference clip reused for different questions
+        "MomentSeekerTV2VEventLevelReranking",  # MomentSeeker same reference clip reused for different questions
+        "MomentSeekerTV2VGlobalLevelFullVideoRetrieval",  # MomentSeeker same reference clip reused for different questions
+        "MomentSeekerTV2VGlobalLevelReranking",  # MomentSeeker same reference clip reused for different questions
         "MomentSeekerTV2VRetrieval",
+        "OmniCVRVT2VRetrieval",  # multiple rows reuse the same source video with different modification instructions
         "StanfordI2VRetrieval",  # official 3,401-ID manifest contains 3,325 unique video contents
         "StanfordI2VVisualRetrieval",  # same official manifest as StanfordI2VRetrieval
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
@@ -1095,6 +1158,33 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XModBenchT2VReranking",
         "XModBenchVT2AReranking",
         "XModBenchVT2TReranking",
+    ],
+    # ViDoRe reranks the retriever's top 50 pages, which can miss some or all relevant pages.
+    "zero_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBGEm3Reranking.v2",
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+        "Vidore3FinanceEnBM25sReranking.v2",
+        "Vidore3FinanceFrBM25sReranking.v2",
+        "Vidore3HrBM25sReranking.v2",
+        "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3PharmaceuticalsBM25sReranking.v2",
+        "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+    ],
+    "missing_relevant_docs_in_top_ranked": [
+        "Vidore3ComputerScienceBGEm3Reranking.v2",
+        "Vidore3ComputerScienceBM25sReranking.v2",
+        "Vidore3EnergyBM25sReranking.v2",
+        "Vidore3FinanceEnBM25sReranking.v2",
+        "Vidore3FinanceFrBM25sReranking.v2",
+        "Vidore3HrBM25sReranking.v2",
+        "Vidore3IndustrialBM25sReranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3PharmaceuticalsBM25sReranking.v2",
+        "Vidore3PhysicsBM25sReranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
     ],
     "missing_qrel_corpus_ids": [
         "ArguAna",  # 5 missing qrel document IDs
@@ -1124,20 +1214,28 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "Vidore3IndustrialBGEm3Reranking.v2",
         "Vidore3IndustrialBM25sReranking.v2",
         "Vidore3IndustrialQwen3VLEmbedding2BReranking.v2",
+        "Vidore3NuclearBGEm3Reranking.v2",
+        "Vidore3NuclearBM25sReranking.v2",
+        "Vidore3NuclearQwen3VLEmbedding2BReranking.v2",
         "Vidore3PharmaceuticalsBGEm3Reranking.v2",
         "Vidore3PharmaceuticalsBM25sReranking.v2",
         "Vidore3PharmaceuticalsQwen3VLEmbedding2BReranking.v2",
         "Vidore3PhysicsBGEm3Reranking.v2",
         "Vidore3PhysicsBM25sReranking.v2",
         "Vidore3PhysicsQwen3VLEmbedding2BReranking.v2",
+        "Vidore3TelecomBGEm3Reranking.v2",
+        "Vidore3TelecomBM25sReranking.v2",
+        "Vidore3TelecomQwen3VLEmbedding2BReranking.v2",
         "Vidore3ComputerScienceNemotron35Embed8BReranking.v2",
         "Vidore3EnergyNemotron35Embed8BReranking.v2",
         "Vidore3FinanceEnNemotron35Embed8BReranking.v2",
         "Vidore3FinanceFrNemotron35Embed8BReranking.v2",
         "Vidore3HrNemotron35Embed8BReranking.v2",
         "Vidore3IndustrialNemotron35Embed8BReranking.v2",
+        "Vidore3NuclearNemotron35Embed8BReranking.v2",
         "Vidore3PharmaceuticalsNemotron35Embed8BReranking.v2",
         "Vidore3PhysicsNemotron35Embed8BReranking.v2",
+        "Vidore3TelecomNemotron35Embed8BReranking.v2",
     ],
     "relevant_docs_exceed_corpus": [
         "MSMARCO-FaHardNegatives",
@@ -1155,22 +1253,17 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SciDocsDecontaminated",  # retain 71 source queries with only zero-score judgments to reproduce the published evaluation
         "NeuCLIR2023Retrieval",  # 4 queries (2 fas, 1 rus, 1 zho) only have score-0 judgments in the original qrels
         "TwitterHjerneRetrieval",
+        "MomentSeekerT2VEventLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerT2VGlobalLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerT2VObjectLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTI2VEventLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTI2VGlobalLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTI2VObjectLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTV2VEventLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTV2VGlobalLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
+        "MomentSeekerTV2VObjectLevelReranking",  # paper protocol: queries with no IoU>=0.3 10 s chunk are kept and score 0
     ],
     "impossible_unique_count": [
-        # ImageTextPairClassification / vision-language compositionality
-        # benchmarks: text_statistics/image_statistics is computed over
-        # several candidates (distractors/permutations) per example, so
-        # num_samples (example count) isn't the right denominator -- the
-        # stats format has no field for "candidates per example" to fix this
-        # properly, unlike Retrieval's num_documents/num_queries.
-        "AROCocoOrder",  # multiple caption-order permutations per example
-        "AROFlickrOrder",  # multiple caption-order permutations per example
-        "AROVisualAttribution",  # correct + distractor attribution captions per example
-        "AROVisualRelation",  # correct + distractor relation captions per example
-        "ImageCoDe",  # multiple candidate images per example
-        "ImageCoDe.v2",  # multiple candidate images per example
-        "SugarCrepe",  # correct + hard-negative captions per example
-        "Winoground",  # exactly 2 texts and 2 images per example (400 samples -> 800 of each)
         # Genuine stats-generation inconsistency: unique_texts exceeds the
         # corpus/query count by a large, non-integer-multiple factor, not
         # explained by any known per-example packing -- num_documents/
@@ -1480,13 +1573,31 @@ def _label_or_score_field_quality(
 
     elif "min_top_ranked_per_query" in stats:
         top_ranked_stats = cast("TopRankedStatistics", stats)
-        if top_ranked_stats["min_top_ranked_per_query"] == 0:
-            return [
+        errors = []
+        missing = top_ranked_stats.get("num_queries_without_candidates")
+        if missing or top_ranked_stats["min_top_ranked_per_query"] == 0:
+            message = (
+                f"{name} ({split}) excludes {missing} judged queries from reranking because their candidate lists are missing or empty."
+                if missing
+                else f"{name} ({split}) has queries with zero top-ranked candidates in {field}"
+            )
+            errors.append((f"zero_top_ranked:{field}", message))
+        if top_ranked_stats.get("min_relevant_docs_in_top_ranked_per_query") == 0:
+            errors.append(
                 (
-                    f"zero_top_ranked:{field}",
-                    f"{name} ({split}) has queries with zero top-ranked candidates in {field}",
+                    f"zero_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has queries with no positively judged documents in their top-ranked candidates.",
                 )
-            ]
+            )
+        missing_docs = top_ranked_stats.get("num_relevant_docs_not_in_top_ranked")
+        if missing_docs:
+            errors.append(
+                (
+                    f"missing_relevant_docs_in_top_ranked:{field}",
+                    f"{name} ({split}) has {missing_docs} relevant query-document pairs missing from nonempty candidate lists.",
+                )
+            )
+        return errors
 
     return []
 
@@ -1497,6 +1608,8 @@ def _field_quality(
     field: str,
     stats: dict[str, Any],
     expected_count: int | None,
+    *,
+    check_duplicates: bool = True,
 ) -> list[tuple[str, str]]:
     unique_count: int | None = None
     modality: str | None = None
@@ -1525,7 +1638,8 @@ def _field_quality(
         errors = _label_or_score_field_quality(name, split, field, stats)
 
     if (
-        unique_count is not None
+        check_duplicates
+        and unique_count is not None
         and expected_count is not None
         and not _is_duplicate_check_exempt(field)
         and _is_duplicated(expected_count, unique_count)
@@ -1638,7 +1752,11 @@ def _audio_video_pair_quality(
 
 
 def _split_quality(
-    name: str, split: str, split_stats: SplitDescriptiveStatistics
+    name: str,
+    split: str,
+    split_stats: SplitDescriptiveStatistics,
+    *,
+    candidate_columns: dict[str, int] | None = None,
 ) -> list[tuple[str, str]]:
     """Runs all checks against a single split's statistics"""
     errors: list[tuple[str, str]] = []
@@ -1668,11 +1786,18 @@ def _split_quality(
 
     num_queries = cast("int | None", split_stats.get("num_queries"))
     num_documents = cast("int | None", split_stats.get("num_documents"))
+    candidate_columns = candidate_columns or {}
     for field, stats in _iter_stat_fields(split_stats):
         expected_count = _expected_unique_count(
             field, num_samples, num_queries, num_documents
         )
-        errors += _field_quality(name, split, field, stats, expected_count)
+        columns = candidate_columns.get(field)
+        if columns is not None and expected_count is not None:
+            expected_count *= columns
+        # Image-text examples can share individual candidates across rows.
+        errors += _field_quality(
+            name, split, field, stats, expected_count, check_duplicates=columns is None
+        )
 
     errors += _relevant_docs_integrity_quality(name, split, split_stats)
     errors += _audio_video_pair_quality(name, split, split_stats)
@@ -1695,11 +1820,21 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
     name = task.metadata.name
 
     if desc_stats is None:
-        return []
+        return [("missing_stats", f"{name} has no descriptive statistics.")]
 
+    candidate_columns = (
+        Counter(
+            f"{modality}_statistics"
+            for modality in task._get_content_columns().values()
+        )
+        if isinstance(task, AbsTaskImageTextPairClassification)
+        else {}
+    )
     findings: list[tuple[str, str]] = []
     for split_name, split_stats in desc_stats.items():
-        findings += _split_quality(name, split_name, split_stats)
+        findings += _split_quality(
+            name, split_name, split_stats, candidate_columns=candidate_columns
+        )
 
         hf_subset_stats = split_stats.get("hf_subset_descriptive_stats")
         if not hf_subset_stats:
@@ -1708,7 +1843,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
         subsets_by_check: dict[str, list[str]] = {}
         for hf_subset, subset_stats in hf_subset_stats.items():
             for check_id, _ in _split_quality(
-                f"{name} [{hf_subset}]", split_name, subset_stats
+                f"{name} [{hf_subset}]",
+                split_name,
+                subset_stats,
+                candidate_columns=candidate_columns,
             ):
                 subsets_by_check.setdefault(check_id, []).append(hf_subset)
 
@@ -1727,7 +1865,10 @@ def _task_quality(task: AbsTask) -> list[tuple[str, str]]:
 
 def test_dataset_quality() -> None:
     tasks = get_tasks(
-        exclude_superseded=False, exclude_aggregate=True, exclude_beta=False
+        exclude_superseded=False,
+        exclude_aggregate=True,
+        exclude_beta=False,
+        exclude_private=False,
     )
     task_known_issues = _task_known_issues()
 
@@ -1762,6 +1903,94 @@ def test_dataset_quality() -> None:
 
     if errors:
         raise AssertionError("\n".join([str(e) for e in errors]))
+
+
+@pytest.mark.parametrize(
+    ("unique_texts", "expected_check_ids"),
+    [(3, []), (5, ["impossible_unique_count:text_statistics"])],
+)
+def test_image_text_candidate_counts(
+    unique_texts: int, expected_check_ids: list[str]
+) -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "num_samples": 2,
+            "text_statistics": {
+                "unique_texts": unique_texts,
+                "min_text_length": 12,
+                "max_text_length": 18,
+                "average_text_length": 15,
+            },
+        },
+    )
+    findings = _split_quality(
+        "task", "test", split_stats, candidate_columns={"text_statistics": 2}
+    )
+    assert [check_id for check_id, _ in findings] == expected_check_ids
+
+
+@pytest.mark.parametrize(
+    ("stats", "expected"),
+    [
+        (
+            {"min_top_ranked_per_query": 0, "num_queries_without_candidates": 2},
+            "2 judged queries",
+        ),
+        ({"min_top_ranked_per_query": 0}, "zero top-ranked candidates"),
+        ({"min_top_ranked_per_query": 1, "num_queries_without_candidates": 0}, None),
+    ],
+)
+def test_reranking_candidate_quality(
+    stats: dict[str, int], expected: str | None
+) -> None:
+    split_stats = cast("SplitDescriptiveStatistics", {"top_ranked_statistics": stats})
+    findings = _split_quality("task", "test", split_stats)
+    if expected is None:
+        assert findings == []
+    else:
+        [(check_id, message)] = findings
+        assert check_id == "zero_top_ranked:top_ranked_statistics"
+        assert expected in message
+
+
+@pytest.mark.parametrize("minimum", [0, 1])
+def test_relevant_candidates_per_query(minimum: int) -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 2,
+                "min_relevant_docs_in_top_ranked_per_query": minimum,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    expected = (
+        ["zero_relevant_docs_in_top_ranked:top_ranked_statistics"]
+        if minimum == 0
+        else []
+    )
+    assert [check_id for check_id, _ in findings] == expected
+
+
+def test_missing_relevant_docs_in_top_ranked() -> None:
+    split_stats = cast(
+        "SplitDescriptiveStatistics",
+        {
+            "top_ranked_statistics": {
+                "min_top_ranked_per_query": 0,
+                "num_queries_without_candidates": 1,
+                "num_relevant_docs_not_in_top_ranked": 2,
+            }
+        },
+    )
+    findings = _split_quality("task", "test", split_stats)
+    assert [check_id for check_id, _ in findings] == [
+        "zero_top_ranked:top_ranked_statistics",
+        "missing_relevant_docs_in_top_ranked:top_ranked_statistics",
+    ]
+    assert "2 relevant query-document pairs" in findings[1][1]
 
 
 def test_black_or_white_checks_are_warnings() -> None:

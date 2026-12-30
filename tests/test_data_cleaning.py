@@ -1271,6 +1271,28 @@ def test_remove_duplicates_can_take_a_reference_split() -> None:
     assert cleaned.dataset["train"]["text"] == ["a shared text", "train only"]
 
 
+def test_remove_duplicates_refuses_reference_splits_on_a_retrieval_task() -> None:
+    task = MockRetrievalTask()
+
+    with pytest.raises(NotImplementedError, match="shares its corpus between splits"):
+        remove_duplicates(task, reference_splits=["test"])
+    assert not task.data_loaded
+
+    task.load_data()
+    with pytest.raises(NotImplementedError, match="shares its corpus between splits"):
+        remove_duplicates(task, reference_splits=["test"])
+
+
+def test_remove_duplicates_allows_empty_reference_splits_on_a_retrieval_task() -> None:
+    task = MockRetrievalTask()
+    task.load_data()
+
+    cleaned = remove_duplicates(task, reference_splits=[])
+
+    assert cleaned.data_loaded
+    assert set(cleaned.dataset["default"]) == set(task.dataset["default"])
+
+
 def test_remove_duplicates_pools_the_reference_of_every_subset() -> None:
     task = _multilingual_task()
     task.dataset["eng"]["train"] = Dataset.from_dict(

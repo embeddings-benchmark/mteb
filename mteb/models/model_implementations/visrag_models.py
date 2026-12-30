@@ -213,5 +213,11 @@ visrag_ret = ModelMeta(
     modalities=["image", "text"],
     model_type=["dense"],
     citation=VISRAG_CITATION,
-    extra_requirements_groups=("visrag-ret",),
+    extra_requirements_groups=(
+        "accelerate>=0.26.0",
+        "sentencepiece>=0.1.99",
+        "timm>=1.0.15,<1.1.0",
+        "torchvision>=0.16.0",
+        "transformers>=4.49.0,<4.53",
+    ),
 )

@@ -97,7 +97,7 @@ def _hf_lang_to_iso_lang_script(hf_lang: str) -> str | None:
     """Convert a HuggingFace language code to MTEB's ISOLanguageScript format.
 
     Handles ISO 639-1 (2-letter), ISO 639-2/3 (3-letter) codes, and
-    codes already in "xxx-Xxxx" format.
+    language codes with explicit scripts (e.g. "ur-Latn", "eng-Latn").
 
     Args:
         hf_lang: A language code from a HuggingFace model/dataset card.
@@ -111,12 +111,17 @@ def _hf_lang_to_iso_lang_script(hf_lang: str) -> str | None:
     if hf_lang in _HF_SPECIAL_VALUES:
         return None
 
-    # Already in "xxx-Xxxx" format
-    if "-" in hf_lang:
-        parts = hf_lang.split("-")
-        if len(parts) == 2 and len(parts[0]) == 3 and len(parts[1]) == 4:
-            return f"{parts[0]}-{parts[1].capitalize()}"
-        return None
+    hf_lang, separator, explicit_script = hf_lang.partition("-")
+    if separator:
+        explicit_script = explicit_script.capitalize()
+        if (
+            len(hf_lang) == 3
+            and len(explicit_script) == 4
+            and "-" not in explicit_script
+        ):
+            return f"{hf_lang}-{explicit_script}"
+        if len(hf_lang) != 2 or explicit_script not in ISO_TO_SCRIPT:
+            return None
 
     # Resolve to ISO 639-3 code
     iso3: str | None = None
@@ -129,7 +134,7 @@ def _hf_lang_to_iso_lang_script(hf_lang: str) -> str | None:
         logger.debug(f"Could not resolve language code: {hf_lang}")
         return None
 
-    script = _get_iso3_to_default_script().get(iso3)
+    script = explicit_script or _get_iso3_to_default_script().get(iso3)
     if script is None:
         logger.debug(f"No default script for language code: {iso3}")
         return None

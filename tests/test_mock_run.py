@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import sys
+
+import numpy as np
+import pytest
+
 from mteb.mocks import MOCK_MIEB_TASK_GRID, MOCK_TASK_TEST_GRID
 from mteb.mocks.mock_run import MockRunResults, is_dependency_error
+from mteb.mocks.mock_tasks.create_mock_samples import create_mock_video_bytes
 from mteb.results.task_result import TaskError, TaskResult
 
 TEXT_TASK = MOCK_TASK_TEST_GRID[0].metadata.name
@@ -32,10 +38,12 @@ def _results(failure: TaskError) -> MockRunResults:
     )
 
 
-def test_all_passed_ignores_dependency_errors():
-    dependency_error = TaskError(
-        task_name=OTHER_TEXT_TASK, exception="ImportError: please install 'librosa'"
-    )
+@pytest.mark.parametrize(
+    "exception",
+    ["ImportError: please install 'librosa'", "No module named 'PIL'"],
+)
+def test_all_passed_ignores_dependency_errors(exception: str):
+    dependency_error = TaskError(task_name=OTHER_TEXT_TASK, exception=exception)
     assert is_dependency_error(dependency_error)
     assert _results(dependency_error).all_passed
 
@@ -44,6 +52,17 @@ def test_all_passed_ignores_dependency_errors():
     )
     assert not is_dependency_error(failure)
     assert not _results(failure).all_passed
+
+
+def test_mock_videos_without_av_is_a_dependency_error(monkeypatch):
+    monkeypatch.setitem(sys.modules, "av", None)
+
+    with pytest.raises(ImportError) as error:
+        create_mock_video_bytes(np.random.default_rng(0))
+
+    assert is_dependency_error(
+        TaskError(task_name=OTHER_TEXT_TASK, exception=str(error.value))
+    )
 
 
 def test_modality_summary():

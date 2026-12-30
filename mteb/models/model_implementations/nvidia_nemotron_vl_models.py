@@ -7,6 +7,9 @@ from tqdm.auto import tqdm
 import mteb.models.sentence_transformer_wrapper as st_wrapper
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_implementations.nvidia_models import (
+    LLAMA_NEMOTRON_VL_1B_V2_CITATION,
+    LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES,
+    NEMOTRON_3_RETRIEVAL_CITATION,
     nemotron_3_embed_supported_languages,
     nemotron_3_embed_training_datasets,
 )
@@ -190,7 +193,7 @@ llama_nemoretriever_colembed_1b_v1 = ModelMeta(
     memory_usage_mb=4610,
     max_tokens=8192,
     embed_dim=2048,
-    license="https://huggingface.co/nvidia/llama-nemoretriever-colembed-1b-v1/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/llama-nemoretriever-colembed-1b-v1/blob/6eade800103413033f260bb55b49fe039fd28a6e/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/llama-nemoretriever-colembed-1b-v1#training-dataset",
@@ -200,7 +203,14 @@ llama_nemoretriever_colembed_1b_v1 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==4.49.0",
+        "einops>=0.8.0",
+        "peft>=0.11.0",
+    ],
 )
 
 llama_nemoretriever_colembed_3b_v1 = ModelMeta(
@@ -219,7 +229,7 @@ llama_nemoretriever_colembed_3b_v1 = ModelMeta(
     memory_usage_mb=8403,
     max_tokens=8192,
     embed_dim=3072,
-    license="https://huggingface.co/nvidia/llama-nemoretriever-colembed-1b-v1/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/llama-nemoretriever-colembed-3b-v1/blob/4194bdd2cd2871f220ddba6273ce173ef1217a1e/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/llama-nemoretriever-colembed-1b-v1#training-dataset",
@@ -229,7 +239,14 @@ llama_nemoretriever_colembed_3b_v1 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=LLAMA_NEMORETRIEVER_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==4.49.0",
+        "einops>=0.8.0",
+        "peft>=0.11.0",
+    ],
 )
 
 llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
@@ -248,7 +265,7 @@ llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
     memory_usage_mb=8403,
     max_tokens=8192,
     embed_dim=3072,
-    license="https://huggingface.co/nvidia/llama-nemotron-colembed-vl-3b-v2/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/llama-nemotron-colembed-vl-3b-v2/blob/680b47b199f99bc0ec2f4e90ffa583ec0c2e452c/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/llama-nemotron-colembed-vl-3b-v2#training-dataset",
@@ -258,7 +275,12 @@ llama_nemotron_colembed_vl_3b_v2 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==4.49.0",
+    ],
 )
 
 
@@ -277,7 +299,7 @@ nemotron_colembed_vl_4b_v2 = ModelMeta(
     memory_usage_mb=9206,
     max_tokens=262144,
     embed_dim=2560,
-    license="https://huggingface.co/nvidia/nemotron-colembed-vl-4b-v2/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/nemotron-colembed-vl-4b-v2/blob/0ed152d91f8ad4c5d48296b51c220f686641a398/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/nemotron-colembed-vl-4b-v2#training-dataset",
@@ -288,7 +310,12 @@ nemotron_colembed_vl_4b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["nemotron-colembed-vl-v2"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==5.0.0",
+    ],
 )
 
 
@@ -307,7 +334,7 @@ nemotron_colembed_vl_8b_v2 = ModelMeta(
     memory_usage_mb=16722,
     max_tokens=262144,
     embed_dim=4096,
-    license="https://huggingface.co/nvidia/nemotron-colembed-vl-8b-v2/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/nemotron-colembed-vl-8b-v2/blob/34b640612f311ed05a6c7c62c6564847ed555f5f/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/nemotron-colembed-vl-8b-v2#training-dataset",
@@ -318,7 +345,12 @@ nemotron_colembed_vl_8b_v2 = ModelMeta(
     training_datasets=TRAINING_DATA_v2,
     citation=NEMOTRON_COLEMBED_CITATION_V2,
     model_type=["late-interaction"],
-    extra_requirements_groups=["nemotron-colembed-vl-v2"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==5.0.0",
+    ],
 )
 
 
@@ -411,51 +443,6 @@ class LlamaNemotronEmbedVL(AbsEncoder):
             return concatenated_embeddings
 
 
-LLAMA_NEMOTRON_VL_1B_V2_LANGUAGES = [
-    "eng-Latn",
-    "ara-Arab",
-    "ben-Beng",
-    "zho-Hans",
-    "ces-Latn",
-    "dan-Latn",
-    "nld-Latn",
-    "fin-Latn",
-    "fra-Latn",
-    "deu-Latn",
-    "heb-Hebr",
-    "hin-Deva",
-    "hun-Latn",
-    "ind-Latn",
-    "ita-Latn",
-    "jpn-Jpan",
-    "kor-Hang",
-    "nor-Latn",
-    "fas-Arab",
-    "pol-Latn",
-    "por-Latn",
-    "rus-Cyrl",
-    "spa-Latn",
-    "swe-Latn",
-    "tha-Thai",
-    "tur-Latn",
-]
-
-LLAMA_NEMOTRON_VL_1B_V2_CITATION = """@inproceedings{moreira_improving_2025,
-  author = {Moreira, Gabriel de Souza P. and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
-  title = {Improving Text Embedding Models with Positive-aware Hard-negative Mining},
-  year = {2025},
-  isbn = {9798400720406},
-  publisher = {Association for Computing Machinery},
-  address = {New York, NY, USA},
-  url = {https://doi.org/10.1145/3746252.3761254},
-  doi = {10.1145/3746252.3761254},
-  pages = {2169–2178},
-  numpages = {10},
-  keywords = {contrastive learning, distillation, embedding models, hard-negative mining, rag, text retrieval, transformers},
-  location = {Seoul, Republic of Korea},
-  series = {CIKM '25},
-}"""
-
 TRAINING_DATA_EMBED_VL_1B_V2 = {
     "VidoreDocVQARetrieval",
     "VidoreInfoVQARetrieval",
@@ -500,7 +487,12 @@ llama_nemotron_embed_vl_1b_v2 = ModelMeta(
     use_instructions=True,
     training_datasets=TRAINING_DATA_EMBED_VL_1B_V2,
     citation=LLAMA_NEMOTRON_VL_1B_V2_CITATION,
-    extra_requirements_groups=["llama-nemotron-colembed-vl"],
+    extra_requirements_groups=[
+        "flash-attn>=2.6.3",
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "transformers[torch]==4.49.0",
+    ],
     output_dtypes=OutputDType.BF16,
 )
 
@@ -517,7 +509,7 @@ llama_nemotron_rerank_vl_1b_v2 = ModelMeta(
     memory_usage_mb=3201,
     max_tokens=10240,
     embed_dim=None,
-    license="https://huggingface.co/nvidia/llama-nemotron-rerank-vl-1b-v2/blob/main/LICENSE",
+    license="https://huggingface.co/nvidia/llama-nemotron-rerank-vl-1b-v2/blob/b8a9987b05b75db5ad949c825cbcbf6eb7c48b5a/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data="https://huggingface.co/nvidia/llama-nemotron-rerank-vl-1b-v2#training-dataset",
@@ -574,7 +566,15 @@ nemotron_3_5_rerank_8b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["nemotron-3-5-vl"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
+    # PyTorch #187684 fixes SDPA mask-offset overflow for large image batches
+    extra_requirements_groups=[
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "torch>=2.13.0",
+        "sentence-transformers>=6.1.0",
+        "transformers[torch]>=5.12.1,<5.17.0",
+    ],
 )
 
 
@@ -608,7 +608,14 @@ nemotron_3_5_rerank_1b_bf16 = ModelMeta(
     adapted_from="mistralai/Ministral-3-8B-Instruct-2512",
     modalities=["image", "text"],
     model_type=["cross-encoder"],
-    extra_requirements_groups=["nemotron-3-5-vl"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
+    extra_requirements_groups=[
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "torch>=2.13.0",
+        "sentence-transformers>=6.1.0",
+        "transformers[torch]>=5.12.1,<5.17.0",
+    ],
 )
 
 
@@ -641,7 +648,14 @@ nemotron_3_5_embed_1b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
-    extra_requirements_groups=["nemotron-3-5-vl"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
+    extra_requirements_groups=[
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "torch>=2.13.0",
+        "sentence-transformers>=6.1.0",
+        "transformers[torch]>=5.12.1,<5.17.0",
+    ],
 )
 
 
@@ -674,5 +688,12 @@ nemotron_3_5_embed_8b_bf16 = ModelMeta(
     },
     modalities=["image", "text"],
     model_type=["dense"],
-    extra_requirements_groups=["nemotron-3-5-vl"],
+    citation=NEMOTRON_3_RETRIEVAL_CITATION,
+    extra_requirements_groups=[
+        "torchvision>=0.22.0",
+        "accelerate>=0.26.0",
+        "torch>=2.13.0",
+        "sentence-transformers>=6.1.0",
+        "transformers[torch]>=5.12.1,<5.17.0",
+    ],
 )

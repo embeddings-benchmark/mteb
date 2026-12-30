@@ -148,7 +148,7 @@ colnanovdr_colvec_4b = ModelMeta(
     n_embedding_parameters=38_682_624 + 1639040,
     memory_usage_mb=601,
     embed_dim=640,
-    license="https://huggingface.co/webAI-Official/webAI-ColVec1.1-4b/blob/main/LICENSE.md",
+    license="https://huggingface.co/webAI-Official/webAI-ColVec1.1-4b/blob/d88d0155d700b06382124ff985ddb07099155bb4/LICENSE.md",
     max_tokens=512,
     reference="https://huggingface.co/nanovdr/ColNanoVDR-Q-Ettin150M-ColVec4B-640-ML",
     similarity_fn_name=ScoringFunction.MAX_SIM,
@@ -158,7 +158,10 @@ colnanovdr_colvec_4b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
+    extra_requirements_groups=[
+        "sentence-transformers>=6",
+        "transformers>=5.14.1,<6.0.0",
+    ],
 )
 
 colnanovdr_colvec_8b = ModelMeta(
@@ -175,7 +178,7 @@ colnanovdr_colvec_8b = ModelMeta(
     n_embedding_parameters=38_682_624 + 2622080,
     memory_usage_mb=601,
     embed_dim=640,
-    license="https://huggingface.co/webAI-Official/webAI-ColVec1.1-8b/blob/main/LICENSE.md",
+    license="https://huggingface.co/webAI-Official/webAI-ColVec1.1-8b/blob/0f712a2777fbba29b2a21bb68ffcfbb5272505ad/LICENSE.md",
     max_tokens=512,
     reference="https://huggingface.co/nanovdr/ColNanoVDR-Q-Ettin150M-ColVec8B-640-ML",
     similarity_fn_name=ScoringFunction.MAX_SIM,
@@ -185,5 +188,8 @@ colnanovdr_colvec_8b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/nanovdr/NanoVDR-Train",
     training_datasets=COLNANOVDR_TRAINING_DATA,
     citation=COLNANOVDR_CITATION,
-    extra_requirements_groups=["colnanovdr", "colvec1_1"],
+    extra_requirements_groups=[
+        "sentence-transformers>=6",
+        "transformers>=5.14.1,<6.0.0",
+    ],
 )

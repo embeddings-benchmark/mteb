@@ -60,6 +60,7 @@ from mteb.benchmarks.benchmarks.benchmarks import (
     NANOBEIR,
     NANOBEIR_EXTENDED,
     R2MED,
+    REAL_MM_RAG,
     RU_SCI_BENCH,
     SEB,
     VIDORE,
@@ -78,7 +79,9 @@ from mteb.benchmarks.benchmarks.benchmarks import (
     MTEB_multilingual_v1,
     MTEB_multilingual_v2,
     MTEB_multilingual_v2_1,
+    MTEB_multilingual_v2_2,
     RAR_b,
+    SEB_v1_1,
 )
 from mteb.benchmarks.benchmarks.rteb_benchmarks import (
     RTEB_CODE,
@@ -151,6 +154,7 @@ __all__ = [
     "NANOBEIR",
     "NANOBEIR_EXTENDED",
     "R2MED",
+    "REAL_MM_RAG",
     "RTEB_CODE",
     "RTEB_ENGLISH",
     "RTEB_FINANCE",
@@ -178,7 +182,9 @@ __all__ = [
     "MTEB_multilingual_v1",
     "MTEB_multilingual_v2",
     "MTEB_multilingual_v2_1",
+    "MTEB_multilingual_v2_2",
     "RAR_b",
+    "SEB_v1_1",
 ]
 
 

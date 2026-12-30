@@ -174,6 +174,13 @@ def _num_models_map() -> dict[str, int]:
     return _count_full_models_by_benchmark(frames, mteb.get_benchmarks())
 
 
+def _coverage_scores(frame: pl.DataFrame) -> pl.LazyFrame:
+    return frame.lazy().filter(
+        pl.col("score").is_not_nan(),
+        pl.col("model_name").is_in(list(MODEL_REGISTRY)),
+    )
+
+
 def _count_full_models_by_benchmark(
     frames: dict[str, pl.DataFrame], benchmarks: Iterable[Benchmark]
 ) -> dict[str, int]:
@@ -192,8 +199,7 @@ def _count_full_models_by_benchmark(
         ).unique()
         cells = expected.columns
         fully_evaluated = (
-            frame.lazy()
-            .drop_nulls("score")
+            _coverage_scores(frame)
             .with_columns(pl.col(cells).cast(pl.Utf8))
             .join(expected.lazy(), on=cells, how="inner")
             .group_by(["model_name", _EXPERIMENT_ID_COL])
@@ -240,8 +246,7 @@ def _count_full_models_by_task(
         expected_df.lazy().group_by("task_name").agg(pl.len().alias("expected_cells"))
     )
     grouped = (
-        unified.lazy()
-        .drop_nulls("score")
+        _coverage_scores(unified)
         .join(expected_df.lazy(), on=["task_name", "split", "subset"], how="inner")
         .group_by(["task_name", "model_name", _EXPERIMENT_ID_COL])
         .agg(pl.len().alias("n_cells"))
@@ -366,9 +371,9 @@ def _make_filtered_bytes_named(
 
 
 @infra_router.get("/health")
-async def health() -> dict[str, bool]:
-    """Liveness probe."""
-    return {"ok": True}
+async def health() -> dict[str, bool | str]:
+    """Liveness probe identifying the running deployment."""
+    return {"ok": True, "build_id": get_settings().leaderboard_build_id}
 
 
 @infra_router.get("/metrics", include_in_schema=False)

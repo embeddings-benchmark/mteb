@@ -6,7 +6,7 @@ class NanoTouche2020Retrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="NanoTouche2020Retrieval",
         description="NanoTouche2020 is a smaller subset of Touché Task 1: Argument Retrieval for Controversial Questions.",
-        reference="https://webis.de/events/touche-20/shared-task-1.html",
+        reference="https://touche.webis.de/clef20/touche20-web/argument-retrieval-for-controversial-questions.html",
         dataset={
             "path": "mteb/NanoTouche2020Retrieval",
             "revision": "ff81c0caff8b6febe1495eae9f2ca3eddad074b8",

@@ -35,7 +35,7 @@ VLM2VEC_CITATION = """@inproceedings{jiang_vlm2vec_2025,
 
 
 class VLM2VecWrapper(AbsEncoder):
-    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model.py"""
+    """Adapted from https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/model/model.py"""
 
     def __init__(
         self,
@@ -126,7 +126,7 @@ class VLM2VecWrapper(AbsEncoder):
             reps = torch.nn.functional.normalize(reps, p=2, dim=-1)
         return reps
 
-    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/collator.py
+    # reference: https://github.com/TIGER-AI-Lab/VLM2Vec/blob/main/src/data/collator/eval_collator.py
     def get_image_embeddings(
         self,
         images: DataLoader[BatchedInput],
@@ -340,6 +340,21 @@ _VLM2VEC2_TASK_PROMPTS: dict[str, dict[str, str]] = {
     "YouCook2V2TRetrieval": {
         "query": "Understand the content of the provided video.",
         "document": "Find a video that demonstrates the following action while making a recipe:",
+    },
+    # --- Composed video retrieval (OmniCVR) ---
+    # MMEB has no composed *video* task; the query adapts MMEB's composed image
+    # retrieval (CIRR) instruction, "Given an image, find a similar everyday
+    # image with the described changes:", to video, and the document side uses
+    # the MMEB-V2 video-corpus instruction.
+    **{
+        name: {
+            "query": "Given a video, find a similar video with the described changes:",
+            "document": "Understand the content of the provided video.",
+        }
+        for name in (
+            "OmniCVRVT2VRetrieval",
+            "OmniCVRMiniVT2VRetrieval",
+        )
     },
     # --- Image retrieval (VisRAG) ---
     "VisRAGRetChartQA": {
@@ -592,7 +607,7 @@ vlm2vec_lora = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec_full = ModelMeta(
@@ -618,7 +633,7 @@ vlm2vec_full = ModelMeta(
     use_instructions=True,
     training_datasets=vlm2vec_training_datasets,
     citation=VLM2VEC_CITATION,
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 vlm2vec2 = ModelMeta(
@@ -658,5 +673,5 @@ vlm2vec2 = ModelMeta(
   year = {2026},
 }""",
     contacts=None,
-    extra_requirements_groups=["peft", "transformers-v4"],
+    extra_requirements_groups=["peft>=0.11.0", "transformers<5"],
 )

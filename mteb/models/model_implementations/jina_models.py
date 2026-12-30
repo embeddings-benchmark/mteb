@@ -852,6 +852,18 @@ _OMNI_MODEL_PROMPTS = {
     "ImageClustering": "text-matching",
 }
 
+# v5.1 omni: only the MTEB types whose adapter differs from the
+# simplified_task_type default in _SIMPLIFIED_TO_JINA_TASK.
+_OMNI_V5_1_MODEL_PROMPTS = {
+    "ZeroShotClassification": "retrieval",
+    "AudioClassification": "retrieval",
+    "AudioZeroshotClassification": "text-matching",
+    "AudioMultilabelClassification": "retrieval",
+    "AudioReranking": "clustering",
+    "VideoZeroshotClassification": "text-matching",
+    "VisionCentricQA": "clustering",
+}
+
 
 def _video_frames_to_channels_last(
     video: Any,  # noqa: ANN401 -- any frame container; only tensors are permuted, others pass through
@@ -876,8 +888,10 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
         self,
         model: str | SentenceTransformer,
         revision: str | None = None,
+        text_matching_media_prompt: str = "",
         **kwargs: Any,
     ) -> None:
+        self.text_matching_media_prompt = text_matching_media_prompt
         if isinstance(model, str):
             from transformers import AutoVideoProcessor
 
@@ -944,10 +958,8 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
                 task_metadata.simplified_task_type
             )
         task = jina_task_name or "retrieval"
-        # All text and image adapters use Query/Document prefix.
-        # Audio/video non-retrieval adapters do not use the prefix.
         if (has_video or has_audio) and task != "retrieval":
-            prompt = ""
+            prompt = self.text_matching_media_prompt if task == "text-matching" else ""
         else:
             prompt = (
                 "Query: "
@@ -982,12 +994,22 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
                 ]
                 batch_inputs.append(parts[0] if len(parts) == 1 else tuple(parts))
 
-            embeddings = self.model.encode(
-                batch_inputs,
-                task=task,
-                prompt=prompt,
-                **kwargs,
-            )
+            if prompt and all(isinstance(x, str) for x in batch_inputs):
+                # custom_st's patched encode fetches any text that starts with http(s)://
+                embeddings = self.model[0].model.encode(
+                    batch_inputs,
+                    task=task,
+                    prompt_name="query" if prompt == "Query: " else "document",
+                    truncate_dim=self.model.truncate_dim,
+                    max_length=self.model[0].max_seq_length,
+                )
+            else:
+                embeddings = self.model.encode(
+                    batch_inputs,
+                    task=task,
+                    prompt=prompt,
+                    **kwargs,
+                )
             if isinstance(embeddings, torch.Tensor):
                 embeddings = embeddings.cpu().detach().float()
             all_embeddings.append(embeddings)
@@ -1046,7 +1068,7 @@ jina_embeddings_v5_text_small = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1102,9 +1124,19 @@ jina_embeddings_v5_text_nano = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2602.15547},
 }""",
-    extra_requirements_groups=["peft"],
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
+
+_V5_OMNI_CITATION = """@misc{honicke_jina-embeddings-v5-omni_2026,
+      title={jina-embeddings-v5-omni: Geometry-preserving Embeddings via Locked Aligned Towers},
+      author={Florian Hönicke and Michael Günther and Andreas Koukounas and Mohammad Kalim Akram and Saba Sturua and Han Xiao},
+      year={2026},
+      eprint={2605.08384},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2605.08384},
+}"""
 
 jina_embeddings_v5_omni_small = ModelMeta(
     loader=JinaV5OmniWrapper,
@@ -1147,16 +1179,8 @@ jina_embeddings_v5_omni_small = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-small",
-    citation="""@misc{akram_jina-embeddings-v5-text_2026,
-      title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
-      author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
-      year={2026},
-      eprint={2602.15547},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2602.15547},
-}""",
-    extra_requirements_groups=["peft"],
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -1201,16 +1225,85 @@ jina_embeddings_v5_omni_nano = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     adapted_from="jinaai/jina-embeddings-v5-text-nano",
-    citation="""@misc{akram_jina-embeddings-v5-text_2026,
-      title={jina-embeddings-v5-text: Task-Targeted Embedding Distillation},
-      author={Mohammad Kalim Akram and Saba Sturua and Nastia Havriushenko and Quentin Herreros and Michael Günther and Maximilian Werk and Han Xiao},
-      year={2026},
-      eprint={2602.15547},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2602.15547},
-}""",
-    extra_requirements_groups=["peft"],
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft>=0.11.0"],
+)
+
+_V51_OMNI_LOADER_KWARGS = dict(
+    trust_remote_code=True,
+    # EVAL_VIDEO_NUM_FRAMES=32 in custom_st.py; audio_config.max_source_positions=1500 frames at 50 Hz = 30 s
+    fps=None,
+    num_frames=32,
+    target_sampling_rate=16000,
+    max_samples=30 * 16000,
+    model_prompts=_OMNI_V5_1_MODEL_PROMPTS,
+    text_matching_media_prompt="Document: ",
+)
+
+jina_embeddings_v51_omni_small = ModelMeta(
+    loader=JinaV5OmniWrapper,
+    loader_kwargs=_V51_OMNI_LOADER_KWARGS,
+    name="jinaai/jina-embeddings-v5.1-omni-small",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=multilingual_langs,
+    open_weights=True,
+    revision="2fb374d5d4430a1c833808b40816cb72cd5eaa74",
+    release_date="2026-12-18",
+    n_parameters=1626268672,
+    n_embedding_parameters=155312128,
+    memory_usage_mb=3102,
+    max_tokens=32768,
+    embed_dim=[32, 64, 128, 256, 512, 768, 1024],
+    license="cc-by-nc-4.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "safetensors",
+    ],
+    use_instructions=True,
+    reference="https://huggingface.co/jinaai/jina-embeddings-v5.1-omni-small",
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    adapted_from="jinaai/jina-embeddings-v5-omni-small",
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft>=0.11.0"],
+)
+
+jina_embeddings_v51_omni_nano = ModelMeta(
+    loader=JinaV5OmniWrapper,
+    loader_kwargs=_V51_OMNI_LOADER_KWARGS,
+    name="jinaai/jina-embeddings-v5.1-omni-nano",
+    model_type=["dense"],
+    modalities=["text", "image", "audio", "video"],
+    languages=multilingual_langs,
+    open_weights=True,
+    revision="d4ea020f8eaca377ed65d19adb3b97f634bcc48e",
+    release_date="2026-12-18",
+    n_parameters=985984512,
+    n_embedding_parameters=98503680,
+    memory_usage_mb=1881,
+    max_tokens=8192,
+    embed_dim=[32, 64, 128, 256, 512, 768],
+    license="cc-by-nc-4.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "safetensors",
+    ],
+    use_instructions=True,
+    reference="https://huggingface.co/jinaai/jina-embeddings-v5.1-omni-nano",
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    adapted_from="jinaai/jina-embeddings-v5-omni-nano",
+    citation=_V5_OMNI_CITATION,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 jina_reranker_v3 = ModelMeta(
@@ -1249,6 +1342,7 @@ jina_reranker_v3 = ModelMeta(
       url={https://arxiv.org/abs/2509.25085},}
 """,
     superseded_by="jinaai/jina-reranker-v3.5",
+    extra_requirements_groups=["transformers<5"],
 )
 
 
@@ -1336,7 +1430,12 @@ jina_embeddings_v4 = ModelMeta(
   url = {https://aclanthology.org/2025.mrl-main.36/},
   year = {2025},
 }""",
-    extra_requirements_groups=["jina-v4"],
+    # peft>=0.21 leaves the task adapters inactive
+    extra_requirements_groups=[
+        "peft>=0.15.2,<0.21.0",
+        "torchvision>=0.22.1",
+        "transformers>=4.52.0,<5.0.0",
+    ],
 )
 
 jina_embeddings_v3 = ModelMeta(
@@ -1410,7 +1509,13 @@ jina_embeddings_v3 = ModelMeta(
       url={https://arxiv.org/abs/2409.10173},
     }
     """,
-    extra_requirements_groups=["jina", "flash_attention"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "flash-attn>=2.6.3",
+        "transformers<5",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 jina_embeddings_v2_base_en = ModelMeta(
@@ -1476,6 +1581,7 @@ jina_embeddings_v2_base_en = ModelMeta(
       archivePrefix={arXiv},
       primaryClass={cs.CL}
 }""",
+    extra_requirements_groups=["transformers<5"],
 )
 
 jina_embeddings_v2_small_en = ModelMeta(
@@ -1541,6 +1647,7 @@ jina_embeddings_v2_small_en = ModelMeta(
       archivePrefix={arXiv},
       primaryClass={cs.CL}
 }""",
+    extra_requirements_groups=["transformers<5"],
 )
 
 jina_embedding_b_en_v1 = ModelMeta(

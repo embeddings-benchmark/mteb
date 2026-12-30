@@ -32,7 +32,7 @@ class IndicXnliPairClassification(AbsTaskPairClassification):
             "dataset (Ramesh et al., 2021), which is the largest parallel multi- lingual corpus "
             "over eleven Indic languages."
         ),
-        reference="https://gem-benchmark.com/data_cards/opusparcus",
+        reference="https://aclanthology.org/2022.emnlp-main.755/",
         category="t2t",
         modalities=["text"],
         type="PairClassification",

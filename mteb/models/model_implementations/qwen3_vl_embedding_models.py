@@ -202,7 +202,11 @@ qwen3_vl_embedding_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 qwen3_vl_embedding_8b = ModelMeta(
@@ -228,7 +232,11 @@ qwen3_vl_embedding_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 
@@ -295,5 +303,46 @@ dna_vl_steer_2b = ModelMeta(
     # It contains no MTEB task data, so there is no leaderboard contamination.
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
+)
+
+
+mist_embed_vl_1_0 = ModelMeta(
+    loader=Qwen3VLEmbeddingWrapper,
+    name="olaverse/MIST-Embed-VL-1.0",
+    adapted_from="Qwen/Qwen3-VL-Embedding-2B",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="c2503dabcf5db6766231958f0ed138b5f79af688",
+    release_date="2026-12-23",
+    modalities=["image", "text", "video"],
+    n_parameters=2_127_532_032,
+    n_embedding_parameters=311_164_928,
+    memory_usage_mb=7629,
+    embed_dim=2048,
+    license="apache-2.0",
+    max_tokens=32768,
+    reference="https://huggingface.co/olaverse/MIST-Embed-VL-1.0",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "Transformers", "safetensors"],
+    use_instructions=True,
+    public_training_code=None,
+    public_training_data=None,
+    # Fine-tuned on MIRACL and WebFAQ training data among other sources; ViDoRe pages were removed before training.
+    training_datasets={
+        "MIRACLRetrieval",
+        "MIRACLRetrievalHardNegatives",
+        "MIRACLReranking",
+        "WebFAQRetrieval",
+    },
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

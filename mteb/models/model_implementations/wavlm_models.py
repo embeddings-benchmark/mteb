@@ -30,11 +30,12 @@ class WavlmWrapper(AbsEncoder):
         # limit but has no SDPA, so attention memory grows quadratically; one
         # 240 s clip takes ~62 GB on wavlm-large and 300 s runs out on 80 GB
         max_audio_length_seconds: float = 240.0,
+        xvector: bool = False,
         **kwargs: Any,
     ):
         check_duration_cap(max_audio_length_seconds)
         import torch
-        from transformers import Wav2Vec2FeatureExtractor, WavLMModel
+        from transformers import Wav2Vec2FeatureExtractor, WavLMForXVector, WavLMModel
 
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -43,7 +44,11 @@ class WavlmWrapper(AbsEncoder):
         self.device = device
         self.max_audio_length_seconds = max_audio_length_seconds
 
-        self.model = WavLMModel.from_pretrained(self.model_name, revision=revision).to(
+        # The speaker-verification checkpoints embed with their x-vector head, as in the
+        # usage on https://huggingface.co/microsoft/wavlm-base-plus-sv
+        self.xvector = xvector
+        model_class = WavLMForXVector if xvector else WavLMModel
+        self.model = model_class.from_pretrained(self.model_name, revision=revision).to(
             self.device
         )
         self.model.eval()
@@ -95,6 +100,9 @@ class WavlmWrapper(AbsEncoder):
                     feature_inputs.input_values,
                     attention_mask=feature_inputs.attention_mask,
                 )
+                if self.xvector:
+                    all_embeddings.append(outputs.embeddings.cpu().detach())
+                    continue
 
                 last_hidden_state = outputs.last_hidden_state
 
@@ -256,6 +264,7 @@ wavlm_base_plus = ModelMeta(
 
 wavlm_base_plus_sv = ModelMeta(
     loader=WavlmWrapper,
+    loader_kwargs=dict(xvector=True),
     name="microsoft/wavlm-base-plus-sv",
     languages=["eng-Latn"],
     open_weights=True,
@@ -265,7 +274,7 @@ wavlm_base_plus_sv = ModelMeta(
     n_parameters=94_700_000,
     n_embedding_parameters=0,
     memory_usage_mb=361,
-    embed_dim=768,
+    embed_dim=512,
     license="mit",
     reference="https://huggingface.co/microsoft/wavlm-base-plus-sv",
     similarity_fn_name="cosine",
@@ -340,6 +349,7 @@ wavlm_base_plus_sd = ModelMeta(
 
 wavlm_base_sv = ModelMeta(
     loader=WavlmWrapper,
+    loader_kwargs=dict(xvector=True),
     name="microsoft/wavlm-base-sv",
     languages=["eng-Latn"],
     open_weights=True,
@@ -349,7 +359,7 @@ wavlm_base_sv = ModelMeta(
     n_parameters=94_700_000,
     n_embedding_parameters=0,
     memory_usage_mb=361,
-    embed_dim=768,
+    embed_dim=512,
     license="mit",
     reference="https://huggingface.co/microsoft/wavlm-base-sv",
     similarity_fn_name="cosine",

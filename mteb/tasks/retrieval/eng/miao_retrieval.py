@@ -29,7 +29,7 @@ class MIAOA2IRetrieval(AbsTaskRetrieval):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/MIAO-A2I",
-            "revision": "884909d8de094e1dc75195649c448cd8763e6360",
+            "revision": "688ddcbb6804b4f70a3671fd549c330f166b9614",
         },
         type="Any2AnyRetrieval",
         category="a2i",
@@ -61,7 +61,7 @@ class MIAOI2ARetrieval(AbsTaskRetrieval):
         reference=_REFERENCE,
         dataset={
             "path": "mteb/MIAO-I2A",
-            "revision": "4d5269569c632822012aa0bde938aa97e1ff1109",
+            "revision": "307d9d63af5879818db78bae6744c2275990ea1b",
         },
         type="Any2AnyRetrieval",
         category="i2a",

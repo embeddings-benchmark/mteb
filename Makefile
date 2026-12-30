@@ -28,7 +28,7 @@ install-core:
 	@echo "This rewrites pyproject.toml, so only run it in a throwaway checkout"
 	uv venv
 	uv pip install packaging
-	uv run --no-sync python scripts/build_core_package.py --edit-pyproject
+	uv run --no-sync python scripts/tools/build_core_package.py --edit-pyproject
 	uv pip install ".[api,leaderboard]" --group test
 
 test-core:
@@ -65,12 +65,21 @@ serve-docs:
 
 install-for-model-load-test:
 	@echo "--- 🚀 Installing project dependencies for model load test ---"
-	uv sync --extra pylate --group dev --frozen
+	uv sync --group dev --frozen
+
+model-revision-check:
+	@echo "--- 🚀 Checking revisions of new or changed models ---"
+	uv run --no-sync python -m scripts.tools.check_model_revisions $(BASE_BRANCH)
 
 model-load-test:
 	@echo "--- 🚀 Running model load test ---"
 	uv run --no-sync python scripts/tools/extract_model_names.py $(BASE_BRANCH) --return_one_model_name_per_file
 	uv run --no-sync python tests/test_models/model_loading.py --model_name_file scripts/tools/model_names.txt
+
+.PHONY: check-dependencies
+check-dependencies:
+	@echo "--- 🔎 Checking that the dependencies of the models and of the published package can be resolved ---"
+	uv run --no-sync python scripts/tools/check_dependencies.py
 
 
 dataset-load-test:
@@ -79,7 +88,7 @@ dataset-load-test:
 
 dataset-load-test-pr:
 	@echo "--- 🚀 Running dataset load test for PR ---"
-	eval "$$(uv run --no-sync python -m scripts.tools.extract_datasets $(BASE_BRANCH))" && uv run --no-sync --group test pytest -m test_datasets
+	exports="$$(uv run --no-sync python -m scripts.tools.extract_datasets $(BASE_BRANCH))" && eval "$$exports" && uv run --no-sync --group test pytest -m test_datasets
 
 citation-check:
 	@echo "--- 🔍 Checking that the cited works exist ---"

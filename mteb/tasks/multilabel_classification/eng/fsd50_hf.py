@@ -17,7 +17,7 @@ class FSD50HFMultilingualClassification(AbsTaskMultilabelClassification):
             "revision": "a574eeb10bb11d28eff83dd522151028d529551d",
         },
         type="AudioMultilabelClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="lrap",

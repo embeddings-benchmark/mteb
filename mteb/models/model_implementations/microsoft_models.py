@@ -286,6 +286,11 @@ microsoft_embedding_1_large = ModelMeta(
     training_datasets=None,
     modalities=["image", "text"],
     model_type=["late-interaction"],
-    extra_requirements_groups=["microsoft"],
+    extra_requirements_groups=[
+        "azure-data-ai>=1.1.0b1",
+        "azure-identity>=1.17.0",
+        "azure-storage-blob>=12.20.0",
+        "pillow>=10.0.1",
+    ],
     reference="https://learn.microsoft.com/en-us/azure/cosmos-db/gen-ai/microsoft-embedding-1",
 )
