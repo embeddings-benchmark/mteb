@@ -7,7 +7,10 @@ class INatLookalikeSpeciesClustering(AbsTaskClustering):
         name="INatLookalikeSpeciesClustering",
         description="Group field photos of plants, fungi, insects, spiders, snails and lizards by species. Each of the 80 species comes with another one of its genus.",
         reference="https://github.com/inaturalist/inaturalist-open-data",
-        dataset={"path": "mteb/INatLookalikeSpeciesClustering", "revision": "2980b96b09e762b00d82efc3dab9ab763b09015d"},
+        dataset={
+            "path": "mteb/INatLookalikeSpeciesClustering",
+            "revision": "2980b96b09e762b00d82efc3dab9ab763b09015d",
+        },
         type="ImageClustering",
         category="i2c",
         modalities=["image"],
