@@ -11,12 +11,12 @@ from sklearn.metrics.pairwise import (
 )
 
 from mteb._create_dataloaders import (
-    _select_embedding_rows,
     _unique_rows,
     _unique_text_rows,
     create_dataloader,
 )
 from mteb._evaluators.evaluator import Evaluator
+from mteb.models.search_wrappers import _select_embedding_rows
 from mteb.similarity_functions import _upcast_low_precision, compute_pairwise_similarity
 
 if TYPE_CHECKING:

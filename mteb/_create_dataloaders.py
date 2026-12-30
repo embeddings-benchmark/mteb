@@ -21,7 +21,6 @@ if TYPE_CHECKING:
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
-        Array,
         BatchedInput,
         Conversation,
     )
@@ -252,19 +251,6 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
             positions.append(first_rows.setdefault(digest.digest(), len(positions)))
     unique = {row: i for i, row in enumerate(first_rows.values())}
     return list(unique), [unique[row] for row in positions]
-
-
-def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
-    """Select rows while preserving sparse tensors and variable-length token lists."""
-    import torch
-
-    if isinstance(embeddings, list):
-        return cast("Array", [embeddings[i] for i in indices])
-    if isinstance(embeddings, torch.Tensor):
-        # Sparse tensors do not support indexing with a list.
-        rows = torch.tensor(indices, device=embeddings.device)
-        return embeddings.index_select(0, rows)
-    return embeddings[indices]
 
 
 def _transform_image_to_rgb(
