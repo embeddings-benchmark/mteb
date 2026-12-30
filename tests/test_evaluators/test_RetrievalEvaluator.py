@@ -780,13 +780,22 @@ def test_empty_queries_and_invalid_conversations() -> None:
 def test_image_conversion() -> None:
     import numpy as np
 
-    from mteb._create_dataloaders import _transform_image_to_rgb
+    from mteb._create_dataloaders import (
+        _prepare_image_dataset,
+        _transform_image_to_rgb,
+    )
     from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
 
     (image,) = create_mock_images(np.random.default_rng(42), n=1)
     assert _transform_image_to_rgb(image).mode == "RGB"
     tensor = torch.zeros(1, 2, 2)
     assert _transform_image_to_rgb(tensor) is tensor
+
+    images = [image.convert(mode) for mode in ("RGB", "L", "RGBA")]
+    dataset = _prepare_image_dataset(Dataset.from_dict({"image": images}))
+    for converted, original in zip(dataset["image"], images, strict=True):
+        assert converted.mode == "RGB"
+        np.testing.assert_array_equal(converted, original.convert("RGB"))
 
 
 @pytest.mark.parametrize("top_ranked", [None, TOP_RANKED])

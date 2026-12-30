@@ -253,9 +253,10 @@ def _prepare_image_dataset(
         and "image" not in dataset.column_names
     ):
         dataset = dataset.rename_column(image_column_name, "image")
-    # don't process image if it's already in the correct format
-    if isinstance(dataset.features["image"], Image):
-        return dataset
+    # an image column can hold other modes, such as grayscale, so convert them while decoding
+    feature = dataset.features["image"]
+    if isinstance(feature, Image):
+        return dataset.cast_column("image", Image(mode="RGB", decode=feature.decode))
     return dataset.map(
         _convert_images_to_rgb,
         fn_kwargs={"image_col_name": "image", "transform": transform},
