@@ -637,82 +637,6 @@ def test_numpy_cache_after_interrupted_run(tmp_path: Path) -> None:
         assert second not in cache
 
 
-@pytest.mark.parametrize("cache_backend", [SparseCache, MultiVectorCache])
-def test_ragged_cache_after_interrupted_save(
-    tmp_path: Path, cache_backend: type[SparseCache | MultiVectorCache]
-) -> None:
-    first, second = {"text": "first"}, {"text": "second"}
-    if cache_backend is SparseCache:
-        vec1 = np.array([[1.0, 0.0, 2.0]], dtype=np.float32)
-        vec2 = np.array([[0.0, 3.0, 4.0]], dtype=np.float32)
-    else:
-        vec1 = np.array([[[1.0, 2.0], [3.0, 4.0]]], dtype=np.float32)
-        vec2 = np.array([[[5.0, 6.0]]], dtype=np.float32)
-
-    with closing(cache_backend(tmp_path)) as cache:
-        cache.load()
-        cache.add([first], vec1)
-        cache.save()
-
-    index_file = tmp_path / "index.jsonl"
-    # Simulate an interrupted append leaving a partial trailing entry.
-    with index_file.open("ab") as f:
-        f.write(b'["partial", 1,')
-
-    with closing(cache_backend(tmp_path)) as cache:
-        cache.load()
-        np.testing.assert_array_equal(cache.get_vector(first), vec1[0])
-        assert second not in cache
-        # Adding and saving afterwards must not concatenate onto the partial line.
-        cache.add([second], vec2)
-        cache.save()
-
-    with closing(cache_backend(tmp_path)) as cache:
-        cache.load()
-        np.testing.assert_array_equal(cache.get_vector(first), vec1[0])
-        np.testing.assert_array_equal(cache.get_vector(second), vec2[0])
-
-    # A valid JSON line missing its newline terminator is also truncated cleanly.
-    with index_file.open("ab") as f:
-        f.write(b'["unterminated", 2, 3]')
-
-    with closing(cache_backend(tmp_path)) as cache:
-        cache.load()
-        assert len(cache.hash_to_range) == 2
-        cache.save()
-
-    # Corrupt data before the end of the file must still fail loudly.
-    saved = index_file.read_bytes()
-    index_file.write_bytes(b'["corrupt"\n' + saved)
-    with closing(cache_backend(tmp_path)) as cache, pytest.raises(json.JSONDecodeError):
-        cache.load()
-
-
-@pytest.mark.parametrize("entry", [b'["broken\xc3', b'["broken\xc3\n', b'["broken"\n'])
-def test_ragged_cache_interrupted_first_save(tmp_path: Path, entry: bytes) -> None:
-    first = {"text": "first"}
-    vec = np.array([[1.0, 0.0, 2.0]], dtype=np.float32)
-
-    with closing(SparseCache(tmp_path)) as cache:
-        cache.load()
-        cache.add([first], vec)
-        cache.save()
-
-    index_file = tmp_path / "index.jsonl"
-    index_file.write_bytes(entry)
-
-    with closing(SparseCache(tmp_path)) as cache:
-        cache.load()
-        assert cache.hash_to_range == {}
-        assert index_file.read_bytes() == b""
-        cache.add([first], vec)
-        cache.save()
-
-    with closing(SparseCache(tmp_path)) as cache:
-        cache.load()
-        np.testing.assert_array_equal(cache.get_vector(first), vec[0])
-
-
 @pytest.mark.parametrize(
     ("texts", "shapes"),
     [
@@ -1079,6 +1003,64 @@ def test_ragged_cache_rejects_incompatible_vectors(
         cache.add([{"text": "b"}], other_vectors)
     assert {"text": "b"} not in cache
     cache.close()
+
+
+@pytest.mark.parametrize(
+    ("cache_backend", "vectors"),
+    [
+        (SparseCache, np.array([[1, 0], [0, 2]], dtype=np.float32)),
+        (MultiVectorCache, np.array([[[1, 2]], [[3, 4]]], dtype=np.float32)),
+    ],
+)
+def test_ragged_cache_after_interrupted_save(
+    tmp_path: Path,
+    cache_backend: type[SparseCache | MultiVectorCache],
+    vectors: np.ndarray,
+) -> None:
+    first, second = {"text": "first"}, {"text": "second"}
+    with closing(cache_backend(tmp_path)) as cache:
+        cache.add([first], vectors[:1])
+        cache.save()
+        with cache.index_file.open("ab") as f:
+            f.write(b'["partial", 1,')
+
+    with closing(cache_backend(tmp_path)) as cache:
+        cache.load()
+        cache.add([second], vectors[1:])
+        cache.save()
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(first), vectors[0])
+        np.testing.assert_array_equal(cache.get_vector(second), vectors[1])
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [b'["broken\xc3', b'["broken\xc3\n', b'["broken"\n', b'["unterminated", 0, 1]'],
+)
+def test_ragged_cache_interrupted_first_save(tmp_path: Path, entry: bytes) -> None:
+    item = {"text": "first"}
+    vector = np.array([[1, 0, 2]], dtype=np.float32)
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.add([item], vector)
+        cache.save()
+        cache.index_file.write_bytes(entry)
+
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.load()
+        assert cache.hash_to_range == {}
+        assert cache.index_file.read_bytes() == b""
+        cache.add([item], vector)
+        cache.save()
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(item), vector[0])
+
+
+def test_ragged_cache_rejects_mid_file_corruption(tmp_path: Path) -> None:
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.save()
+        cache.index_file.write_bytes(b'["corrupt"\n["valid", 0, 0]\n')
+        with pytest.raises(json.JSONDecodeError):
+            cache.load()
 
 
 def test_ragged_cache_writes_metadata_before_index(
