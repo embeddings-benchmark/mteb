@@ -1,0 +1,57 @@
+{
+    "test": {
+        "num_samples": 5721,
+        "num_queries": 721,
+        "num_documents": 5000,
+        "number_of_characters": 409610,
+        "documents_text_statistics": {
+            "total_text_length": 358275,
+            "min_text_length": 12,
+            "average_text_length": 71.655,
+            "max_text_length": 335,
+            "unique_texts": 4929
+        },
+        "documents_image_statistics": {
+            "min_image_width": 88,
+            "average_image_width": 710.304,
+            "max_image_width": 768,
+            "min_image_height": 113,
+            "average_image_height": 612.7974,
+            "max_image_height": 768,
+            "unique_images": 5000,
+            "black_or_white_images": 0
+        },
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 51335,
+            "min_text_length": 20,
+            "average_text_length": 71.1997226074896,
+            "max_text_length": 224,
+            "unique_texts": 720
+        },
+        "queries_image_statistics": {
+            "min_image_width": 217,
+            "average_image_width": 643.740638002774,
+            "max_image_width": 768,
+            "min_image_height": 127,
+            "average_image_height": 692.7018030513176,
+            "max_image_height": 768,
+            "unique_images": 713,
+            "black_or_white_images": 0
+        },
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 721,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 721,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": null
+    }
+}
