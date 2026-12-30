@@ -46,8 +46,9 @@ class InfoSeekMiniIT2TRetrieval(AbsTaskRetrieval):
         name="InfoSeekMiniIT2TRetrieval",
         description=(
             "Retrieve a Wikipedia passage that answers a question about an image. The subset has "
-            "1,408 queries without the taxonomy questions, and its 14,325 documents are all "
-            "passages of the 1,038 Wikipedia articles that answer a question of the full task."
+            "1,408 queries without the taxonomy questions. Its 14,325 documents are all passages of the "
+            "1,038 Wikipedia articles that answer a question of the full task, plus 581 passages of 405 "
+            "other articles whose title starts with 'St.'."
         ),
         reference="https://aclanthology.org/2023.emnlp-main.925",
         dataset={
