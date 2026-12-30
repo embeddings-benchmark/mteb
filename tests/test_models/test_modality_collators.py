@@ -94,6 +94,83 @@ def test_audio_collator_rejects_non_positive_cap() -> None:
         AudioCollator.resample_audio(audio, target_sampling_rate=16_000, max_samples=0)
 
 
+@pytest.mark.parametrize(
+    ("orig_sr", "target_sr"),
+    [(48_000, 16_000), (44_100, 16_000), (8_000, 16_000), (32_000, 48_000)],
+)
+def test_audio_collator_stereo_and_truncated_matches_full_resample(
+    orig_sr: int, target_sr: int
+) -> None:
+    """Mono conversion and pre-trimming match resampling the full stereo clip first."""
+    torch = pytest.importorskip("torch")
+    torchaudio = pytest.importorskip("torchaudio")
+
+    rng = np.random.default_rng(0)
+    waveform = rng.standard_normal((2, orig_sr * 4)).astype(np.float32)
+    max_samples = target_sr
+
+    expected = (
+        torchaudio.transforms.Resample(orig_sr, target_sr)(torch.from_numpy(waveform))
+        .numpy()
+        .mean(axis=0)[:max_samples]
+    )
+    actual = AudioCollator.resample_audio(
+        {"audio": {"array": waveform, "sampling_rate": orig_sr}},
+        target_sampling_rate=target_sr,
+        max_samples=max_samples,
+    )
+
+    assert actual.shape == expected.shape
+    np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=1e-5)
+
+
+def test_audio_collator_caches_resampler() -> None:
+    """Repeated calls with the same sample rates reuse one Resample transform."""
+    pytest.importorskip("torchaudio")
+    from mteb.models.modality_collators import _get_audio_resampler
+
+    _get_audio_resampler.cache_clear()
+    clip = {
+        "audio": {"array": np.zeros(4_800, dtype=np.float32), "sampling_rate": 48_000}
+    }
+    AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
+    AudioCollator.resample_audio(clip, target_sampling_rate=16_000)
+    info = _get_audio_resampler.cache_info()
+    assert info.misses == 1
+    assert info.hits == 1
+    _get_audio_resampler.cache_clear()
+
+
+def test_audio_collator_float16_and_int32_cap() -> None:
+    """Stereo float16 preserves float32 precision and numpy int32 caps do not overflow."""
+    torch = pytest.importorskip("torch")
+    torchaudio = pytest.importorskip("torchaudio")
+
+    rng = np.random.default_rng(1)
+    waveform = rng.uniform(-1.0, 1.0, size=(2, 48_000 * 2)).astype(np.float16)
+    max_samples = np.int32(48_000)
+
+    expected = (
+        torchaudio.transforms.Resample(48_000, 16_000)(
+            torch.from_numpy(waveform).float()
+        )
+        .numpy()
+        .mean(axis=0)[: int(max_samples)]
+    )
+    actual = AudioCollator.resample_audio(
+        {"audio": {"array": waveform, "sampling_rate": 48_000}},
+        target_sampling_rate=16_000,
+        max_samples=max_samples,  # type: ignore[arg-type]
+    )
+    np.testing.assert_allclose(actual, expected, atol=1e-5, rtol=1e-5)
+
+    with pytest.raises(ValueError, match="Sampling rate must be an integer"):
+        AudioCollator.resample_audio(
+            {"audio": {"array": waveform, "sampling_rate": 44_100.5}},
+            target_sampling_rate=16_000,
+        )
+
+
 def test_video_collator_orders_modalities() -> None:
     """Prompts built in row order see text, video, audio, whatever the column order."""
     pytest.importorskip("torchaudio")

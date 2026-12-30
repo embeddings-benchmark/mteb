@@ -4,6 +4,7 @@ import pytest
 from datasets import Dataset, DatasetDict
 
 import mteb
+from mteb.abstasks.retrieval_dataset_loaders import RetrievalDatasetLoader
 
 
 @pytest.mark.parametrize(
@@ -50,3 +51,15 @@ def test_multilingual_retrieval_load_data(task):
     assert mock_load.called
     assert task.dataset is not None
     assert len(task.dataset) == 1
+
+
+def test_retrieval_loader_raises_when_configs_cannot_be_listed():
+    """`datasets` lists only "default" for a cached dataset if it cannot reach the Hub."""
+    with (
+        patch(
+            "mteb.abstasks.retrieval_dataset_loaders.get_dataset_config_names",
+            return_value=["default"],
+        ),
+        pytest.raises(ConnectionError, match="Hub is unavailable or offline mode"),
+    ):
+        RetrievalDatasetLoader("mteb/dummy", "main")
