@@ -7,8 +7,8 @@ class FSCOCOIT2IRetrieval(AbsTaskRetrieval):
         name="FSCOCOIT2IRetrieval",
         description=(
             "Find a photo from a freehand sketch of it and a short description. Both were made from memory by the "
-            "same person, one of 100 people without art training. The documents are the MS-COCO photos of the "
-            "FS-COCO test split, without those that have a NoDerivs licence."
+            "same person, one of 100 non-artists. The documents are 2,013 MS-COCO photos of the FS-COCO test split. "
+            "Photos with a NoDerivs licence are left out. The queries are a random sample of the sketches of these photos."
         ),
         reference="https://fscoco.github.io/",
         dataset={
@@ -31,13 +31,13 @@ class FSCOCOIT2IRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@misc{chowdhury_fscoco_2022,
-  archiveprefix = {arXiv},
-  author = {Pinaki Nath Chowdhury and Aneeshan Sain and Ayan Kumar Bhunia and Tao Xiang and Yulia Gryaditskaya and Yi-Zhe Song},
-  eprint = {2203.02113},
-  primaryclass = {cs.CV},
+@inproceedings{chowdhury_fscoco_2022,
+  author = {Chowdhury, Pinaki Nath and Sain, Aneeshan and Bhunia, Ayan Kumar and Xiang, Tao and Gryaditskaya, Yulia and Song, Yi-Zhe},
+  booktitle = {Computer Vision -- ECCV 2022},
+  doi = {10.1007/978-3-031-20074-8_15},
+  pages = {253--270},
+  publisher = {Springer Nature Switzerland},
   title = {FS-COCO: Towards Understanding of Freehand Sketches of Common Objects in Context},
-  url = {https://arxiv.org/abs/2203.02113},
   year = {2022},
 }
 """,
