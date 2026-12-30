@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import pandas as pd
 import pytrec_eval
 from packaging.version import Version
 from sklearn import metrics as sk_metrics
@@ -135,14 +135,15 @@ def top_k_accuracy(
     return top_k_acc
 
 
-def get_rank_from_dict(
-    dict_of_results: dict[str, float], doc_id: str
-) -> tuple[int, float]:
-    for i, (cur_doc_id, score) in enumerate(rank_documents(dict_of_results.items())):
-        if cur_doc_id == doc_id:
-            return i + 1, score
-
-    return len(dict_of_results) + 1, 0
+def _changed_document_ranks(
+    run: dict[str, float], changed_docs: set[str]
+) -> dict[str, int]:
+    # Rank the whole run once, retaining positions only for documents scored by p-MRR.
+    return {
+        doc_id: rank
+        for rank, (doc_id, _) in enumerate(rank_documents(run.items()), start=1)
+        if doc_id in changed_docs
+    }
 
 
 def calculate_pmrr(
@@ -150,37 +151,31 @@ def calculate_pmrr(
     new_run: dict[str, dict[str, float]],
     changed_qrels: dict[str, list[str]],
 ) -> float:
-    changes = []
+    query_scores = []
     for qid, cur_changed_qrels in changed_qrels.items():
         if qid + "-og" not in original_run or qid + "-changed" not in new_run:
             logger.warning(f"Query {qid} not found in the runs for calculating p-MRR")
             continue
         original_qid_run = original_run[qid + "-og"]
         new_qid_run = new_run[qid + "-changed"]
-        for changed_doc in cur_changed_qrels:
-            original_rank, original_score = get_rank_from_dict(
-                original_qid_run, changed_doc
+        if not cur_changed_qrels:
+            continue
+        changed_docs = set(cur_changed_qrels)
+        original_ranks = _changed_document_ranks(original_qid_run, changed_docs)
+        new_ranks = _changed_document_ranks(new_qid_run, changed_docs)
+        document_scores = []
+        for doc_id in cur_changed_qrels:
+            original_rank = original_ranks.get(doc_id, len(original_qid_run) + 1)
+            new_rank = new_ranks.get(doc_id, len(new_qid_run) + 1)
+            document_scores.append(
+                (new_rank - original_rank) / max(original_rank, new_rank)
             )
-            new_rank, new_score = get_rank_from_dict(new_qid_run, changed_doc)
-            change = int(original_rank - new_rank)
-            changes.append(
-                {
-                    "qid": qid,
-                    "doc_id": changed_doc,
-                    "change": change,
-                    "relevance": 0,
-                    "og_rank": original_rank,
-                    "new_rank": new_rank,
-                    "og_score": original_score,
-                    "new_score": new_score,
-                }
-            )
+        query_scores.append(fmean(document_scores))
 
-    # we now have a DF of [qid, doc_id, change] to run our calculations with
-    changes_df = pd.DataFrame(changes)
-    changes_df["p-MRR"] = changes_df.apply(lambda x: rank_score(x), axis=1)  # noqa: PLW0108
-    qid_wise = changes_df.groupby("qid").agg({"p-MRR": "mean"})
-    return qid_wise["p-MRR"].mean()
+    if not query_scores:
+        raise ValueError("No changed documents to score for p-MRR")
+
+    return fmean(query_scores)
 
 
 def evaluate_p_mrr_change(
@@ -250,12 +245,6 @@ def evaluate_p_mrr_change(
         )
 
     return followir_scores
-
-
-def rank_score(x: dict[str, float]) -> float:
-    if x["og_rank"] >= x["new_rank"]:
-        return ((1 / x["og_rank"]) / (1 / x["new_rank"])) - 1
-    return 1 - ((1 / x["new_rank"]) / (1 / x["og_rank"]))
 
 
 def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
