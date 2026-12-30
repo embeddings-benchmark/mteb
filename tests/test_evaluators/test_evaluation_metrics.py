@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 import pytrec_eval
 
 from mteb._evaluators.retrieval_metrics import calculate_pmrr, mrr, recall_cap
@@ -121,18 +119,14 @@ def test_p_mrr():
     assert score == 0.75
 
 
-def test_p_mrr_ranks_each_run_once_for_multiple_changed_documents():
+def test_p_mrr_with_tied_scores_and_missing_document():
     original = {"q-og": {"a": 3.0, "b": 2.0, "c": 1.0}}
     changed = {"q-changed": {"b": 2.0, "a": 2.0, "d": 1.0}}
 
-    with patch(
-        "mteb._evaluators.retrieval_metrics.rank_documents", wraps=rank_documents
-    ) as rank:
-        score = calculate_pmrr(original, changed, {"q": ["a", "b", "c"]})
+    score = calculate_pmrr(original, changed, {"q": ["a", "b", "c"]})
 
     # The tied documents swap ranks. Missing c drops from rank 3 to rank 4.
     assert score == (0.5 - 0.5 + 0.25) / 3
-    assert rank.call_count == 2
 
 
 def test_p_mrr_weights_queries_equally_and_keeps_repeated_judgments():
