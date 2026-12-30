@@ -19,6 +19,7 @@ from mteb.benchmarks.benchmark import (
     BenchmarkAggregation,
     CustomGroup,
     CustomGrouping,
+    RtebBenchmark,
 )
 from mteb.models import ModelMeta
 from mteb.results import BenchmarkResults, ModelResult, TaskResult
@@ -644,6 +645,50 @@ def test_get_score_matches_summary_table_means(mock_mteb_cache: ResultCache):
     assert checked > 0, (
         "Parity test never matched a model — fixture or registry change?"
     )
+
+
+@pytest.mark.parametrize("has_private_results", [True, False])
+def test_rteb_get_score_matches_summary_table(
+    mock_mteb_cache: ResultCache,
+    monkeypatch: pytest.MonkeyPatch,
+    has_private_results: bool,
+):
+    """Private tasks count neither when a model has results for them nor when it does not."""
+    private_task = "Banking77Classification" if has_private_results else "STS13"
+    bench = RtebBenchmark(
+        name="mock_rteb",
+        tasks=mteb.get_tasks(
+            ["NanoSCIDOCSRetrieval", "NanoArguAnaRetrieval", private_task]
+        ),
+    )
+    monkeypatch.setattr(bench.tasks[2].metadata, "is_public", False)
+    results = mock_mteb_cache.load_results().select_models(
+        list(MODELS_SCORES["Mean(Task)"])
+    )
+
+    scores = bench.get_score(results)
+
+    pl_df = results.select_tasks(bench.tasks)._to_results_df(bench.tasks)
+    summary = bench._create_summary_table(pl_df).df
+    assert len(summary) == len(scores) == 2
+    for row in summary.iter_rows(named=True):
+        model_scores = scores[row["Model"]]
+        assert model_scores["Mean(Task)"] == pytest.approx(row["Mean (Task)"])
+        assert model_scores["Rank"] == row["Rank (Borda)"]
+
+
+def test_rteb_get_score_without_public_tasks(
+    mock_mteb_cache: ResultCache, monkeypatch: pytest.MonkeyPatch
+):
+    bench = RtebBenchmark(
+        name="mock_rteb", tasks=mteb.get_tasks(["Banking77Classification"])
+    )
+    monkeypatch.setattr(bench.tasks[0].metadata, "is_public", False)
+
+    scores = bench.get_score(mock_mteb_cache.load_results())
+
+    assert scores
+    assert all(s == {"Mean(Task)": None, "Rank": None} for s in scores.values())
 
 
 def _assert_score_parity(

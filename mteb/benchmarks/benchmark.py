@@ -635,6 +635,10 @@ class Benchmark:
             ],
         )
 
+    def _scored_tasks(self) -> Sequence[AbsTask]:
+        """The tasks that count towards the scores and the rank of a model."""
+        return self.tasks
+
     def _score_keys(self) -> list[str]:
         """The keys of the dict [get_score][mteb.benchmarks.benchmark.Benchmark.get_score] returns for a model.
 
@@ -651,7 +655,9 @@ class Benchmark:
                     f"{aggregation.name}::{group.label}" for group in aggregation.groups
                 )
             elif aggregation is BenchmarkAggregation.TASK_TYPES:
-                keys.extend(dict.fromkeys(task.metadata.type for task in self.tasks))
+                keys.extend(
+                    dict.fromkeys(task.metadata.type for task in self._scored_tasks())
+                )
             else:
                 keys.extend(aggregation.get_score_keys)
         return keys
@@ -680,8 +686,9 @@ class Benchmark:
         Raises:
             ValueError: If the model is missing results for some benchmark tasks.
         """
-        filtered = model_result.select_tasks(self.tasks).task_results
-        if len(filtered) < len(self.tasks):
+        tasks = self._scored_tasks()
+        filtered = model_result.select_tasks(tasks).task_results
+        if not filtered or len(filtered) < len(tasks):
             raise ValueError(
                 "Some scores of benchmark are missing. Please, run model on full benchmark tasks"
             )
@@ -745,7 +752,7 @@ class Benchmark:
         per_task_rows: dict[str, dict[str, float | None]] = {}
 
         for name, model_result in _join_model_parts(results.join_revisions()).items():
-            filtered = model_result.select_tasks(self.tasks).task_results
+            filtered = model_result.select_tasks(self._scored_tasks()).task_results
             try:
                 scores[name] = self._get_model_score(model_result)
             except ValueError:
@@ -782,7 +789,8 @@ class RtebBenchmark(Benchmark):
     delegating to
     [Benchmark._create_summary_table][mteb.benchmarks.benchmark.Benchmark._create_summary_table],
     so `Mean (Task)` and `Rank (Borda)` are both computed from public tasks
-    only.
+    only. [Benchmark.get_score][mteb.benchmarks.benchmark.Benchmark.get_score]
+    uses the same tasks.
     """
 
     aggregations: Sequence[BenchmarkAggregation | CustomGrouping] = (
@@ -792,6 +800,9 @@ class RtebBenchmark(Benchmark):
     # so the computed zero-shot percentage is 100 % for every row. Hide the
     # column rather than render a misleading uniform value.
     show_zero_shot: bool = False
+
+    def _scored_tasks(self) -> Sequence[AbsTask]:
+        return [task for task in self.tasks if task.metadata.is_public]
 
     def _create_summary_table(
         self,
