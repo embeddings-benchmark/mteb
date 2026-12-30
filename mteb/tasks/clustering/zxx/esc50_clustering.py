@@ -26,7 +26,7 @@ class ESC50Clustering(AbsTaskClustering):
         date=("2023-01-07", "2023-01-07"),
         domains=["Spoken", "Speech"],
         task_subtypes=["Environment Sound Clustering"],
-        license="cc-by-nc-sa-3.0",
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["audio"],
