@@ -11,6 +11,7 @@ from mteb.tasks.classification.eng.cremad import CREMAD
 from mteb.tasks.classification.eng.cstr_vctk_accent_id import CSTRVCTKAccentID
 from mteb.tasks.classification.eng.cstr_vctk_gender_classification import (
     CSTRVCTKGenderClassification,
+    CSTRVCTKGenderClassificationV2,
 )
 from mteb.tasks.classification.eng.expresso import (
     ExpressoConvEmotionClassification,
@@ -359,6 +360,7 @@ __all__ = [
     "CIFAR100Classification",
     "CSTRVCTKAccentID",
     "CSTRVCTKGenderClassification",
+    "CSTRVCTKGenderClassificationV2",
     "CUADAffiliateLicenseLicenseeLegalBenchClassification",
     "CUADAffiliateLicenseLicensorLegalBenchClassification",
     "CUADAntiAssignmentLegalBenchClassification",
