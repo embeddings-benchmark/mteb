@@ -725,4 +725,9 @@ def main() -> None:
 
     parser = build_cli()
     args = parser.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except (FileExistsError, ImportError) as exc:
+        # A user error, not a crash: the message says what to do, and the
+        # traceback only buries it.
+        parser.exit(1, f"{exc}\n")
