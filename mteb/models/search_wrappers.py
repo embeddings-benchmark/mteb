@@ -234,17 +234,17 @@ def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
                 f"{chunk_done - chunk_encoded:.1f}s"
             )
 
-        if len(candidates) > 1:
-            candidates = [_top_k_documents(candidates, corpus_ids, top_k)]
         if candidates:
-            best_values, best_rows = candidates[0]
-            best_values, best_rows = best_values.cpu(), best_rows.cpu()
+            values, rows = (
+                candidates[0]
+                if len(candidates) == 1
+                else _top_k_documents(candidates, corpus_ids, top_k)
+            )
+            values, rows = values.cpu(), rows.cpu()
             for q_idx, qid in query_idx_to_id.items():
-                scores_list = best_values[q_idx].tolist()
-                doc_ids = [corpus_ids[row] for row in best_rows[q_idx].tolist()]
-                results[qid] = sorted(
-                    zip(scores_list, doc_ids, strict=True), reverse=True
-                )
+                doc_ids = [corpus_ids[row] for row in rows[q_idx].tolist()]
+                pairs = zip(values[q_idx].tolist(), doc_ids, strict=True)
+                results[qid] = sorted(pairs, reverse=True)
     logger.info(
         f"Searched {len(itr)} corpus chunk(s): encoding took {encoding_time:.1f}s, "
         f"computing similarity took {similarity_time:.1f}s"
