@@ -10,7 +10,7 @@ class SoundWikiQAAT2TRetrieval(AbsTaskRetrieval):
         reference="https://huggingface.co/datasets/mteb/SoundWikiQAAT2TRetrieval",
         dataset={
             "path": "mteb/SoundWikiQAAT2TRetrieval",
-            "revision": "1f5427ec056705cda99f20024cc94cac2b913ef1",
+            "revision": "9bf5cf149ef280af9dc33ab4ac164d101ace3481",
         },
         type="Any2AnyRetrieval",
         category="at2t",
