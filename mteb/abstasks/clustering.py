@@ -333,16 +333,20 @@ class AbsTaskClustering(AbsTask):
             col_inputs = {mod: ds[col] for mod, col in col_map.items()}
             labels = ds[self.label_column_name]
 
+        inputs_are_grouped = False
         for mod in col_inputs:
             if col_inputs[mod] and isinstance(col_inputs[mod][0], list):
+                inputs_are_grouped = True
                 col_inputs[mod] = [
                     item for sublist in col_inputs[mod] for item in sublist
                 ]
-        labels = [
-            label
-            for entry in labels
-            for label in (entry if isinstance(entry, list) else [entry])
-        ]
+        # otherwise, a list holds the labels of a single input, one per level of the hierarchy
+        if inputs_are_grouped:
+            labels = [
+                label
+                for entry in labels
+                for label in (entry if isinstance(entry, list) else [entry])
+            ]
 
         modality_stats = calculate_single_input_modality_statistics(
             col_inputs,
