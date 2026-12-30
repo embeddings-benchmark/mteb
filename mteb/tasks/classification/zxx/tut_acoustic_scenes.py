@@ -1,5 +1,3 @@
-from typing import Any
-
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -56,7 +54,7 @@ class TUTAcousticScenesClassificationV2(AbsTaskClassification):
         reference="https://zenodo.org/record/1228142",
         dataset={
             "path": "mteb/tut-acoustic-scenes-mini",
-            "revision": "fe74de34b726995a39971faeb83491480ca1886e",
+            "revision": "d61ec14c0ed1d722499740bf47d0ca80410a44a3",
         },
         type="AudioClassification",
         category="a2c",
@@ -87,25 +85,3 @@ class TUTAcousticScenesClassificationV2(AbsTaskClassification):
 
     input_column_name: str = "audio"
     label_column_name: str = "scene_label"
-
-    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        from datasets import Audio, DatasetDict
-
-        ds = self.dataset["train"]
-        audio_files = ds.select_columns("audio").cast_column(
-            "audio", Audio(decode=False)
-        )
-        # The `scene_label` and `identifier` columns belong to other clips. File names are
-        # [scene label]-[city]-[location id]-[segment id]-[device id].wav
-        paths = [path.split("-") for path in audio_files.flatten()["audio.path"]]
-        ds = ds.remove_columns(["scene_label", "identifier"])
-        ds = ds.add_column("scene_label", [path[0] for path in paths])
-        # The official partition (evaluation_setup/fold1_*.txt in the Zenodo record)
-        # trains on locations 0-202 and tests on locations 203-285
-        is_test = [int(path[2]) >= 203 for path in paths]
-        self.dataset = DatasetDict(
-            {
-                "train": ds.select([i for i, test in enumerate(is_test) if not test]),
-                "test": ds.select([i for i, test in enumerate(is_test) if test]),
-            }
-        )
