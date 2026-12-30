@@ -35,6 +35,7 @@ from .google_svq import (
     GoogleSVQT2ARetrieval,
     GoogleSVQT2ARetrievalV2,
 )
+from .image_name_it2a_retrieval import ImageNameIT2ARetrieval
 from .indic_qa_retrieval import IndicQARetrieval
 from .jam_alt import (
     JamAltArtistA2ARetrieval,
@@ -144,6 +145,7 @@ from .omnilingual_asr_retrieval import (
 )
 from .public_health_qa_retrieval import PublicHealthQARetrieval
 from .ru_sci_bench_retrieval import RuSciBenchCiteRetrieval, RuSciBenchCociteRetrieval
+from .spoken_name_at2i_retrieval import SpokenNameAT2IRetrieval
 from .spoken_wikipedia_retrieval import (
     SpokenWikipediaA2TRetrieval,
     SpokenWikipediaT2ARetrieval,
@@ -227,6 +229,7 @@ __all__ = [
     "GoogleSVQA2TRetrievalV2",
     "GoogleSVQT2ARetrieval",
     "GoogleSVQT2ARetrievalV2",
+    "ImageNameIT2ARetrieval",
     "IndicQARetrieval",
     "JamAltArtistA2ARetrieval",
     "JamAltLyricA2TRetrieval",
@@ -320,6 +323,7 @@ __all__ = [
     "PublicNewsRetrieval",
     "RuSciBenchCiteRetrieval",
     "RuSciBenchCociteRetrieval",
+    "SpokenNameAT2IRetrieval",
     "SpokenWikipediaA2TRetrieval",
     "SpokenWikipediaT2ARetrieval",
     "StatcanDialogueDatasetRetrieval",
