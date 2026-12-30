@@ -14,7 +14,7 @@ class ABOListingIT2ITRetrieval(AbsTaskRetrieval):
         reference="https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
         dataset={
             "path": "mteb/ABOListingIT2ITRetrieval",
-            "revision": "3fad89e40c9ae58a3291d851714be5bb975f6554",
+            "revision": "dc3f811aa81666aed19393e1f45dbabae72bdadf",
         },
         type="Any2AnyRetrieval",
         category="it2it",
@@ -30,7 +30,6 @@ class ABOListingIT2ITRetrieval(AbsTaskRetrieval):
             "pol-Latn",
             "spa-Latn",
             "swe-Latn",
-            "tur-Latn",
         ],
         main_score="ndcg_at_10",
         # the listings have no dates; this is when the paper that presents them was put on arXiv
