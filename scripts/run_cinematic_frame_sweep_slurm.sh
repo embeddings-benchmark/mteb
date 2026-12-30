@@ -27,7 +27,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
 #SBATCH --array=0-174%12
-#SBATCH --output=slurm-%x-%A_%a.out
+#SBATCH --output=slurm-log/slurm-%x-%A_%a.out
 
 set -euo pipefail
 

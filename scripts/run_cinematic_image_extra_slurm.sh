@@ -26,7 +26,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00
 #SBATCH --array=0-34%12
-#SBATCH --output=slurm-%x-%A_%a.out
+#SBATCH --output=slurm-log/slurm-%x-%A_%a.out
 
 set -euo pipefail
 export PATH="${HOME}/.local/bin:${PATH}"   # uv; batch shells do not source the login profile

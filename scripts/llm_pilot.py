@@ -5,6 +5,18 @@ captions (swap tasks) and answers. Same sampled items for every model. Keys are 
 (GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY) and never printed. Responses are cached in --out, so reruns are free.
 
     uv run --no-sync python scripts/llm_pilot.py --models gemini-2.5-flash gpt-4.1 --n 50
+
+Open models (local transformers, one GPU): `--models hf:Qwen/Qwen2.5-Omni-7B` (also hf:Qwen/Qwen2.5-VL-7B-Instruct,
+hf:Qwen/Qwen3-VL-8B-Instruct, hf:Qwen/Qwen2-VL-2B-Instruct). Same prompt text and the same sampled frames as the API
+models (the JPEGs are decoded back to PIL), passed as separate images (default) or, with --video-input, as one Qwen
+`video` input. Greedy decoding (do_sample=False), max_new_tokens=256, bf16, no thinking, no audio (Qwen2.5-Omni: thinker
+only, talker disabled). The model is loaded once per process and generation is serialised with a lock (use --workers 1).
+Visual token budget: frames are at most 512 px on the longest side (the same JPEGs the API models get) and the processor
+is capped at max_pixels = 512*512 per frame (min_pixels = 64*64), i.e. about 180 tokens per 16:9 frame with 28 px
+patches (Qwen2-VL, Qwen2.5-VL, Qwen2.5-Omni) and about 144 with 32 px patches (Qwen3-VL), so 64 frames cost roughly
+9k to 12k visual tokens as images (about half as video, two frames share a temporal patch). Answers are parsed by the
+unchanged `parse_json`; unparsable answers are counted and reported, never repaired. The report at the end of `run`
+gives seconds per item and the peak GPU memory (torch.cuda.max_memory_allocated).
 """
 
 from __future__ import annotations
@@ -16,10 +28,10 @@ import json
 import os
 import random
 import re
+import threading
 import time
 from pathlib import Path
 
-import httpx
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,6 +102,8 @@ def video_bytes_b64(src: dict, side: int = 640) -> tuple[str, float]:
     import subprocess
     import tempfile
 
+    import httpx
+
     raw = src.get("bytes")
     path = src.get("path")
     if raw is None and path and path.startswith("http"):
@@ -137,13 +151,114 @@ def video_bytes_b64(src: dict, side: int = 640) -> tuple[str, float]:
         return base64.b64encode(outp.read_bytes()).decode(), dur
 
 
+HF_PREFIX = "hf:"
+HF_MAX_NEW_TOKENS = 256
+HF_MAX_PIXELS = 512 * 512  # per frame; frames are already <= 512 px on the longest side
+HF_MIN_PIXELS = 64 * 64
+OMNI_SYSTEM = (
+    "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of perceiving "
+    "auditory and visual inputs, as well as generating text and speech."
+)
+_HF_MODELS: dict[str, tuple] = {}  # repo -> (processor, model, generator); loaded once per process
+_HF_LOCK = threading.Lock()  # the model is not thread safe
+
+
+def _hf_load(repo: str):
+    if repo in _HF_MODELS:
+        return _HF_MODELS[repo]
+    import torch
+    import transformers as tf
+
+    kw = dict(dtype=torch.bfloat16)
+    processor = tf.AutoProcessor.from_pretrained(repo)
+    if "omni" in repo.lower():
+        # thinker only: no talker, no audio output
+        cfg = tf.AutoConfig.from_pretrained(repo)
+        cfg.enable_audio_output = False
+        model = tf.Qwen2_5OmniForConditionalGeneration.from_pretrained(repo, config=cfg, **kw)
+        gen = model.thinker
+    else:
+        model = tf.AutoModelForImageTextToText.from_pretrained(repo, **kw)
+        gen = model
+    model.to("cuda").eval()
+    ip = processor.image_processor
+    ip.size = {"shortest_edge": HF_MIN_PIXELS, "longest_edge": HF_MAX_PIXELS}
+    vp = getattr(processor, "video_processor", None)
+    if vp is not None:
+        vp.size = {"shortest_edge": HF_MIN_PIXELS, "longest_edge": HF_MAX_PIXELS}
+    _HF_MODELS[repo] = (processor, model, gen)
+    return _HF_MODELS[repo]
+
+
+def call_hf(
+    model: str,
+    frames: list[str],
+    prompt: str,
+    video_input: bool = False,
+    fps: float | None = None,
+) -> tuple[str, dict]:
+    import torch
+    from PIL import Image
+
+    repo = model.removeprefix(HF_PREFIX)
+    imgs = [Image.open(io.BytesIO(base64.b64decode(f))).convert("RGB") for f in frames]
+    video_input = video_input and len(imgs) >= 2  # a single image (shot-size tasks) stays an image: Qwen video needs >= 2 frames
+    if video_input:
+        media = [{"type": "video", "video": imgs}]
+    else:
+        media = [{"type": "image", "image": im} for im in imgs]
+    messages = [{"role": "user", "content": [*media, {"type": "text", "text": prompt}]}]
+    if "omni" in repo.lower():
+        messages.insert(0, {"role": "system", "content": [{"type": "text", "text": OMNI_SYSTEM}]})
+    kwargs = {}
+    if video_input:
+        kwargs["videos_kwargs"] = {"do_sample_frames": False, **({"fps": fps} if fps else {})}
+    with _HF_LOCK:
+        processor, _, gen = _hf_load(repo)
+        t0 = time.time()
+        inputs = processor.apply_chat_template(
+            messages,
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt",
+            **kwargs,
+        ).to("cuda")
+        n_in = int(inputs["input_ids"].shape[1])
+        with torch.inference_mode():
+            out = gen.generate(
+                **inputs,
+                max_new_tokens=HF_MAX_NEW_TOKENS,
+                do_sample=False,
+                temperature=None,
+                top_p=None,
+                top_k=None,
+            )
+        new = out[:, n_in:]
+        text = processor.batch_decode(new, skip_special_tokens=True)[0]
+        usage = {
+            "input_tokens": n_in,
+            "output_tokens": int(new.shape[1]),
+            "truncated": int(new.shape[1]) >= HF_MAX_NEW_TOKENS,
+            "seconds": round(time.time() - t0, 2),
+            "n_frames": len(frames),
+            "video_input": video_input,
+        }
+    return text, usage
+
+
 def call(
     model: str,
     frames: list[str],
     prompt: str,
     video_mp4: str | None = None,
     video_fps: float | None = None,
+    video_input: bool = False,
 ) -> tuple[str, dict]:
+    if model.startswith(HF_PREFIX):
+        return call_hf(model, frames, prompt, video_input, video_fps)
+    import httpx
+
     for attempt in range(6):
         try:
             if model.startswith("gemini"):
@@ -303,7 +418,7 @@ def probe_items(task_name: str, n: int, seed: int):
     return items, list(names)
 
 
-def swap_items(task_name: str, n: int, seed: int):
+def swap_items(task_name: str, n: int, seed: int, shuffle_seed: int | None = None):
     import mteb
 
     t = mteb.get_task(task_name)
@@ -319,7 +434,9 @@ def swap_items(task_name: str, n: int, seed: int):
     raw_q = q.cast_column("video", Video(decode=False))
     for i in idx:
         qid = qids[i]
-        cands = sp["top_ranked"][qid]
+        cands = list(sp["top_ranked"][qid])
+        if shuffle_seed is not None:  # order of the candidates is random per item, reproducible from the seed
+            random.Random(f"{shuffle_seed}:{qid}").shuffle(cands)
         gold = [c for c in cands if sp["relevant_docs"][qid].get(c, 0) > 0]
         items.append(
             {
@@ -334,23 +451,31 @@ def swap_items(task_name: str, n: int, seed: int):
     return items
 
 
+def cache_file(out, model: str) -> Path:
+    """Response cache for a model; `hf:org/name` becomes `hf-org__name.jsonl` (API model names are unchanged)."""
+    return Path(out) / f"{model.replace(':', '-').replace('/', '__')}.jsonl"
+
+
 def run(args) -> None:
     load_env()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     plan = []
-    for name, (kind, question) in PROBES.items():
-        items, labels = probe_items(name, args.n, args.seed)
-        plan.append((name, kind, question, labels, items))
+    if not args.swap_only:
+        for name, (kind, question) in PROBES.items():
+            items, labels = probe_items(name, args.n, args.seed)
+            plan.append((name, kind, question, labels, items))
     for name in SWAPS:
-        plan.append((name, "swap", None, None, swap_items(name, args.n, args.seed)))
+        plan.append(
+            (name, "swap", None, None, swap_items(name, args.n, args.seed, args.shuffle_cands))
+        )
     from concurrent.futures import ThreadPoolExecutor
     from threading import Lock
 
     done: dict[str, dict] = {m: {} for m in args.models}
     locks = {m: Lock() for m in args.models}
     for m in args.models:
-        cache = out / f"{m}.jsonl"
+        cache = cache_file(out, m)
         if cache.exists():
             for line in cache.read_text().splitlines():
                 r = json.loads(line)
@@ -397,7 +522,11 @@ def run(args) -> None:
             else:
                 note = FRAMES_NOTE.format(n=len(frames))
                 text, usage = call(
-                    m, frames, prompt_for(kind, question, labels, it, note)
+                    m,
+                    frames,
+                    prompt_for(kind, question, labels, it, note),
+                    video_fps=args.fps,
+                    video_input=args.video_input,
                 )
             rec = {
                 "id": it["id"],
@@ -408,7 +537,7 @@ def run(args) -> None:
                 "usage": usage,
             }
             with locks[m]:
-                with (out / f"{m}.jsonl").open("a") as fh:
+                with cache_file(out, m).open("a") as fh:
                     fh.write(json.dumps(rec) + "\n")
                 done[m][it["id"]] = rec
 
@@ -420,7 +549,20 @@ def run(args) -> None:
     with ThreadPoolExecutor(args.workers) as ex:
         list(ex.map(work, jobs))  # re-raises the first error
     for m in args.models:
-        print(f"{m}: {len(done[m])} responses in {out / f'{m}.jsonl'}")
+        print(f"{m}: {len(done[m])} responses in {cache_file(out, m)}")
+    if any(m.startswith(HF_PREFIX) for m in args.models):
+        for m in args.models:
+            secs = [r["usage"]["seconds"] for r in done[m].values() if "seconds" in r.get("usage", {})]
+            if m.startswith(HF_PREFIX) and secs:
+                trunc = sum(bool(r["usage"].get("truncated")) for r in done[m].values())
+                print(
+                    f"{m}: {np.mean(secs):.1f} s/item over {len(secs)} items, "
+                    f"{trunc} answers hit max_new_tokens={HF_MAX_NEW_TOKENS}"
+                )
+        import torch
+
+        if torch.cuda.is_available():
+            print(f"peak GPU memory (max_memory_allocated): {torch.cuda.max_memory_allocated() / 2**30:.1f} GiB")
 
 
 def score(out: str, models: list[str]) -> None:
@@ -430,7 +572,7 @@ def score(out: str, models: list[str]) -> None:
         gold_by_task: dict[str, list] = {}
         pred_by_task: dict[str, list] = {}
         bad = 0
-        for line in (Path(out) / f"{model}.jsonl").read_text().splitlines():
+        for line in cache_file(out, model).read_text().splitlines():
             r = json.loads(line)
             try:
                 ans = parse_json(r["raw"])["answer"]
@@ -442,7 +584,11 @@ def score(out: str, models: list[str]) -> None:
                 s = float(ans == g)
             else:
                 gs = set(g)
-                ps = set(ans) if isinstance(ans, list) else set()
+                try:
+                    ps = set(ans) if isinstance(ans, list) else set()
+                except TypeError:  # elements that are not labels/numbers (e.g. nested lists): invalid answer, not repaired
+                    bad += 1
+                    ps = set()
                 tp = len(gs & ps)
                 s = 2 * tp / (len(gs) + len(ps)) if (gs or ps) else 1.0  # set F1
                 if r["kind"] == "multi":
@@ -472,6 +618,18 @@ if __name__ == "__main__":
     ap.add_argument(
         "--out", default="/private/tmp/claude-501/s/328322726471/scratchpad/llm_pilot"
     )
+    ap.add_argument(
+        "--shuffle-cands",
+        type=int,
+        default=None,
+        help="shuffle the order of the caption-swap candidates per item with this seed (gold is remapped)",
+    )
+    ap.add_argument(
+        "--video-input",
+        action="store_true",
+        help="hf: models only: pass the sampled frames as one Qwen `video` input instead of separate images",
+    )
+    ap.add_argument("--swap-only", action="store_true", help="run only the caption-swap tasks")
     ap.add_argument("--score-only", action="store_true")
     a = ap.parse_args()
     if not a.score_only:
