@@ -176,7 +176,8 @@ class JamAltArtistA2ARetrievalV2(JamAltArtistA2ARetrieval):
         update={
             "name": "JamAltArtistA2ARetrieval.v2",
             "description": JamAltArtistA2ARetrieval.metadata.description
-            + ". Version 2 ignores the query's own clip.",
+            + ". Version 2 ignores the query's own clip. Most artists have only one song per "
+            "language, so most relevant clips are other lines of the same song.",
             "adapted_from": ["JamAltArtistA2ARetrieval"],
             "superseded_by": None,
         }
