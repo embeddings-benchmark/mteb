@@ -169,10 +169,10 @@ class GVEWrapper(AbsEncoder):
                     videos_kwargs=self.videos_kwargs
                     | ({"video_metadata": video_metadata} if video_inputs else {}),
                     padding=True,
-                    # the processor raises if truncation cuts into the image tokens
-                    # (a document page can take more than max_length)
-                    truncation=not image_inputs,
-                    max_length=None if image_inputs else self.max_length,
+                    truncation=True,
+                    # the processor raises if truncation cuts into the image tokens,
+                    # and one image can take 16384 of them
+                    max_length=32768 if image_inputs else self.max_length,
                     return_tensors="pt",
                 )
                 processed = processed.to(self.device)
