@@ -688,7 +688,8 @@ def test_ragged_cache_after_interrupted_save(
         cache.load()
 
 
-def test_ragged_cache_interrupted_first_save_and_invalid_utf8(tmp_path: Path) -> None:
+@pytest.mark.parametrize("entry", [b'["broken\xc3', b'["broken\xc3\n', b'["broken"\n'])
+def test_ragged_cache_interrupted_first_save(tmp_path: Path, entry: bytes) -> None:
     first = {"text": "first"}
     vec = np.array([[1.0, 0.0, 2.0]], dtype=np.float32)
 
@@ -698,7 +699,7 @@ def test_ragged_cache_interrupted_first_save_and_invalid_utf8(tmp_path: Path) ->
         cache.save()
 
     index_file = tmp_path / "index.jsonl"
-    index_file.write_bytes(b'["broken\xc3')
+    index_file.write_bytes(entry)
 
     with closing(SparseCache(tmp_path)) as cache:
         cache.load()
