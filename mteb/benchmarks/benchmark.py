@@ -681,7 +681,7 @@ class Benchmark:
             ValueError: If the model is missing results for some benchmark tasks.
         """
         filtered = model_result.select_tasks(self.tasks).task_results
-        if len(filtered) < len(self.tasks):
+        if len(filtered) < len({task.metadata.name for task in self.tasks}):
             raise ValueError(
                 "Some scores of benchmark are missing. Please, run model on full benchmark tasks"
             )
