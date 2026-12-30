@@ -69,6 +69,7 @@ class VSC2022MiniRetrieval(AbsTaskRetrieval):
                 "video has copied a segment from. It has 900 random queries, all their "
                 "source videos and random other videos, 1,400 in total."
             ),
+            "license": "https://www.drivendata.org/competitions/101/meta-video-similarity-descriptor/page/634/",
             "adapted_from": ["VSC2022Retrieval"],
         }
     )
