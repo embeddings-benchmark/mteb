@@ -32,7 +32,6 @@ FULL_TASK = {
     "ActivityNetCaptionsMiniT2VRetrieval": "ActivityNetCaptionsT2VRetrieval",
     "WikiVideoCaptionMiniIT2VRetrieval": "WikiVideoCaptionIT2VRetrieval",
     "CIRRIT2IHardNegatives": "CIRRIT2IRetrieval",
-    "CoVRRVT2VHardNegatives": "CoVRRVT2VRetrieval",
     "TRECCOVIDHardNegatives": "TRECCOVID",
     "CovidRetrievalHardNegatives": "CovidRetrieval",
 }
@@ -41,7 +40,6 @@ N_QUERIES = {
     "WikiVideoCaptionMiniIT2VRetrieval": 1000,
     "YouCook2MiniT2VARetrieval": 1000,
     "CIRRIT2IHardNegatives": 1000,
-    "CoVRRVT2VHardNegatives": 500,
 }
 N_PER_LOCALE = 50
 MIN_ARTICLE_LENGTH = 10
@@ -70,7 +68,6 @@ HARD_NEGATIVES = {
             "openai/clip-vit-large-patch14",
         ],
     ),
-    "CoVRRVT2VHardNegatives": (3, OMNI_MODELS),
     "TRECCOVIDHardNegatives": (50, [BIDIRLM, LCO, EBIND, GEMMA, JINA, *TEXT_MODELS]),
     "CovidRetrievalHardNegatives": (10, [*OMNI_MODELS, *TEXT_MODELS]),
 }
@@ -87,14 +84,15 @@ def ranked_documents(
     }
 
 
-def media_hashes(ds: Dataset, column: str) -> dict[str, str]:
-    feature = Image(decode=False) if column == "image" else Video(decode=False)
-    media = ds.select_columns(["id", column]).cast_column(column, feature)
+def image_hashes(ds: Dataset) -> dict[str, str]:
+    images = ds.select_columns(["id", "image"]).cast_column(
+        "image", Image(decode=False)
+    )
     return {
         row["id"]: hashlib.sha256(
-            row[column]["bytes"] or Path(row[column]["path"]).read_bytes()
+            row["image"]["bytes"] or Path(row["image"]["path"]).read_bytes()
         ).hexdigest()
-        for row in media
+        for row in images
     }
 
 
@@ -162,17 +160,16 @@ def main() -> None:
     doc_ids = data["corpus"]["id"]
     rng = np.random.default_rng(0)
 
-    own: dict[str, str] = {}  # the query's own image or video in the corpus
+    own: dict[str, str] = {}  # the query's own image in the corpus
     left_out: set[str] = set()
-    if args.task in {"CIRRIT2IHardNegatives", "CoVRRVT2VHardNegatives"}:
-        column = "image" if args.task.startswith("CIRR") else "video"
-        corpus_hash = media_hashes(data["corpus"], column)
-        query_hash = media_hashes(data["queries"], column)
+    if args.task == "CIRRIT2IHardNegatives":
+        corpus_hash = image_hashes(data["corpus"])
+        query_hash = image_hashes(data["queries"])
         count = Counter(corpus_hash.values())
         first: dict[str, str] = {}
         for doc_id in doc_ids:
             first.setdefault(corpus_hash[doc_id], doc_id)
-        # repeated media are kept once, and queries with an ambiguous answer are left out
+        # repeated images are kept once, and queries with an ambiguous answer are left out
         left_out = {i for i in doc_ids if first[corpus_hash[i]] != i}
         usable = [
             i

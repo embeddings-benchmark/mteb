@@ -126,7 +126,7 @@ from .coco_modality_equivalence import (
     COCOModalEquivT2IRetrieval,
 )
 from .covers80_retrieval import Covers80A2ARetrieval
-from .covr_r_retrieval import CoVRRVT2VHardNegatives, CoVRRVT2VRetrieval
+from .covr_r_retrieval import CoVRRVT2VRetrieval
 from .cqa_dupstack_android_retrieval import CQADupstackAndroidRetrieval
 from .cqa_dupstack_english_retrieval import CQADupstackEnglishRetrieval
 from .cqa_dupstack_gaming_retrieval import CQADupstackGamingRetrieval
@@ -758,7 +758,6 @@ __all__ = [
     "ClothoMomentRetrieval",
     "ClothoT2ARetrieval",
     "ClothoT2ARetrievalV2",
-    "CoVRRVT2VHardNegatives",
     "CoVRRVT2VRetrieval",
     "ConvoMem",
     "Covers80A2ARetrieval",
