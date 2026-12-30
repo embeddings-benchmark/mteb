@@ -16,6 +16,19 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 
+# Qwen's evaluation passes these task_prompts.json entries to the formatter
+# as dictionaries, so both keys appear literally in the instruction.
+# https://github.com/QwenLM/Qwen3-Embedding/blob/44548aa5f0a0aed1c76d64e19afe47727a325b8f/evaluation/qwen3_reranker_model.py#L54-L60
+_QWEN3_DICT_PROMPTS = {
+    name: {"query": prompt, "passage": prompt}
+    for name, prompt in {
+        "ArguAna": "Given a claim, find documents that refute the claim",
+        "CQADupstackGamingRetrieval": QWEN3_TASK_PROMPTS["CQADupstackGamingRetrieval"],
+        "CQADupstackUnixRetrieval": QWEN3_TASK_PROMPTS["CQADupstackUnixRetrieval"],
+    }.items()
+}
+
+
 class Qwen3RerankerWrapper:
     """Wrapper for Qwen3 Reranker models.
 
@@ -87,15 +100,19 @@ class Qwen3RerankerWrapper:
         )
 
     @staticmethod
-    def format_instruction(instruction: str | None, query: str, doc: str) -> str:
+    def format_instruction(
+        instruction: str | dict[str, str] | None, query: str, doc: str
+    ) -> str:
         if instruction is None:
             instruction = "Given the user query, retrieval the relevant passages"
-        return f"<Instruct>: {instruction}\n<Query>: {query}\n<Document>: {doc}"
+        return f"<Instruct>: {instruction!s}\n\n<Query>: {query}\n\n<Document>: {doc}"
 
     @staticmethod
-    def get_task_instruction(task_metadata: TaskMetadata) -> str | None:
-        # the authors' evaluation sets the instruction per task
-        # https://github.com/QwenLM/Qwen3-Embedding/blob/44548aa5f0a0aed1c76d64e19afe47727a325b8f/evaluation/run_mteb_reranking.py
+    def get_task_instruction(
+        task_metadata: TaskMetadata,
+    ) -> str | dict[str, str] | None:
+        if task_metadata.name in _QWEN3_DICT_PROMPTS:
+            return _QWEN3_DICT_PROMPTS[task_metadata.name]
         prompt = QWEN3_TASK_PROMPTS.get(task_metadata.name, task_metadata.prompt)
         if isinstance(prompt, dict):
             prompt = prompt.get("query")
@@ -167,6 +184,7 @@ class Qwen3RerankerWrapper:
             queries = [
                 text for batch in inputs1 for text in batch.get("query", batch["text"])
             ]
+            task_instruction = self.get_task_instruction(task_metadata)
             instructions = None
             if "instruction" in inputs1.dataset.features:
                 instructions = [
@@ -185,7 +203,7 @@ class Qwen3RerankerWrapper:
                 batch_instructions = (
                     instructions[i : i + batch_size]
                     if instructions is not None
-                    else [self.get_task_instruction(task_metadata)] * len(batch_queries)
+                    else [task_instruction] * len(batch_queries)
                 )
 
                 pairs = [
