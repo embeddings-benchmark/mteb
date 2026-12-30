@@ -475,6 +475,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
