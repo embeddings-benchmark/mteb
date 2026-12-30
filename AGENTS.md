@@ -45,8 +45,8 @@ The rendered documentation is also available as plain text at https://docs.mteb.
 registries and pick up new entries automatically. Put throwaway checks outside the repository.
 
 Add a test only when you change shared behaviour (abstasks, evaluators, shared wrappers, collators, cache, results,
-API). Extend an existing test file, keep the test small, and prefer the helpers in `mteb/mocks` and
-`tests/mock_models.py` to patching a real model.
+API). Extend an existing test file and keep the test small. Don't use monkeypatching when adding tests.
+Use the random baseline models or helpers in `mteb/mocks` and `tests/mock_models.py`.
 
 What to run for a new task:
 

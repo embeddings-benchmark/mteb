@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
+from mteb.similarity_functions import _is_ragged
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
@@ -113,7 +114,7 @@ class CompressionWrapper:
             **kwargs: Additional arguments to pass to the encoder.
 
         Returns:
-            The encoded and quantized input in an array of the shape (Number of sentences) x (Embedding dimension).
+            Quantized embeddings. Binary compression preserves lists of variable-length token embeddings.
         """
         import torch
 
@@ -127,10 +128,16 @@ class CompressionWrapper:
             **kwargs,
         )
 
+        logger.info(f"Quantizing embeddings to {self._quantization_level.value}.")
+        if self._quantization_level == OutputDType.BINARY and _is_ragged(embeddings):
+            return cast(
+                "Array",
+                [self._quantize_embeddings(torch.as_tensor(row)) for row in embeddings],
+            )
+
         if not isinstance(embeddings, torch.Tensor):
             embeddings = torch.tensor(embeddings).float()
 
-        logger.info(f"Quantizing embeddings to {self._quantization_level.value}.")
         return self._quantize_embeddings(embeddings)
 
     def _quantize_embeddings(
@@ -232,13 +239,33 @@ class CompressionWrapper:
         )
         return mins, maxs
 
+    def _prepare_documents(self, documents: Array) -> Array:
+        """Repeat a real document token so zero padding can't beat negative MaxSim scores."""
+        from mteb.models.model_meta import ScoringFunction
+
+        if (
+            self._quantization_level != OutputDType.BINARY
+            or self.mteb_model_meta.similarity_fn_name != ScoringFunction.MAX_SIM
+            or _is_ragged(documents)
+            or documents.ndim != 3
+        ):
+            return documents
+
+        import torch
+
+        tokens = torch.as_tensor(documents)
+        valid = tokens.ne(0).any(dim=-1)
+        first = valid.int().argmax(dim=1)
+        replacement = tokens[torch.arange(len(tokens), device=tokens.device), first]
+        return torch.where(valid.unsqueeze(-1), tokens, replacement.unsqueeze(1))
+
     def similarity(
         self,
         embeddings1: Array,
         embeddings2: Array,
     ) -> Array:
         """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity] for more details."""
-        return self.model.similarity(embeddings1, embeddings2)
+        return self.model.similarity(embeddings1, self._prepare_documents(embeddings2))
 
     def similarity_pairwise(
         self,
@@ -246,4 +273,6 @@ class CompressionWrapper:
         embeddings2: Array,
     ) -> Array:
         """Refer to [EncoderProtocol.similarity][mteb.models.EncoderProtocol.similarity_pairwise] for more details."""
-        return self.model.similarity_pairwise(embeddings1, embeddings2)
+        return self.model.similarity_pairwise(
+            embeddings1, self._prepare_documents(embeddings2)
+        )
