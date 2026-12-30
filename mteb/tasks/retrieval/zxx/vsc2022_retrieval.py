@@ -35,7 +35,7 @@ class VSC2022Retrieval(AbsTaskRetrieval):
         date=("2022-01-01", "2023-06-15"),
         domains=["Web"],
         task_subtypes=["Duplicate Detection"],
-        license="cc-by-4.0",
+        license="https://www.drivendata.org/competitions/101/meta-video-similarity-descriptor/page/634/",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
@@ -59,8 +59,6 @@ class VSC2022Retrieval(AbsTaskRetrieval):
 
 
 class VSC2022MiniRetrieval(AbsTaskRetrieval):
-    """VSC2022Retrieval with 900 random queries and 1,400 reference videos."""
-
     metadata = VSC2022Retrieval.metadata.model_copy(
         update={
             "name": "VSC2022MiniRetrieval",
@@ -69,7 +67,6 @@ class VSC2022MiniRetrieval(AbsTaskRetrieval):
                 "video has copied a segment from. It has 900 random queries, all their "
                 "source videos and random other videos, 1,400 in total."
             ),
-            "license": "https://www.drivendata.org/competitions/101/meta-video-similarity-descriptor/page/634/",
             "adapted_from": ["VSC2022Retrieval"],
         }
     )
