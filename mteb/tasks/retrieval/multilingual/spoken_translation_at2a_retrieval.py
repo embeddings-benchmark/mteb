@@ -8,8 +8,8 @@ class SpokenTranslationAT2ARetrieval(AbsTaskRetrieval):
         description=(
             "Find the spoken translation of a spoken sentence. The query is a recording in one of 16 languages and "
             "the question 'How do you say this in Spanish?', with one of the other 15 languages. The documents "
-            "are recordings of the same sentences in all 16 languages, read by other people. The recordings are from "
-            "the test split of FLEURS."
+            "are recordings of the same sentences in all 16 languages, read by other people. The recordings are of "
+            "168 short sentences (at most 21 words in English) of the 350 in the test split of FLEURS."
         ),
         reference="https://arxiv.org/abs/2205.12446",
         dataset={
