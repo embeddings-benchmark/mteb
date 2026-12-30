@@ -41,22 +41,23 @@ def mrr(
     results: Mapping[str, Mapping[str, float]],
     k_values: Sequence[int],
 ) -> dict[str, list[float]]:
-    mrr_metrics = defaultdict(list)
-
+    mrr_metrics: dict[str, list[float]] = defaultdict(list)
     k_max = max(k_values)
-    top_hits = _top_hits_per_query(results, k_max)
+    cutoffs = [(k, f"MRR@{k}") for k in k_values]
 
-    for query_id in top_hits:
-        query_relevant_docs = {
-            doc_id for doc_id in qrels[query_id] if qrels[query_id][doc_id] > 0
-        }
-        for k in k_values:
-            rr = 0.0
-            for rank, hit in enumerate(top_hits[query_id][0:k]):
-                if hit[0] in query_relevant_docs:
-                    rr = 1.0 / (rank + 1)
-                    break
-            mrr_metrics[f"MRR@{k}"].append(rr)
+    for query_id, doc_scores in results.items():
+        hits = rank_documents(doc_scores.items(), k_max)
+        judgments = qrels[query_id]
+        first_rank = k_max + 1
+        reciprocal_rank = 0.0
+        for rank, (doc_id, _) in enumerate(hits, start=1):
+            if judgments.get(doc_id, 0) > 0:
+                first_rank = rank
+                reciprocal_rank = 1.0 / rank
+                break
+
+        for k, name in cutoffs:
+            mrr_metrics[name].append(reciprocal_rank if first_rank <= k else 0.0)
     return mrr_metrics
 
 
