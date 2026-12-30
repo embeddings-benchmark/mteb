@@ -1,6 +1,16 @@
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
+_CITATION = r"""
+@inproceedings{ohsong_deep_2016,
+  author = {Oh Song, Hyun and Xiang, Yu and Jegelka, Stefanie and Savarese, Silvio},
+  booktitle = {Proceedings of the IEEE conference on computer vision and pattern recognition},
+  pages = {4004--4012},
+  title = {Deep metric learning via lifted structured feature embedding},
+  year = {2016},
+}
+"""
+
 
 class SOPI2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
@@ -24,14 +34,36 @@ class SOPI2IRetrieval(AbsTaskRetrieval):
         dialect=[],
         modalities=["image"],
         sample_creation="created",
-        bibtex_citation=r"""
-@inproceedings{ohsong_deep_2016,
-  author = {Oh Song, Hyun and Xiang, Yu and Jegelka, Stefanie and Savarese, Silvio},
-  booktitle = {Proceedings of the IEEE conference on computer vision and pattern recognition},
-  pages = {4004--4012},
-  title = {Deep metric learning via lifted structured feature embedding},
-  year = {2016},
-}
-""",
+        bibtex_citation=_CITATION,
     )
     skip_first_result = True
+
+
+class SOPMiniI2IRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="SOPMiniI2IRetrieval",
+        description=(
+            "Given a photo of a product, retrieve the other photos of the same product. A smaller version of "
+            "SOPI2IRetrieval with 1,478 products."
+        ),
+        reference="https://github.com/rksltnl/Deep-Metric-Learning-CVPR16",
+        dataset={
+            "path": "mteb/SOPMiniI2I",
+            "revision": "096e648ee5d44be96eb4289daa2bbe1c7b7e10c0",
+        },
+        type="Any2AnyRetrieval",
+        category="i2i",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="hit_rate_at_1",
+        date=("2015-11-19", "2015-11-19"),
+        domains=["Web"],
+        task_subtypes=["Object recognition"],
+        license="mit",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["image"],
+        sample_creation="found",
+        bibtex_citation=_CITATION,
+        adapted_from=["SOPI2IRetrieval"],
+    )
