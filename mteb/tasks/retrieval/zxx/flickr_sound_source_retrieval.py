@@ -4,6 +4,18 @@ from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _CITATION = r"""
+@article{kuznetsova_open_2020,
+  author = {Kuznetsova, Alina and Rom, Hassan and Alldrin, Neil and Uijlings, Jasper and Krasin, Ivan and Pont-Tuset, Jordi and Kamali, Shahab and Popov, Stefan and Malloci, Matteo and Kolesnikov, Alexander and Duerig, Tom and Ferrari, Vittorio},
+  doi = {10.1007/s11263-020-01316-z},
+  journal = {International Journal of Computer Vision},
+  number = {7},
+  pages = {1956--1981},
+  publisher = {Springer Science and Business Media LLC},
+  title = {The Open Images Dataset V4: Unified Image Classification, Object Detection, and Visual Relationship Detection at Scale},
+  volume = {128},
+  year = {2020},
+}
+
 @article{thomee_yfcc100m_2016,
   author = {Thomee, Bart and Shamma, David A. and Friedland, Gerald and Elizalde, Benjamin and Ni, Karl and Poland, Douglas and Borth, Damian and Li, Li-Jia},
   journal = {Communications of the ACM},
