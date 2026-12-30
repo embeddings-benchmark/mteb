@@ -13,7 +13,7 @@ class INatCallingSpeciesIA2TRetrieval(AbsTaskRetrieval):
         reference="https://www.inaturalist.org",
         dataset={
             "path": "mteb/INatCallingSpeciesIA2TRetrieval",
-            "revision": "d05e2f46aa18827a5c11fab749390cca1c0b1f4d",
+            "revision": "b3296427311d066a28de8297177615ba7184534d",
         },
         type="Any2AnyRetrieval",
         category="ia2t",
@@ -21,7 +21,7 @@ class INatCallingSpeciesIA2TRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2005-04-30", "2026-12-09"),
+        date=("2005-04-30", "2026-12-06"),
         domains=["Bioacoustics", "Nature"],
         task_subtypes=["Species Classification"],
         # Each photo and sound keeps its iNaturalist licence, listed per item on the Hub: CC BY-NC 4.0, CC BY 4.0 or CC0
