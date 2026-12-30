@@ -23,7 +23,7 @@ class TUTAcousticScenesClassification(AbsTaskClassification):
             "AudioScene",
         ],
         task_subtypes=["Environment Sound Classification"],
-        license="cc-by-4.0",
+        license="https://zenodo.org/record/1228142",
         annotations_creators="expert-annotated",
         dialect=[],
         modalities=["audio"],
