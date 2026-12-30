@@ -138,6 +138,7 @@ from .cqa_dupstack_tex_retrieval import CQADupstackTexRetrieval
 from .cqa_dupstack_unix_retrieval import CQADupstackUnixRetrieval
 from .cqa_dupstack_webmasters_retrieval import CQADupstackWebmastersRetrieval
 from .cqa_dupstack_wordpress_retrieval import CQADupstackWordpressRetrieval
+from .crag_mm_it2t_retrieval import CRAGMMIT2TRetrieval
 from .cub200_i2i_retrieval import CUB200I2I
 from .dapfam_patent_retrieval import (
     DAPFAMAllTitlAbsClmToFullTextRetrieval,
@@ -736,6 +737,7 @@ __all__ = [
     "CQADupstackUnixRetrieval",
     "CQADupstackWebmastersRetrieval",
     "CQADupstackWordpressRetrieval",
+    "CRAGMMIT2TRetrieval",
     "CaReBenchT2VRetrieval",
     "CaReBenchV2TRetrieval",
     "ChatDoctorRetrieval",
