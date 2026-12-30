@@ -8,7 +8,7 @@ class SketchyI2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="SketchyI2IRetrieval",
         description="Retrieve photos from sketches.",
-        reference="https://arxiv.org/abs/2202.01747",
+        reference="https://doi.org/10.1145/2897824.2925954",
         dataset={
             "path": "mteb/sketchy",
             "revision": "f9456d4ef865495dacd379c7f43925f4155831bf",
@@ -28,11 +28,16 @@ class SketchyI2IRetrieval(AbsTaskRetrieval):
         sample_creation="created",
         superseded_by="SketchyI2IRetrieval.v2",
         bibtex_citation=r"""
-@inproceedings{ypsilantis_met_2021,
-  author = {Ypsilantis, Nikolaos-Antonios and Garcia, Noa and Han, Guangxing and Ibrahimi, Sarah and Van Noord, Nanne and Tolias, Giorgos},
-  booktitle = {Thirty-fifth Conference on Neural Information Processing Systems Datasets and Benchmarks Track (Round 2)},
-  title = {The met dataset: Instance-level recognition for artworks},
-  year = {2021},
+@article{sangkloy_sketchy_2016,
+  author = {Sangkloy, Patsorn and Burnell, Nathan and Ham, Cusuh and Hays, James},
+  journal = {ACM Transactions on Graphics},
+  month = jul,
+  number = {4},
+  pages = {1--12},
+  title = {The sketchy database: learning to retrieve badly drawn bunnies},
+  url = {https://doi.org/10.1145/2897824.2925954},
+  volume = {35},
+  year = {2016},
 }
 """,
     )

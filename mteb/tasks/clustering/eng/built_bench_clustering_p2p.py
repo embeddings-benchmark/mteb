@@ -20,7 +20,7 @@ class BuiltBenchClusteringP2P(AbsTaskClusteringLegacy):
         date=("2024-06-01", "2024-11-30"),
         domains=["Engineering", "Written"],
         task_subtypes=["Thematic clustering"],
-        license="cc-by-nd-4.0",
+        license="cc-by-nc-nd-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="created",

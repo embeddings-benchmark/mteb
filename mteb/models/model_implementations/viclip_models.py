@@ -229,6 +229,7 @@ viclip_large_patch14 = ModelMeta(
         "transformers<5",
     ],
     **_VICLIP_COMMON,
+    adapted_from="openai/clip-vit-large-patch14",
 )
 
 viclip_base_patch16 = ModelMeta(
@@ -251,4 +252,5 @@ viclip_base_patch16 = ModelMeta(
         "transformers<5",
     ],
     **_VICLIP_COMMON,
+    adapted_from="openai/clip-vit-base-patch16",
 )

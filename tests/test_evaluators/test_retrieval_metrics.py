@@ -1,7 +1,25 @@
 import numpy as np
 import pytest
 
-from mteb._evaluators.retrieval_metrics import nauc
+from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores, nauc
+
+
+def test_retrieval_keeps_mrr_naucs_separate() -> None:
+    # The more confident query finds a relevant document first but misses another.
+    qrels = {"q1": {"a": 1, "c": 1}, "q2": {"b": 1}}
+    results = {"q1": {"a": 0.9, "b": 0.1}, "q2": {"a": 0.5, "b": 0.4}}
+
+    scores = calculate_retrieval_scores(results, qrels, [1, 2])
+
+    assert scores.naucs_mrr == pytest.approx(
+        {
+            f"nAUC_MRR@{k}_{confidence}": 1.0
+            for k in (1, 2)
+            for confidence in ("max", "std", "diff1")
+        }
+    )
+    assert scores.naucs["nAUC_Recall@2_max"] == pytest.approx(-1.0)
+    assert not scores.naucs.keys() & scores.naucs_mrr.keys()
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
@@ -50,3 +68,10 @@ def test_nauc_is_undefined_for_a_grid_that_never_drops_a_query() -> None:
     abstention_rates = np.array([0.0, 0.1])
 
     assert np.isnan(nauc(confidence, metrics, abstention_rates))
+
+
+def test_nauc_is_undefined_for_nan_inputs() -> None:
+    scores = np.array([np.nan, 0.1, 0.2, 0.3])
+    metrics = np.array([1.0, 0.0, 0.0, 1.0])
+    assert np.isnan(nauc(scores, metrics))
+    assert np.isnan(nauc(metrics, scores))

@@ -20,7 +20,7 @@ class NQNL(AbsTaskRetrieval):
         date=("2018-04-01", "2018-04-01"),  # best guess: based on submission date
         domains=["Written", "Encyclopaedic"],
         task_subtypes=["Question answering"],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset

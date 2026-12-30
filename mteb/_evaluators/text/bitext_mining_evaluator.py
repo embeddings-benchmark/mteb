@@ -8,6 +8,7 @@ from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
+from mteb._ranking import check_scores
 
 if TYPE_CHECKING:
     import torch
@@ -92,6 +93,7 @@ class _ReciprocalPairScorer:
 
 def _top1_from_matrix(matrix: torch.Tensor) -> list[dict[str, float]]:
     scores, idx = matrix.max(dim=1)
+    check_scores(scores)
     scores_list = scores.detach().cpu().tolist()
     idx_list = idx.detach().cpu().tolist()
     return [
@@ -232,6 +234,7 @@ class BitextMiningEvaluator(Evaluator):
                 )
                 chunk_scores, chunk_idx = similarity_scores.max(dim=1)
                 chunk_idx += corpus_start_idx
+                check_scores(chunk_scores)
                 if best_scores is None:
                     best_scores, best_idx = chunk_scores, chunk_idx
                 else:

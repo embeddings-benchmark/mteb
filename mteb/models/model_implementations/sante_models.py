@@ -85,7 +85,7 @@ sante_embed_v2 = ModelMeta(
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     superseded_by=None,
-    adapted_from=None,
+    adapted_from="Qwen/Qwen3-Embedding-8B",
     training_datasets={
         "CMedQAv2-reranking",
         "CmedqaRetrieval",

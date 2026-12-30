@@ -652,6 +652,10 @@ def _run_scoring_head_in_fp32(model: CrossEncoder) -> None:
         head = root.get_submodule(name)
         if not isinstance(head, torch.nn.Linear) or not _is_low_precision(head.weight):
             return
+        # CrossEncoder already computes in FP32 and needs this class to undo the selection.
+        # https://github.com/huggingface/sentence-transformers/blob/v6.3.0/sentence_transformers/cross_encoder/model.py#L272-L287
+        if type(head).__name__ == "_Float32Linear":
+            return
         logger.info(
             f"Running the scoring head {name!r} in float32 to avoid tied scores."
         )

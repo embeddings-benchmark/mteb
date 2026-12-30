@@ -505,4 +505,5 @@ whisper_large_v3_turbo = ModelMeta(
   year = {2023},
 }""",
     output_dtypes=OutputDType.FLOAT16,
+    adapted_from="openai/whisper-large-v3",
 )

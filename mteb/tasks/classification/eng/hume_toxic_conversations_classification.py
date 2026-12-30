@@ -12,7 +12,7 @@ class HUMEToxicConversationsClassification(AbsTaskClassification):
             "revision": "4c128c30566ffc7b01c7c3a367da20f36fc08ef8",
         },
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],

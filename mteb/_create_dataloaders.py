@@ -14,7 +14,7 @@ from mteb.types import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from torch.utils.data import DataLoader
     from torch.utils.data import Dataset as TorchDataset
@@ -253,55 +253,30 @@ def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     return list(unique), [unique[row] for row in positions]
 
 
-def _transform_image_to_rgb(
-    image: Any,  # noqa: ANN401
-    transform: Callable[[Any], Any] | None = None,
-) -> Any:  # noqa: ANN401
-    """Convert PIL images to RGB and apply the optional transform to any input."""
+def _transform_image_to_rgb(image: Any) -> Any:  # noqa: ANN401
+    """Convert PIL images to RGB and leave other inputs unchanged."""
     from PIL import Image as PILImage
 
     if isinstance(image, PILImage.Image) and image.mode != "RGB":
-        image = image.convert("RGB")
-    if transform is not None:
-        return transform(image)
+        return image.convert("RGB")
     return image
-
-
-def _convert_images_to_rgb(
-    example: dict[str, Any],
-    image_col_name: str = "image",
-    transform: Callable[[Any], Any] | None = None,
-) -> dict[str, Any]:
-    if image_col_name not in example:
-        return example
-    example[image_col_name] = _transform_image_to_rgb(
-        example[image_col_name], transform
-    )
-    return example
 
 
 def _prepare_image_dataset(
     dataset: Dataset,
     image_column_name: str | None = None,
-    transform: Callable[[Any], Any] | None = None,
-    num_proc: int | None = None,
 ) -> Dataset:
-    """Prepare the image dataset by converting images to RGB and applying transformations."""
+    """Standardize the image column name and decode image features as RGB."""
     if (
         image_column_name
         and image_column_name in dataset.column_names
         and "image" not in dataset.column_names
     ):
         dataset = dataset.rename_column(image_column_name, "image")
-    # don't process image if it's already in the correct format
-    if isinstance(dataset.features["image"], Image):
-        return dataset
-    return dataset.map(
-        _convert_images_to_rgb,
-        fn_kwargs={"image_col_name": "image", "transform": transform},
-        desc="Converting images to RGB",
-        num_proc=num_proc,
-    )
+    feature = dataset.features["image"]
+    if isinstance(feature, Image):
+        return dataset.cast_column("image", Image(mode="RGB", decode=feature.decode))
+    return dataset
 
 
 def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
@@ -379,11 +354,7 @@ def _prepare_dataset(
     if "image" in modalities:
         image_column_name = "image" if input_column is None else input_column
         if image_column_name in dataset.column_names:
-            dataset = _prepare_image_dataset(
-                dataset,
-                image_column_name=image_column_name,
-                num_proc=num_proc,
-            )
+            dataset = _prepare_image_dataset(dataset, image_column_name)
     for modality in ("audio", "video"):
         if modality in modalities and (
             input_column

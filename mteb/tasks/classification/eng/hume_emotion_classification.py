@@ -12,7 +12,7 @@ class HUMEEmotionClassification(AbsTaskClassification):
             "revision": "bc2a4c799c86abc5bc138b0de038f46e24e88eb4",
         },
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],

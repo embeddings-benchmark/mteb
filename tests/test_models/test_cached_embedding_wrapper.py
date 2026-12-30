@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import warnings
+import weakref
 from contextlib import closing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -11,11 +12,13 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 import torch
-from datasets import Dataset
+from datasets import Dataset, Image
+from PIL import Image as PILImage
 from torch.utils.data import DataLoader
 
 import mteb
 from mteb._content_hashes import hash_item
+from mteb._create_dataloaders import _custom_collate_fn
 from mteb.abstasks import AbsTask
 from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.mocks.mock_tasks import (
@@ -603,6 +606,32 @@ def test_cache_preserves_vectors_after_invalid_batch(
         np.testing.assert_array_equal(reopened.get_vector(new), [3, 4])
 
 
+@pytest.mark.parametrize(
+    "stopped", ["during vectors.faiss", "before index.json", "during index.json"]
+)
+def test_faiss_cache_after_interrupted_save(tmp_path: Path, stopped: str) -> None:
+    pytest.importorskip("faiss")
+    index_file, map_file = tmp_path / "vectors.faiss", tmp_path / "index.json"
+    old, lost, new = {"text": "old"}, {"text": "lost"}, {"text": "new"}
+    with closing(FaissCache(tmp_path)) as cache:
+        cache.add([old], np.array([[1.0, 2.0]]))
+        cache.save()
+        saved_map = map_file.read_text()
+        cache.add([lost], np.array([[3.0, 4.0]]))
+    if stopped == "during vectors.faiss":
+        index_file.write_bytes(index_file.read_bytes()[:20])
+    map_file.write_text(saved_map[:-1] if stopped == "during index.json" else saved_map)
+
+    with closing(FaissCache(tmp_path)) as recovered:
+        recovered.add([new], np.array([[5.0, 6.0]]))
+        np.testing.assert_array_equal(recovered.get_vector(new), [5, 6])
+        assert recovered.get_vector(lost) is None
+        if stopped == "before index.json":
+            np.testing.assert_array_equal(recovered.get_vector(old), [1, 2])
+        else:
+            assert recovered.get_vector(old) is None
+
+
 def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
     a, b = {"text": "a"}, {"text": "b"}
     vec = torch.sparse_coo_tensor([[0, 2]], [1.0, 2.0], (5,))
@@ -614,6 +643,27 @@ def test_sparse_cache_1d_vector(tmp_path: Path) -> None:
         cached = cache.get_vector(a)
         assert isinstance(cached, torch.Tensor) and cached.is_sparse
         torch.testing.assert_close(cached.to_dense(), vec.to_dense())
+
+
+def test_numpy_cache_after_interrupted_run(tmp_path: Path) -> None:
+    first, second = {"text": "first"}, {"text": "second"}
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.add([first], np.array([[1.0, 2.0]]))  # stopped before the first save
+
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.load()
+        cache.add([first], np.array([[1.0, 2.0]]))
+        cache.save()
+        cache.add([second], np.array([[3.0, 4.0]]))
+        # Block the temporary index write without touching the saved index.
+        (tmp_path / "index.json.tmp").mkdir()
+        with pytest.raises(OSError, match=r"index\.json\.tmp"):
+            cache.save()
+
+    with closing(NumpyCache(tmp_path)) as cache:
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(first), [1, 2])
+        assert second not in cache
 
 
 @pytest.mark.parametrize(
@@ -803,6 +853,50 @@ def test_image_text_pair_classification_cache(tmp_path: Path, precache: bool):
         cached_model.close()
 
 
+def test_wrapper_does_not_keep_decoded_images(tmp_path: Path):
+    """The decoded images of a large task don't fit in memory together."""
+    batch_size = 2
+    images = [
+        PILImage.fromarray(np.full((4, 4, 3), i, dtype=np.uint8)) for i in range(5)
+    ]
+    dataset = Dataset.from_dict({"image": images}).cast_column("image", Image())
+    model = DummyModel("image_test_model", revision=None)
+    task_metadata = MockImageTextPairClassificationTask().metadata
+
+    def encode(encoder: EncoderProtocol) -> Array:
+        return encoder.encode(
+            DataLoader(dataset, batch_size=batch_size, collate_fn=_custom_collate_fn),
+            task_metadata=task_metadata,
+            hf_split="test",
+            hf_subset="default",
+        )
+
+    lookups: list[weakref.ref[PILImage.Image]] = []
+
+    class ListCache(NumpyCache):
+        def get_vector(self, item: dict[str, Any]) -> Array | None:
+            lookups.append(weakref.ref(item["image"]))
+            return super().get_vector(item)
+
+        def add(self, item: list[dict[str, Any]], vectors: Array) -> None:
+            assert isinstance(item, list)
+            assert len(item) <= batch_size
+            # The lookup loop may still hold its last row.
+            assert all(ref() is None for ref in lookups[:-1])
+            super().add(item, vectors)
+
+    expected = encode(model)
+    cached_model = CachedEmbeddingWrapper(model, tmp_path, ListCache)
+    try:
+        np.testing.assert_array_equal(encode(cached_model), expected)
+
+        model.call_count = 0
+        np.testing.assert_array_equal(encode(cached_model), expected)
+        assert model.call_count == 0
+    finally:
+        cached_model.close()
+
+
 def test_wrapper_caches_multimodal_items(tmp_path: Path):
     """Items combining text, audio, and video together are cached and reused.
 
@@ -982,6 +1076,64 @@ def test_ragged_cache_rejects_incompatible_vectors(
         cache.add([{"text": "b"}], other_vectors)
     assert {"text": "b"} not in cache
     cache.close()
+
+
+@pytest.mark.parametrize(
+    ("cache_backend", "vectors"),
+    [
+        (SparseCache, np.array([[1, 0], [0, 2]], dtype=np.float32)),
+        (MultiVectorCache, np.array([[[1, 2]], [[3, 4]]], dtype=np.float32)),
+    ],
+)
+def test_ragged_cache_after_interrupted_save(
+    tmp_path: Path,
+    cache_backend: type[SparseCache | MultiVectorCache],
+    vectors: np.ndarray,
+) -> None:
+    first, second = {"text": "first"}, {"text": "second"}
+    with closing(cache_backend(tmp_path)) as cache:
+        cache.add([first], vectors[:1])
+        cache.save()
+        with cache.index_file.open("ab") as f:
+            f.write(b'["partial", 1,')
+
+    with closing(cache_backend(tmp_path)) as cache:
+        cache.load()
+        cache.add([second], vectors[1:])
+        cache.save()
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(first), vectors[0])
+        np.testing.assert_array_equal(cache.get_vector(second), vectors[1])
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [b'["broken\xc3', b'["broken\xc3\n', b'["broken"\n', b'["unterminated", 0, 1]'],
+)
+def test_ragged_cache_interrupted_first_save(tmp_path: Path, entry: bytes) -> None:
+    item = {"text": "first"}
+    vector = np.array([[1, 0, 2]], dtype=np.float32)
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.add([item], vector)
+        cache.save()
+        cache.index_file.write_bytes(entry)
+
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.load()
+        assert cache.hash_to_range == {}
+        assert cache.index_file.read_bytes() == b""
+        cache.add([item], vector)
+        cache.save()
+        cache.load()
+        np.testing.assert_array_equal(cache.get_vector(item), vector[0])
+
+
+def test_ragged_cache_rejects_mid_file_corruption(tmp_path: Path) -> None:
+    with closing(SparseCache(tmp_path)) as cache:
+        cache.save()
+        cache.index_file.write_bytes(b'["corrupt"\n["valid", 0, 0]\n')
+        with pytest.raises(json.JSONDecodeError):
+            cache.load()
 
 
 def test_ragged_cache_writes_metadata_before_index(

@@ -26,7 +26,7 @@ class RESISC45Classification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        license="not specified",
+        license="cc-by-nc-4.0",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],

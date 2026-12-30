@@ -4,6 +4,7 @@ import logging
 from math import isqrt
 from typing import TYPE_CHECKING, Any, cast
 
+from mteb._ranking import check_scores
 from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
@@ -160,8 +161,11 @@ def compute_pairwise_similarity(
         Array: The computed pairwise similarity scores.
     """
     if hasattr(model, "similarity_pairwise"):
-        return model.similarity_pairwise(embedding1, embedding2)
-    return pairwise_cos_sim(embedding1, embedding2)
+        scores = model.similarity_pairwise(embedding1, embedding2)
+    else:
+        scores = pairwise_cos_sim(embedding1, embedding2)
+    check_scores(scores)
+    return scores
 
 
 def select_similarity(

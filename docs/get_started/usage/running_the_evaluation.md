@@ -125,7 +125,14 @@ To save the predictions from a task simply set the `prediction_folder`:
       --prediction-folder predictions
     ```
 
-The file will now be saved to `"{prediction_folder}/{task_name}_predictions.json"` and contain the rankings for each query along with the model name and revision of the model that produced the result.
+MTEB groups prediction files by model and revision under `prediction_folder`. For a named experiment, it adds an `experiments/{experiment_name}` subfolder.
+
+```text
+{prediction_folder}/{model_name_as_path}/{revision}/{task_name}_predictions.json
+{prediction_folder}/{model_name_as_path}/{revision}/experiments/{experiment_name}/{task_name}_predictions.json
+```
+
+For retrieval tasks, each file contains the rankings for each query and the model metadata. If several runs contain predictions for the same task, pass the specific file to `task.convert_to_reranking()` instead of the parent folder.
 
 ## Speeding up Evaluations
 

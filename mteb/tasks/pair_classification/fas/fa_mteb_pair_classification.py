@@ -20,7 +20,7 @@ class CExaPPC(AbsTaskPairClassification):
         date=("2024-09-01", "2024-12-31"),
         domains=["Social", "Web"],
         task_subtypes=[],
-        license="not specified",
+        license="mit",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

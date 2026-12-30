@@ -20,7 +20,7 @@ class DBPediaNL(AbsTaskRetrieval):
         date=("2017-01-01", "2017-01-01"),  # best guess: based on publication date
         domains=["Written", "Encyclopaedic"],
         task_subtypes=[],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset

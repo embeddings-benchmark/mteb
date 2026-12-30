@@ -25,7 +25,7 @@ class HMDB51ZeroShotClassification(AbsTaskRetrieval):
         ),
         domains=["Activity", "Web"],
         task_subtypes=["Activity recognition"],
-        license="not specified",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["video", "text"],
