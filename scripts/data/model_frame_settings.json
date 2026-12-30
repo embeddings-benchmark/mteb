@@ -1,0 +1,404 @@
+{
+  "_meta": {
+    "mteb_version": "2.28.2",
+    "mteb_root": "<venv>/lib/python3.15/site-packages/mteb  (all paths below are relative to it)",
+    "note": "Line numbers refer to the installed 2.28.2 sources. 'fixed' models always receive exactly N frames; 'variable' models get int(duration*fps) frames, floored at min_frames, capped at max_frames and at the clip's own frame count. Sampled frames are always uniformly spaced (np.linspace, rounded). Native resolution of frames in mteb is the source resolution; resizing happens inside each model's processor unless a 'resolution' field says otherwise."
+  },
+  "pipeline": {
+    "default_when_model_does_nothing": {
+      "text": "mteb has no global frame-sampling default. The task/evaluator does not choose fps or frame count. The dataloader's default collate (_custom_collate_fn) leaves 'video' as a list of torchcodec VideoDecoder objects, unsampled and undecoded. Every video-capable model wrapper must replace inputs.collate_fn with FramesCollator or VideoCollator inside its own encode(); the frame settings therefore live entirely in each model's wrapper / ModelMeta.loader_kwargs.",
+      "source": "_create_dataloaders.py:251-271 (_custom_collate_fn keeps 'video' as a list), :399 (collate_fn=_custom_collate_fn)",
+      "confidence": "code"
+    },
+    "frame_sampling_rules": {
+      "text": "FramesCollator.resample_video (also used by VideoCollator via _sample_video): (1) fps and num_frames both None -> all frames returned unsampled. (2) num_frames=N -> exactly N frames, uniform via np.linspace(0, n_source-1, N).round(). If the clip has fewer than N frames, each frame is repeated in place (indices i*n_source//N, e.g. 0,0,1,1,...), so short clips are padded by repetition, not looped or dropped. (3) fps=f -> target = max(min_frames, int(duration_seconds*f)); then min(target, max_frames) if max_frames set; then min(target, n_source) (only downsamples, never upsamples; a clip below the target rate keeps all its frames). Duration comes from video.metadata.end_stream_seconds; missing duration raises RuntimeError. DEFAULT_MIN_FRAMES=1, so a clip shorter than 1/fps still gets 1 frame unless the wrapper raises min_frames (Qwen3-VL-Embedding and BidirLM use min_frames=4). (4) Specifying both fps and num_frames raises ValueError. (5) Frames are decoded with video.get_frames_at(indices) at native resolution as uint8 (T,C,H,W); no resizing in the collator. If trailing frames are undecodable, the source frame count is decremented and sampling retried.",
+      "source": "models/modality_collators.py:41-46 (frame_indices), :268-271 (both-set error), :317-335 (_indices: target/min/max/downsample-only), :343 (get_frames_at), :430-441 (_sample_video), :28 (DEFAULT_MIN_FRAMES=1)",
+      "confidence": "code"
+    },
+    "audio_handling": {
+      "text": "FramesCollator never touches audio. VideoCollator additionally resamples the 'audio' column to target_sampling_rate (and truncates to max_samples) only if the row has a non-None 'audio' value; it does not extract audio from the video file itself. So on video-only tasks (no audio column) audio is ignored; Qwen-Omni family wrappers pass use_audio_in_video=False in any case. Models using FramesCollator (xclip, viclip, videoprism, cosmos, jepa, vlm2vec, gve) ignore audio even if the column exists.",
+      "source": "models/modality_collators.py:405-420 (VideoCollator.__call__, audio branch), :229-289 (FramesCollator has no audio); models/model_implementations/qwen_omni_lm.py:203, lco_embedding_models.py:174 (use_audio_in_video False)",
+      "confidence": "code"
+    },
+    "image_only_models_on_video": {
+      "text": "Image-only models (SigLIP, CLIP) do NOT receive video natively. Their encode() only looks for 'text' and 'image' features; given a video-only input it raises a bare ValueError. mteb.evaluate refuses video tasks for them up front: _check_model_modalities raises ValueError when the task's modalities are not a subset of the model's (retrieval: when query or document side has no overlap). The supported path is the explicit wrapper mteb.models.Video2ImagesWrapper (never applied implicitly): it sets FramesCollator(num_frames=N | fps, max_frames), converts each sampled frame to a BMP image, encodes every frame independently through the wrapped model's image path, and takes the MEAN of the per-frame embeddings (torch.split + chunk.mean(dim=0)) as the video embedding. Defaults to num_frames=8 when neither num_frames nor fps is given. It only accepts video-only inputs (video together with text/image/audio in one input raises NotImplementedError) and non-video inputs (e.g. text queries) pass straight to the wrapped model. It records video_frame_pooling='mean', video_num_frames etc. in experiment_kwargs so results are stored as an experiment. Not first-frame; not max-pool. IMPORTANT: this research repo contains no reference to Video2ImagesWrapper, so whether the SigLIP/CLIP numbers in CinematicBench used this wrapper with 8 frames is NOT verifiable from mteb code or this repo's files; check the results' experiment_kwargs.",
+      "source": "models/video_wrappers/video2images_wrapper.py:147-220 (class doc, num_frames default 8 at :209-210), :222-303 (encode; FramesCollator at :270, mean pooling at :299-302), :314-320 (frame->BMP); models/model_implementations/siglip_models.py:110-138 and clip_models.py:98-126 (encode handles text/image only; bare ValueError at the end); evaluate.py:386-460 (_check_model_modalities), :644 (call site)",
+      "confidence": "code"
+    },
+    "video_models_on_still_images": {
+      "text": "No still-image-to-video conversion exists in mteb: grep of modality_collators.py finds no image handling beyond column ordering. Video-only/video-text models (vjepa2, xclip, viclip, videoprism, cosmos, languagebind, internvideo2) list modalities without 'image', so mteb.evaluate raises ValueError on image tasks at the modality check (evaluate.py:386-460); they never repeat an image into frames. The only way a video model sees a still image is if it lists 'image' in modalities and handles it itself: the MLLM embedders (Qwen3-VL-Embedding, VLM2Vec-V2.0, GVE, UME-R1, LCO, e5-omni, OmniEmbed, BidirLM, Nemotron, jina-v5-omni, Qwen2.5-Omni) pass the image to their processor as a native image (single image, no frame repetition); ebind passes it through its image transform (ebind_models.py:120 image branch, image encoder, not the video tower). Where the model sees text+video in one input, the XCLIP/VideoPrism/ViCLIP/Cosmos wrappers return text_embedding + video_embedding (sum), not a joint encoding.",
+      "source": "evaluate.py:386-460; models/modality_collators.py (no image->video code); models/model_implementations/xclip_models.py:121-140, videoprism_models.py:248-262, cosmos_embed_models.py:150-170",
+      "confidence": "code (modality check, absence of conversion); inferred for the per-MLLM image path (not read in detail)"
+    },
+    "how_settings_are_passed": {
+      "text": "Per-model frame settings come from ModelMeta.loader_kwargs (e.g. num_frames=8) or from wrapper __init__ defaults. SentenceTransformer-based wrappers (e5-omni, OmniEmbed, Nemotron, InternVideo2, jina) route through SentenceTransformerEncoderWrapper, whose _setup_modality_collator attaches VideoCollator(fps, max_frames, num_frames, min_frames) when the dataset has a video feature.",
+      "source": "models/sentence_transformer_wrapper.py:92-124 (_setup_modality_collator), :506-508 and :573-577 (self.fps/max_frames/num_frames used at encode)",
+      "confidence": "code"
+    }
+  },
+  "summary_counts": {
+    "fixed": 15,
+    "variable": 14,
+    "single-frame/per-frame": 10,
+    "none": 1,
+    "total": 40
+  },
+  "models": {
+    "facebook/vjepa2-vitg-fpc64-256": {
+      "mode": "fixed",
+      "frames": "64 uniformly sampled (num_frames=64); clips with fewer frames repeat frames in place. Within a batch shorter clips are additionally padded by repeating the last frame to the batch max (all equal 64 in fixed mode).",
+      "fps": null,
+      "resolution": "not set in mteb; HF AutoVideoProcessor of the checkpoint (name says 256)",
+      "pooling": "mean over all last-layer tokens (last_hidden_state.mean(dim=1)); no pooler for this non-classifier checkpoint",
+      "source": "models/model_implementations/facebook_jepa.py:209-211 (loader_kwargs num_frames=64), :85-89 (FramesCollator), :113 (mean pooling); comment :149 'frames_per_clip per checkpoint'",
+      "confidence": "code"
+    },
+    "microsoft/xclip-base-patch16": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8)",
+      "fps": null,
+      "resolution": "not set in mteb; HF XCLIP image_processor default",
+      "source": "models/model_implementations/xclip_models.py:24 (default 8), :120 (FramesCollator(num_frames=self.num_frames)); ModelMeta at :199 with _XCLIP_COMMON/loader_kwargs num_frames=8 (see :193 comment citing config.json for patch32)",
+      "confidence": "code"
+    },
+    "facebook/pe-av-large": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1). Clip of 10 s -> 20 frames; clips over 32 s hit the 64 cap. The wrapper's own comment says PE-AV was designed for every frame (paper samples at 30 fps); fps=2/64 is an mteb memory cap.",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; PeAudioVideoProcessor default",
+      "source": "models/model_implementations/pe_av_models.py:49-55 (defaults fps=2.0, max_frames=64), :320-326 (VideoCollator, always attached); ModelMeta for pe-av-large has no loader_kwargs so defaults apply",
+      "confidence": "code",
+      "note": "Class docstring (:40) mentions FramesCollator but code uses VideoCollator; audio only used if the task has an audio column. In tasks with video+audio columns, audio is used (joint audio-video embedding path)."
+    },
+    "encord-team/ebind-full": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8); fps/max_frames unset. Batches with differing frame counts raise ValueError, so fixed count is required.",
+      "fps": null,
+      "resolution": "frames resized to the EBind processor's image model_image_size (bicubic) and normalised mean/std 0.5 in _process_video",
+      "source": "models/model_implementations/ebind_models.py:39-43 (num_frames=8; comment cites ebind consts NUM_FRAMES_TO_SAMPLE_FROM_VIDEO=8), :88-102 (_process_video resize), :124-132 (equal-frame-count check), :168-173 (VideoCollator)",
+      "confidence": "code",
+      "note": "How the 8 frame embeddings are pooled is inside the ebind package (not read)."
+    },
+    "LCO-Embedding/LCO-Embedding-Omni-7B": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1); do_sample_frames=False so the HF processor does not resample",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; Qwen2_5OmniProcessor defaults (no max_pixels override)",
+      "pooling": "last-token hidden state, L2-normalised",
+      "source": "models/model_implementations/lco_embedding_models.py:30-33 (defaults; comment cites qwen-omni-utils FPS=2.0, 64 is an mteb cap vs upstream 768), :131-136 (VideoCollator), :172-175 (do_sample_frames False, use_audio_in_video False), :182 (last-token)",
+      "confidence": "code"
+    },
+    "Haon-Chen/e5-omni-7B": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1); sampled by VideoCollator, do_sample_frames=False",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "per-frame pixels clamped to min_pixels=32*14*14, max_pixels=64*28*28 (=50176) via processing_kwargs['video']",
+      "source": "models/model_implementations/e5_omni_models.py:30-33 (defaults), :53-58 (video processing kwargs incl. max_pixels, do_sample_frames False); collator via sentence_transformer_wrapper.py:92-124",
+      "confidence": "code"
+    },
+    "Tevatron/OmniEmbed-v0.1": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1)",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "per-frame min_pixels=32*14*14, max_pixels=64*28*28 (comment: model card recommendation to save memory)",
+      "source": "models/model_implementations/tevatron_omni_embed_models.py:57-60 (defaults), :84-92 (video processing kwargs); collator via sentence_transformer_wrapper.py:92-124",
+      "confidence": "code"
+    },
+    "BidirLM/BidirLM-Omni-2.5B-Embedding": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64, min_frames=4 (checkpoint's own video config); clips with fewer than temporal_patch_size frames are padded by repeating the last frame",
+      "fps": 2.0,
+      "max_frames": 64,
+      "min_frames": 4,
+      "resolution": "not set in mteb; checkpoint's AutoVideoProcessor (do_sample_frames=False)",
+      "source": "models/model_implementations/bidirlm_omni_models.py:99-102 (defaults), :231-238 (VideoCollator with min_frames=4), :120-125 (video processor do_sample_frames=False), :186-205 (pad to temporal_patch_size)",
+      "confidence": "code"
+    },
+    "zhibinlan/UME-R1-7B": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8; official VLM2Vec video eval config). Encoded one clip at a time (batch_size forced to 1) because embedding follows generated text.",
+      "fps": null,
+      "resolution": "per-frame video processor size: shortest_edge=128*28*28, longest_edge=768*28*28 pixels",
+      "source": "models/model_implementations/ume_r1.py:42-46 (num_frames=8), :82-85 (VIDEO_FRAME_MIN/MAX_PIXELS defined :27-28), :109-120 (VideoCollator + single_clip_dataloader)",
+      "confidence": "code"
+    },
+    "nvidia/omni-embed-nemotron-3b": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1)",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "per-frame min_pixels=32*14*14, max_pixels=64*28*28; do_sample_frames=False",
+      "source": "models/model_implementations/omni_embed_nemotron_models.py:24-27 (defaults), :47-53 (video processing kwargs); collator via sentence_transformer_wrapper.py:92-124",
+      "confidence": "code"
+    },
+    "Qwen/Qwen3-VL-Embedding-8B": {
+      "mode": "variable",
+      "frames": "fps=1.0, max_frames=64, min_frames=4 (FPS=1 and MAX_FRAMES=64 from the official script; FPS_MIN_FRAMES=4 from qwen-vl-utils); frame count rounded up to a multiple of 2 by repeating the last frame in resize_video",
+      "fps": 1.0,
+      "max_frames": 64,
+      "min_frames": 4,
+      "resolution": "frames fitted by qwen-vl-utils smart_resize, with total video budget MAX_TOTAL_PIXELS = 10*768*(32*32) split across frames and capped at VIDEO_MAX_TOKEN_NUM",
+      "source": "models/model_implementations/qwen3_vl_embedding_models.py:119-124 (defaults), :150-165 (min_frames=4 passed to wrapper), :28-31 (MAX_TOTAL_PIXELS), :33-89 (resize_video)",
+      "confidence": "code"
+    },
+    "VLM2Vec/VLM2Vec-V2.0": {
+      "mode": "fixed",
+      "frames": "8 evenly spaced (num_frames=8 on every video task in the official eval config)",
+      "fps": null,
+      "resolution": "not set for video in mteb; Qwen2-VL processor defaults (images keep checkpoint max_pixels=1003520 per code comment)",
+      "source": "models/model_implementations/vlm2vec_models.py:426-431 (num_frames=8), :499-504 (FramesCollator)",
+      "confidence": "code"
+    },
+    "jinaai/jina-embeddings-v5-omni-small": {
+      "mode": "fixed",
+      "frames": "32 evenly spaced over the clip (fps=None, num_frames=32; model's inference default)",
+      "fps": null,
+      "resolution": "video processor size longest_edge=12,845,056 (EVAL_VIDEO_MAX_PIXELS) and shortest_edge=262,144 (EVAL_IMAGE_MIN_PIXELS) pixels",
+      "source": "models/model_implementations/jina_models.py:1113-1117 (loader_kwargs fps=None, num_frames=32), :893-897 (video processor size), :919-925 (VideoCollator); sampling via modality_collators.py",
+      "confidence": "code",
+      "note": "Clips under 32 frames repeat frames in place."
+    },
+    "Qwen/Qwen2.5-Omni-7B": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1); encoded one clip at a time because the processor takes one frame rate per call; the actual sampled rate is passed to the processor as fps",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; Qwen2_5OmniProcessor defaults",
+      "pooling": "last-token hidden state, L2-normalised",
+      "source": "models/model_implementations/qwen_omni_lm.py:36-39 (defaults), :136-142 (VideoCollator), :154-157 (single_clip_dataloader), :177-205 (fps passed), :212 last-token; ModelMeta :221 has no loader_kwargs for the 7B (the Qwen3-Omni variants set max_frames=32 at :307)",
+      "confidence": "code"
+    },
+    "Alibaba-NLP/GVE-7B": {
+      "mode": "variable",
+      "frames": "fps=1.0, max_frames=8 (min_frames=1) from the model card example. In effect: 1 frame per second of video up to 8 s, then constant 8 for clips of 8 s or longer.",
+      "fps": 1.0,
+      "max_frames": 8,
+      "resolution": "per-frame size shortest_edge=128*28*28, longest_edge=200*28*28 pixels; do_sample_frames=False",
+      "source": "models/model_implementations/gve_models.py:56-58 (defaults), :91-95 (videos_kwargs size), :115-119 (FramesCollator)",
+      "confidence": "code"
+    },
+    "Haon-Chen/e5-omni-3B": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1); same wrapper and defaults as e5-omni-7B",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "per-frame min_pixels=32*14*14, max_pixels=64*28*28",
+      "source": "models/model_implementations/e5_omni_models.py:30-33, :53-58 (E5OmniWrapper shared by both sizes; loader_kwargs only trust_remote_code)",
+      "confidence": "code"
+    },
+    "LCO-Embedding/LCO-Embedding-Omni-3B": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1); same wrapper as LCO-7B",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; Qwen2_5OmniProcessor defaults",
+      "source": "models/model_implementations/lco_embedding_models.py:30-33, :131-136 (3B ModelMeta :191 has no loader_kwargs)",
+      "confidence": "code"
+    },
+    "LanguageBind/LanguageBind_Video_FT": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8; from checkpoint config.json)",
+      "fps": null,
+      "resolution": "LanguageBind processor transform (resize/crop to the checkpoint's size); mteb removes the transform's RandomHorizontalFlip",
+      "source": "models/model_implementations/language_bind_models.py:134-138 (num_frames=8), :208-213 (VideoCollator), :617 (loader_kwargs), :170-177 (RandomHorizontalFlip removed)",
+      "confidence": "code"
+    },
+    "OpenGVLab/InternVideo2-CLIP-1B-224p-f8": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8, encoded in the checkpoint name f8). mteb wraps it in the generic SentenceTransformerEncoderWrapper with trust_remote_code, so mteb only does the sampling (VideoCollator num_frames=8); the checkpoint's remote code does the rest.",
+      "fps": null,
+      "resolution": "not set in mteb; remote code of the checkpoint (name says 224p)",
+      "source": "models/model_implementations/internvideo2_models.py:23-25 (loader_kwargs num_frames=8); models/sentence_transformer_wrapper.py:506-508, :573-577, :92-124 (collator)",
+      "confidence": "code",
+      "note": "What the remote code does with the frame tensor (resize, pooling) is not visible in mteb and was not read."
+    },
+    "OpenGVLab/ViCLIP-L-14-hf": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8; video_input_num_frames=8 in ViCLIP source)",
+      "fps": null,
+      "resolution": "224x224 (bilinear interpolate if different), ImageNet mean/std",
+      "source": "models/model_implementations/viclip_models.py:48 (default 8), :166 (FramesCollator), :193-195 (_VICLIP_COMMON loader_kwargs), :22 (_VICLIP_SIZE=224), :77-97 (_preprocess_frames)",
+      "confidence": "code"
+    },
+    "Qwen/Qwen3-VL-Embedding-2B": {
+      "mode": "variable",
+      "frames": "fps=1.0, max_frames=64, min_frames=4; same wrapper as the 8B",
+      "fps": 1.0,
+      "max_frames": 64,
+      "min_frames": 4,
+      "resolution": "qwen-vl-utils smart_resize with MAX_TOTAL_PIXELS = 10*768*32*32 budget",
+      "source": "models/model_implementations/qwen3_vl_embedding_models.py:119-124, :150-165, :28-31, :33-89",
+      "confidence": "code"
+    },
+    "google/siglip-base-patch16-512": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "512 (image processor of the checkpoint, per name); not set in mteb",
+      "source": "models/video_wrappers/video2images_wrapper.py:209-210 (default 8), :270 (FramesCollator), :299-302 (mean pool); models/model_implementations/siglip_models.py:110-138; evaluate.py:386-460",
+      "confidence": "code (wrapper behaviour); whether CinematicBench results used the wrapper is UNVERIFIED"
+    },
+    "google/siglip-large-patch16-256": {
+      "mode": "single-frame/per-frame",
+      "frames": "Same as siglip-base-patch16-512: only via Video2ImagesWrapper, default 8 frames, mean-pooled over frames",
+      "fps": null,
+      "resolution": "256 per name; not set in mteb",
+      "source": "models/video_wrappers/video2images_wrapper.py:209-210, :270, :299-302; siglip_models.py:110-138",
+      "confidence": "code (wrapper behaviour); whether CinematicBench results used the wrapper is UNVERIFIED"
+    },
+    "google/siglip-large-patch16-384": {
+      "mode": "single-frame/per-frame",
+      "frames": "Same as siglip-base-patch16-512: only via Video2ImagesWrapper, default 8 frames, mean-pooled over frames",
+      "fps": null,
+      "resolution": "384 per name; not set in mteb",
+      "source": "models/video_wrappers/video2images_wrapper.py:209-210, :270, :299-302; siglip_models.py:110-138",
+      "confidence": "code (wrapper behaviour); whether CinematicBench results used the wrapper is UNVERIFIED"
+    },
+    "google/siglip-so400m-patch14-384": {
+      "mode": "single-frame/per-frame",
+      "frames": "Same as siglip-base-patch16-512: only via Video2ImagesWrapper, default 8 frames, mean-pooled over frames",
+      "fps": null,
+      "resolution": "384 per name; not set in mteb",
+      "source": "models/video_wrappers/video2images_wrapper.py:209-210, :270, :299-302; siglip_models.py:110-138",
+      "confidence": "code (wrapper behaviour); whether CinematicBench results used the wrapper is UNVERIFIED"
+    },
+    "google/videoprism-lvt-large-f8r288": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8; f8 in the name). Wrapper default is 16 but this ModelMeta overrides it to 8. Processor runs with do_sample_frames=False.",
+      "fps": null,
+      "resolution": "288 per name (r288); set by the HF processor, not mteb",
+      "source": "models/model_implementations/videoprism_models.py:361 (loader_kwargs num_frames=8), :148 (wrapper default 16), :208-212 (do_sample_frames False), :241-245 (FramesCollator)",
+      "confidence": "code"
+    },
+    "jinaai/jina-embeddings-v5-omni-nano": {
+      "mode": "fixed",
+      "frames": "32 evenly spaced over the clip (fps=None, num_frames=32); same wrapper as jina-v5-omni-small",
+      "fps": null,
+      "resolution": "video processor size longest_edge=12,845,056, shortest_edge=262,144 pixels",
+      "source": "models/model_implementations/jina_models.py:1167-1171 (loader_kwargs), :893-897, :919-925",
+      "confidence": "code"
+    },
+    "mteb/baseline-random-encoder": {
+      "mode": "none",
+      "frames": "Embeddings are a hash of the decoded frame tensor, so content-dependent but meaningless. Frames are still sampled first: VideoCollator(num_frames=10) by default (fps/max_frames None), purely to produce a deterministic hashable tensor.",
+      "fps": null,
+      "source": "models/model_implementations/random_baseline.py:347-349 (num_frames=10 default), :84-110 (_attach_modality_collator), :39-41 (_video_key hash), :370-374 (encode)",
+      "confidence": "code"
+    },
+    "nvidia/Cosmos-Embed1-448p": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8)",
+      "fps": null,
+      "resolution": "448 per name; resized by the HF processor per clip (collator does not resize)",
+      "source": "models/model_implementations/cosmos_embed_models.py:29 (default 8), :153 (FramesCollator), :208-210 (shared loader_kwargs num_frames=8)",
+      "confidence": "code",
+      "note": "The code comment at :208-209 cites the 224p checkpoint's config (num_video_frames=8) for all three Cosmos-Embed1 sizes; the 448p config was not checked."
+    },
+    "openai/clip-vit-base-patch16": {
+      "mode": "single-frame/per-frame",
+      "frames": "Same as the SigLIP rows: only via Video2ImagesWrapper, default 8 frames, mean-pooled over frames; otherwise video tasks are rejected",
+      "fps": null,
+      "resolution": "224 per CLIP ViT-B/16 image processor; not set in mteb",
+      "source": "models/video_wrappers/video2images_wrapper.py:209-210, :270, :299-302; models/model_implementations/clip_models.py:98-126",
+      "confidence": "code (wrapper behaviour); whether CinematicBench results used the wrapper is UNVERIFIED"
+    },
+    "facebook/pe-av-base": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1). Clip of 10 s -> 20 frames; clips over 32 s hit the 64 cap. The wrapper's own comment says PE-AV was designed for every frame (paper samples at 30 fps); fps=2/64 is an mteb memory cap.",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; PeAudioVideoProcessor default",
+      "source": "models/model_implementations/pe_av_models.py:49-55 (defaults fps=2.0, max_frames=64), :320-326 (VideoCollator, always attached); ModelMeta for pe-av-large has no loader_kwargs so defaults apply",
+      "confidence": "code",
+      "note": "Class docstring (:40) mentions FramesCollator but code uses VideoCollator; audio only used if the task has an audio column. In tasks with video+audio columns, audio is used (joint audio-video embedding path). Copied from facebook/pe-av-large: same wrapper class and empty loader_kwargs in mteb (checked with get_model_meta)."
+    },
+    "facebook/pe-av-small": {
+      "mode": "variable",
+      "frames": "fps=2.0, max_frames=64 (min_frames=1). Clip of 10 s -> 20 frames; clips over 32 s hit the 64 cap. The wrapper's own comment says PE-AV was designed for every frame (paper samples at 30 fps); fps=2/64 is an mteb memory cap.",
+      "fps": 2.0,
+      "max_frames": 64,
+      "resolution": "not set in mteb; PeAudioVideoProcessor default",
+      "source": "models/model_implementations/pe_av_models.py:49-55 (defaults fps=2.0, max_frames=64), :320-326 (VideoCollator, always attached); ModelMeta for pe-av-large has no loader_kwargs so defaults apply",
+      "confidence": "code",
+      "note": "Class docstring (:40) mentions FramesCollator but code uses VideoCollator; audio only used if the task has an audio column. In tasks with video+audio columns, audio is used (joint audio-video embedding path). Copied from facebook/pe-av-large: same wrapper class and empty loader_kwargs in mteb (checked with get_model_meta)."
+    },
+    "zhibinlan/UME-R1-2B": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8; official VLM2Vec video eval config). Encoded one clip at a time (batch_size forced to 1) because embedding follows generated text.",
+      "fps": null,
+      "resolution": "per-frame video processor size: shortest_edge=128*28*28, longest_edge=768*28*28 pixels",
+      "source": "models/model_implementations/ume_r1.py:42-46 (num_frames=8), :82-85 (VIDEO_FRAME_MIN/MAX_PIXELS defined :27-28), :109-120 (VideoCollator + single_clip_dataloader)",
+      "confidence": "code",
+      "note": "Copied from zhibinlan/UME-R1-7B: same wrapper class and empty loader_kwargs in mteb (checked with get_model_meta)."
+    },
+    "microsoft/xclip-base-patch32": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8)",
+      "fps": null,
+      "resolution": "not set in mteb; HF XCLIP image_processor default",
+      "source": "models/model_implementations/xclip_models.py:24 (default 8), :120 (FramesCollator(num_frames=self.num_frames)); ModelMeta for xclip-base-patch32 (:201/:231 region) with _XCLIP_COMMON/loader_kwargs num_frames=8 (see :193 comment citing config.json for patch32)",
+      "confidence": "code"
+    },
+    "microsoft/xclip-large-patch14": {
+      "mode": "fixed",
+      "frames": "8 uniformly sampled (num_frames=8)",
+      "fps": null,
+      "resolution": "not set in mteb; HF XCLIP image_processor default",
+      "source": "models/model_implementations/xclip_models.py:24 (default 8), :120 (FramesCollator(num_frames=self.num_frames)); ModelMeta for xclip-large-patch14 (:201/:231 region) with _XCLIP_COMMON/loader_kwargs num_frames=8 (see :193 comment citing config.json for patch32)",
+      "confidence": "code"
+    },
+    "laion/CLIP-ViT-bigG-14-laion2B-39B-b160k": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "not set in mteb; the checkpoint's own image transform",
+      "source": "models/model_implementations/openclip_models.py (image/text only; no video wrapper); run on the 7 image tasks only (investigations/image_extra)",
+      "confidence": "code (loader modalities); video use not attempted"
+    },
+    "laion/CLIP-ViT-H-14-laion2B-s32B-b79K": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "not set in mteb; the checkpoint's own image transform",
+      "source": "models/model_implementations/openclip_models.py (image/text only; no video wrapper); run on the 7 image tasks only (investigations/image_extra)",
+      "confidence": "code (loader modalities); video use not attempted"
+    },
+    "laion/CLIP-ViT-g-14-laion2B-s34B-b88K": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "not set in mteb; the checkpoint's own image transform",
+      "source": "models/model_implementations/openclip_models.py (image/text only; no video wrapper); run on the 7 image tasks only (investigations/image_extra)",
+      "confidence": "code (loader modalities); video use not attempted"
+    },
+    "QuanSun/EVA02-CLIP-bigE-14": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "not set in mteb; the checkpoint's own image transform",
+      "source": "models/model_implementations/evaclip_models.py (image/text only; no video wrapper); run on the 7 image tasks only (investigations/image_extra)",
+      "confidence": "code (loader modalities); video use not attempted"
+    },
+    "QuanSun/EVA02-CLIP-bigE-14-plus": {
+      "mode": "single-frame/per-frame",
+      "frames": "Not applicable natively: the wrapper only handles image/text, and mteb.evaluate rejects video tasks for it. If wrapped in Video2ImagesWrapper (explicit, not implicit): 8 uniformly sampled frames by default (num_frames=8), each encoded as an image, MEAN-pooled over frames. Frame count is a property of the wrapper call, not of the model.",
+      "fps": null,
+      "resolution": "not set in mteb; the checkpoint's own image transform",
+      "source": "models/model_implementations/evaclip_models.py (image/text only; no video wrapper); run on the 7 image tasks only (investigations/image_extra)",
+      "confidence": "code (loader modalities); video use not attempted"
+    },
+    "mistralai/Mistral-Multimodal-Embed-1B": {
+      "mode": "variable",
+      "frames": "fps=2, max_frames=64 (min_frames=1)",
+      "fps": 2,
+      "max_frames": 64,
+      "source": "results branch video-cinematics commit fa507fb5, results/mistralai__Mistral-Multimodal-Embed-1B/*/model_meta.json loader_kwargs (num_frames null, fps 2, max_frames 64); the 16 video tasks were rerun with these settings",
+      "confidence": "results metadata",
+      "note": "Taken from the uploaded run metadata, not from mteb source (mteb 2.28.2 has no Mistral wrapper). Earlier runs used 16 fixed frames."
+    }
+  }
+}
