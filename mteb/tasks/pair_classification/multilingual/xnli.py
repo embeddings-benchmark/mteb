@@ -128,7 +128,7 @@ class XNLIV2(AbsTaskPairClassification):
         date=("2018-01-01", "2018-11-04"),
         domains=["Non-fiction", "Fiction", "Government", "Written"],
         task_subtypes=[],
-        license="cc-by-nc-4.0",
+        license="not specified",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="machine-translated and verified",
