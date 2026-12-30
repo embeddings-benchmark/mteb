@@ -116,8 +116,10 @@ class VCDBCoreAudioVideoRetrieval(AbsTaskRetrieval):
     )
 
 
-class VCDBCoreMiniAudioVideoRetrieval(VCDBCoreAudioVideoRetrieval):
+class VCDBCoreMiniAudioVideoRetrieval(AbsTaskRetrieval):
     """VCDBCoreAudioVideoRetrieval without the videos longer than three minutes."""
+
+    ignore_identical_ids = True
 
     metadata = VCDBCoreAudioVideoRetrieval.metadata.model_copy(
         update={
