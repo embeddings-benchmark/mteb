@@ -594,6 +594,23 @@ def test_binary_ap_ranks_a_retrieved_class_above_a_missing_one(score: float):
     assert scores.classification["ap_weighted"] == 1.0
 
 
+def test_classification_scores_with_prediction_only_class() -> None:
+    # "x" contributes a zero to the macro averages but has no support.
+    qrels = {"q1": {"a": 1}, "q2": {"a": 1}, "q3": {"b": 1}, "q4": {"c": 1}}
+    results = {"q1": {"a": 1.0}, "q2": {"a": 1.0}, "q3": {"a": 1.0}, "q4": {"x": 1.0}}
+
+    assert classification_scores(qrels, results) == pytest.approx(
+        {
+            "precision": 1 / 6,
+            "recall": 1 / 4,
+            "f1": 1 / 5,
+            "precision_weighted": 1 / 3,
+            "recall_weighted": 1 / 2,
+            "f1_weighted": 2 / 5,
+        }
+    )
+
+
 def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
