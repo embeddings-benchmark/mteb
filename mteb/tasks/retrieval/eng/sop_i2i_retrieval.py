@@ -59,7 +59,7 @@ class SOPMiniI2IRetrieval(AbsTaskRetrieval):
         date=("2015-11-19", "2015-11-19"),
         domains=["Web"],
         task_subtypes=["Object recognition"],
-        license="mit",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],
