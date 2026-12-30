@@ -80,77 +80,37 @@ def _select_embedding_rows(embeddings: Array, indices: list[int]) -> Array:
 
 
 def _top_k_documents(
-    scores: torch.Tensor,
+    candidates: list[tuple[torch.Tensor, torch.Tensor]],
     doc_ids: list[str],
     top_k: int,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return scores and column indices, breaking cutoff ties as in rank_documents.
+    """Select top scores and document rows, breaking cutoff ties by descending ID.
 
-    The merge can break ties among the documents it receives, but topk can
-    discard a higher ID first. Look one score past the cutoff to
-    detect exactly the rows where that can happen.
+    Each pair contains scores and the corresponding rows in doc_ids.
     """
     import torch
 
+    scores, rows = (
+        chunks[0] if len(chunks) == 1 else torch.cat(chunks, dim=1)
+        for chunks in zip(*candidates, strict=True)
+    )
     check_scores(scores)
-    width = min(top_k + 1, scores.shape[1])
-    values, indices = scores.topk(width, dim=1)
-    if top_k == 0 or top_k >= width:
-        return values[:, :top_k], indices[:, :top_k]
 
-    # Only the suffix equal to the first excluded score needs replacing.
-    cutoff = values[:, top_k]
-    values = values[:, :top_k]
-    indices = indices[:, :top_k]
-    counts = (values == cutoff[:, None]).sum(dim=1).tolist()
-    if any(counts):
-        # Equal scores give the ID tie-break order once for the whole chunk.
-        columns = {doc_id: i for i, doc_id in enumerate(doc_ids)}
-        ordered = rank_documents((doc_id, 0.0) for doc_id in doc_ids)
-        order = torch.tensor(
-            [columns[doc_id] for doc_id, _ in ordered], device=scores.device
-        )
-        for row, count in enumerate(counts):
-            if count:
-                tied = scores[row].index_select(0, order) == cutoff[row]
-                chosen = order[tied][:count]
-                indices[row, -count:] = chosen
-                values[row, -count:] = scores[row, chosen]
+    best, columns = scores.topk(min(top_k + 1, scores.shape[1]), dim=1)
+    indices = rows.gather(1, columns[:, :top_k])
 
-    return values, indices
+    # Only a tie with the first excluded score can change which documents survive.
+    if top_k == 0 or top_k >= scores.shape[1]:
+        return best[:, :top_k], indices
 
-
-def _merge_top_k(
-    values: torch.Tensor,
-    rows: torch.Tensor,
-    doc_ids: list[str],
-    top_k: int,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Keep the best `top_k` of each query's candidates, breaking cutoff ties as in rank_documents.
-
-    Args:
-        values: Candidate scores, one row per query.
-        rows: Row of each candidate in `doc_ids`, with the same shape as `values`.
-        doc_ids: IDs of the documents searched so far.
-        top_k: Number of candidates to keep per query.
-
-    Returns:
-        The scores and rows of the candidates that are kept.
-    """
-    if values.shape[1] <= top_k:
-        return values, rows
-
-    best, columns = values.topk(top_k + 1, dim=1)
-    tied_queries = (best[:, top_k - 1] == best[:, top_k]).nonzero().flatten().tolist()
-    best = best[:, :top_k]
-    best_rows = rows.gather(1, columns[:, :top_k])
-    # topk picks arbitrarily among equal scores, so only these queries need their IDs compared
-    for query in tied_queries:
-        tied = rows[query][values[query] == best[query, -1]].tolist()
-        tied.sort(key=doc_ids.__getitem__, reverse=True)
-        slots = best[query] == best[query, -1]
-        best_rows[query, slots] = best_rows.new_tensor(tied[: int(slots.sum())])
-    return best, best_rows
+    tied_queries = best[:, top_k - 1] == best[:, top_k]
+    for query in tied_queries.nonzero().flatten().tolist():
+        cutoff = best[query, top_k]
+        tied_rows = rows[query, scores[query] == cutoff].tolist()
+        tied_rows.sort(key=lambda row: doc_ids[row], reverse=True)
+        count = int((best[query, :top_k] == cutoff).sum())
+        indices[query, -count:] = indices.new_tensor(tied_rows[:count])
+    return best[:, :top_k], indices
 
 
 def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
@@ -212,9 +172,10 @@ def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
     results: dict[str, list[tuple[float, str]]] = {
         qid: [] for qid in query_idx_to_id.values()
     }
-    corpus_ids: list[str] = []
-    candidate_values: list[torch.Tensor] = []
-    candidate_rows: list[torch.Tensor] = []
+    corpus_ids = fast_column_to_list(task_corpus, "id")
+    candidates: list[tuple[torch.Tensor, torch.Tensor]] = []
+    # Keep the previous top-k plus about top_k new documents between merges.
+    merge_threshold = 1 + max(1, top_k // corpus_chunk_size)
     itr = range(0, len(task_corpus), corpus_chunk_size)
     # Encoding and similarity alternate per chunk, so the timer gets a single phase for the
     # whole search (one row per chunk would bloat the saved results); the per-chunk split
@@ -232,7 +193,6 @@ def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
             logger.info(f"Encoding corpus chunk {batch_num + 1}/{len(itr)}...")
             corpus_end_idx = min(corpus_start_idx + corpus_chunk_size, len(task_corpus))
             sub_corpus = task_corpus.select(range(corpus_start_idx, corpus_end_idx))
-            sub_corpus_ids = list(sub_corpus["id"])
 
             chunk_start = time.monotonic()
             sub_corpus_embeddings = encode_fn(
@@ -254,25 +214,16 @@ def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
             scores = torch.as_tensor(
                 similarity_fn(query_embeddings, sub_corpus_embeddings)
             )
-            values, indices = _top_k_documents(scores, sub_corpus_ids, top_k)
+            rows = torch.arange(
+                corpus_start_idx, corpus_end_idx, device=scores.device
+            ).expand_as(scores)
+            candidates.append(_top_k_documents([(scores, rows)], corpus_ids, top_k))
             # Release this chunk before the next one is encoded; otherwise both chunks' embeddings
             # (possibly on the GPU, e.g. multi-vector models) are alive during the next encode.
             del sub_corpus_embeddings, scores
 
-            corpus_ids.extend(sub_corpus_ids)
-            candidate_values.append(values)
-            candidate_rows.append(indices + corpus_start_idx)
-            # Batch small chunks so we don't merge after every few documents.
-            n_candidates = sum(chunk.shape[1] for chunk in candidate_values)
-            last_chunk = corpus_end_idx == len(task_corpus)
-            if n_candidates >= 2 * top_k or last_chunk:
-                merged_values, merged_rows = _merge_top_k(
-                    torch.cat(candidate_values, dim=1),
-                    torch.cat(candidate_rows, dim=1),
-                    corpus_ids,
-                    top_k,
-                )
-                candidate_values, candidate_rows = [merged_values], [merged_rows]
+            if len(candidates) >= merge_threshold:
+                candidates = [_top_k_documents(candidates, corpus_ids, top_k)]
             chunk_done = time.monotonic()
 
             encoding_time += chunk_encoded - chunk_start
@@ -283,16 +234,16 @@ def chunked_full_corpus_search(  # noqa: PLR0913, PLR0914
                 f"{chunk_done - chunk_encoded:.1f}s"
             )
 
-        if candidate_values:
-            best_values, best_rows = candidate_values[0].cpu(), candidate_rows[0].cpu()
+        if len(candidates) > 1:
+            candidates = [_top_k_documents(candidates, corpus_ids, top_k)]
+        if candidates:
+            best_values, best_rows = candidates[0]
+            best_values, best_rows = best_values.cpu(), best_rows.cpu()
             for q_idx, qid in query_idx_to_id.items():
+                scores_list = best_values[q_idx].tolist()
+                doc_ids = [corpus_ids[row] for row in best_rows[q_idx].tolist()]
                 results[qid] = sorted(
-                    zip(
-                        best_values[q_idx].tolist(),
-                        [corpus_ids[row] for row in best_rows[q_idx].tolist()],
-                        strict=True,
-                    ),
-                    reverse=True,
+                    zip(scores_list, doc_ids, strict=True), reverse=True
                 )
     logger.info(
         f"Searched {len(itr)} corpus chunk(s): encoding took {encoding_time:.1f}s, "
@@ -396,7 +347,8 @@ def rerank_top_ranked_documents(  # noqa: PLR0913
                 similarity_fn(query_embedding, candidate_embeddings)
             )
 
-            values, indices = _top_k_documents(scores, ranked_ids, top_k)
+            rows = torch.arange(len(ranked_ids), device=scores.device).expand_as(scores)
+            values, indices = _top_k_documents([(scores, rows)], ranked_ids, top_k)
             results[qid] = [
                 (score, ranked_ids[idx])
                 for score, idx in zip(
