@@ -82,7 +82,11 @@ class _ReciprocalPairScorer:
         reverse_matrix = torch.as_tensor(
             self.model.similarity(corpus_embeddings, query_embeddings)
         )
-        safe = bool(torch.allclose(matrix, reverse_matrix.T, atol=1e-4, rtol=1e-4))
+        # Close scores can still select different translations near a tie.
+        safe = torch.equal(matrix, reverse_matrix.T) or (
+            torch.allclose(matrix, reverse_matrix.T, atol=1e-4, rtol=1e-4)
+            and torch.equal(matrix.argmax(dim=0), reverse_matrix.argmax(dim=1))
+        )
         logger.info(
             "BitextMiningEvaluator: reusing the transposed similarity matrix for "
             f"reverse-direction pairs is {'enabled' if safe else 'disabled (asymmetric similarity detected)'} "
