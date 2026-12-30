@@ -15,5 +15,9 @@ EPIC-KITCHENS-100 annotations and the EPIC-KITCHENS videos. Both use the same 36
 4. Caps: 2 clips per video and 8 per participant in each class, so that no single kitchen dominates. `pour` is dropped
    because only 15 clips are left, and the other classes are cut to 61, the size of the smallest one.
 
+The frame check makes the task easier: `facebook/pe-av-large-16-frame` has an A2V MAP of 0.68 on 32 kept clips per class
+and 0.47 on 32 clips per class that the check rejected. It is needed because the video is silent, so a clip in which the
+action cannot be seen cannot be matched.
+
 Claude Opus 5.6 checked the final clips with the prompt in `check_prompt.md`, without the label, and named the right
 class for 364 of 366. No person checked the clips.
