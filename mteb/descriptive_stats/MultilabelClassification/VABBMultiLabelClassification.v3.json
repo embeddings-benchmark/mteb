@@ -1,0 +1,160 @@
+{
+    "test": {
+        "num_samples": 3235,
+        "samples_in_train": 0,
+        "text_statistics": {
+            "total_text_length": 2927178,
+            "min_text_length": 47,
+            "average_text_length": 904.8463678516229,
+            "max_text_length": 35167,
+            "unique_texts": 3235
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.8593508500772797,
+            "max_labels_per_text": 8,
+            "unique_labels": 19,
+            "labels": {
+                "Social Sciences (General)": {
+                    "count": 472
+                },
+                "Sociology": {
+                    "count": 366
+                },
+                "Other Disciplines": {
+                    "count": 557
+                },
+                "Educational Sciences": {
+                    "count": 302
+                },
+                "Economics & Business": {
+                    "count": 393
+                },
+                "Social Health Sciences": {
+                    "count": 255
+                },
+                "Political Sciences": {
+                    "count": 201
+                },
+                "Communication Studies": {
+                    "count": 155
+                },
+                "History": {
+                    "count": 287
+                },
+                "Humanities (General)": {
+                    "count": 398
+                },
+                "Law": {
+                    "count": 999
+                },
+                "Philosophy": {
+                    "count": 233
+                },
+                "Art History": {
+                    "count": 349
+                },
+                "Theology": {
+                    "count": 58
+                },
+                "Psychology": {
+                    "count": 174
+                },
+                "Criminology": {
+                    "count": 284
+                },
+                "Linguistics": {
+                    "count": 254
+                },
+                "Literature": {
+                    "count": 140
+                },
+                "Archaeology": {
+                    "count": 138
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 4206,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 3830960,
+            "min_text_length": 38,
+            "average_text_length": 910.832144555397,
+            "max_text_length": 13534,
+            "unique_texts": 4206
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.8863528292914884,
+            "max_labels_per_text": 11,
+            "unique_labels": 19,
+            "labels": {
+                "Economics & Business": {
+                    "count": 486
+                },
+                "Linguistics": {
+                    "count": 318
+                },
+                "Humanities (General)": {
+                    "count": 701
+                },
+                "Social Sciences (General)": {
+                    "count": 688
+                },
+                "Political Sciences": {
+                    "count": 246
+                },
+                "Psychology": {
+                    "count": 255
+                },
+                "Sociology": {
+                    "count": 402
+                },
+                "Philosophy": {
+                    "count": 268
+                },
+                "Other Disciplines": {
+                    "count": 722
+                },
+                "Educational Sciences": {
+                    "count": 328
+                },
+                "Art History": {
+                    "count": 455
+                },
+                "History": {
+                    "count": 322
+                },
+                "Communication Studies": {
+                    "count": 219
+                },
+                "Theology": {
+                    "count": 74
+                },
+                "Law": {
+                    "count": 1451
+                },
+                "Social Health Sciences": {
+                    "count": 310
+                },
+                "Criminology": {
+                    "count": 373
+                },
+                "Literature": {
+                    "count": 178
+                },
+                "Archaeology": {
+                    "count": 138
+                }
+            }
+        }
+    }
+}
