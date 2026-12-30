@@ -484,12 +484,16 @@ def test_mock_run_cli(tmp_path: Path):
         os.chdir(orig_cwd)
 
 
+@pytest.mark.parametrize(
+    ("encoding", "errors"), [("cp1252", "strict"), ("utf-8", "surrogateescape")]
+)
 def test_mock_run_with_redirected_output(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, encoding: str, errors: str
 ):
-    """The summary can be written to a file or pipe that defaults to a legacy code page."""
+    """Redirected summaries use UTF-8 and preserve the stream's error handler."""
     output = io.BytesIO()
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(output, encoding="cp1252"))
+    stream = io.TextIOWrapper(output, encoding=encoding, errors=errors)
+    monkeypatch.setattr(sys, "stdout", stream)
     monkeypatch.setattr(
         sys, "argv", ["mteb", "mock-run", "-m", "mteb/baseline-random-encoder"]
     )
@@ -500,6 +504,7 @@ def test_mock_run_with_redirected_output(
         main()
     sys.stdout.flush()
 
+    assert stream.errors == errors
     assert "✓ `my-model` passed" in output.getvalue().decode("utf-8")
 
 
