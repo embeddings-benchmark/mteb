@@ -499,6 +499,7 @@ from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
 from .skillret_retrieval import SkillRetRetrieval
 from .sop_i2i_retrieval import SOPI2IRetrieval
+from .sound_wiki_qa_retrieval import SoundWikiQAAT2TRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
     SoundingEarthA2IRetrievalV2,
@@ -1045,6 +1046,7 @@ __all__ = [
     "SketchyI2IRetrieval",
     "SketchyI2IRetrievalV2",
     "SkillRetRetrieval",
+    "SoundWikiQAAT2TRetrieval",
     "SoundingEarthA2IRetrieval",
     "SoundingEarthA2IRetrievalV2",
     "SoundingEarthI2ARetrieval",
