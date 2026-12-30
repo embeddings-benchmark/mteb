@@ -601,14 +601,14 @@ def _mock_run(args: argparse.Namespace) -> None:
         else:
             os.environ.pop("TOKENIZERS_PARALLELISM", None)
 
-    output_path = Path("mteb_mock_run_results.md")
-    output_path.write_text(results.to_markdown(), encoding="utf-8")
+    _report_mock_run_results(results, Path("mteb_mock_run_results.md"))
 
+
+def _report_mock_run_results(results: MockRunResults, output_path: Path) -> None:
+    output_path.write_text(results.to_markdown(), encoding="utf-8")
     _print_terminal_summary(results, output_path)
 
     if not results.all_passed:
-        # The subcommand exists to verify a model, so a caller must be able to
-        # tell a failed check from a pass without reading the table.
         raise SystemExit(1)
 
 

@@ -18,10 +18,13 @@ from mteb.cli.build_cli import (
     _create_meta,
     _leaderboard,
     _mock_run,
+    _report_mock_run_results,
     build_cli,
     evaluate,
 )
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.mocks.mock_run import MockRunResults
+from mteb.results.task_result import TaskError
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -502,33 +505,24 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
         assert subcommand in captured.err
 
 
-@pytest.mark.parametrize(("all_passed", "expected_exit"), [(True, None), (False, 1)])
-def test_mock_run_exit_code_follows_the_checks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, all_passed: bool, expected_exit: int | None
+@pytest.mark.parametrize(
+    ("exception", "expected_exit"),
+    [("ValueError: invalid input", 1), ("ImportError: missing dependency", None)],
+)
+def test_report_mock_run_results(
+    tmp_path: Path, exception: str, expected_exit: int | None
 ):
-    """`mteb mock-run` must fail like a check, not only print a red row."""
-    import importlib
+    output_path = tmp_path / "report.md"
+    error = TaskError(task_name="MockClassificationTask", exception=exception)
+    results = MockRunResults(
+        model_name="test-model", task_results={error.task_name: error}
+    )
 
-    cli_module = importlib.import_module("mteb.cli.build_cli")
+    if expected_exit is None:
+        _report_mock_run_results(results, output_path)
+    else:
+        with pytest.raises(SystemExit) as exc:
+            _report_mock_run_results(results, output_path)
+        assert exc.value.code == expected_exit
 
-    results = MagicMock()
-    results.all_passed = all_passed
-    results.to_markdown.return_value = "| Pass |\n| --- |"
-    # The subcommand imports torch before it runs; the checks themselves are mocked.
-    monkeypatch.setitem(sys.modules, "torch", MagicMock())
-    monkeypatch.setattr(cli_module, "_requires_full_installation", lambda *a, **k: None)
-    monkeypatch.setattr(cli_module, "mock_run", lambda model: results)
-    monkeypatch.setattr(cli_module.mteb, "get_model", lambda *a, **k: MagicMock())
-
-    args = Namespace(model="dummy", model_revision=None, device="cpu", verbosity=0)
-    orig_cwd = Path.cwd()
-    try:
-        os.chdir(tmp_path)
-        if expected_exit is None:
-            cli_module._mock_run(args)
-        else:
-            with pytest.raises(SystemExit) as exc:
-                cli_module._mock_run(args)
-            assert exc.value.code == expected_exit
-    finally:
-        os.chdir(orig_cwd)
+    assert exception in output_path.read_text(encoding="utf-8")
