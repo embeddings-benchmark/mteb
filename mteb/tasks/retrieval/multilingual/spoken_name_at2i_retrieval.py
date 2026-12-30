@@ -14,7 +14,7 @@ class SpokenNameAT2IRetrieval(AbsTaskRetrieval):
         reference="https://www.wikidata.org/wiki/Property:P443",
         dataset={
             "path": "mteb/SpokenNameAT2IRetrieval",
-            "revision": "a01971aa005450c222a2e5748d0d07d24a489d41",
+            "revision": "eb54f7239198bee07bfd9072df84566134fbed9a",
         },
         type="Any2AnyRetrieval",
         category="at2i",
@@ -38,7 +38,7 @@ class SpokenNameAT2IRetrieval(AbsTaskRetrieval):
         ],
         main_score="ndcg_at_10",
         # first and last upload of the used files on Wikimedia Commons; names read from Wikidata on the last day
-        date=("2004-10-10", "2026-12-30"),
+        date=("2004-09-24", "2026-12-30"),
         domains=["Encyclopaedic", "Spoken"],
         task_subtypes=["Speech Retrieval"],
         # CC BY, CC BY-SA, CC0 or public domain, per file in attribution.csv
