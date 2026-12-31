@@ -9,7 +9,7 @@ class OpenMusicArtistA2ARetrieval(AbsTaskRetrieval):
         reference="https://github.com/mdeff/fma",
         dataset={
             "path": "mteb/OpenMusicArtistA2ARetrieval",
-            "revision": "efc603ebf32e8306e5e8d7a5d3c89367aee70786",
+            "revision": "309379001e4499f116c746c33f3704c944ff3d05",
         },
         type="Any2AnyRetrieval",
         category="a2a",
