@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# This license covers this MTEB implementation. The separately downloaded
+# PlatonicGram weights retain their upstream MITNC-1.0 license.
+
 from __future__ import annotations
 
 import re
@@ -7,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from mteb.models.model_meta import ModelMeta
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from mteb.types import (
@@ -36,10 +41,8 @@ class PlatonicGramSentenceMax:
 
         self.tokenizer = AutoTokenizer.from_pretrained(_E5, revision=_E5_REVISION)
         self.encoder = (
-            AutoModel.from_pretrained(
-                _E5, revision=_E5_REVISION, use_safetensors=True, dtype=torch.float32
-            )
-            .cpu()
+            AutoModel.from_pretrained(_E5, revision=_E5_REVISION, use_safetensors=True)
+            .to(device="cpu", dtype=torch.float32)
             .eval()
         )
         path = hf_hub_download(model_name, filename="adapter.npz", revision=revision)
@@ -85,10 +88,13 @@ class PlatonicGramSentenceMax:
 
     def index(self, corpus: CorpusDatasetType, **kwargs: Any) -> None:
         """Keep one vector for each distinct sentence of each document."""
+        from mteb._create_dataloaders import _retrieval_texts
+
         self.documents.clear()
         self.vectors.clear()
-        for doc in corpus:
-            self.documents[doc["id"]] = self._sentences(doc["text"])[0]
+        texts = _retrieval_texts(corpus, PromptType.document)
+        for doc_id, text in zip(corpus["id"], texts, strict=True):
+            self.documents[doc_id] = self._sentences(text)[0]
 
     def search(
         self,
@@ -99,15 +105,12 @@ class PlatonicGramSentenceMax:
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Sum sentence-level maxima over the corpus or the given candidates."""
-        from mteb._create_dataloaders import _convert_conv_history_to_query
+        from mteb._create_dataloaders import _retrieval_texts
 
         result: RetrievalOutputType = {}
         corpus_ids = list(self.documents)
-        for query in queries:
-            key = query["id"]
-            text = query["text"]
-            if isinstance(text, list):
-                text = _convert_conv_history_to_query(query)["text"]
+        texts = _retrieval_texts(queries, PromptType.query)
+        for key, text in zip(queries["id"], texts, strict=True):
             rows, counts = self._sentences(text)
             candidates = corpus_ids if top_ranked is None else top_ranked[key]
             scores = np.array(
@@ -139,7 +142,7 @@ platonicgram_sentencemax = ModelMeta(
     framework=["NumPy", "PyTorch", "Transformers", "safetensors"],
     reference="https://huggingface.co/vyacheslav114514/PlatonicGram-SentenceMax-Dense-v1",
     similarity_fn_name="MaxSim",
-    use_instructions=False,
+    use_instructions=True,
     training_datasets=set(),
     contacts=["ShiminLee"],
     adapted_from=_E5,

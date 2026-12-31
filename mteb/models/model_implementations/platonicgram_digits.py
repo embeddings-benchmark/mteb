@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# This license covers this MTEB implementation. The separately downloaded
+# PlatonicGram weights retain their upstream MITNC-1.0 license.
+
 from __future__ import annotations
 
 import re
@@ -57,7 +61,11 @@ def _raster(image: Image) -> np.ndarray:
 
 
 class PlatonicGramDigits(AbsEncoder):
-    """CPU encoder for isolated digits. The ten label centroids come from UCI data."""
+    """Closed-set transfer for isolated handwritten digits.
+
+    Text selects one of ten supervised UCI class centroids. All digit classes
+    were seen during training. This model cannot embed arbitrary language.
+    """
 
     def __init__(self, model_name: str, revision: str, **kwargs: Any) -> None:
         import torch
