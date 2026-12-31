@@ -61,6 +61,33 @@ def _is_valid_candidate(
     return document[1] == 0 or query[1] == 0 or document[1] <= query[1]
 
 
+def _max_removed_documents(
+    document_dates: dict[str, Any], query_dates: list[Any]
+) -> int:
+    """The most documents the pre discovery cutoff removes for any of the given queries."""
+    documents = [
+        _parse_year_month(date, document_id)
+        for document_id, date in document_dates.items()
+    ]
+    removed = 0
+    for query in {_parse_year_month(date) for date in query_dates}:
+        removed = max(
+            removed,
+            sum(not _is_valid_candidate(document, query) for document in documents),
+        )
+    return removed
+
+
+def _top_without_source(
+    ranking: list[tuple[str, float]], depth: int, source_paper: str | None
+) -> dict[str, float]:
+    """Keep the `depth` best documents, then drop the query's own source paper."""
+    best = sorted(ranking, key=lambda item: item[1], reverse=True)[:depth]
+    return {
+        document_id: score for document_id, score in best if document_id != source_paper
+    }
+
+
 class ScholarCatalystRetrievalBase(AbsTaskRetrieval):
     query_type: str = ""
     relevance_config: str = ""
@@ -77,6 +104,7 @@ class ScholarCatalystRetrievalBase(AbsTaskRetrieval):
 
         all_queries = load_dataset(path, "queries", split="test", revision=revision)
         self.query_dates = {row["id"]: row["paper_published"] for row in all_queries}
+        self.query_paper_ids = {row["id"]: row["paper_id"] for row in all_queries}
         relevance = load_dataset(
             path, self.relevance_config, split="test", revision=revision
         )
@@ -91,6 +119,13 @@ class ScholarCatalystRetrievalBase(AbsTaskRetrieval):
                 for row in all_queries
                 if row["type"] == self.query_type and row["id"] in relevant_docs
             ]
+        )
+
+        # Search deeper by the documents the cutoff can remove, so that
+        # `max(k_values)` documents are left after filtering.
+        self._top_k = max(self.k_values) + _max_removed_documents(
+            self.document_dates,
+            [self.query_dates[query_id] for query_id in queries["id"]],
         )
 
         self.dataset = {
@@ -114,23 +149,37 @@ class ScholarCatalystRetrievalBase(AbsTaskRetrieval):
         hf_split: str,
         hf_subset: str,
     ) -> dict[str, float]:
-        """Metrics under the pre discovery cutoff, replacing the standard metric keys."""
+        """Metrics under the pre discovery cutoff, replacing the standard metric keys.
+
+        The cutoff removes papers published after the query paper, the ranking is cut to
+        `max(k_values)` documents, and the query's own source paper is dropped.
+        """
+        k_values = list(self.k_values)
+        depth = max(k_values)
         cutoff_results = {}
+        full_results = {}
         for query_id, ranking in results.items():
             query_date = _parse_year_month(self.query_dates.get(query_id))
-            cutoff_results[query_id] = {
-                document_id: score
-                for document_id, score in ranking.items()
-                if _is_valid_candidate(
-                    _parse_year_month(
-                        self.document_dates.get(document_id), document_id
-                    ),
-                    query_date,
-                )
-            }
-        k_values = list(self.k_values)
+            source_paper = self.query_paper_ids.get(query_id)
+            cutoff_results[query_id] = _top_without_source(
+                [
+                    (document_id, score)
+                    for document_id, score in ranking.items()
+                    if _is_valid_candidate(
+                        _parse_year_month(
+                            self.document_dates.get(document_id), document_id
+                        ),
+                        query_date,
+                    )
+                ],
+                depth,
+                source_paper,
+            )
+            full_results[query_id] = _top_without_source(
+                list(ranking.items()), depth, source_paper
+            )
         cutoff = calculate_retrieval_scores(cutoff_results, qrels, k_values)
-        no_cutoff = calculate_retrieval_scores(results, qrels, k_values)
+        no_cutoff = calculate_retrieval_scores(full_results, qrels, k_values)
         task_scores = make_score_dict(
             ndcg=cutoff.ndcg,
             _map=cutoff.map,
@@ -159,7 +208,8 @@ class ScholarCatalystCoreRetrieval(ScholarCatalystRetrievalBase):
             "ScholarCatalyst core queries. A core research query asks which prior ideas could help address "
             "the central research question of a recent paper. The relevant documents are the earlier papers "
             "that inspired it, as listed by the paper authors. "
-            "Scores use a pre discovery setting: papers published after the month of the query paper are removed."
+            "Scores use a pre discovery setting: papers published after the month of the query paper, "
+            "and the query paper itself, are removed."
         ),
         type="Retrieval",
         prompt={"query": _QUERY_PROMPT},
@@ -173,7 +223,7 @@ class ScholarCatalystCoreRetrieval(ScholarCatalystRetrievalBase):
         license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
-        sample_creation="found",
+        sample_creation="LM-generated and verified",
         modalities=["text"],
         bibtex_citation=_BIBTEX_CITATION,
     )
@@ -192,7 +242,8 @@ class ScholarCatalystSubfieldRetrieval(ScholarCatalystRetrievalBase):
             "the project from that perspective. The relevant documents are the earlier papers that inspired it, "
             "as listed by the paper authors. Each source paper contributes one core query and one or more "
             "subfield specific queries. "
-            "Scores use a pre discovery setting: papers published after the month of the query paper are removed."
+            "Scores use a pre discovery setting: papers published after the month of the query paper, "
+            "and the query paper itself, are removed."
         ),
         type="Retrieval",
         prompt={"query": _QUERY_PROMPT},
@@ -206,7 +257,7 @@ class ScholarCatalystSubfieldRetrieval(ScholarCatalystRetrievalBase):
         license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
-        sample_creation="found",
+        sample_creation="LM-generated and verified",
         modalities=["text"],
         bibtex_citation=_BIBTEX_CITATION,
     )
