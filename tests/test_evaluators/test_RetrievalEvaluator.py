@@ -20,6 +20,7 @@ from mteb.models.search_wrappers import (
     SearchCrossEncoderWrapper,
     SearchEncoderWrapper,
     _top_k_documents,
+    chunked_full_corpus_search,
 )
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
@@ -402,7 +403,8 @@ def test_top_k_documents_preserves_scores(top_k: int) -> None:
         [[2, -1, -1, -1], [2, 1 + 2**-30, 1, 0], [0, 0, 0, 0]], dtype=torch.float64
     )
 
-    values, indices = _top_k_documents(scores, ids, top_k)
+    rows = torch.arange(len(ids)).expand_as(scores)
+    values, indices = _top_k_documents([(scores, rows)], ids, top_k)
 
     for row, (values_row, indices_row) in enumerate(zip(values, indices, strict=True)):
         expected = sorted(zip(scores[row].tolist(), ids, strict=True), reverse=True)[
@@ -439,6 +441,39 @@ def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> Non
     result = mteb.evaluate(model, task, cache=None)[0]
 
     assert result.scores["test"][0]["recall_at_10"] == 1.0
+
+
+@pytest.mark.parametrize("chunk_size", [1, 3, 7, 40])
+def test_full_corpus_search_merges_chunks_exactly(chunk_size: int) -> None:
+    generator = torch.Generator().manual_seed(0)
+    n_docs, top_k = 40, 5
+    # few distinct scores, so that ties are common within and across chunks
+    scores = torch.randint(-2, 3, (20, n_docs), generator=generator).float()
+    # Later chunks can tie the previous cutoff or fall entirely below it.
+    scores[0] = -torch.inf
+    scores[1, :top_k] = 0
+    scores[1, top_k:] = -1
+    ids = [str(i) for i in torch.randperm(n_docs, generator=generator).tolist()]
+
+    results = chunked_full_corpus_search(
+        task_corpus=Dataset.from_dict({"id": ids, "text": ids}),
+        corpus_chunk_size=chunk_size,
+        query_idx_to_id={i: f"q{i}" for i in range(len(scores))},
+        query_embeddings=scores,
+        task_metadata=METADATA,
+        hf_subset="default",
+        hf_split="test",
+        top_k=top_k,
+        encode_kwargs=ENCODE_KWARGS,
+        encode_fn=lambda inputs, **kwargs: [
+            ids.index(doc_id) for batch in inputs for doc_id in batch["id"]
+        ],
+        similarity_fn=lambda queries, documents: queries[:, documents],
+    )
+
+    for i, row in enumerate(scores.tolist()):
+        expected = sorted(zip(row, ids, strict=True), reverse=True)[:top_k]
+        assert results[f"q{i}"] == expected
 
 
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
@@ -701,7 +736,7 @@ def test_corpus_dataloader_handles_none_titles() -> None:
         {
             "id": ["d1", "d2", "d3"],
             "title": ["First Title", None, ""],
-            "text": ["body one", "body two", "body three"],
+            "text": ["body one  ", "  body two", "body three"],
         }
     )
 
@@ -721,7 +756,7 @@ def test_corpus_dataloader_handles_none_titles() -> None:
     assert batch["id"] == ["d1", "d2", "d3"]
     assert batch["title"] == ["First Title", "", ""]
     assert batch["text"] == ["First Title body one", "body two", "body three"]
-    assert batch["body"] == ["body one", "body two", "body three"]
+    assert batch["body"] == ["body one  ", "  body two", "body three"]
 
 
 def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:

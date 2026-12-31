@@ -57,24 +57,16 @@ def _create_dataloader_from_texts(
     )
 
 
-def _corpus_to_dict(
-    row: dict[str, Any],
-) -> dict[str, str]:
-    title = row.get("title")
-    text = (
-        (title + " " + row["text"]).strip()
-        if title is not None and len(title) > 0
-        else row["text"].strip()
-    )
-    new_row = {
-        "id": row["id"],
-        "text": text,
-        "body": row["text"],
-    }
-    # dataloaders can't handle None
-    if "title" in row:
-        new_row["title"] = title if title is not None else ""
-    return new_row
+def _corpus_to_dict(batch: dict[str, list[str]]) -> dict[str, list[str]]:
+    bodies = batch["text"]
+    if "title" not in batch:
+        return {"text": [body.strip() for body in bodies], "body": bodies}
+
+    titles = [title or "" for title in batch["title"]]
+    texts = [
+        (title + " " + body).strip() for title, body in zip(titles, bodies, strict=True)
+    ]
+    return {"title": titles, "text": texts, "body": bodies}
 
 
 def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
@@ -187,7 +179,7 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     if len(dataset) == 0:
         return []
     if prompt_type == PromptType.document:
-        dataset = dataset.map(_corpus_to_dict)
+        dataset = dataset.map(_corpus_to_dict, batched=True)
     # a query is either a conversation or a text with an optional instruction
     elif isinstance(dataset["text"][0], dict | list):
         dataset = dataset.map(_convert_conv_history_to_query)
@@ -298,6 +290,7 @@ def _prepare_dataset(
         if prompt_type == PromptType.document:
             dataset = dataset.map(
                 _corpus_to_dict,
+                batched=True,
                 desc="Standardizing text corpus format",
                 num_proc=num_proc,
             )
