@@ -1431,6 +1431,7 @@ class ResultCache:
         require_model_meta: bool = True,
         include_remote: bool = True,
         validate_and_filter: bool = False,
+        filter_task_selections: bool = False,
         only_main_score: bool = False,
         load_experiments: LoadExperimentEnum | str = LoadExperimentEnum.MATCH_KWARGS,
         experiment_kwargs: Mapping[str, Any] | list[Mapping[str, Any]] | None = None,
@@ -1447,6 +1448,8 @@ class ResultCache:
             include_remote: If True, include results from the remote repository. Local results take precedence for duplicates.
             validate_and_filter: If True it will validate that the results object for the task contains the correct splits and filter out
                 splits from the results object that are not default in the task metadata.
+            filter_task_selections: Filter only tasks restricted to specific splits or subsets.
+                Whole-task requests keep additional scores from older results.
             only_main_score: If True, only the main score will be loaded.
             load_experiments: If True, it will also load results from experiment folders.
             experiment_kwargs: If specified, it will only load results from experiments with the specified kwargs. Only used if load_experiments is True.
@@ -1558,8 +1561,16 @@ class ResultCache:
 
             task_result = TaskResult.from_disk(path, only_main_score=only_main_score)
 
-            if validate_and_filter:
-                selections = task_selections.get(task_result.task_name)
+            selections = task_selections.get(task_result.task_name)
+            if validate_and_filter or (
+                filter_task_selections
+                and selections
+                and all(
+                    set(task.eval_splits) != set(task.metadata.eval_splits)
+                    or set(task.hf_subsets) != set(task.metadata.hf_subsets)
+                    for task in selections
+                )
+            ):
                 if selections is None:
                     from mteb.get_tasks import get_task
 

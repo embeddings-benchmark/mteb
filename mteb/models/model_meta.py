@@ -1799,6 +1799,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
         benchmark_result = cache.load_results(
             models=[self],
             tasks=tasks,
+            filter_task_selections=True,
         )
         model_result = benchmark_result.model_results[0]
 
