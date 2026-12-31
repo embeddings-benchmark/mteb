@@ -31,6 +31,7 @@ class BasqueHeadlinesTopicClassification(AbsTaskClassification):
         bibtex_citation=r"""
 @inproceedings{agerri_give_2020,
   address = {Marseille, France},
+  archiveprefix = {arXiv},
   author = {Agerri, Rodrigo  and
 San Vicente, I{\~n}aki  and
 Campos, Jon Ander  and
@@ -39,10 +40,11 @@ Saralegi, Xabier  and
 Soroa, Aitor  and
 Agirre, Eneko},
   booktitle = {Proceedings of the Twelfth Language Resources and Evaluation Conference},
+  eprint = {2004.00033},
   month = may,
   pages = {4781--4788},
   publisher = {European Language Resources Association},
-  title = {Give your Text Representation Models some Love: the Case for {B}asque},
+  title = {Give your Text Representation Models some Love: the Case for Basque},
   url = {https://aclanthology.org/2020.lrec-1.588/},
   year = {2020},
 }
@@ -58,7 +60,7 @@ Soroa, Aitor},
   month = jun,
   pages = {1603--1612},
   publisher = {European Language Resources Association},
-  title = {{B}asque{GLUE}: A Natural Language Understanding Benchmark for {B}asque},
+  title = {BasqueGLUE: A Natural Language Understanding Benchmark for Basque},
   url = {https://aclanthology.org/2022.lrec-1.172/},
   year = {2022},
 }
