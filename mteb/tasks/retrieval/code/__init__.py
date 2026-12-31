@@ -20,7 +20,7 @@ from .coreb_retrieval import (
     CorebT2CRetrieval,
 )
 from .cos_qa_retrieval import CosQARetrieval
-from .ds1000_retrieval import DS1000Retrieval
+from .ds1000_retrieval import DS1000Retrieval, DS1000RetrievalV2
 from .fresh_stack_retrieval import FreshStackRetrieval
 from .human_eval_retrieval import HumanEvalRetrieval
 from .japanese_code1_retrieval import JapaneseCode1Retrieval
@@ -54,6 +54,7 @@ __all__ = [
     "CorebT2CRetrieval",
     "CosQARetrieval",
     "DS1000Retrieval",
+    "DS1000RetrievalV2",
     "FreshStackRetrieval",
     "HumanEvalRetrieval",
     "JapaneseCode1Retrieval",
