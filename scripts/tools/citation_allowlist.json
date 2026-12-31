@@ -1,6 +1,7 @@
 {
     "Kurihara_nlp2020": "NOT_FOUND",
     "abufarha_arabic_2020": "UNVERIFIED",
+    "agerri_give_2020": "Correct as cited (LREC 2020, https://aclanthology.org/2020.lrec-1.588/); title search returns an unrelated work",
     "agirre_sem_2013": "UNVERIFIED",
     "agirre_semeval-2012_2012": "UNVERIFIED",
     "aguilar_lince_2020": "NOT_FOUND",
@@ -76,6 +77,7 @@
     "suppa_summarization_2020": "NOT_FOUND",
     "suriyawongkul_pythainlpwisesight-sentiment_2019": "AUTHOR_MISMATCH",
     "tulkens_pynife_2025": "TITLE_MISMATCH",
+    "urbizu_basqueglue_2022": "Correct as cited (LREC 2022, https://aclanthology.org/2022.lrec-1.172/); title search returns an unrelated work",
     "veeling_rotation_2018": "UNVERIFIED",
     "velldal_norec_2018": "NOT_FOUND",
     "vink_globalcit_2023": "UNVERIFIED",
