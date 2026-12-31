@@ -612,12 +612,19 @@ def results_source(tmp_path: Path) -> tuple[ResultCache, str, str]:
     return ResultCache(tmp_path / "download"), source.as_uri(), old_revision
 
 
-def test_download_from_remote_switches_to_older_revision(results_source):
+@pytest.mark.parametrize("pin_first", [False, True])
+def test_download_from_remote_switches_to_older_revision(results_source, pin_first):
     cache, remote, old_revision = results_source
-    readme = cache.remote_repo_path / "README.md"
+    repo = cache.remote_repo_path
+    readme = repo / "README.md"
+
+    if pin_first:
+        cache.download_from_remote(remote, revision=old_revision)
+        assert readme.read_text(encoding="utf-8") == "# MTEB Results\n"
 
     for _ in range(2):
         cache.download_from_remote(remote)
+        assert _git(repo, "rev-parse", "--abbrev-ref", "@{u}") == "origin/main"
         assert readme.read_text(encoding="utf-8") == "latest"
         cache.download_from_remote(remote, revision=old_revision)
         assert readme.read_text(encoding="utf-8") == "# MTEB Results\n"

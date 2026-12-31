@@ -86,6 +86,11 @@ def _get_package_versions() -> dict[str, str | None]:
     return versions
 
 
+def _fetch_depth(repo: Path) -> list[str]:
+    shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+    return ["--depth", "1"] if shallow else []
+
+
 def _checkout_revision(repo: Path, revision: str) -> None:
     """Check out a revision, fetching it by name if the clone does not have it."""
     try:
@@ -94,10 +99,54 @@ def _checkout_revision(repo: Path, revision: str) -> None:
         commit = f"{revision}^{{commit}}"
         if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
             raise  # the revision is there, but e.g. local edits conflict with it
-        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
-        depth = ["--depth", "1"] if shallow else []
-        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "fetch", *_fetch_depth(repo), "origin", revision)
         _git(repo, "checkout", "FETCH_HEAD")
+
+
+def _refresh_results(repo: Path) -> None:
+    """Restore default-branch tracking even after git clone --revision."""
+    check_uncommitted_changes(repo)
+    head = _git(repo, "ls-remote", "--symref", "origin", "HEAD")
+    target = head.partition("\t")[0]
+    if not target.startswith("ref: refs/heads/"):
+        raise RuntimeError("Set the remote HEAD to a default branch before refreshing.")
+    branch = target.removeprefix("ref: refs/heads/")
+    remote_ref = f"refs/remotes/origin/{branch}"
+
+    local = _git(
+        repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False
+    )
+    previous = _git(repo, "rev-parse", "--verify", "--quiet", remote_ref, check=False)
+    if local and (
+        not previous or _git(repo, "rev-list", "-1", local, "--not", previous)
+    ):
+        raise RuntimeError(
+            f"Move local commits from '{branch}' to another branch before refreshing."
+        )
+
+    # A revision-only clone has no fetch refspec. Track just the default branch.
+    fetch = _git(
+        repo, "config", "--get-all", "remote.origin.fetch", check=False
+    ).splitlines()
+    if (
+        f"+refs/heads/{branch}:{remote_ref}" not in fetch
+        and "+refs/heads/*:refs/remotes/origin/*" not in fetch
+    ):
+        _git(repo, "remote", "set-branches", "--add", "origin", branch)
+    _git(repo, "fetch", *_fetch_depth(repo), "origin", f"refs/heads/{branch}")
+
+    # A detached pin is either reachable from a ref or a shallow boundary.
+    # Commits made on top of it (including amendments) need a branch first.
+    detached = _git(repo, "rev-list", "-1", "HEAD", "--not", "--glob=refs/*")
+    if detached:
+        shallow = repo / _git(repo, "rev-parse", "--git-path", "shallow")
+        if not shallow.exists() or detached not in shallow.read_text().splitlines():
+            raise RuntimeError(
+                "Create a branch for detached commits before refreshing."
+            )
+
+    _git(repo, "remote", "set-head", "origin", branch)
+    _git(repo, "checkout", "-B", branch, "--track", remote_ref)
 
 
 class CopyResultsAction:
@@ -532,46 +581,14 @@ class ResultCache:
                 )
                 raise ValueError(msg)
 
-            if revision or download_latest:
-                logger.info(
-                    f"remote repository already exists in {results_directory}, fetching updates"
-                )
-                subprocess.run(
-                    ["git", "fetch", "--all", "--tags"],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
-            else:
-                logger.debug(
-                    f"Results repository already exists in {results_directory}, skipping update, "
-                    f"set download_latest=True to update it"
-                )
-
             if revision:
                 logger.info(f"Checking out revision '{revision}'")
+                _git(results_directory, "fetch", "--all", "--tags")
                 _checkout_revision(results_directory, revision)
             elif download_latest:
-                # `git fetch` alone leaves the working tree on the old commit, so a
-                # fresh clone here would silently use stale result files. Move HEAD to
-                # the remote's default branch so the rebuild actually sees new results.
-                default_branch = subprocess.run(
-                    ["git", "rev-parse", "--abbrev-ref", "origin/HEAD"],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                    capture_output=True,
-                ).stdout.strip()  # e.g. "origin/main"
-                logger.info(f"Updating working tree to {default_branch}")
-                # Update the local default branch, not the current one: that may be a
-                # submission branch whose commit has not been pushed yet.
-                local_branch = default_branch.removeprefix("origin/")
-                subprocess.run(
-                    ["git", "checkout", "-B", local_branch, default_branch],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                _refresh_results(results_directory)
+            else:
+                logger.debug(f"Skipping update of {results_directory}")
             return results_directory
 
         logger.info(
