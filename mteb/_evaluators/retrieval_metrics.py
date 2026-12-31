@@ -263,19 +263,16 @@ def confidence_scores(sim_scores: list[float]) -> dict[str, float]:
     if not sim_scores:
         return {"max": 0.0, "std": 0.0, "diff1": 0.0}
 
-    check_scores(sim_scores)
-    sim_scores_sorted = sorted(sim_scores)[::-1]
-
-    cs_max = sim_scores_sorted[0]
-    cs_std = float(np.std(sim_scores))
+    scores = np.array(sim_scores)
+    check_scores(scores)
+    # Keep the original reduction order before moving the two largest scores to the end.
+    cs_std = float(scores.std())
     cs_diff1 = 0.0
-    if len(sim_scores) > 1:
-        cs_diff1 = sim_scores_sorted[0] - sim_scores_sorted[1]
-    elif len(sim_scores) == 1:
-        cs_diff1 = 0.0
+    if len(scores) > 1:
+        scores.partition(-2)
+        cs_diff1 = float(scores[-1] - scores[-2])
 
-    conf_scores = {"max": cs_max, "std": cs_std, "diff1": cs_diff1}
-    return conf_scores
+    return {"max": float(scores[-1]), "std": cs_std, "diff1": cs_diff1}
 
 
 def nauc(
