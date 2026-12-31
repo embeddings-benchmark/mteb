@@ -14,7 +14,7 @@ class CommonsAnimalBehaviorIT2VRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/CommonsAnimalBehaviorIT2VRetrieval",
-            "revision": "971cb51df9a80e2e801b6a1e394e67f870cca603",
+            "revision": "092b963f3dcf0e7af47d95ad8c14266f45f83970",
         },
         type="Any2AnyRetrieval",
         category="it2v",
