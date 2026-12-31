@@ -15,7 +15,7 @@ class WikimediaLandmarkVehicleVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaLandmarkVehicleVT2IRetrieval",
-            "revision": "a46a973ffae4ac6e52df4ae1faac7e372a18d554",
+            "revision": "e47f7a3957b3c1856b6c45f8bf019231ceea2801",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
@@ -46,7 +46,7 @@ class WikimediaLandmarkVehicleVT2IRetrieval(AbsTaskRetrieval):
         task_subtypes=[],
         # CC BY, CC BY-SA, CC0 or public domain, per file in attribution_videos.csv and attribution_images.csv
         license="multiple",
-        annotations_creators="derived",
+        annotations_creators="LM-generated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
