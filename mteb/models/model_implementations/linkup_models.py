@@ -167,7 +167,7 @@ linkup_racine_dense = ModelMeta(
     training_datasets=racine_training_datasets,
     citation=racine_citation,
     extra_requirements_groups=[
-        "sentence-transformers>=5.0.0",
+        "sentence-transformers>=6.0.0",
         *racine_extra_requirements,
     ],
 )
@@ -197,7 +197,7 @@ linkup_racine_sparse = ModelMeta(
     training_datasets=racine_training_datasets,
     citation=racine_citation,
     extra_requirements_groups=[
-        "sentence-transformers>=5.0.0",
+        "sentence-transformers>=5.4.0",
         *racine_extra_requirements,
     ],
 )
@@ -257,7 +257,7 @@ linkup_racine_dense_xs = ModelMeta(
     training_datasets=racine_training_datasets,
     citation=racine_citation,
     extra_requirements_groups=[
-        "sentence-transformers>=5.0.0",
+        "sentence-transformers>=6.0.0",
         *racine_extra_requirements,
     ],
 )
@@ -287,7 +287,7 @@ linkup_racine_sparse_xs = ModelMeta(
     training_datasets=racine_training_datasets,
     citation=racine_citation,
     extra_requirements_groups=[
-        "sentence-transformers>=5.0.0",
+        "sentence-transformers>=5.4.0",
         *racine_extra_requirements,
     ],
 )
