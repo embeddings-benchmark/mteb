@@ -1,3 +1,6 @@
+from collections import defaultdict
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -37,7 +40,7 @@ class OpenVideoDescriptionT2VRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "dbea2c6943a131ec870d9b5384bba06e75fbc54c",
+            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
         },
         category="t2v",
         modalities=["text", "video"],
@@ -55,8 +58,8 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
             " The videos are everyday videos that people put on Flickr, from YFCC100M."
         ),
         dataset={
-            "path": "mteb/OpenVideoDescriptionV2TRetrieval",
-            "revision": "6b219ceea5dac644b8a52fb957b1cd9aeb6ffee0",
+            "path": "mteb/OpenVideoDescriptionT2VRetrieval",
+            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
         },
         category="v2t",
         modalities=["video", "text"],
@@ -64,3 +67,17 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
         prompt={"query": "Find the description that matches this video."},
         **_VIDEO,
     )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        """Reuse the T2V data with the roles swapped: videos become queries, descriptions the corpus."""
+        for subset in self.dataset.values():
+            for split_data in subset.values():
+                split_data["queries"], split_data["corpus"] = (
+                    split_data["corpus"],
+                    split_data["queries"],
+                )
+                relevant_docs: dict[str, dict[str, int]] = defaultdict(dict)
+                for query_id, docs in split_data["relevant_docs"].items():
+                    for doc_id, score in docs.items():
+                        relevant_docs[doc_id][query_id] = score
+                split_data["relevant_docs"] = dict(relevant_docs)
