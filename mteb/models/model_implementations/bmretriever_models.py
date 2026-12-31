@@ -39,11 +39,6 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
         from sentence_transformers import SentenceTransformer
         from sentence_transformers.models import Pooling, Transformer
 
-        self.model_name = model_name
-        self.instruction_template = instruction_template
-        self.apply_instruction_to_passages = apply_instruction_to_passages
-        self.prompts_dict = prompts_dict
-
         # The model card encodes plain text (https://huggingface.co/BMRetriever/BMRetriever-7B);
         # without chat_template=None, sentence-transformers>=5.4 renders it through the
         # 7B tokenizer's chat template, with the instruction as a system message.
@@ -65,7 +60,14 @@ class BMRetrieverWrapper(InstructSentenceTransformerModel):
         pooling = Pooling(
             transformer.get_word_embedding_dimension(), pooling_mode="lasttoken"
         )
-        self.model = SentenceTransformer(modules=[transformer, pooling], device=device)
+        super().__init__(
+            SentenceTransformer(modules=[transformer, pooling], device=device),
+            revision,
+            instruction_template=instruction_template,
+            apply_instruction_to_passages=apply_instruction_to_passages,
+            prompts_dict=prompts_dict,
+        )
+        self.model_name = model_name
 
 
 BMRETRIEVER_CITATION = """

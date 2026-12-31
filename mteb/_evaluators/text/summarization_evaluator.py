@@ -10,6 +10,7 @@ from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import _create_dataloader_from_texts
 from mteb._evaluators.evaluator import Evaluator
+from mteb._ranking import check_scores
 from mteb.similarity_functions import cos_sim, dot_score
 
 if TYPE_CHECKING:
@@ -213,6 +214,9 @@ class SummarizationEvaluator(Evaluator):
                     sim_scores.append(sim_max_score)
                     human_scores.append(human_eval_score)
 
+                check_scores(
+                    np.asarray([cosine_pred_scores, dot_pred_scores, sim_scores])
+                )
                 if (
                     (len(set(human_scores)) == 1)
                     or (len(set(dot_pred_scores)) == 1)

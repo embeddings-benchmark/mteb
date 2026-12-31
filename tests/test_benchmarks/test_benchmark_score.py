@@ -977,6 +977,16 @@ def test_custom_grouping_post_init_scope_detection():
     assert grouping.has_scoped_refs
 
 
+def test_benchmark_rejects_custom_group_task_outside_benchmark():
+    banking = mteb.get_task("Banking77Classification")
+    other = mteb.get_task("NanoArguAnaRetrieval")
+    grouping = CustomGrouping(
+        name="Coverage", groups=(CustomGroup(label="Both", tasks=[banking, other]),)
+    )
+    with pytest.raises(ValueError, match="Coverage::Both.*NanoArguAnaRetrieval"):
+        Benchmark(name="banking", tasks=[banking], aggregations=(grouping,))
+
+
 def test_custom_grouping_rejects_whole_task_and_scope_conflict():
     """A task claimed whole in one group can't also be claimed (even
     partially) by another group in the same dimension."""

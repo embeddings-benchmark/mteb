@@ -30,4 +30,5 @@ kowshik24_bangla_embedding_model = ModelMeta(
   url = {https://arxiv.org/abs/1908.10084},
   year = {2019},
 }""",
+    adapted_from="sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
 )

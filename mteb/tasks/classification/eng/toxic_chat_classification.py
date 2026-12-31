@@ -23,7 +23,7 @@ class ToxicChatClassification(AbsTaskClassification):
         date=("2023-10-26", "2024-01-31"),
         domains=["Constructed", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-4.0",
+        license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",

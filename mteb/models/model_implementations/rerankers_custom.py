@@ -190,7 +190,7 @@ jina_reranker_multilingual = ModelMeta(
     memory_usage_mb=531,
     max_tokens=None,
     embed_dim=None,
-    license=None,
+    license="cc-by-nc-4.0",
     public_training_code=None,
     public_training_data=None,
     similarity_fn_name=None,
@@ -203,7 +203,7 @@ jina_reranker_multilingual = ModelMeta(
         "ONNX",
         "safetensors",
     ],
-    extra_requirements_groups=["einops>=0.8.0"],
+    extra_requirements_groups=["einops>=0.8.0", "transformers<5"],
 )
 
 bge_reranker_v2_m3 = ModelMeta(
@@ -255,7 +255,7 @@ bge_reranker_v2_m3 = ModelMeta(
     memory_usage_mb=2166,
     max_tokens=None,
     embed_dim=None,
-    license=None,
+    license="apache-2.0",
     public_training_code=None,
     public_training_data=None,
     similarity_fn_name=None,
@@ -421,6 +421,7 @@ ms_marco_minilm_l2_v2 = ModelMeta(
     memory_usage_mb=60,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L2-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l4_v2 = ModelMeta(
@@ -432,6 +433,7 @@ ms_marco_minilm_l4_v2 = ModelMeta(
     memory_usage_mb=73,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L4-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l6_v2 = ModelMeta(
@@ -443,6 +445,7 @@ ms_marco_minilm_l6_v2 = ModelMeta(
     memory_usage_mb=87,
     embed_dim=384,
     reference="https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+    adapted_from="cross-encoder/ms-marco-MiniLM-L12-v2",
 )
 
 ms_marco_minilm_l12_v2 = ModelMeta(

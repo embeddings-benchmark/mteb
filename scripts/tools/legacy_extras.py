@@ -18,7 +18,8 @@ LEGACY_EXTRAS: dict[str, list[str]] = {
     "audio-flamingo-3": ["accelerate>=0.26.0"],
     "av": ["av>=17.0.0"],
     "bidirlm-omni": ["librosa>=0.10.0"],
-    "blip2": ["salesforce-lavis>=1.0.2; python_version < '3.15'"],
+    # the BLIP-2 models load through transformers, and salesforce-lavis>=1.0.2 needs transformers<4.27
+    "blip2": [],
     "boto3": ["boto3>=1.34.0"],
     "chopper": ["chopper-rag>=0.1.10,<0.2.0"],
     "clap2": ["open_clip_torch>=4.2.1,<5", "torchaudio"],

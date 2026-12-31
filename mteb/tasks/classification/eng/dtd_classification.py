@@ -26,7 +26,7 @@ class DTDClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Textures recognition"],
-        license="not specified",
+        license="https://www.robots.ox.ac.uk/~vgg/data/dtd/",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],

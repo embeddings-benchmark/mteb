@@ -206,4 +206,7 @@ def test_predictions_separate_runs(tmp_path: Path) -> None:
         assert predictions["mteb_model_meta"]["model_name"] == meta.name
         assert {"test", "val"} <= predictions["default"].keys()
         task = MockRetrievalTask().convert_to_reranking(path)
-        assert task._previous_results_model_meta == predictions["mteb_model_meta"]
+        assert task._previous_results_model_meta == {
+            **predictions["mteb_model_meta"],
+            "top_k": 10,
+        }

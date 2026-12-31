@@ -242,7 +242,7 @@ arctic_embed_m_long = ModelMeta(
     public_training_data=None,  # couldn't find
     training_datasets=arctic_v1_training_datasets,
     citation=ARCTIC_V1_CITATION,
-    extra_requirements_groups=["einops>=0.8.0"],
+    extra_requirements_groups=["einops>=0.8.0", "transformers<5.17"],
 )
 
 arctic_embed_l = ModelMeta(

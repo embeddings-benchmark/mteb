@@ -140,6 +140,12 @@ class HybridSearch:
             experiment_kwargs["sub_model_top_k"] = sub_model_top_k
         if fusion_strategy == "rrf" and rrf_k != 60:
             experiment_kwargs["rrf_k"] = rrf_k
+        sub_model_kwargs = [
+            m.mteb_model_meta.experiment_kwargs if m.mteb_model_meta else None
+            for m in self.wrapped_models
+        ]
+        if any(sub_model_kwargs):
+            experiment_kwargs["sub_model_kwargs"] = sub_model_kwargs
 
         self.mteb_model_meta = ModelMeta.create_empty(
             overwrites={
@@ -221,8 +227,13 @@ class HybridSearch:
             qid = row["id"]
 
             query_scores_list = []
-            for res in all_results:
-                query_scores_list.append(res.get(qid, {}))
+            for model_index, res in enumerate(all_results, start=1):
+                if qid not in res:
+                    raise ValueError(
+                        f"Sub-model {model_index} returned no entry for query {qid!r}. "
+                        "Return an empty dict for a query with no results."
+                    )
+                query_scores_list.append(res[qid])
 
             fused_query_scores = self.fuse(query_scores_list)
 
@@ -258,8 +269,9 @@ def fuse_dbsf(
             lower_limit = mu - 3 * sigma
             upper_limit = mu + 3 * sigma
             denom = upper_limit - lower_limit
+            # Not clipped to [0, 1]: the best documents are often more than 3 sigma above
+            # the mean, and clipping would tie them.
             normalized = (raw_scores - lower_limit) / denom
-            normalized = np.clip(normalized, 0.0, 1.0)
 
         for doc_id, norm_score in zip(doc_ids, normalized, strict=True):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * float(norm_score)

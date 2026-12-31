@@ -19,7 +19,7 @@ class CUB200I2I(AbsTaskRetrieval):
         date=("2009-01-01", "2010-04-01"),
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        license="not specified",
+        license="https://www.vision.caltech.edu/datasets/cub_200_2011/",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],

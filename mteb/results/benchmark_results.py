@@ -262,10 +262,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         Results without scores are ignored. For each model, experiment, and task,
         conflicting results are selected in the following order of priority:
-        1) Prefer the main revision defined in the model's ModelMeta object.
-        2) Prefer results with a parseable mteb version.
-        3) Prefer an explicit revision over a missing revision or "external".
-        4) Prefer the latest mteb version. Version ranges are compared by their
+        1) Prefer results with at least one main score.
+        2) Prefer the main revision defined in the model's ModelMeta object.
+        3) Prefer results with a parseable mteb version.
+        4) Prefer an explicit revision over a missing revision or "external".
+        5) Prefer the latest mteb version. Version ranges are compared by their
            minimum version, so a partially older run does not outrank a run
            evaluated entirely with a newer version.
 
@@ -289,6 +290,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         task_result=task_result,
                         model_meta=model_result.model_meta,
                         has_scores=any(task_result.scores.values()),
+                        has_main_score=any(
+                            pd.notna(score.get("main_score"))
+                            for scores in task_result.scores.values()
+                            for score in scores
+                        ),
                     )
                 )
         if not records:
@@ -322,8 +328,9 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
 
         # Create a priority column for sorting
         # Higher priority = better to keep
-        # Priority: main_revision (1000), has valid mteb_version (100), has valid revision (10)
+        # Priority: has main score (10000), main_revision (1000), has valid mteb_version (100), has valid revision (10)
         task_df["priority"] = 0
+        task_df.loc[task_df["has_main_score"], "priority"] += 10000
         task_df.loc[task_df["is_main_revision"], "priority"] += 1000
         task_df.loc[task_df["mteb_version"].notna(), "priority"] += 100
         task_df.loc[

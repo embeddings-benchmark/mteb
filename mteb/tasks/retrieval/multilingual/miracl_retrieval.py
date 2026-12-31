@@ -68,6 +68,8 @@ class MIRACLRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Given a question, retrieve Wikipedia passages that answer the question"
         },
+        # in the 11 Mr. TyDi languages, the train and dev queries come from Mr. TyDi train and dev
+        adapted_from=["MrTidyRetrieval"],
         **_common_metadata,
     )
 

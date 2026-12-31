@@ -77,7 +77,7 @@ ettin_reranker_17m_v1 = ModelMeta(
     n_parameters=16_797_440,
     n_embedding_parameters=12_894_208,
     memory_usage_mb=64,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-17m",
+    adapted_from="jhu-clsp/ettin-encoder-17m",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-17m-v1",
 )
 
@@ -88,7 +88,7 @@ ettin_reranker_32m_v1 = ModelMeta(
     n_parameters=31_883_136,
     n_embedding_parameters=19_341_312,
     memory_usage_mb=122,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-32m",
+    adapted_from="jhu-clsp/ettin-encoder-32m",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-32m-v1",
 )
 
@@ -99,7 +99,7 @@ ettin_reranker_68m_v1 = ModelMeta(
     n_parameters=68_144_640,
     n_embedding_parameters=25_788_416,
     memory_usage_mb=260,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-68m",
+    adapted_from="jhu-clsp/ettin-encoder-68m",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-68m-v1",
 )
 
@@ -110,7 +110,7 @@ ettin_reranker_150m_v1 = ModelMeta(
     n_parameters=149_014_272,
     n_embedding_parameters=38_682_624,
     memory_usage_mb=568,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-150m",
+    adapted_from="jhu-clsp/ettin-encoder-150m",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-150m-v1",
 )
 
@@ -121,7 +121,7 @@ ettin_reranker_400m_v1 = ModelMeta(
     n_parameters=394_781_696,
     n_embedding_parameters=51_576_832,
     memory_usage_mb=1506,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-400m",
+    adapted_from="jhu-clsp/ettin-encoder-400m",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-400m-v1",
 )
 
@@ -132,6 +132,6 @@ ettin_reranker_1b_v1 = ModelMeta(
     n_parameters=1_028_050_688,
     n_embedding_parameters=90_259_456,
     memory_usage_mb=3922,
-    adapted_from="https://huggingface.co/jhu-clsp/ettin-encoder-1b",
+    adapted_from="jhu-clsp/ettin-encoder-1b",
     reference="https://huggingface.co/cross-encoder/ettin-reranker-1b-v1",
 )

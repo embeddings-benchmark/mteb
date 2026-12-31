@@ -65,7 +65,7 @@ Gameselo__STS_multilingual_mpnet_base_v2 = ModelMeta(
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license=None,
     open_weights=True,
@@ -164,6 +164,19 @@ Hum_Works__lodestone_base_4096_v1 = ModelMeta(
     release_date="2023-08-25",
     languages=["eng-Latn"],
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs=dict(
+        trust_remote_code=True,
+        # non-zero selects the PyTorch attention instead of the CUDA-only kernel; dropout is off in eval mode
+        config_kwargs={"attention_probs_dropout_prob": 0.1},
+    ),
+    # Limits of the remote code: transformers<4.49 rejects its config class, transformers 5 leaves its
+    # buffers on the meta device, and sentence-transformers 5.4 no longer accepts its tuple output
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "triton>=3.0.0",
+        "transformers>=4.49,<5",
+        "sentence-transformers<5.4",
+    ],
     n_parameters=137368320,
     n_embedding_parameters=23445504,
     memory_usage_mb=None,
@@ -222,7 +235,7 @@ Hum_Works__lodestone_base_4096_v1 = ModelMeta(
         # "embedding-data/WikiAnswers",
         # "sentence-transformers/embedding-training-data",
     },
-    adapted_from="hum-lodestone-v1",
+    adapted_from="mosaicml/mosaic-bert-base-seqlen-2048",
     superseded_by=None,
 )
 Jaume__gemma_2b_embeddings = ModelMeta(
@@ -271,7 +284,7 @@ Lajavaness__bilingual_embedding_base = ModelMeta(
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license="apache-2.0",
     open_weights=True,
@@ -318,6 +331,7 @@ Lajavaness__bilingual_embedding_base = ModelMeta(
 }
 """,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 Lajavaness__bilingual_embedding_large = ModelMeta(
     name="Lajavaness/bilingual-embedding-large",
@@ -332,7 +346,7 @@ Lajavaness__bilingual_embedding_large = ModelMeta(
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=1024,
     license="apache-2.0",
     open_weights=True,
@@ -379,6 +393,7 @@ Lajavaness__bilingual_embedding_large = ModelMeta(
 }
 """,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 Lajavaness__bilingual_embedding_small = ModelMeta(
     name="Lajavaness/bilingual-embedding-small",
@@ -439,6 +454,7 @@ Lajavaness__bilingual_embedding_small = ModelMeta(
   year={2020}
 }
 """,
+    extra_requirements_groups=["transformers<5"],
 )
 Mihaiii__Bulbasaur = ModelMeta(
     name="Mihaiii/Bulbasaur",
@@ -462,7 +478,7 @@ Mihaiii__Bulbasaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is GTE-tiny where training data is unknown
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/dwsdwass",
+    adapted_from="TaylorAI/gte-tiny",
     superseded_by=None,
 )
 Mihaiii__Ivysaur = ModelMeta(
@@ -487,7 +503,7 @@ Mihaiii__Ivysaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is GTE-tiny where training data is unknown
     # not MTEB: {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/jhjghjgh",
+    adapted_from="TaylorAI/gte-tiny",
     superseded_by=None,
 )
 Mihaiii__Squirtle = ModelMeta(
@@ -512,7 +528,7 @@ Mihaiii__Squirtle = ModelMeta(
     use_instructions=None,
     training_datasets=bge_training_data,  # source model is bge-base-en-v1.5
     # not MTEB: {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test21",
+    adapted_from="BAAI/bge-base-en-v1.5",
     superseded_by=None,
 )
 Mihaiii__Venusaur = ModelMeta(
@@ -537,7 +553,7 @@ Mihaiii__Venusaur = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # source model is unknown
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test14",
+    adapted_from="Mihaiii/Bulbasaur",
     superseded_by=None,
 )
 Mihaiii__Wartortle = ModelMeta(
@@ -562,7 +578,7 @@ Mihaiii__Wartortle = ModelMeta(
     use_instructions=None,
     training_datasets=bge_training_data,  # distill from  bge-base-en-v1.5
     # {"Mihaiii/qa-assistant"},
-    adapted_from="Mihaiii/test22",
+    adapted_from="BAAI/bge-base-en-v1.5",
     superseded_by=None,
 )
 Mihaiii__gte_micro = ModelMeta(
@@ -623,7 +639,7 @@ OrdalieTech__Solon_embeddings_large_0_1 = ModelMeta(
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=1024,
     license="mit",
     open_weights=True,
@@ -634,7 +650,7 @@ OrdalieTech__Solon_embeddings_large_0_1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="solon-large-06-BIG",
+    adapted_from=None,
     superseded_by=None,
 )
 Omartificial_Intelligence_Space__Arabert_all_nli_triplet_Matryoshka = ModelMeta(
@@ -673,6 +689,8 @@ Omartificial_Intelligence_Space__Arabert_all_nli_triplet_Matryoshka = ModelMeta(
 Omartificial_Intelligence_Space__Arabic_MiniLM_L12_v2_all_nli_triplet = ModelMeta(
     name="Omartificial-Intelligence-Space/Arabic-MiniLM-L12-v2-all-nli-triplet",
     model_type=["dense"],
+    # transformers 5 builds a WordPiece tokenizer, but the vocabulary is a Unigram one
+    extra_requirements_groups=["transformers<5"],
     revision="6916465c43b984e955aa6dc72851474f0128f428",
     release_date="2024-06-25",
     languages=["ara-Arab"],
@@ -706,7 +724,7 @@ Omartificial_Intelligence_Space__Arabic_all_nli_triplet_Matryoshka = ModelMeta(
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license="apache-2.0",
     open_weights=True,
@@ -776,7 +794,7 @@ Omartificial_Intelligence_Space__Arabic_mpnet_base_all_nli_triplet = ModelMeta(
     n_parameters=109486464,
     n_embedding_parameters=23_444_736,
     memory_usage_mb=418,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license="apache-2.0",
     open_weights=True,
@@ -855,7 +873,7 @@ consciousai__cai_lunaris_text_embeddings = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/root/.cache/torch/sentence_transformers/intfloat_e5-large-v2",
+    adapted_from="intfloat/e5-large-v2",
     superseded_by=None,
 )
 consciousai__cai_stellaris_text_embeddings = ModelMeta(
@@ -868,7 +886,7 @@ consciousai__cai_stellaris_text_embeddings = ModelMeta(
     n_parameters=None,
     n_embedding_parameters=None,
     memory_usage_mb=None,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license=None,
     open_weights=True,
@@ -879,7 +897,7 @@ consciousai__cai_stellaris_text_embeddings = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/root/.cache/torch/sentence_transformers/sentence-transformers_all-mpnet-base-v1/",
+    adapted_from="sentence-transformers/all-mpnet-base-v1",
     superseded_by=None,
 )
 
@@ -1077,7 +1095,7 @@ sdadas__mmlw_e5_base = ModelMeta(
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license="apache-2.0",
     open_weights=True,
@@ -1155,7 +1173,7 @@ sdadas__mmlw_e5_large = ModelMeta(
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=1024,
     license="apache-2.0",
     open_weights=True,
@@ -1225,7 +1243,7 @@ sdadas__mmlw_e5_small = ModelMeta(
 sdadas__mmlw_roberta_base = ModelMeta(
     name="sdadas/mmlw-roberta-base",
     model_type=["dense"],
-    revision="3afc79f75b26629881f9991571b0a444d5d22fa4",
+    revision="bdeb29a43c3d58af1e6ed9d1836703a1ddfbe1d7",
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
@@ -1233,7 +1251,7 @@ sdadas__mmlw_roberta_base = ModelMeta(
     n_parameters=124442880,
     n_embedding_parameters=38_400_768,
     memory_usage_mb=475,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license="apache-2.0",
     open_weights=True,
@@ -1264,7 +1282,7 @@ sdadas__mmlw_roberta_base = ModelMeta(
 sdadas__mmlw_roberta_large = ModelMeta(
     name="sdadas/mmlw-roberta-large",
     model_type=["dense"],
-    revision="36ff7df7f0813041796f0ea49d974c07f086304e",
+    revision="b76e8c31fe8ffcd10ce9c6c6e0ec18d72b133093",
     release_date="2023-11-17",
     languages=["pol-Latn"],
     loader=SentenceTransformerEncoderWrapper,
@@ -1272,7 +1290,7 @@ sdadas__mmlw_roberta_large = ModelMeta(
     n_parameters=434961408,
     n_embedding_parameters=131_073_024,
     memory_usage_mb=1659,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=1024,
     license="apache-2.0",
     open_weights=True,
@@ -1367,7 +1385,7 @@ izhx__udever_bloom_1b1 = ModelMeta(
     memory_usage_mb=None,
     max_tokens=None,
     embed_dim=None,
-    license="https://huggingface.co/spaces/bigscience/license",
+    license="https://huggingface.co/spaces/bigscience/license/blob/448c857e0d7122e95d259d4119932a22101358ef/README.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -1405,7 +1423,7 @@ izhx__udever_bloom_3b = ModelMeta(
     memory_usage_mb=None,
     max_tokens=None,
     embed_dim=None,
-    license="https://huggingface.co/spaces/bigscience/license",
+    license="https://huggingface.co/spaces/bigscience/license/blob/448c857e0d7122e95d259d4119932a22101358ef/README.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -1443,7 +1461,7 @@ izhx__udever_bloom_560m = ModelMeta(
     memory_usage_mb=None,
     max_tokens=None,
     embed_dim=None,
-    license="https://huggingface.co/spaces/bigscience/license",
+    license="https://huggingface.co/spaces/bigscience/license/blob/448c857e0d7122e95d259d4119932a22101358ef/README.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -1481,7 +1499,7 @@ izhx__udever_bloom_7b1 = ModelMeta(
     memory_usage_mb=None,
     max_tokens=None,
     embed_dim=None,
-    license="https://huggingface.co/spaces/bigscience/license",
+    license="https://huggingface.co/spaces/bigscience/license/blob/448c857e0d7122e95d259d4119932a22101358ef/README.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -1732,7 +1750,7 @@ bigscience__sgpt_bloom_7b1_msmarco = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/gpfsscratch/rech/six/commun/commun/experiments/muennighoff/bloomckpt/6b3/bloom-7b1",
+    adapted_from="bigscience/bloom-7b1",
     superseded_by=None,
     citation="""@article{muennighoff_sgpt_2022,
   title={SGPT: GPT Sentence Embeddings for Semantic Search},
@@ -1763,7 +1781,7 @@ aari1995__german_semantic_sts_v2 = ModelMeta(
     use_instructions=None,
     training_datasets=None,  # couldn't figure out the source model
     # {"stsb_multi_mt"},
-    adapted_from="/content/drive/MyDrive/Stanford_NLU/Project/false_friends/gbert_large_sts_only",
+    adapted_from="deepset/gbert-large",
     superseded_by=None,
 )
 abhinand__medembed_small_v0_1 = ModelMeta(
@@ -1796,31 +1814,40 @@ abhinand__medembed_small_v0_1 = ModelMeta(
         "TRECCOVID-NL",  # translation not trained on
         "ArguAna-NL",  # translation not trained on
     },
-    adapted_from="BAAI/bge-base-en-v1.5",
+    adapted_from="BAAI/bge-small-en-v1.5",
     superseded_by=None,
 )
-avsolatorio__noinstruct_small_embedding_v0 = ModelMeta(
-    name="avsolatorio/NoInstruct-small-Embedding-v0",
+abhinand__medembed_large_v0_1 = ModelMeta(
+    name="abhinand/MedEmbed-large-v0.1",
     model_type=["dense"],
-    revision="b38747000553d8268915c95a55fc87e707c9aadd",
-    release_date="2024-05-01",
+    revision="963121bfb9c625475f65b08fb54990ce9c4e7a1a",
+    release_date="2024-10-20",
     languages=["eng-Latn"],
     loader=SentenceTransformerEncoderWrapper,
-    n_parameters=33360000,
-    n_embedding_parameters=11720448,
-    memory_usage_mb=127,
-    max_tokens=512.0,
-    embed_dim=384,
-    license="mit",
+    n_parameters=335_141_888,
+    n_embedding_parameters=31_254_528,
+    memory_usage_mb=1278,
+    max_tokens=512,
+    embed_dim=1024,
+    license="apache-2.0",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
-    framework=["PyTorch", "Sentence Transformers"],
-    reference="https://huggingface.co/avsolatorio/NoInstruct-small-Embedding-v0",
+    framework=["PyTorch", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/abhinand/MedEmbed-large-v0.1",
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
-    training_datasets=None,
-    adapted_from=None,
+    training_datasets={
+        "MedicalQARetrieval",
+        "NFCorpus",
+        "NFCorpus-NL",  # translation not trained on
+        "PublicHealthQA",
+        "TRECCOVID",
+        "ArguAna",
+        "TRECCOVID-NL",  # translation not trained on
+        "ArguAna-NL",  # translation not trained on
+    },
+    adapted_from="BAAI/bge-large-en-v1.5",
     superseded_by=None,
 )
 brahmairesearch__slx_v0_1 = ModelMeta(
@@ -1857,7 +1884,7 @@ deepfile__embedder_100p = ModelMeta(
     n_parameters=278043648,
     n_embedding_parameters=192_001_536,
     memory_usage_mb=1061,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=768,
     license=None,
     open_weights=True,
@@ -1896,30 +1923,6 @@ infgrad__stella_base_en_v2 = ModelMeta(
     superseded_by=None,
     output_dtypes=OutputDType.FLOAT16,
 )
-malenia1__ternary_weight_embedding = ModelMeta(
-    name="malenia1/ternary-weight-embedding",
-    model_type=["dense"],
-    revision="a1208fb7f646647bb62639fd2e1eb6cc2ef3738e",
-    release_date="2024-10-23",
-    languages=None,
-    loader=SentenceTransformerEncoderWrapper,
-    n_parameters=98688000,
-    n_embedding_parameters=None,
-    memory_usage_mb=158,
-    max_tokens=512.0,
-    embed_dim=1024,
-    license=None,
-    open_weights=True,
-    public_training_code=None,
-    public_training_data=None,
-    framework=["PyTorch", "safetensors"],
-    reference="https://huggingface.co/malenia1/ternary-weight-embedding",
-    similarity_fn_name=ScoringFunction.COSINE,
-    use_instructions=None,
-    training_datasets=None,
-    adapted_from="ternary-weight-embedding",
-    superseded_by=None,
-)
 omarelshehy__arabic_english_sts_matryoshka = ModelMeta(
     name="omarelshehy/arabic-english-sts-matryoshka",
     model_type=["dense"],
@@ -1930,7 +1933,7 @@ omarelshehy__arabic_english_sts_matryoshka = ModelMeta(
     n_parameters=559890432,
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2136,
-    max_tokens=514.0,
+    max_tokens=512.0,
     embed_dim=1024,
     license="apache-2.0",
     open_weights=True,
@@ -1973,7 +1976,7 @@ openbmb__minicpm_embedding = ModelMeta(
     memory_usage_mb=5197,
     max_tokens=512.0,
     embed_dim=2304,
-    license=None,
+    license="https://github.com/OpenBMB/MiniCPM/blob/cab7c75b5676bef8b2a66ec3f467c9e42cb24619/MiniCPM%20Model%20License.md",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -1985,6 +1988,7 @@ openbmb__minicpm_embedding = ModelMeta(
     adapted_from=None,
     superseded_by=None,
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<4.54"],
 )
 
 silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(
@@ -2008,7 +2012,7 @@ silma_ai__silma_embedding_matryoshka_v0_1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=None,
     training_datasets=None,
-    adapted_from="/workspace/v3-matryoshka_aubmindlab-bert-base-arabertv02-2024-10-12_13-55-06/checkpoint-26250",
+    adapted_from="aubmindlab/bert-base-arabertv02",
     superseded_by=None,
     citation=None,
 )
@@ -2024,7 +2028,7 @@ sbert_chinese_general_v1 = ModelMeta(
     n_embedding_parameters=16_226_304,
     memory_usage_mb=None,  # Not visible on repo
     max_tokens=512,
-    embed_dim=128,
+    embed_dim=768,
     license="apache-2.0",
     open_weights=True,
     public_training_code=None,
@@ -2102,7 +2106,7 @@ xiaobu_embedding_v2 = ModelMeta(
     n_embedding_parameters=21_635_072,
     memory_usage_mb=1242,
     max_tokens=512,
-    embed_dim=768,
+    embed_dim=1792,
     license="not specified",
     open_weights=True,
     public_training_code=None,
@@ -2119,7 +2123,7 @@ xiaobu_embedding_v2 = ModelMeta(
 yinka_embedding = ModelMeta(
     name="Classical/Yinka",
     model_type=["dense"],
-    revision="59c79d82eb5223cd9895f6eb8e825c7fa10e4e92",
+    revision="edbd03fc73b219f8095422e1b08587be2d47e858",
     release_date="2024-01-09",
     languages=["zho-Hans"],
     loader=SentenceTransformerEncoderWrapper,
@@ -2127,8 +2131,8 @@ yinka_embedding = ModelMeta(
     n_embedding_parameters=21_635_072,
     memory_usage_mb=1244,
     max_tokens=512,
-    embed_dim=1024,
-    license="not specified",
+    embed_dim=1792,
+    license="mit",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -2151,7 +2155,7 @@ conan_embedding = ModelMeta(
     n_embedding_parameters=21_635_072,
     memory_usage_mb=1242,
     max_tokens=512,
-    embed_dim=768,
+    embed_dim=1792,
     license="cc-by-nc-4.0",
     open_weights=True,
     public_training_code=None,
@@ -2224,5 +2228,30 @@ amgix__static_retrieval_multilingual_69m_v1 = ModelMeta(
         # MIRACL languages: ar, bn, en, es, fa, fi, fr, hi, id, ja, ko, ru, sw, te, th, zh
     },
     adapted_from="ibm-granite/granite-embedding-97m-multilingual-r2",
+    superseded_by=None,
+)
+
+taylorai__bge_micro_v2 = ModelMeta(
+    name="TaylorAI/bge-micro-v2",
+    model_type=["dense"],
+    revision="3edf6d7de0faa426b09780416fe61009f26ae589",
+    release_date="2023-10-11",
+    languages=["eng-Latn"],
+    loader=SentenceTransformerEncoderWrapper,
+    n_parameters=17_389_824,
+    n_embedding_parameters=11_720_448,
+    memory_usage_mb=33,
+    max_tokens=512,
+    embed_dim=384,
+    license="mit",
+    open_weights=True,
+    public_training_code=None,
+    public_training_data=None,
+    framework=["PyTorch", "Sentence Transformers", "ONNX", "safetensors"],
+    reference="https://huggingface.co/TaylorAI/bge-micro-v2",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    training_datasets=None,
+    adapted_from="BAAI/bge-small-en-v1.5",
     superseded_by=None,
 )

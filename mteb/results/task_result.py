@@ -800,17 +800,14 @@ class TaskResult(BaseModel):  # noqa: PLR0904
 
     def validate_and_filter_scores(
         self,
-        task: AbsTask | None = None,
+        task: AbsTask | Sequence[AbsTask] | None = None,
     ) -> TaskResult:
-        """Validate and filter the scores against the task metadata.
-
-        This ensures that the scores are correct for the given task, by removing any splits besides those specified in the task metadata.
-        Additionally it also ensure that all of the splits required as well as the languages are present in the scores.
-        Returns new TaskResult object.
+        """Keep the requested split and subset pairs, filling missing scores with NaN.
 
         Args:
-            task: The task to validate the scores against. E.g. if the task supplied is limited to certain splits and languages,
-                the scores will be filtered to only include those splits and languages. If None it will attempt to get the task from the task_name.
+            task: A task or multiple selections of the same task. Each selection
+                contributes only its own split and subset pairs. An empty sequence
+                selects no scores. If None, look up the task by name.
 
         Returns:
             A new TaskResult object with the validated and filtered scores.
@@ -820,10 +817,23 @@ class TaskResult(BaseModel):  # noqa: PLR0904
         if task is None:
             task = get_task(self.task_name)
 
+        selections = [task] if isinstance(task, AbsTask) else task
+        filtered: dict[SplitName, list[ScoresDict]] = {}
+        for selection in selections:
+            for split, scores in self._filter_scores(selection).items():
+                if split in filtered:
+                    filtered[split] = self._merge_split_scores(filtered[split], scores)
+                else:
+                    filtered[split] = scores
+
+        data = self.model_dump(exclude={"scores"})
+        return type(self).model_construct(scores=filtered, **data)
+
+    def _filter_scores(self, task: AbsTask) -> dict[SplitName, list[ScoresDict]]:
         splits = task.eval_splits
         hf_subsets = set(task.hf_subsets)  # Convert to set once
 
-        new_scores: dict[str, list[Score]] = {}
+        new_scores: dict[SplitName, list[ScoresDict]] = {}
         seen_splits = set()
         for split in self.scores:
             if split not in splits:
@@ -886,9 +896,7 @@ class TaskResult(BaseModel):  # noqa: PLR0904
                             ),
                         }
                     )
-        data = self.model_dump()
-        data["scores"] = new_scores
-        return type(self).model_construct(**data)
+        return new_scores
 
     def is_mergeable(
         self,
@@ -962,6 +970,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             A new TaskResult object with the merged scores.
         """
         self.is_mergeable(new_results, criteria=criteria, raise_error=True)
+
+        old_subsets = self._split_subsets()
+        if old_subsets and old_subsets <= new_results._split_subsets():
+            # None of these scores is kept. A run resumed from these results already counts
+            # their time, emissions and phases, so adding them again would count them twice.
+            return new_results.model_copy(deep=True)
 
         merged_scores = self.scores.copy()
 
@@ -1056,6 +1070,14 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             return min_ver
         return f"{min_ver}-{max_ver}"
 
+    def _split_subsets(self) -> set[tuple[SplitName, str]]:
+        """The (split, subset) pairs that have scores."""
+        return {
+            (split, score["hf_subset"])
+            for split, scores in self.scores.items()
+            for score in scores
+        }
+
     @staticmethod
     def _merge_split_scores(
         existing_scores: list[ScoresDict], new_scores: list[ScoresDict]
@@ -1079,10 +1101,12 @@ class TaskResult(BaseModel):  # noqa: PLR0904
             if splits not in self.scores:  # split it fully missing
                 missing_splits[splits] = task.hf_subsets
             if splits in self.scores:
+                # validate_and_filter_scores fills missing subsets with NaN.
                 hf_subsets = {
                     score["hf_subset"]
                     for score in self.scores[splits]
-                    if score.get("main_score") is not None
+                    if (value := score.get("main_score")) is not None
+                    and not (isinstance(value, float) and np.isnan(value))
                 }
                 missing_subsets = list(set(task.hf_subsets) - hf_subsets)
                 if missing_subsets:

@@ -40,6 +40,7 @@ Licenses = (
         "cc-by-nd-2.1-jp",
         "cc0-1.0",
         "bsd-3-clause",
+        "gpl-2.0",
         "gpl-3.0",
         "lgpl",
         "lgpl-3.0",

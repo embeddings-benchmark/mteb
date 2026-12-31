@@ -155,7 +155,7 @@ presonance_emoset_image = ModelMeta(
     embed_dim=4608,
     # Not Apache-2.0: the EmoSet-adapted weights and code are released for
     # non-commercial research use only (custom terms in the model repo's LICENSE).
-    license="https://huggingface.co/saa938/presonance-emoset-ensemble/blob/main/LICENSE",
+    license="https://huggingface.co/saa938/presonance-emoset-ensemble/blob/1c9fd34ff2b79daed84239237fa941fed17652d1/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,

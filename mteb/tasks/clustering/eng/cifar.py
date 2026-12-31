@@ -51,7 +51,7 @@ class CIFAR100Clustering(AbsTaskClusteringLegacy):
             "revision": "ac5511f885f65fb75d31a9d8810a8440913f7721",
         },
         type="ImageClustering",
-        category="i2t",
+        category="i2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="nmi",

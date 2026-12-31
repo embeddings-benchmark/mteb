@@ -185,6 +185,8 @@ def test_task_results_validate_and_filter():
     assert res3.scores.keys() == {"train", "test"}
     assert res3.get_score() == (0.5 + 0.3) / 2  # only en-de scores
 
+    assert res.validate_and_filter_scores([]).scores == {}
+
 
 def test_per_subset_mteb_version(task_result: TaskResult):
     """Test that each subset score dict includes mteb_version."""

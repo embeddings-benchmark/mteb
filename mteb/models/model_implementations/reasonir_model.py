@@ -146,4 +146,5 @@ ReasonIR_8B = ModelMeta(
     public_training_code="https://github.com/facebookresearch/ReasonIR/tree/main/training",
     public_training_data="https://huggingface.co/datasets/reasonir/reasonir-data",
     citation=REASONIR_CITATION,
+    extra_requirements_groups=["transformers<5"],
 )

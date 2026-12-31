@@ -148,6 +148,7 @@ R_BENCHMARK_ENTRIES = [
                 benchmarks=[
                     mteb.get_benchmark("ViDoRe(v3)"),
                     mteb.get_benchmark("JinaVDR"),
+                    mteb.get_benchmark("REAL-MM-RAG(v1)"),
                     MenuEntry("Other", [mteb.get_benchmark("ViDoRe(v1&v2)")]),
                 ],
             ),
@@ -252,6 +253,7 @@ HOME_BENCHMARK_ENTRIES = [
                 "BEIR",
                 "BEIR-NL",
                 "JinaVDR",
+                "REAL-MM-RAG(v1)",
             ]
         ),
     ),

@@ -1,5 +1,6 @@
 import json
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -8,6 +9,7 @@ import mteb
 from mteb._requires_package import _unmet_requirement
 from mteb.benchmarks._create_table import _zero_shot_pct_cached
 from mteb.get_tasks import _TASKS_REGISTRY
+from mteb.models.model_implementations import get_all_model_meta_objects
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
@@ -42,7 +44,6 @@ _MISSING_N_EMBEDDING_MODELS = [
     "laion/CLIP-ViT-B-16-DataComp.XL-s13B-b90K",
     "laion/CLIP-ViT-B-32-DataComp.XL-s13B-b90K",
     "laion/CLIP-ViT-g-14-laion2B-s34B-b88K",
-    "malenia1/ternary-weight-embedding",
     "microsoft/LLM2CLIP-Openai-B-16",
     "microsoft/LLM2CLIP-Openai-L-14-224",
     "microsoft/LLM2CLIP-Openai-L-14-336",
@@ -275,10 +276,18 @@ def test_model_memory_usage_api_model():
     assert meta.memory_usage_mb is None
 
 
+def test_model_names_are_registered_once():
+    """The registry keeps one entry per name, and the order of the files decides which."""
+    metas = {id(meta): meta for meta in get_all_model_meta_objects()}
+    counts = Counter(meta.name for meta in metas.values())
+    assert [name for name, count in counts.items() if count > 1] == []
+
+
 @pytest.mark.parametrize("model_meta", mteb.get_model_metas())
 def test_check_model_name_and_revision(model_meta: ModelMeta):
     assert model_meta.name is not None
     assert model_meta.revision is not None
+    assert model_meta.name != model_meta.superseded_by
 
 
 # Models added before this check that set `public_training_data=True`. `True` is still
@@ -322,6 +331,10 @@ def test_check_training_datasets_can_be_derived(model_meta: ModelMeta):
     # https://github.com/embeddings-benchmark/mteb/pull/3565
     assert model_meta.name != model_meta.adapted_from, (
         f"Model name and adapter model should be different. Got {model_meta.name} and {model_meta.adapted_from}"
+    )
+    # Training datasets are inherited by model name, so they are silently lost for a URL or a local path.
+    assert not (model_meta.adapted_from or "").startswith(("http", "/")), (
+        f"adapted_from should be a model name. Got {model_meta.adapted_from}"
     )
     model_meta.get_training_datasets()
 
@@ -455,6 +468,11 @@ def test_get_model_metas_renamed_model(model_names: list[str]):
     with pytest.warns(DeprecationWarning, match="has been renamed"):
         mdls = mteb.get_model_metas(model_names)
     assert [m.name for m in mdls] == ["mteb/baseline-bm25s"]
+
+
+def test_get_model_metas_keeps_order_of_names():
+    names = [m.name for m in mteb.get_model_metas()[:20]][::-1]
+    assert [m.name for m in mteb.get_model_metas(names)] == names
 
 
 @pytest.mark.parametrize(

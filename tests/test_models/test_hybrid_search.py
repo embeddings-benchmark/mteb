@@ -9,7 +9,8 @@ from datasets import Dataset
 import mteb
 from mteb import HybridSearch
 from mteb.mocks.mock_tasks import MockRetrievalTask
-from mteb.models.hybrid_wrappers import fuse_rrf
+from mteb.models.hybrid_wrappers import fuse_dbsf, fuse_rrf
+from tests.mock_models import FixedResultsSearch
 
 
 def test_hybrid_search_init_and_meta():
@@ -78,6 +79,18 @@ def test_dbsf_fusion_logic():
     assert pytest.approx(fused["doc3"]) == expected_doc3
 
 
+def test_dbsf_keeps_order_of_scores_beyond_three_sigma():
+    """A few strong matches among many weak ones lie more than 3 sigma above the mean."""
+    weak = {f"weak{i}": 0.0 for i in range(98)}
+    scores = {"best": 10.0, "second": 8.0, **weak}
+    values = np.array(list(scores.values()))
+    assert (8.0 - values.mean()) / values.std() > 3
+
+    fused = fuse_dbsf([scores, {"second": 1.0, "best": 1.0}], [0.5, 0.5])
+
+    assert fused["best"] > fused["second"] > fused["weak0"]
+
+
 def test_rrf_fusion_logic():
     """Verify that Reciprocal Rank Fusion (RRF) computes rank reciprocal scores correctly."""
     m1 = mteb.get_model("mteb/baseline-random-encoder", embed_dim=32)
@@ -121,6 +134,28 @@ def test_relative_score_fusion_logic():
     assert pytest.approx(fused["doc1"]) == 0.15
     assert pytest.approx(fused["doc2"]) == 0.325
     assert pytest.approx(fused["doc3"]) == 0.7
+
+
+def test_hybrid_search_distinguishes_missing_and_empty_results() -> None:
+    first = FixedResultsSearch({"q1": {}, "q2": {"doc": 1.0}})
+    second = FixedResultsSearch({"q1": {}})
+    hybrid = HybridSearch([first, second], fusion_strategy="rrf")
+
+    def search():
+        return hybrid.search(
+            queries=Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]}),
+            task_metadata=MockRetrievalTask.metadata,
+            hf_split="test",
+            hf_subset="default",
+            top_k=1,
+            encode_kwargs={},
+        )
+
+    with pytest.raises(ValueError, match="Sub-model 2.*q2"):
+        search()
+
+    second.output["q2"] = {}
+    assert search() == {"q1": {}, "q2": {"doc": 0.5 / 61}}
 
 
 def test_hybrid_search_e2e_retrieval():
@@ -183,8 +218,11 @@ def test_hybrid_search_with_cross_encoder():
 def test_hybrid_search_settings_are_recorded_as_experiment():
     """Non-default settings must not share cached results with the default model."""
 
-    def experiment_name(**kwargs: Any) -> str | None:
-        models = [mteb.get_model("mteb/baseline-random-encoder") for _ in range(2)]
+    def experiment_name(*sub_model_kwargs: dict[str, Any], **kwargs: Any) -> str | None:
+        models = [
+            mteb.get_model("mteb/baseline-random-encoder", **model_kwargs)
+            for model_kwargs in sub_model_kwargs or ({}, {})
+        ]
         return HybridSearch(models, **kwargs).mteb_model_meta.experiment_name
 
     assert experiment_name() is None
@@ -195,6 +233,8 @@ def test_hybrid_search_settings_are_recorded_as_experiment():
         experiment_name(weights=[0.1, 0.9]),
         experiment_name(rrf_k=10),
         experiment_name(sub_model_top_k=500),
+        experiment_name({"embed_dim": 10}, {}),
+        experiment_name({}, {"embed_dim": 10}),
     ]
     assert None not in names
     assert len(set(names)) == len(names)

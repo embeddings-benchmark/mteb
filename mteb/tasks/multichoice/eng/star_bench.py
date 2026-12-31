@@ -66,7 +66,7 @@ class STARBenchFeasibilityVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchFeasibilityVideoCentricQA",
         description="STAR Feasibility subset: questions asking whether an action is feasible given the video context. The task is formulated as multiple-choice retrieval: given the (video, question) pair, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vt2t",
@@ -104,7 +104,7 @@ class STARBenchFeasibilityVideoAudioCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchFeasibilityVideoAudioCentricQA",
         description="STAR Feasibility subset: questions asking whether an action is feasible given the video context. The task is formulated as multiple-choice retrieval: given the (video, audio, question) tuple, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vat2t",
@@ -142,7 +142,7 @@ class STARBenchInteractionVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchInteractionVideoCentricQA",
         description="STAR Interaction subset: questions about human-object interactions observed in the video. The task is formulated as multiple-choice retrieval: given the (video, question) pair, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vt2t",
@@ -180,7 +180,7 @@ class STARBenchInteractionVideoAudioCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchInteractionVideoAudioCentricQA",
         description="STAR Interaction subset: questions about human-object interactions observed in the video. The task is formulated as multiple-choice retrieval: given the (video, audio, question) tuple, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vat2t",
@@ -218,7 +218,7 @@ class STARBenchPredictionVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchPredictionVideoCentricQA",
         description="STAR Prediction subset: questions requiring prediction of what will happen next given the video context. The task is formulated as multiple-choice retrieval: given the (video, question) pair, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vt2t",
@@ -256,7 +256,7 @@ class STARBenchPredictionVideoAudioCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchPredictionVideoAudioCentricQA",
         description="STAR Prediction subset: questions requiring prediction of what will happen next given the video context. The task is formulated as multiple-choice retrieval: given the (video, audio, question) tuple, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vat2t",
@@ -294,7 +294,7 @@ class STARBenchSequenceVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchSequenceVideoCentricQA",
         description="STAR Sequence subset: questions about the temporal order of actions in the video. The task is formulated as multiple-choice retrieval: given the (video, question) pair, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vt2t",
@@ -332,7 +332,7 @@ class STARBenchSequenceVideoAudioCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="STARBenchSequenceVideoAudioCentricQA",
         description="STAR Sequence subset: questions about the temporal order of actions in the video. The task is formulated as multiple-choice retrieval: given the (video, audio, question) tuple, retrieve the correct candidate.",
-        reference="https://arxiv.org/abs/2301.08059",
+        reference="https://arxiv.org/abs/2405.09711",
         dataset=_DATASET,
         type="VideoCentricQA",
         category="vat2t",

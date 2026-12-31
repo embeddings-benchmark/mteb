@@ -1000,7 +1000,7 @@ lightonai__lateon_unsupervised = ModelMeta(
     license="apache-2.0",
     similarity_fn_name="MaxSim",
     framework=["PyLate", "ColBERT", "safetensors", "Sentence Transformers"],
-    reference="https://huggingface.co/lightonai/LateOn",
+    reference="https://huggingface.co/lightonai/LateOn-unsupervised",
     use_instructions=False,
     adapted_from="answerdotai/ModernBERT-base",
     superseded_by=None,
@@ -1032,7 +1032,7 @@ lightonai__lateon = ModelMeta(
     framework=["PyLate", "ColBERT", "safetensors", "Sentence Transformers"],
     reference="https://huggingface.co/lightonai/LateOn",
     use_instructions=False,
-    adapted_from="ightonai/LateOn-unsupervised",
+    adapted_from="lightonai/LateOn-unsupervised",
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
     citation=denseon_lateon_citation,
@@ -1150,7 +1150,7 @@ nlpai_lab__kure_v2 = ModelMeta(
         "eng-Latn",
     ],
     open_weights=True,
-    revision="cce9f539de457da36300adbe6245d24f878ca270",
+    revision="ff13f397c01e74eb5eb849b41ebd52c275fcb7c5",
     public_training_code=None,
     # Fine-tuned on lightonai/embeddings-fine-tuning, plus a subsample of
     # lightonai/embeddings-pre-training-curated.

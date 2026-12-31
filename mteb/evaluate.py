@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import functools
 import logging
 import warnings
 from pathlib import Path
@@ -35,7 +36,7 @@ from mteb.timing import TimingStack
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
     from typing import TypeAlias
 
     from sentence_transformers import (
@@ -193,6 +194,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
                 public_only=public_only,
                 cache=cache,
                 num_proc=num_proc,
+                timer=timer,
                 existing_results=existing_results,
                 model_meta=model_meta,
             )
@@ -221,14 +223,15 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
             evaluation_time = existing_results.evaluation_time
 
     task.check_if_dataset_is_superseded()
-    timer = timer or TimingStack()
+    # the result only stores the phases of this task, the caller's timer collects those of all tasks
+    timer = TimingStack(parent=timer, parent_prefix=f"{task.metadata.name}: ")
     if existing_results is not None:
         # keep the cached run's phases and record this run's after them, as `TaskResult.merge` does
         previous_phases = existing_results.evaluation_phases or []
         offset = evaluation_time or max(
             (phase["end"] for phase in previous_phases), default=0.0
         )
-        timer.phases = [*previous_phases, *timer.phases]
+        timer.phases = [*previous_phases]
         timer._start_time = monotonic() - offset
 
     data_preloaded = task.data_loaded
@@ -274,9 +277,6 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
         num_phases_before = len(timer.phases)
         general_timer = TimingStack()
-        if timer._start_time is not None:
-            general_timer._start_time = timer._start_time
-
         with general_timer(
             "Evaluation",
             split=split,
@@ -314,9 +314,7 @@ def _evaluate_task(  # noqa: PLR0913, PLR0914
 
         # If the task evaluation did not record internal phases, append the overall evaluation phase
         if len(timer.phases) == num_phases_before:
-            if timer._start_time is None:
-                timer._start_time = general_timer._start_time
-            timer.phases.append(general_timer.phases[0])
+            timer.add_phase("Evaluation", tick, monotonic(), split=split, subset="")
 
         logger.debug(
             f"Evaluation for {task.metadata.name} on {split} took {duration:.2f} seconds"
@@ -428,7 +426,7 @@ def _check_model_modalities(
 
 
 def _has_other_first_stage(task: AbsTask, existing_results: TaskResult) -> bool:
-    """Check if the cached scores were reranked from other first stage predictions than the task's (see `convert_to_reranking`)."""
+    """Check if the cached scores were reranked from another first stage or `top_k` than the task's (see `convert_to_reranking`)."""
     first_stage = getattr(task, "_previous_results_model_meta", None)
     return any(
         score.get("previous_results_model_meta") != first_stage
@@ -466,7 +464,7 @@ def _check_cache(
             task, existing_results
         ):
             logger.info(
-                f"Cached results for {task.metadata.name} come from another first stage, ignoring them."
+                f"Cached results for {task.metadata.name} come from another first stage or `top_k`, ignoring them."
             )
             existing_results = None
 
@@ -556,7 +554,8 @@ def evaluate(  # noqa: PLR0913
             `encode_kwargs['show_progress_bar']` to False if encode_kwargs is unspecified.
         public_only: Run only public tasks. If None, it will attempt to run the private task.
         num_proc: Number of processes to use during data loading and transformation. Defaults to None (single process).
-        timer: A context manager that tracks the timing of evaluation phases.
+        timer: A `TimingStack` that collects the evaluation phases of all tasks run by this call, with the task name in front of each
+            phase name. Each result only stores the phases of its own task.
 
     Returns:
         The results of the evaluation.
@@ -614,8 +613,15 @@ def evaluate(  # noqa: PLR0913
     _check_model_modalities(run_meta, tasks)
     overwrite_strategy = OverwriteStrategy.from_str(overwrite_strategy)
 
+    # Load the model when a task first needs it, and share it between all tasks.
+    load_model: Callable[[], MTEBModels] = (
+        functools.cache(model.load_model)
+        if isinstance(model, ModelMeta)
+        else lambda: model
+    )
+
     return _evaluate_resolved(
-        model,
+        load_model,
         run_meta,
         tasks,
         co2_tracker=co2_tracker,
@@ -632,7 +638,7 @@ def evaluate(  # noqa: PLR0913
 
 
 def _evaluate_resolved(  # noqa: PLR0913
-    model: MTEBModels | ModelMeta,
+    load_model: Callable[[], MTEBModels],
     meta: ModelMeta,
     tasks: AbsTask | Iterable[AbsTask],
     *,
@@ -668,7 +674,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
 
         results = _evaluate_resolved(
-            model,
+            load_model,
             meta,
             tasks.metadata.tasks,
             co2_tracker=co2_tracker,
@@ -719,7 +725,7 @@ def _evaluate_resolved(  # noqa: PLR0913
         for task in tasks_tqdm:
             tasks_tqdm.set_description(f"Evaluating task {task.metadata.name}")
             _res = _evaluate_resolved(
-                model,
+                load_model,
                 meta,
                 task,
                 co2_tracker=co2_tracker,
@@ -764,15 +770,8 @@ def _evaluate_resolved(  # noqa: PLR0913
 
     if raise_error is False:
         try:
-            if isinstance(model, ModelMeta):
-                logger.info(
-                    f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
-                )
-                model = model.load_model()
-                logger.info("✓ Model loaded")
-
             result = _evaluate_task(
-                model=model,
+                model=load_model(),
                 splits=missing_eval,
                 task=task,
                 co2_tracker=co2_tracker,
@@ -781,6 +780,7 @@ def _evaluate_resolved(  # noqa: PLR0913
                 public_only=public_only,
                 cache=cache,
                 num_proc=num_proc,
+                timer=timer,
                 existing_results=existing_results,
                 model_meta=meta,
             )
@@ -790,15 +790,8 @@ def _evaluate_resolved(  # noqa: PLR0913
             )
             result = TaskError(task_name=task.metadata.name, exception=str(e))
     else:
-        if isinstance(model, ModelMeta):
-            logger.info(
-                f"Loading model {meta.name} with revision {meta.revision} from ModelMeta."
-            )
-            model = model.load_model()
-            logger.info("✓ Model loaded")
-
         result = _evaluate_task(
-            model=model,
+            model=load_model(),
             splits=missing_eval,
             task=task,
             co2_tracker=co2_tracker,
@@ -807,6 +800,7 @@ def _evaluate_resolved(  # noqa: PLR0913
             public_only=public_only,
             cache=cache,
             num_proc=num_proc,
+            timer=timer,
             existing_results=existing_results,
             model_meta=meta,
         )

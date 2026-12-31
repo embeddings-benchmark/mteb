@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import shutil
+import stat
 import subprocess
 import warnings
 from collections import defaultdict
@@ -26,6 +27,7 @@ from mteb._reversible_workflow.git_actions import (
     CreateBranchAction,
 )
 from mteb._reversible_workflow.git_utils import (
+    _git,
     check_detached_head,
     check_pr_requirements,
     check_uncommitted_changes,
@@ -71,6 +73,7 @@ def _get_package_versions() -> dict[str, str | None]:
         "sentence-transformers",
         "flash-attn",
         "transformers",
+        "scikit-learn",
     ]
     versions: dict[str, str | None] = {}
 
@@ -81,6 +84,20 @@ def _get_package_versions() -> dict[str, str | None]:
             versions[pkg_name] = None
 
     return versions
+
+
+def _checkout_revision(repo: Path, revision: str) -> None:
+    """Check out a revision, fetching it by name if the clone does not have it."""
+    try:
+        _git(repo, "checkout", revision)
+    except subprocess.CalledProcessError:
+        commit = f"{revision}^{{commit}}"
+        if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
+            raise  # the revision is there, but e.g. local edits conflict with it
+        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+        depth = ["--depth", "1"] if shallow else []
+        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "checkout", "FETCH_HEAD")
 
 
 class CopyResultsAction:
@@ -223,7 +240,7 @@ class ResultCache:
 
     def __init__(self, cache_path: Path | str | None = None) -> None:
         if cache_path is not None:
-            self.cache_path = Path(cache_path)
+            self.cache_path = Path(cache_path).expanduser()
         else:
             self.cache_path = self.default_cache_path
         self.cache_path.mkdir(parents=True, exist_ok=True)
@@ -459,7 +476,9 @@ class ResultCache:
 
         _cache_directory = os.environ.get("MTEB_CACHE", None)
         cache_directory = (
-            Path(_cache_directory) if _cache_directory else default_cache_directory
+            Path(_cache_directory).expanduser()
+            if _cache_directory
+            else default_cache_directory
         )
         return cache_directory
 
@@ -479,6 +498,12 @@ class ResultCache:
         Returns:
             The path to the local cache directory.
         """
+        # Git must not interpret the revision as an option or a fetch refspec.
+        if revision and (
+            revision.startswith(("-", "+", "^")) or ":" in revision or "*" in revision
+        ):
+            raise ValueError(f"Invalid revision: {revision!r}")
+
         # Validate cache_path is a directory (or doesn't exist yet)
         if self.cache_path.exists() and not self.cache_path.is_dir():
             raise ValueError(
@@ -525,12 +550,7 @@ class ResultCache:
 
             if revision:
                 logger.info(f"Checking out revision '{revision}'")
-                subprocess.run(
-                    ["git", "checkout", revision],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                _checkout_revision(results_directory, revision)
             elif download_latest:
                 # `git fetch` alone leaves the working tree on the old commit, so a
                 # fresh clone here would silently use stale result files. Move HEAD to
@@ -543,8 +563,11 @@ class ResultCache:
                     capture_output=True,
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
+                # Update the local default branch, not the current one: that may be a
+                # submission branch whose commit has not been pushed yet.
+                local_branch = default_branch.removeprefix("origin/")
                 subprocess.run(
-                    ["git", "reset", "--keep", default_branch],
+                    ["git", "checkout", "-B", local_branch, default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
@@ -715,6 +738,10 @@ class ResultCache:
     def clear_cache(self) -> None:
         """Clear the local cache directory."""
         if self.cache_path.exists() and self.cache_path.is_dir():
+            if os.name == "nt":
+                # git makes its object files read-only, and Windows does not delete read-only files
+                for path in (self.remote_repo_path / ".git" / "objects").rglob("*"):
+                    path.chmod(stat.S_IWRITE)
             shutil.rmtree(self.cache_path)
             logger.info(f"Cache directory {self.cache_path} cleared.")
         else:
@@ -1492,13 +1519,12 @@ class ResultCache:
             load_experiments=load_experiments,
         )
 
-        task_names: dict[str, AbsTask | None] = {}
+        # benchmarks can select different subsets and splits of the same task
+        task_selections: dict[str, list[AbsTask]] = defaultdict(list)
         if tasks is not None:
             for task in tasks:
                 if isinstance(task, AbsTask):
-                    task_names[task.metadata.name] = task
-                else:
-                    task_names[task] = None
+                    task_selections[task.metadata.name].append(task)
 
         experiment_names = set()
         if isinstance(experiment_kwargs, Mapping):
@@ -1533,19 +1559,17 @@ class ResultCache:
             task_result = TaskResult.from_disk(path, only_main_score=only_main_score)
 
             if validate_and_filter:
-                task_instance = task_names.get(task_result.task_name)
-                if task_instance is None:
+                selections = task_selections.get(task_result.task_name)
+                if selections is None:
                     from mteb.get_tasks import get_task
 
                     try:
-                        task_instance = get_task(task_result.task_name)
+                        selections = [get_task(task_result.task_name)]
                     except KeyError as e:
                         logger.info("Skipping unregistered task: %s", e)
                         continue
                 try:
-                    task_result = task_result.validate_and_filter_scores(
-                        task=task_instance
-                    )
+                    task_result = task_result.validate_and_filter_scores(selections)
                 except ValidationError as e:
                     logger.info(
                         f"Validation failed for {task_result.task_name} in {model_meta.name} {model_meta.revision}: {e}"
@@ -1597,7 +1621,7 @@ def _prepare_pr_body(
 
     checklist = """### Checklist
 - [ ] My model has a model sheet, report, or similar
-- [ ] My model has a reference implementation in [`mteb/models/model_implementations/`](https://github.com/embeddings-benchmark/mteb/tree/main/mteb/models/model_implementations), this can be as an API. Instruction on how to add a model can be found [here](https://embeddings-benchmark.github.io/mteb/contributing/adding_a_model/)
+- [ ] My model has a reference implementation in [`mteb/models/model_implementations/`](https://github.com/embeddings-benchmark/mteb/tree/main/mteb/models/model_implementations), this can be as an API. Instruction on how to add a model can be found [here](https://docs.mteb.org/contributing/adding_a_model/)
   - [ ] No, but there is an existing PR ___
 - [ ] The results submitted are obtained using the reference implementation
 - [ ] My model is available, either as a publicly accessible API or publicly on e.g., Huggingface
@@ -1610,7 +1634,7 @@ def _prepare_pr_body(
 
 ---
 
-*This PR was created automatically using [`ResultCache.submit_results()`](https://embeddings-benchmark.github.io/mteb/contributing/submitting_results/). Please check the results carefully before merging.*
+*This PR was created automatically using [`ResultCache.submit_results()`](https://docs.mteb.org/contributing/submitting_results/). Please check the results carefully before merging.*
 
 {checklist}"""
 
@@ -1745,13 +1769,4 @@ def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
             f"results repository has results for revision {remote_result.dataset_revision}. Rerun the task to submit it."
         )
         return False
-    remote_scores = {
-        (split, score["hf_subset"])
-        for split, scores in remote_result.scores.items()
-        for score in scores
-    }
-    return any(
-        (split, score["hf_subset"]) not in remote_scores
-        for split, scores in local_result.scores.items()
-        for score in scores
-    )
+    return not local_result._split_subsets().issubset(remote_result._split_subsets())
