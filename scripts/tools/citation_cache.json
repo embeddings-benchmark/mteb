@@ -51,6 +51,16 @@
                 "note": ""
             }
         },
+        "agerri_give_2020|||give your text representation models some love: the case for basque|2020": {
+            "stored_at": 1798686817.710042,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Give your Text Representation Models some Love: the Case for Basque",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agerri_give_2020|||give your text representation models some love: the case for {b}asque|2020": {
             "stored_at": 1798677599.9034057,
             "value": {
@@ -2016,6 +2026,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Neural Audio Synthesis of Musical Notes with WaveNet Autoencoders",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "erbacher_design-debt_2026||2612.31336|design debt in neural retrieval: encoders should read like bm25|2026": {
+            "stored_at": 1798686816.222173,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Design Debt in Neural Retrieval: Encoders Should Read Like BM25",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -7296,6 +7316,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "XNLI 2.0: Improving XNLI dataset and performance on Cross Lingual Understanding (XLU)",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "urbizu_basqueglue_2022|||basqueglue: a natural language understanding benchmark for basque|2022": {
+            "stored_at": 1798686819.2765372,
+            "value": {
+                "verdict": "OK",
+                "found_title": "BasqueGLUE: A Natural Language Understanding Benchmark for Basque",
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
