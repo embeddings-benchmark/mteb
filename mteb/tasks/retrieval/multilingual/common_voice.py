@@ -136,7 +136,7 @@ _EVAL_LANGS_CV21 = {
     "nl": ["nld-Latn"],
     "nn-NO": ["nno-Latn"],
     "oc": ["oci-Latn"],
-    "or": ["ori-Orya"],
+    "or": ["ory-Orya"],
     "os": ["oss-Cyrl"],
     "pa-IN": ["pan-Guru"],
     "pl": ["pol-Latn"],
