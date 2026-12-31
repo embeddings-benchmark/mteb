@@ -533,6 +533,50 @@ def test_per_language_table_leaves_out_partly_evaluated_tasks(
     assert rows[FULL_MODEL]["cat-Latn"] == pytest.approx(0.339179)
 
 
+@_skip_if_datasets_too_old
+def test_summary_uses_selected_split_subset_pairs(mock_mteb_cache: ResultCache):
+    spanish = mteb.get_task(CATALONIA, eval_splits=["test"], hf_subsets=["spanish"])
+    catalan = mteb.get_task(
+        CATALONIA, eval_splits=["validation"], hf_subsets=["catalan"]
+    )
+    benchmark = mteb.Benchmark(
+        name="repeated_task",
+        tasks=[spanish, catalan],
+        language_view="all",
+        aggregations=(BenchmarkAggregation.MEAN_TASK, BenchmarkAggregation.MEAN_SUBSET),
+    )
+    results = mock_mteb_cache.load_results(models=[FULL_MODEL])
+    frame = results._to_results_df(benchmark.tasks)
+
+    summary = benchmark._create_summary_table(frame)
+    assert not summary.is_empty
+    expected = (0.337946 + 0.338905) / 2
+    assert summary.df["Mean (Task)"].item() == pytest.approx(expected)
+    assert summary.df["Mean (Subset)"].item() == pytest.approx(expected)
+
+    partial = frame.filter(pl.col("subset") == "spanish")
+    assert benchmark._create_summary_table(partial).is_empty
+    selected = {(CATALONIA, "spanish", "test")}
+    filtered = benchmark._create_summary_table(partial, selected_cells=selected)
+    assert filtered.df["Mean (Task)"].item() == pytest.approx(0.337946)
+
+    missing = mteb.Benchmark(
+        name="missing_task",
+        tasks=[spanish, catalan, mteb.get_task("STS13")],
+        aggregations=benchmark.aggregations,
+    )
+    summary = missing._create_summary_table(frame).df
+    assert summary["Mean (Task)"].item() is None
+    assert summary["Mean (Subset)"].item() is None
+
+    assert benchmark._create_per_task_table(frame)[CATALONIA].item() == pytest.approx(
+        expected
+    )
+    languages = benchmark._create_per_language_table(frame)
+    assert languages["spa-Latn"].item() == pytest.approx(0.337946)
+    assert languages["cat-Latn"].item() == pytest.approx(0.338905)
+
+
 @pytest.mark.parametrize("placeholders", [True, False])
 def test_partial_coverage_does_not_depend_on_visible_models(placeholders: bool):
     cells = [(split, subset) for split in ("validation", "test") for subset in "ab"]
