@@ -13,7 +13,7 @@ class DROIDVT2VRetrieval(AbsTaskRetrieval):
         reference="https://droid-dataset.github.io/",
         dataset={
             "path": "mteb/DROIDVT2VRetrieval",
-            "revision": "c939d56f5666b0995c0c416f4b4258ddc0b76dea",
+            "revision": "6d6ebada233f0390fea7351f7a31ad13d4045648",
         },
         type="Any2AnyRetrieval",
         category="vt2v",
@@ -21,7 +21,7 @@ class DROIDVT2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2023-02-28", "2023-12-09"),
+        date=("2023-04-07", "2023-12-04"),
         domains=["Robotics", "Scene"],
         task_subtypes=[],
         license="cc-by-4.0",
