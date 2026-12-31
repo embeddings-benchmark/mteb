@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# This license covers this MTEB implementation. The separately downloaded
+# PlatonicGram weights retain their upstream MITNC-1.0 license.
+
 from __future__ import annotations
 
 import re
