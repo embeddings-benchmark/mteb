@@ -51,6 +51,16 @@
                 "note": ""
             }
         },
+        "agerri_give_2020|||give your text representation models some love: the case for {b}asque|2020": {
+            "stored_at": 1798677599.9034057,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Give Me Your Love",
+                "source": "crossref:title",
+                "similarity": 0.3373493975903614,
+                "note": "no close title match found"
+            }
+        },
         "aggarwal_indicxnli_2022|10.18653/v1/2022.emnlp-main.755||{i}ndic{xnli}: evaluating multilingual inference for {i}ndian languages|2022": {
             "stored_at": 1796920798.4402616,
             "value": {
@@ -7289,6 +7299,16 @@
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
+            }
+        },
+        "urbizu_basqueglue_2022|||{b}asque{glue}: a natural language understanding benchmark for {b}asque|2022": {
+            "stored_at": 1798677599.006395,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Investigations of potential roles of hypoxic response genes in Drosophila primordial germ cell development",
+                "source": "crossref:title",
+                "similarity": 0.2,
+                "note": "no close title match found"
             }
         },
         "valk_voxlingua107_2021|10.1109/slt48900.2021.9383459||voxlingua107: a dataset for spoken language recognition|2021": {
