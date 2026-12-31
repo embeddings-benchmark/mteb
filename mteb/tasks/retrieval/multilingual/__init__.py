@@ -180,6 +180,9 @@ from .vidore3_bench_retrieval import (
     Vidore3TelecomRetrievalv2,
 )
 from .web_faq_retrieval import WebFAQRetrieval
+from .wikimedia_landmark_vehicle_vt2i_retrieval import (
+    WikimediaLandmarkVehicleVT2IRetrieval,
+)
 from .wikipedia_retrieval_multilingual import WikipediaRetrievalMultilingual
 from .wit_t2i_retrieval import (
     WITI2TRetrieval,
@@ -355,6 +358,7 @@ __all__ = [
     "WITT2IRetrieval",
     "WITT2IRetrievalV2",
     "WebFAQRetrieval",
+    "WikimediaLandmarkVehicleVT2IRetrieval",
     "WikipediaRetrievalMultilingual",
     "XFlickr30kCoI2TRetrieval",
     "XFlickr30kCoT2IRetrieval",

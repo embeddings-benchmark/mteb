@@ -29,6 +29,7 @@ from mteb.types.statistics import (
 
 KNOWN_ISSUES: dict[str, list[str]] = {
     "short_text": [
+        "WikimediaLandmarkVehicleVT2IRetrieval",  # complete words such as "map" or "夜景" (night view)
         "AfriMCQAIA2TEngRetrieval",  # a correct answer can be one character, such as a count
         "AfriMCQAIA2TRetrieval",  # a correct answer can be one character, such as a count
         "AfriMCQAIT2TRetrieval",  # a correct answer can be one character, such as a count
@@ -475,6 +476,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "WikimediaLandmarkVehicleVT2IRetrieval",  # the same request is made about different videos, every pair is unique
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
@@ -1136,6 +1138,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "XModBenchVT2AReranking",
     ],
     "duplicate_video": [
+        "WikimediaLandmarkVehicleVT2IRetrieval",  # up to six different requests about one video
         "ChinaOpenT2VRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ChinaOpenV2TRetrieval",  # same 1,092 videos evaluated once per language subset (zho-Hans/eng-Latn)
         "ConViSBenchVT2VReranking",  # each anchor video is queried once per concept
