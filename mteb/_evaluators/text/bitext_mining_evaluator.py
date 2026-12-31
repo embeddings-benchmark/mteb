@@ -9,6 +9,7 @@ from tqdm.auto import tqdm
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
 from mteb._ranking import check_scores
+from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
     import torch
@@ -66,6 +67,11 @@ class _ReciprocalPairScorer:
             self.model.similarity(query_embeddings, corpus_embeddings)
         )
         if self._reuse_transpose is None:
+            # MaxSim sums over query tokens. A symmetric first pair does not
+            # imply that later pairs with different token counts are symmetric.
+            meta = getattr(self.model, "mteb_model_meta", None)
+            if getattr(meta, "similarity_fn_name", None) is ScoringFunction.MAX_SIM:
+                return _top1_from_matrix(matrix)
             self._reuse_transpose = self._check_transpose_safe(
                 matrix, query_embeddings, corpus_embeddings
             )
