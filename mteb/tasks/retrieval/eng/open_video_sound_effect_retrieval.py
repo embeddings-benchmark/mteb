@@ -22,7 +22,8 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2001-11-01", "2020-10-01"),
+        # oldest video; the newest sound was uploaded no later than this, judging by its Freesound id
+        date=("2001-11-01", "2018-07-01"),
         domains=["Web"],
         task_subtypes=[],
         license="multiple",
@@ -30,16 +31,6 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="multiple",
         bibtex_citation=r"""
-@article{thomee_yfcc100m_2016,
-  author = {Thomee, Bart and Shamma, David A. and Friedland, Gerald and Elizalde, Benjamin and Ni, Karl and Poland, Douglas and Borth, Damian and Li, Li-Jia},
-  journal = {Communications of the ACM},
-  number = {2},
-  pages = {64--73},
-  title = {{YFCC100M}: The New Data in Multimedia Research},
-  volume = {59},
-  year = {2016},
-}
-
 @article{fonseca_fsd50k_2022,
   author = {Fonseca, Eduardo and Favory, Xavier and Pons, Jordi and Font, Frederic and Serra, Xavier},
   doi = {10.1109/TASLP.2021.3133208},
@@ -50,6 +41,16 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
   title = {FSD50K: An Open Dataset of Human-Labeled Sound Events},
   volume = {30},
   year = {2022},
+}
+
+@article{thomee_yfcc100m_2016,
+  author = {Thomee, Bart and Shamma, David A. and Friedland, Gerald and Elizalde, Benjamin and Ni, Karl and Poland, Douglas and Borth, Damian and Li, Li-Jia},
+  journal = {Communications of the ACM},
+  number = {2},
+  pages = {64--73},
+  title = {{YFCC100M}: The New Data in Multimedia Research},
+  volume = {59},
+  year = {2016},
 }
 """,
         prompt={
