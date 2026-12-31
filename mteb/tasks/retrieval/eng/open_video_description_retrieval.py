@@ -37,7 +37,7 @@ class OpenVideoDescriptionT2VRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "138fe1724c31695c78e21dcb6e5481171dcd071c",
+            "revision": "dbea2c6943a131ec870d9b5384bba06e75fbc54c",
         },
         category="t2v",
         modalities=["text", "video"],
@@ -56,7 +56,7 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionV2TRetrieval",
-            "revision": "a86dd506902fdef708a68cf807af6e8d0323503c",
+            "revision": "6b219ceea5dac644b8a52fb957b1cd9aeb6ffee0",
         },
         category="v2t",
         modalities=["video", "text"],

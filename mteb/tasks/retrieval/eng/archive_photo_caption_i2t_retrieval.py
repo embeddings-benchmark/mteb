@@ -13,7 +13,7 @@ class ArchivePhotoCaptionI2TRetrieval(AbsTaskRetrieval):
         reference="https://www.loc.gov/collections/fsa-owi-black-and-white-negatives/",
         dataset={
             "path": "mteb/ArchivePhotoCaptionI2TRetrieval",
-            "revision": "c2ab660fb2bc5ec05c5dd0c13e40237de7f2f0d6",
+            "revision": "538485501dd8b59c6dddbcb95d548b8b6285deb5",
         },
         type="Any2AnyRetrieval",
         category="i2t",
