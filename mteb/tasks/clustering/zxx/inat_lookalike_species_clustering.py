@@ -9,7 +9,7 @@ class INatLookalikeSpeciesClustering(AbsTaskClustering):
         reference="https://github.com/inaturalist/inaturalist-open-data",
         dataset={
             "path": "mteb/INatLookalikeSpeciesClustering",
-            "revision": "2980b96b09e762b00d82efc3dab9ab763b09015d",
+            "revision": "a10cebcf843e18de56f04420144980efb8ca1288",
         },
         type="ImageClustering",
         category="i2c",
