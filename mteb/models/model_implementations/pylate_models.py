@@ -396,7 +396,8 @@ colbert_v2 = ModelMeta(
         "MSMARCO",
         "mMARCO-NL",
     },
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 jina_colbert_v2 = ModelMeta(
@@ -479,7 +480,13 @@ jina_colbert_v2 = ModelMeta(
     doi = "10.18653/v1/2024.mrl-1.11",
     pages = "159--166",
 }""",
-    extra_requirements_groups=["pylate", "jina"],
+    # sentence-transformers>=5.4 passes cache_dir twice into the remote custom_st.py
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "pylate>=1.3.1; python_version < '3.15'",
+        "transformers<5",
+        "sentence-transformers>=3.1.0,<5.4.0",
+    ],
 )
 
 
@@ -525,7 +532,7 @@ lightonai__gte_moderncolbert_v1 = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 perplexity__pplx_embed_v1_late_0_6b = ModelMeta(
@@ -554,7 +561,7 @@ perplexity__pplx_embed_v1_late_0_6b = ModelMeta(
     adapted_from="perplexity-ai/pplx-embed-v1-0.6b",
     superseded_by=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -585,7 +592,7 @@ topk_io__iso_moderncolbert = ModelMeta(
     training_datasets={
         "MSMARCO",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 # Code fine-tuning data from LateOn-Code (training splits)
@@ -651,7 +658,7 @@ lightonai__late_on_code_pretrain = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -691,7 +698,7 @@ lightonai__late_on_code = ModelMeta(
         "CornStack",
     }
     | late_on_code_fine_tuning_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__late_on_code_edge_pretrain = ModelMeta(
@@ -733,7 +740,7 @@ lightonai__late_on_code_edge_pretrain = ModelMeta(
         "MultiLongDocRetrieval",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -777,7 +784,7 @@ lightonai__late_on_code_edge = ModelMeta(
         "CornStack",
     }
     | late_on_code_fine_tuning_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -837,7 +844,7 @@ lightonai__colbert_zero_unsupervised = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -867,7 +874,7 @@ lightonai__colbert_zero_supervised = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data | nomic_embed_supervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__colbert_zero = ModelMeta(
@@ -896,7 +903,7 @@ lightonai__colbert_zero = ModelMeta(
     superseded_by=None,
     training_datasets=nomic_embed_unsupervised_data | nomic_embed_supervised_data,
     citation=colbert_zero_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lightonai__reason_moderncolbert = ModelMeta(
@@ -941,7 +948,7 @@ lightonai__reason_moderncolbert = ModelMeta(
         "TRECDL2020",
         "CornStack",
     },
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 denseon_lateon_unsupervised_data = {
@@ -993,13 +1000,13 @@ lightonai__lateon_unsupervised = ModelMeta(
     license="apache-2.0",
     similarity_fn_name="MaxSim",
     framework=["PyLate", "ColBERT", "safetensors", "Sentence Transformers"],
-    reference="https://huggingface.co/lightonai/LateOn",
+    reference="https://huggingface.co/lightonai/LateOn-unsupervised",
     use_instructions=False,
     adapted_from="answerdotai/ModernBERT-base",
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data,
     citation=denseon_lateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1025,11 +1032,11 @@ lightonai__lateon = ModelMeta(
     framework=["PyLate", "ColBERT", "safetensors", "Sentence Transformers"],
     reference="https://huggingface.co/lightonai/LateOn",
     use_instructions=False,
-    adapted_from="ightonai/LateOn-unsupervised",
+    adapted_from="lightonai/LateOn-unsupervised",
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
     citation=denseon_lateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 # The multilingual pre-training and fine-tuning corpora are translate-train
@@ -1099,7 +1106,7 @@ lightonai__mlateon_unsupervised = ModelMeta(
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data,
     citation=mdenseon_mlateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1130,7 +1137,7 @@ lightonai__mlateon = ModelMeta(
     | mdenseon_mlateon_organic_data
     | mdenseon_mlateon_code_data,
     citation=mdenseon_mlateon_citation,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 
@@ -1143,7 +1150,7 @@ nlpai_lab__kure_v2 = ModelMeta(
         "eng-Latn",
     ],
     open_weights=True,
-    revision="cce9f539de457da36300adbe6245d24f878ca270",
+    revision="ff13f397c01e74eb5eb849b41ebd52c275fcb7c5",
     public_training_code=None,
     # Fine-tuned on lightonai/embeddings-fine-tuning, plus a subsample of
     # lightonai/embeddings-pre-training-curated.
@@ -1162,5 +1169,5 @@ nlpai_lab__kure_v2 = ModelMeta(
     adapted_from="skt/A.X-Encoder-base",
     superseded_by=None,
     training_datasets=denseon_lateon_unsupervised_data | denseon_lateon_supervised_data,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )

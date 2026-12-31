@@ -27,7 +27,7 @@ auto_g_embed_st = ModelMeta(
     superseded_by=None,
     adapted_from="sentence-transformers/all-MiniLM-L6-v2",
     training_datasets=set(),  # no known overlap with MTEB datasets
-    public_training_code="https://github.com/geoffsee/auto-g-embed",
+    public_training_code=None,
     public_training_data=None,
     citation=None,
 )

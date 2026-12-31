@@ -13,7 +13,7 @@ from mteb.types import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from torch.utils.data import DataLoader
     from torch.utils.data import Dataset as TorchDataset
@@ -57,23 +57,16 @@ def _create_dataloader_from_texts(
     )
 
 
-def _corpus_to_dict(
-    row: dict[str, str],
-) -> dict[str, str]:
-    text = (
-        (row["title"] + " " + row["text"]).strip()
-        if "title" in row and len(row["title"]) > 0
-        else row["text"].strip()
-    )
-    new_row = {
-        "id": row["id"],
-        "text": text,
-        "body": row["text"],
-    }
-    # dataloaders can't handle None
-    if "title" in row and row["title"] is not None and len(row["title"]) > 0:
-        new_row["title"] = row["title"]
-    return new_row
+def _corpus_to_dict(batch: dict[str, list[str]]) -> dict[str, list[str]]:
+    bodies = batch["text"]
+    if "title" not in batch:
+        return {"text": [body.strip() for body in bodies], "body": bodies}
+
+    titles = [title or "" for title in batch["title"]]
+    texts = [
+        (title + " " + body).strip() for title, body in zip(titles, bodies, strict=True)
+    ]
+    return {"title": titles, "text": texts, "body": bodies}
 
 
 def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
@@ -82,17 +75,23 @@ def _combine_queries_with_instruction_text(dataset: Dataset) -> Dataset:
         dataset = dataset.remove_columns(["query"])
     dataset = dataset.add_column("query", texts)
     if "instruction" in dataset.column_names:
-        instructions = dataset["instruction"]
+        instructions = [
+            instr or "" for instr in fast_column_to_list(dataset, "instruction")
+        ]
         new_texts = [
-            t + " " + instr if instr is not None else t
+            t + " " + instr if instr else t
             for t, instr in zip(texts, instructions, strict=True)
         ]
-        dataset = dataset.remove_columns(["text"]).add_column("text", new_texts)
+        dataset = (
+            dataset.remove_columns(["text", "instruction"])
+            .add_column("text", new_texts)
+            .add_column("instruction", instructions)
+        )
     return dataset
 
 
 def _convert_conv_history_to_query(
-    row: dict[str, str | list[str] | Conversation],
+    row: dict[str, str | list[str] | Conversation | None],
 ) -> dict[str, str | Conversation]:
     """Convert a conversation history to a single query string.
 
@@ -103,8 +102,10 @@ def _convert_conv_history_to_query(
         The updated row with the "query" and "text" fields set to the conversation string, and the "conversation" field set to the list of ConversationTurn.
     """
     conversation = row["text"]
-    # if it's a list of strings, just join them
-    if isinstance(conversation, list) and isinstance(conversation[0], str):
+    if not isinstance(conversation, list) or not conversation:
+        raise ValueError("Conversations must be a list with at least one turn")
+
+    if isinstance(conversation[0], str):
         messages: list[str] = []
         for i, message in enumerate(conversation):
             if not isinstance(message, str):
@@ -121,8 +122,7 @@ def _convert_conv_history_to_query(
             category=UserWarning,
             stacklevel=2,
         )
-    # otherwise, it's a list of dictionaries, which we need to convert to strings
-    elif isinstance(conversation, list) and isinstance(conversation[0], dict):
+    elif isinstance(conversation[0], dict):
         conv = []
         current_conversation = []
         for i, turn in enumerate(conversation):
@@ -150,11 +150,16 @@ def _convert_conv_history_to_query(
             "Conversations must be a list consisting of strings or dictionaries with 'role' and 'content' keys"
         )
 
-    text = conv_str
+    instruction = cast("str | None", row.get("instruction")) or ""
+    text = f"{instruction} {conv_str}" if instruction else conv_str
+    result: dict[str, str | Conversation] = {
+        "query": conv_str,
+        "text": text,
+        "conversation": current_conversation,
+    }
     if "instruction" in row:
-        text = f"{row['instruction']} {conv_str}"
-
-    return {"query": conv_str, "text": text, "conversation": current_conversation}
+        result["instruction"] = instruction
+    return result
 
 
 def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
@@ -174,7 +179,7 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     if len(dataset) == 0:
         return []
     if prompt_type == PromptType.document:
-        dataset = dataset.map(_corpus_to_dict)
+        dataset = dataset.map(_corpus_to_dict, batched=True)
     # a query is either a conversation or a text with an optional instruction
     elif isinstance(dataset["text"][0], dict | list):
         dataset = dataset.map(_convert_conv_history_to_query)
@@ -183,70 +188,47 @@ def _retrieval_texts(dataset: Dataset, prompt_type: PromptType) -> list[str]:
     return cast("list[str]", dataset["text"])
 
 
-# Duck-typed: accepts a PIL image or a tensor (narrowed via `hasattr`), and the
-# caller-supplied `transform` decides the output type.
-def _transform_image_to_rgb(
-    image: Any,  # noqa: ANN401
-    transform: Callable[[Any], Any] | None = None,
-) -> Any:  # noqa: ANN401
-    """Convert image to RGB and apply a transformation (e.g. PILToTensor).
+def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
+    """Find the first row of each distinct text, so that each text can be encoded once.
 
     Args:
-        image: The input image, either a PIL image or a tensor.
-        transform: An optional transformation function to apply to the image.
+        dataset: A dataset with a `text` column of strings.
 
     Returns:
-        The transformed image in RGB format.
+        The first row of each distinct text, in order, and each row's position among those rows.
     """
-    import torch
+    texts = fast_column_to_list(dataset, "text")
+    first_rows: dict[str, int] = {}
+    for row, text in enumerate(texts):
+        first_rows.setdefault(text, row)
+    positions = {text: i for i, text in enumerate(first_rows)}
+    return list(first_rows.values()), [positions[text] for text in texts]
 
-    # For PIL images: ensure RGB format.
-    if hasattr(image, "mode") and image.mode != "RGB":
-        image = image.convert("RGB")
-    # For tensor images with 1 channel: repeat channels.
-    elif isinstance(image, torch.Tensor) and image.shape[0] == 1:
-        image = image.repeat(3, 1, 1)
-    # Apply the additional transformation (e.g., conversion to tensor) if provided.
-    if transform is not None:
-        return transform(image)
+
+def _transform_image_to_rgb(image: Any) -> Any:  # noqa: ANN401
+    """Convert PIL images to RGB and leave other inputs unchanged."""
+    from PIL import Image as PILImage
+
+    if isinstance(image, PILImage.Image) and image.mode != "RGB":
+        return image.convert("RGB")
     return image
-
-
-def _convert_images_to_rgb(
-    example: dict[str, Any],
-    image_col_name: str = "image",
-    transform: Callable[[Any], Any] | None = None,
-) -> dict[str, Any]:
-    if image_col_name not in example:
-        return example
-    example[image_col_name] = _transform_image_to_rgb(
-        example[image_col_name], transform
-    )
-    return example
 
 
 def _prepare_image_dataset(
     dataset: Dataset,
     image_column_name: str | None = None,
-    transform: Callable[[Any], Any] | None = None,
-    num_proc: int | None = None,
 ) -> Dataset:
-    """Prepare the image dataset by converting images to RGB and applying transformations."""
+    """Standardize the image column name and decode image features as RGB."""
     if (
         image_column_name
         and image_column_name in dataset.column_names
         and "image" not in dataset.column_names
     ):
         dataset = dataset.rename_column(image_column_name, "image")
-    # don't process image if it's already in the correct format
-    if isinstance(dataset.features["image"], Image):
-        return dataset
-    return dataset.map(
-        _convert_images_to_rgb,
-        fn_kwargs={"image_col_name": "image", "transform": transform},
-        desc="Converting images to RGB",
-        num_proc=num_proc,
-    )
+    feature = dataset.features["image"]
+    if isinstance(feature, Image):
+        return dataset.cast_column("image", Image(mode="RGB", decode=feature.decode))
+    return dataset
 
 
 def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
@@ -308,11 +290,12 @@ def _prepare_dataset(
         if prompt_type == PromptType.document:
             dataset = dataset.map(
                 _corpus_to_dict,
+                batched=True,
                 desc="Standardizing text corpus format",
                 num_proc=num_proc,
             )
         elif prompt_type == PromptType.query:
-            if isinstance(dataset["text"][0], list):
+            if len(dataset) > 0 and isinstance(dataset["text"][0], dict | list):
                 dataset = dataset.map(
                     _convert_conv_history_to_query,
                     desc="Converting conversations to queries",
@@ -323,12 +306,8 @@ def _prepare_dataset(
 
     if "image" in modalities:
         image_column_name = "image" if input_column is None else input_column
-        if input_column in dataset.column_names:
-            dataset = _prepare_image_dataset(
-                dataset,
-                image_column_name=image_column_name,
-                num_proc=num_proc,
-            )
+        if image_column_name in dataset.column_names:
+            dataset = _prepare_image_dataset(dataset, image_column_name)
     for modality in ("audio", "video"):
         if modality in modalities and (
             input_column

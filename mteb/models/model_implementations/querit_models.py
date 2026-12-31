@@ -35,6 +35,9 @@ class QueritWrapper(RerankerWrapper):
         super().__init__(model_name, **kwargs)
         from transformers import AutoModel, AutoTokenizer
 
+        from mteb.models._fp32_scoring_head import FP32ScoringHead
+        from mteb.models.sentence_transformer_wrapper import _is_low_precision
+
         if not self.device:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model_args = {}
@@ -45,6 +48,9 @@ class QueritWrapper(RerankerWrapper):
         )
         logger.info(f"Using model {model_name}")
 
+        head = getattr(self.model, "head", None)
+        if isinstance(head, torch.nn.Linear) and _is_low_precision(head.weight):
+            self.model.head = FP32ScoringHead(head)
         self.model.to(self.device)
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_name, trust_remote_code=True

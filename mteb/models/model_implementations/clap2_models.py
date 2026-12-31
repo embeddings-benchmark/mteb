@@ -171,7 +171,7 @@ clap2_xxs = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
-    extra_requirements_groups=["clap2"],
+    extra_requirements_groups=["open_clip_torch>=4.2.1,<5"],
     citation=_CLAP2_CITATION,
 )
 
@@ -196,7 +196,7 @@ clap2_xs = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
-    extra_requirements_groups=["clap2"],
+    extra_requirements_groups=["open_clip_torch>=4.2.1,<5"],
     citation=_CLAP2_CITATION,
 )
 
@@ -221,7 +221,7 @@ clap2_small = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
-    extra_requirements_groups=["clap2"],
+    extra_requirements_groups=["open_clip_torch>=4.2.1,<5"],
     citation=_CLAP2_CITATION,
 )
 
@@ -246,7 +246,7 @@ clap2_medium = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
-    extra_requirements_groups=["clap2"],
+    extra_requirements_groups=["open_clip_torch>=4.2.1,<5"],
     citation=_CLAP2_CITATION,
 )
 
@@ -271,6 +271,6 @@ clap2_large = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=None,
-    extra_requirements_groups=["clap2"],
+    extra_requirements_groups=["open_clip_torch>=4.2.1,<5"],
     citation=_CLAP2_CITATION,
 )

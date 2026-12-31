@@ -10,9 +10,7 @@ class OpenTenderClusteringP2P(AbsTaskClustering):
             "path": "clips/mteb-nl-opentender-cls-pr",
             "revision": "9af5657575a669dc18c7f897a67287ff7d1a0c65",
         },
-        description="This dataset contains all the articles published by the NOS as of the 1st of January 2010. The "
-        "data is obtained by scraping the NOS website. The NOS is one of the biggest (online) news "
-        "organizations in the Netherlands.",
+        description="This dataset contains Belgian and Dutch tender calls from OpenTender in Dutch",
         reference="https://aclanthology.org/2026.findings-acl.1236/",
         type="Clustering",
         category="t2c",
@@ -23,7 +21,7 @@ class OpenTenderClusteringP2P(AbsTaskClustering):
         date=("2025-08-01", "2025-08-10"),
         domains=["Government", "Written"],
         task_subtypes=[],
-        license="cc-by-nc-sa-4.0",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

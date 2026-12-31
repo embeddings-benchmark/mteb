@@ -40,4 +40,27 @@ class AROVisualRelation(AbsTaskImageTextPairClassification):
   year = {2023},
 }
 """,
+        superseded_by="AROVisualRelation.v2",
+    )
+
+
+class AROVisualRelationV2(AbsTaskImageTextPairClassification):
+    images_column_names = ("image",)
+    texts_column_names = ("true_caption", "false_caption")
+    _require_unique_winner = True
+
+    metadata = AROVisualRelation.metadata.model_copy(
+        update={
+            "name": "AROVisualRelation.v2",
+            "description": (
+                "Compositionality evaluation of images and captions that swap "
+                "the subject and object of a relation. "
+                "The previous version credited ties to the true caption. "
+                "Version 2 counts a prediction as correct only if the true "
+                "caption scores strictly higher than the false caption, as in "
+                "the original ARO evaluation."
+            ),
+            "adapted_from": ["AROVisualRelation"],
+            "superseded_by": None,
+        }
     )

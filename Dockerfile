@@ -59,9 +59,9 @@ WORKDIR /home/user/app
 # `mteb-core` (no torch, transformers or sentence-transformers): the script
 # rewrites this image's copy of pyproject.toml only.
 COPY --chown=user:user pyproject.toml /home/user/app/pyproject.toml
-COPY --chown=user:user scripts/build_core_package.py /home/user/app/scripts/build_core_package.py
+COPY --chown=user:user scripts/tools/build_core_package.py /home/user/app/scripts/tools/build_core_package.py
 RUN pip install --user packaging \
- && python scripts/build_core_package.py --edit-pyproject \
+ && python scripts/tools/build_core_package.py --edit-pyproject \
  && python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['api']))" > /tmp/requirements.txt \
  && pip install --user -r /tmp/requirements.txt
 
@@ -70,7 +70,7 @@ RUN pip install --user packaging \
 FROM base AS app
 
 COPY --chown=user:user . /home/user/app
-RUN python scripts/build_core_package.py --edit-pyproject \
+RUN python scripts/tools/build_core_package.py --edit-pyproject \
  && pip install --user --no-deps ".[api]"
 
 
@@ -115,7 +115,7 @@ FROM og-deps AS og-builder
 
 COPY --from=data --chown=user:user /home/user/.cache /home/user/.cache
 COPY --chown=user:user . /home/user/app
-RUN python scripts/build_core_package.py --edit-pyproject \
+RUN python scripts/tools/build_core_package.py --edit-pyproject \
  && pip install --user --no-deps ".[api]"
 
 RUN python scripts/tools/generate_og_images.py --out=/og-cache

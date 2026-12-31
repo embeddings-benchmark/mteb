@@ -84,7 +84,7 @@ borealis_embed_212m = ModelMeta(
     n_embedding_parameters=98_304_000,
     memory_usage_mb=807,
     embed_dim=768,
-    license="https://huggingface.co/NbAiLab/borealis-embed-212m/blob/main/LICENSE",
+    license="https://huggingface.co/NbAiLab/borealis-embed-212m/blob/2ae20a7ca72bbfaf526d9b1b371c6b326ccfc7f2/LICENSE",
     max_tokens=8192,
     reference="https://huggingface.co/NbAiLab/borealis-embed-212m",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -93,5 +93,5 @@ borealis_embed_212m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=set(),
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

@@ -131,7 +131,7 @@ pplx_embed_v1_0_6b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=PERPLEXITY_CITATION,
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )
 
 pplx_embed_v1_4b = ModelMeta(
@@ -166,7 +166,7 @@ pplx_embed_v1_4b = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     citation=PERPLEXITY_CITATION,
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
 )
 
 _PPLX_LATE_V2_CITATION = """
@@ -205,7 +205,11 @@ pplx_embed_v2_late_0_6b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=[
+        "image",
+        "sentence-transformers>=6",
+        "transformers>=5.4.0",
+    ],
     citation=_PPLX_LATE_V2_CITATION,
 )
 
@@ -233,6 +237,10 @@ pplx_embed_v2_late_9b = ModelMeta(
     training_datasets=None,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["pplx-embed-v2", "image"],
+    extra_requirements_groups=[
+        "image",
+        "sentence-transformers>=6",
+        "transformers>=5.4.0",
+    ],
     citation=_PPLX_LATE_V2_CITATION,
 )

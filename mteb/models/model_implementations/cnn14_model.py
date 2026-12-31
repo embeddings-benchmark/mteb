@@ -165,5 +165,5 @@ cnn14_esc50 = ModelMeta(
     booktitle={Accepted to IEEE Signal Processing Letters}
 }
 """,
-    extra_requirements_groups=["speechbrain"],
+    extra_requirements_groups=["speechbrain>=0.5.12"],
 )

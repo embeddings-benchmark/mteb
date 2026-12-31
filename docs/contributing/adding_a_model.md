@@ -317,30 +317,27 @@ This means nothing that runs at import time may use them: top-level imports, dec
     ```
 
 ### Adding model dependencies
-If you are adding a model that requires additional dependencies, you can add them to the `pyproject.toml` file, under optional dependencies:
+If the model needs additional packages, or a specific version of a package that mteb already installs (such as `transformers`), list them with their version in `extra_requirements_groups`:
 
-```toml
-voyageai = ["voyageai>=1.0.0,<2.0.0"]
+```python
+ModelMeta(
+    name="nvidia/llama-embed-nemotron-8b",
+    extra_requirements_groups=["flash-attn>=2.6.3", "transformers==4.51.0"],
+    ...
+)
 ```
 
-This ensures that the implementation does not break if a package is updated.
+Packages for images, audio and video are added automatically from `modalities`.
 
-As it is an optional dependency, you can't use top-level dependencies, but will instead have to use import inside the wrapper scope:
+!!! note "Import these packages inside the wrapper"
+    Not every user has them installed, so you can't import them at the top of the file:
 
-??? example "Adding optional dependencies"
     ```python
-
-    class VoyageAIModel:
+    class MyModel:
         def __init__(self, model_name: str, revision: str, **kwargs) -> None:
-            import voyageai
-            ...
+            import peft
 
-    # in the model meta specify the requirement group:
-    voyage_model = ModelMeta(
-        name="...",
-        extra_requirements_groups=["voyageai"],
-        ...
-    )
+            ...
     ```
 
 ### Local Model Verification using mock tasks

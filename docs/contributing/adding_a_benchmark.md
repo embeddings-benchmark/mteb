@@ -19,6 +19,7 @@ import mteb
 
 custom_bench = mteb.Benchmark(
     name="MTEB(custom, v1)",  # set the name
+    version="v1",  # omit for unversioned benchmarks
     tasks=mteb.get_tasks(  # (1)!
         tasks=["AmazonCounterfactualClassification", "AmazonPolarityClassification"],
         languages=["eng"],

@@ -69,9 +69,9 @@ class CustomGroupingSchema(_CamelModel):
 
     - `BenchmarkSchema.custom_groupings` — the full static declaration
       (every group the benchmark author defined, with descriptions).
-    - `BenchmarkSummarySchema.custom_groupings` — data-driven, built from
-      whichever groups actually have computed scores (same relationship
-      `task_types` already has to the per-task-type summary columns).
+    - `BenchmarkSummarySchema.custom_groupings` — groups retained by the
+      current filters, including groups with no score for any model.
+      Each model's `scores_by_custom_group` omits its missing scores.
     """
 
     name: str
@@ -83,6 +83,7 @@ class BenchmarkSchema(_CamelModel):
 
     name: str
     display_name: str
+    version: str | None = None
     icon: str | None = None
     description: str
     reference: str | None = None
@@ -146,6 +147,7 @@ class BenchmarkSchema(_CamelModel):
                 agg_values.append(value)
         return cls(
             name=benchmark.name,
+            version=benchmark.version,
             display_name=benchmark.display_name or benchmark.name,
             icon=icon_value,
             description=benchmark.description or "",

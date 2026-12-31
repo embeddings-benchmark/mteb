@@ -40,7 +40,7 @@ specter3_base = ModelMeta(
     public_training_data="https://huggingface.co/datasets/allenai/specter-bench",
     training_datasets={"QASPER"},
     adapted_from="microsoft/harrier-oss-v1-0.6b",
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 specter3_small = ModelMeta(
@@ -71,7 +71,7 @@ specter3_small = ModelMeta(
     public_training_data="https://huggingface.co/datasets/allenai/specter-bench",
     training_datasets={"QASPER"},
     adapted_from="microsoft/harrier-oss-v1-270m",
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 specter3_large = ModelMeta(
@@ -99,5 +99,5 @@ specter3_large = ModelMeta(
     public_training_data="https://huggingface.co/datasets/allenai/specter-bench",
     training_datasets={"QASPER"},
     adapted_from="Octen/Octen-Embedding-4B",
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )

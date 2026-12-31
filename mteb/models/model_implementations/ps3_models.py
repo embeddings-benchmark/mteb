@@ -202,19 +202,24 @@ ps3_1_5k_siglip = ModelMeta(
     n_embedding_parameters=36864000,
     memory_usage_mb=3579,
     embed_dim=1152,
-    license="https://huggingface.co/nvidia/PS3-1.5K-SigLIP/blob/main/LICENSE.md",
+    license="https://huggingface.co/nvidia/PS3-1.5K-SigLIP/blob/1f23460363a69645c9d5425838dc07a7413c1d6c/LICENSE.md",
     max_tokens=64,
     reference="https://huggingface.co/nvidia/PS3-1.5K-SigLIP",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch", "Transformers"],
     use_instructions=False,
-    adapted_from=None,
+    adapted_from="google/siglip-so400m-patch14-384",
     superseded_by="nvidia/PS3-1.5K-SigLIP2",
     training_datasets=PS3_TRAINING_DATASETS,
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    # timm 1.0.16 changed the ViT Block signature that ps3 subclasses
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip = ModelMeta(
@@ -230,7 +235,7 @@ ps3_4k_siglip = ModelMeta(
     n_embedding_parameters=36864000,
     memory_usage_mb=3922,
     embed_dim=1152,
-    license="https://huggingface.co/nvidia/PS3-4K-SigLIP/blob/main/LICENSE.md",
+    license="https://huggingface.co/nvidia/PS3-1.5K-SigLIP/blob/1f23460363a69645c9d5425838dc07a7413c1d6c/LICENSE.md",
     max_tokens=64,
     reference="https://huggingface.co/nvidia/PS3-4K-SigLIP",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -242,7 +247,11 @@ ps3_4k_siglip = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_1_5k_siglip2 = ModelMeta(
@@ -258,19 +267,23 @@ ps3_1_5k_siglip2 = ModelMeta(
     n_embedding_parameters=294912000,
     memory_usage_mb=4563,
     embed_dim=1152,
-    license="https://huggingface.co/nvidia/PS3-1.5K-SigLIP2/blob/main/LICENSE.md",
+    license="https://huggingface.co/nvidia/PS3-1.5K-SigLIP2/blob/5a33ae8fd9dd011bfcb2eb04553bdf73c98e009c/LICENSE.md",
     max_tokens=64,
     reference="https://huggingface.co/nvidia/PS3-1.5K-SigLIP2",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch", "Transformers"],
     use_instructions=False,
-    adapted_from=None,
+    adapted_from="google/siglip2-so400m-patch14-384",
     superseded_by=None,
     training_datasets=PS3_TRAINING_DATASETS,
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )
 
 ps3_4k_siglip2 = ModelMeta(
@@ -286,7 +299,7 @@ ps3_4k_siglip2 = ModelMeta(
     n_embedding_parameters=294912000,
     memory_usage_mb=4906,
     embed_dim=1152,
-    license="https://huggingface.co/nvidia/PS3-4K-SigLIP2/blob/main/LICENSE.md",
+    license="https://huggingface.co/nvidia/PS3-4K-SigLIP2/blob/95dc088e70b32995289d51ac479eb3fce6d135e4/LICENSE.md",
     max_tokens=64,
     reference="https://huggingface.co/nvidia/PS3-4K-SigLIP2",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -298,5 +311,9 @@ ps3_4k_siglip2 = ModelMeta(
     public_training_code="https://github.com/NVlabs/PS3",
     public_training_data=None,
     citation=PS3_CITATION,
-    extra_requirements_groups=["ps3"],
+    extra_requirements_groups=[
+        "ps3-torch>=0.1.3",
+        "timm==1.0.15",
+        "torchvision>=0.22.1",
+    ],
 )

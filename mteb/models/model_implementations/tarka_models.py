@@ -340,7 +340,7 @@ tarka_embedding_150m_v1 = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=576,
     citation=Tarka_Embedding_150M_V1_CITATION,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
 )
 
 tark_embedding_350_v1_kwargs = dict(
@@ -367,7 +367,7 @@ tarka_embedding_350m_v1 = ModelMeta(
     memory_usage_mb=676,
     embed_dim=1024,
     max_tokens=128000,
-    license=None,
+    license="https://huggingface.co/Tarka-AIR/Tarka-Embedding-350M-V1/blob/a850d6a329145474727424fed6b12b62096b8ba3/LICENSE.md",
     reference="https://huggingface.co/Tarka-AIR/Tarka-Embedding-350M-V1",
     similarity_fn_name="cosine",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
@@ -376,4 +376,5 @@ tarka_embedding_350m_v1 = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=Tarka_Embedding_350M_V1_CITATION,
+    extra_requirements_groups=["transformers<5.2"],
 )

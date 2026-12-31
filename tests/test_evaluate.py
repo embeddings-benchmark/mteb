@@ -1,10 +1,12 @@
 import json
 import logging
 import shutil
+import sys
 from copy import copy
+from importlib.machinery import ModuleSpec
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 import sentence_transformers
@@ -83,7 +85,7 @@ def test_sanitize_model(
             return 10
 
     model = MockEncoder()
-    wrapped, meta, _, _ = _sanitize_model(model)
+    wrapped, meta = _sanitize_model(model)
 
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
@@ -318,6 +320,91 @@ def test_evaluate_w_missing_subset(
     )
 
 
+def test_resume_keeps_cached_evaluation_phases(tmp_path: Path):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    first_subset, *other_subsets = task.hf_subsets
+    task.hf_subsets = [first_subset]
+    first = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    task.hf_subsets = [first_subset, *other_subsets]
+    timer = TimingStack()
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False, timer=timer)[0]
+
+    first_phases = first.evaluation_phases
+    assert first_phases
+    assert resumed.evaluation_phases[: len(first_phases)] == first_phases
+    new_phases = resumed.evaluation_phases[len(first_phases) :]
+    assert {phase["subset"] for phase in new_phases} - {""} == set(other_subsets)
+    assert min(phase["start"] for phase in new_phases) >= first.evaluation_time
+    assert len(timer.phases) == len(new_phases), "the timer only tracks this run"
+
+
+@pytest.mark.parametrize(("raise_error", "co2_tracker"), [(True, False), (False, True)])
+def test_evaluate_timer_gets_phases_of_all_tasks(
+    raise_error: bool, co2_tracker: bool, monkeypatch: pytest.MonkeyPatch
+):
+    """Test that the given timer gets the phases of all tasks, while each result only has its own"""
+    # stand-in for CO2 tracking, as the tests run without codecarbon
+    codecarbon = MagicMock(__spec__=ModuleSpec("codecarbon", None))
+    tracker = codecarbon.EmissionsTracker.return_value.__enter__.return_value
+    tracker.final_emissions = 0.0
+    monkeypatch.setitem(sys.modules, "codecarbon", codecarbon)
+
+    untimed_task = MockClassificationTask()
+    evaluate = untimed_task.evaluate
+
+    def evaluate_without_timer(*args: Any, timer: TimingStack, **kwargs: Any):
+        return evaluate(*args, **kwargs)
+
+    untimed_task.evaluate = evaluate_without_timer
+    timer = TimingStack()
+    timed, untimed = mteb.evaluate(
+        MockSentenceTransformer(),
+        [MockRetrievalTask(), untimed_task],
+        cache=None,
+        co2_tracker=co2_tracker,
+        raise_error=raise_error,
+        timer=timer,
+    )
+
+    untimed_names = [phase["name"] for phase in untimed.evaluation_phases]
+    assert untimed_names == ["Data loading", "Evaluation"]
+    assert [phase["name"] for phase in timer.phases] == [
+        f"{result.task_name}: {phase['name']}"
+        for result in (timed, untimed)
+        for phase in result.evaluation_phases
+    ]
+    ends = [phase["end"] for phase in timer.phases]
+    assert ends == sorted(ends), "later tasks should be timed after earlier ones"
+
+
+@pytest.mark.parametrize("same_revision", [True, False])
+@pytest.mark.parametrize("missing_score", [None, float("nan")], ids=["null", "nan"])
+def test_resume_missing_score_checks_dataset_revision(
+    tmp_path: Path, same_revision: bool, missing_score: float | None
+):
+    model = MockSentenceTransformer()
+    cache = ResultCache(tmp_path)
+    task = MockMultilingualRetrievalTask().filter_eval_splits(["test"])
+    original = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    path = next(tmp_path.rglob(f"{task.metadata.name}.json"))
+    cached = json.loads(path.read_text(encoding="utf-8"))
+    if not same_revision:
+        cached["dataset_revision"] = "older-revision"
+    first, second = cached["scores"]["test"]
+    first["main_score"] = missing_score
+    second["main_score"] = 0.0
+    path.write_text(json.dumps(cached), encoding="utf-8")
+
+    resumed = mteb.evaluate(model, task, cache=cache, co2_tracker=False)[0]
+    scores = {s["hf_subset"]: s["main_score"] for s in resumed.scores["test"]}
+    expected = {s["hf_subset"]: s["main_score"] for s in original.scores["test"]}
+    if same_revision:
+        expected[second["hf_subset"]] = 0.0
+    assert scores == expected
+
+
 def test_evaluate_cached_results_filtered_to_task(tmp_path: Path):
     model = MockSentenceTransformer()
     cache = ResultCache(tmp_path)
@@ -373,6 +460,27 @@ def test_evaluate_reranking_does_not_reuse_cached_retrieval(tmp_path: Path):
 
     retrieval_again = mteb.evaluate(model, MockRetrievalTask(), cache=cache)[0]
     assert retrieval_again.get_score() == retrieval.get_score()
+
+
+def test_evaluate_reranking_does_not_reuse_other_top_k(tmp_path: Path):
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    cache = ResultCache(tmp_path / "cache")
+    retrieval = mteb.evaluate(
+        model, MockRetrievalTask(), cache=None, prediction_folder=tmp_path
+    )[0]
+
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=1)
+    top_1 = mteb.evaluate(model, rerank_task, cache=cache)[0]
+    # the corpus has two documents, so this reranks all of it
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=2)
+    top_2 = mteb.evaluate(model, rerank_task, cache=cache)[0]
+    assert top_2.get_score() == retrieval.get_score() != top_1.get_score()
+
+    rerank_task = MockRetrievalTask().convert_to_reranking(tmp_path, top_k=2)
+    cached = mteb.evaluate(
+        model, rerank_task, cache=cache, overwrite_strategy="only-cache"
+    )[0]
+    assert cached.get_score() == top_2.get_score()
 
 
 def test_evaluate_aggregate_ignores_extra_cached_subtask_subsets(tmp_path: Path):
@@ -670,6 +778,31 @@ def test_evaluate_model_meta_load_error():
     assert "Failed to download model weights" in str(results.exceptions[0].exception)
 
 
+@pytest.mark.parametrize("raise_error", [True, False])
+def test_evaluate_loads_model_meta_once(tmp_path: Path, raise_error: bool):
+    """Test that all tasks share one loaded model, and that cached results do not load it"""
+    loaded = []
+
+    def loader(*args: Any, **kwargs: Any):
+        loaded.append(RandomEncoderBaseline(*args, **kwargs))
+        return loaded[-1]
+
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder").model_copy(
+        update={"loader": loader}
+    )
+    tasks = [MockClassificationTask(), MockRetrievalTask(), MockAggregatedTask()]
+    cache = ResultCache(tmp_path)
+
+    results = mteb.evaluate(
+        meta, tasks, cache=cache, raise_error=raise_error, co2_tracker=False
+    )
+    assert len(results.task_results) == len(tasks)
+    assert len(loaded) == 1
+
+    mteb.evaluate(meta, tasks, cache=cache, raise_error=raise_error, co2_tracker=False)
+    assert len(loaded) == 1
+
+
 def test_evaluate_unloads_data_when_not_preloaded():
     """Test that evaluate() unloads data when it was not preloaded."""
     model = MockSentenceTransformer()
@@ -821,7 +954,11 @@ def test_precision_arg(tmp_path: Path):
     cache = ResultCache(tmp_path)
 
     result = mteb.evaluate(
-        model, task, cache=cache, encode_kwargs={"precision": "int8"}
+        model,
+        task,
+        cache=cache,
+        encode_kwargs={"precision": "int8"},
+        prediction_folder=tmp_path / "predictions",
     )
     assert result.experiment_name == "output_dtypes_int8"
     assert result.model_meta is not None
@@ -840,6 +977,15 @@ def test_precision_arg(tmp_path: Path):
     assert not default_path.exists()
     assert experiment_path.exists()
 
+    prediction_path = (
+        tmp_path
+        / "predictions"
+        / experiment_path.parent.relative_to(tmp_path / "results")
+        / task.prediction_file_name
+    )
+    predictions = json.loads(prediction_path.read_text())
+    assert predictions["mteb_model_meta"]["experiment_name"] == result.experiment_name
+
     saved_meta = json.loads(
         (experiment_path.parent / "model_meta.json").read_text(encoding="utf-8")
     )
@@ -848,6 +994,13 @@ def test_precision_arg(tmp_path: Path):
     # a later default evaluation must not reuse the quantized result
     mteb.evaluate(model, task, cache=cache)
     assert default_path.exists()
+
+
+def test_encode_kwargs_recorded_as_experiment():
+    meta = mteb.get_model_meta("mteb/baseline-random-encoder")
+    assert meta._with_encode_kwargs({"batch_size": 8}) is meta
+    experiment_meta = meta._with_encode_kwargs({"batch_size": 8, "truncate_dim": 4})
+    assert experiment_meta.experiment_kwargs == {"truncate_dim": 4}
 
 
 @pytest.mark.parametrize(

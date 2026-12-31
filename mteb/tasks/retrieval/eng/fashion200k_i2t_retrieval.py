@@ -36,7 +36,7 @@ class Fashion200kI2TRetrieval(AbsTaskRetrieval):
 }
 """,
         prompt={
-            "query": "Based on the following fashion description, retrieve the best matching image."
+            "query": "Find a product description for the fashion item in the image."
         },
     )
 

@@ -28,10 +28,15 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
         model_prompts: dict[str, str] | None = None,
         **kwargs: Any,
     ):
+        from sentence_transformers.models import Normalize
+
         self.model_name = model_name
         super().__init__(
             model_name, revision, device=device, model_prompts=model_prompts, **kwargs
         )
+        # all checkpoints but v1.5 end with a Normalize module, encode normalizes instead
+        if isinstance(self.model[-1], Normalize):
+            del self.model[-1]
 
     def to(self, device: torch.device) -> None:
         self.model.to(device)
@@ -62,10 +67,6 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
         normalize = task_metadata.type not in (  # noqa: PLR6201
             "Classification",
             "MultilabelClassification",
-            "PairClassification",
-            "Reranking",
-            "STS",
-            "Summarization",
         )
         emb = self.model.encode(
             sentences,
@@ -73,18 +74,16 @@ class NomicWrapper(SentenceTransformerEncoderWrapper):
             batch_size=batch_size,
             **kwargs,
         )
+        if not isinstance(emb, torch.Tensor):
+            emb = torch.tensor(emb)
         # v1.5 has a non-trainable layer norm to unit normalize the embeddings for binary quantization
         # the outputs are similar to if we just normalized but keeping the same for consistency
         if self.model_name == "nomic-ai/nomic-embed-text-v1.5":
-            if not isinstance(emb, torch.Tensor):
-                emb = torch.tensor(emb)
             emb = F.layer_norm(emb, normalized_shape=(emb.shape[1],))
-            if normalize:
-                emb = F.normalize(emb, p=2, dim=1)
+        if normalize:
+            emb = F.normalize(emb, p=2, dim=1)
 
-        if isinstance(emb, torch.Tensor):
-            emb = emb.cpu().detach().float().numpy()
-        return emb
+        return emb.cpu().detach().float().numpy()
 
 
 nomic_training_data = {
@@ -226,7 +225,7 @@ nomic_embed_v1_5 = ModelMeta(
     public_training_data=None,
     public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_finetune.yaml",
     training_datasets=nomic_training_data,
-    extra_requirements_groups=["nomic"],
+    extra_requirements_groups=["einops>=0.8.1", "transformers<5.17"],
 )
 
 nomic_embed_v1 = ModelMeta(
@@ -263,6 +262,7 @@ nomic_embed_v1 = ModelMeta(
     public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_finetune.yaml",
     training_datasets=nomic_training_data,
     public_training_data=None,
+    extra_requirements_groups=["einops>=0.8.0", "transformers<5.17"],
 )
 
 nomic_embed_v1_ablated = ModelMeta(
@@ -292,7 +292,7 @@ nomic_embed_v1_ablated = ModelMeta(
     public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_finetune.yaml",
     training_datasets=nomic_training_data,
     public_training_data=None,
-    extra_requirements_groups=["nomic"],
+    extra_requirements_groups=["einops>=0.8.1", "transformers<5.17"],
 )
 
 nomic_embed_v1_unsupervised = ModelMeta(
@@ -322,7 +322,7 @@ nomic_embed_v1_unsupervised = ModelMeta(
     public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_finetune.yaml",
     training_datasets=nomic_training_data,
     public_training_data=None,
-    extra_requirements_groups=["nomic"],
+    extra_requirements_groups=["einops>=0.8.1", "transformers<5.17"],
 )
 
 nomic_modern_bert_embed = ModelMeta(
@@ -332,7 +332,7 @@ nomic_modern_bert_embed = ModelMeta(
         model_prompts=model_prompts,
     ),
     name="nomic-ai/modernbert-embed-base",
-    extra_requirements_groups=["modernbert"],
+    extra_requirements_groups=["transformers>=4.48.0"],
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
@@ -365,6 +365,85 @@ nomic_modern_bert_embed = ModelMeta(
   url = {https://openreview.net/forum?id=IPmzyQSiQE},
   year = {2025},
 }""",
+)
+
+nomic_modern_bert_embed_large = ModelMeta(
+    loader=NomicWrapper,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="lightonai/modernbert-embed-large",
+    extra_requirements_groups=["transformers>=4.48.0"],
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="95a19bff4963b66d3c14fd4a20d147ebb4aaccfc",
+    release_date="2025-01-13",
+    n_parameters=394781696,
+    n_embedding_parameters=51576832,
+    memory_usage_mb=1506,
+    max_tokens=8192,
+    embed_dim=1024,
+    license="apache-2.0",
+    reference="https://huggingface.co/lightonai/modernbert-embed-large",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "ONNX", "safetensors"],
+    use_instructions=True,
+    adapted_from="answerdotai/ModernBERT-large",
+    public_training_code=None,
+    superseded_by=None,
+    training_datasets=nomic_training_data,
+    public_training_data=None,
+    citation="""@misc{warner_smarter_2024,
+  title = {Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference},
+  author = {Benjamin Warner and Antoine Chaffin and Benjamin Clavié and Orion Weller and Oskar Hallström and Said Taghadouini and Alexis Gallagher and Raja Biswas and Faisal Ladhak and Tom Aarsen and Nathan Cooper and Griffin Adams and Jeremy Howard and Iacopo Poli},
+  year = {2024},
+  eprint = {2412.13663},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL},
+  url = {https://arxiv.org/abs/2412.13663},
+}
+@article{nussbaum_nomic_2025,
+  archiveprefix = {arXiv},
+  author = {Zach Nussbaum and John Xavier Morris and Andriy Mulyar and Brandon Duderstadt},
+  eprint = {2402.01613},
+  issn = {2835-8856},
+  journal = {Transactions on Machine Learning Research},
+  note = {Reproducibility Certification},
+  title = {Nomic Embed: Training a Reproducible Long Context Text Embedder},
+  url = {https://openreview.net/forum?id=IPmzyQSiQE},
+  year = {2025},
+}""",
+)
+
+nomic_modern_bert_embed_unsupervised = ModelMeta(
+    loader=NomicWrapper,
+    loader_kwargs=dict(
+        model_prompts=model_prompts,
+    ),
+    name="nomic-ai/modernbert-embed-base-unsupervised",
+    extra_requirements_groups=["transformers>=4.48.0"],
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="69db3179cdf0b6107bcf0996bca1fde565409636",
+    release_date="2024-12-22",
+    n_parameters=149014272,
+    n_embedding_parameters=38682624,
+    memory_usage_mb=568,
+    max_tokens=8192,
+    embed_dim=768,
+    license="apache-2.0",
+    reference="https://huggingface.co/nomic-ai/modernbert-embed-base-unsupervised",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=["Sentence Transformers", "PyTorch", "safetensors"],
+    use_instructions=True,
+    adapted_from="answerdotai/ModernBERT-base",
+    public_training_code="https://github.com/nomic-ai/contrastors/blob/5f7b461e5a13b5636692d1c9f1141b27232fe966/src/contrastors/configs/train/contrastive_pretrain_modernbert.yaml",
+    superseded_by="nomic-ai/modernbert-embed-base",
+    training_datasets=nomic_training_data,
+    public_training_data=None,
+    citation=NOMIC_CITATION,
 )
 
 
@@ -497,7 +576,7 @@ nomic_embed_text_v2_moe = ModelMeta(
     public_training_code="https://github.com/nomic-ai/contrastors/blob/613ddfd37309e538cceadb05b1e6423e7b09f603/src/contrastors/configs/train/contrastive_finetune_moe.yaml",
     training_datasets=None,  # did not look into this further
     superseded_by=None,
-    extra_requirements_groups=["nomic"],
+    extra_requirements_groups=["einops>=0.8.1", "transformers<5.17"],
     citation="""@misc{nussbaum_training_2025,
       title={Training Sparse Mixture Of Experts Text Embedding Models},
       author={Zach Nussbaum and Brandon Duderstadt},
@@ -552,4 +631,33 @@ nomic_embed_code = ModelMeta(
   url = {https://openreview.net/forum?id=iyJOUELYir},
   year = {2025},
 }""",
+)
+
+nomic_coderankembed = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
+    name="nomic-ai/CodeRankEmbed",
+    revision="3c4b60807d71f79b43f3c4363786d9493691f8b1",
+    release_date="2024-11-03",
+    languages=["eng-Latn"],
+    n_parameters=136_731_648,
+    n_embedding_parameters=23_445_504,
+    memory_usage_mb=522,
+    max_tokens=8192,
+    embed_dim=768,
+    license="mit",
+    open_weights=True,
+    public_training_code="https://github.com/gangiswag/cornstack/",
+    public_training_data="https://huggingface.co/collections/nomic-ai/cornstack",
+    framework=["PyTorch", "Sentence Transformers", "safetensors"],
+    reference="https://huggingface.co/nomic-ai/CodeRankEmbed",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=True,
+    training_datasets={"CoRNStack"},
+    adapted_from="Snowflake/snowflake-arctic-embed-m-long",
+    superseded_by=None,
+    modalities=["text"],
+    model_type=["dense"],
+    citation=nomic_embed_code.citation,
+    extra_requirements_groups=["einops>=0.8.0", "transformers<5.17"],
 )

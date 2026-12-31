@@ -1,0 +1,118 @@
+{
+    "test": {
+        "num_samples": 1806,
+        "samples_in_train": 0,
+        "text_statistics": {
+            "total_text_length": 479964,
+            "min_text_length": 39,
+            "average_text_length": 265.7607973421927,
+            "max_text_length": 1483,
+            "unique_texts": 1806
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 12,
+            "labels": {
+                "3": {
+                    "count": 520
+                },
+                "6": {
+                    "count": 59
+                },
+                "8": {
+                    "count": 172
+                },
+                "2": {
+                    "count": 89
+                },
+                "5": {
+                    "count": 174
+                },
+                "9": {
+                    "count": 238
+                },
+                "4": {
+                    "count": 61
+                },
+                "0": {
+                    "count": 166
+                },
+                "10": {
+                    "count": 280
+                },
+                "1": {
+                    "count": 16
+                },
+                "7": {
+                    "count": 22
+                },
+                "11": {
+                    "count": 9
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 8573,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 2282343,
+            "min_text_length": 14,
+            "average_text_length": 266.2245421672693,
+            "max_text_length": 3660,
+            "unique_texts": 8573
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 12,
+            "labels": {
+                "3": {
+                    "count": 2408
+                },
+                "8": {
+                    "count": 770
+                },
+                "10": {
+                    "count": 1336
+                },
+                "11": {
+                    "count": 63
+                },
+                "2": {
+                    "count": 476
+                },
+                "9": {
+                    "count": 1080
+                },
+                "1": {
+                    "count": 109
+                },
+                "4": {
+                    "count": 329
+                },
+                "5": {
+                    "count": 783
+                },
+                "7": {
+                    "count": 119
+                },
+                "0": {
+                    "count": 801
+                },
+                "6": {
+                    "count": 299
+                }
+            }
+        }
+    }
+}

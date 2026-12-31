@@ -138,7 +138,7 @@ static_experts_r64 = ModelMeta(
     training_datasets=_STATIC_EXPERTS_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["static-experts"],
+    extra_requirements_groups=["tiktoken>=0.8.0"],
 )
 
 static_experts_r128 = ModelMeta(
@@ -164,7 +164,7 @@ static_experts_r128 = ModelMeta(
     training_datasets=_STATIC_EXPERTS_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["static-experts"],
+    extra_requirements_groups=["tiktoken>=0.8.0"],
 )
 
 static_experts_r300 = ModelMeta(
@@ -190,5 +190,5 @@ static_experts_r300 = ModelMeta(
     training_datasets=_STATIC_EXPERTS_TRAINING_DATA,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["static-experts"],
+    extra_requirements_groups=["tiktoken>=0.8.0"],
 )

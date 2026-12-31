@@ -821,6 +821,7 @@ dinov3_vits16 = ModelMeta(
     use_instructions=False,
     training_datasets=dinov3_training_datasets,
     citation=DINOV3_CITATION,
+    adapted_from="facebook/dinov3-vit7b16-pretrain-lvd1689m",
 )
 
 dinov3_vits16plus = ModelMeta(
@@ -846,6 +847,7 @@ dinov3_vits16plus = ModelMeta(
     use_instructions=False,
     training_datasets=dinov3_training_datasets,
     citation=DINOV3_CITATION,
+    adapted_from="facebook/dinov3-vit7b16-pretrain-lvd1689m",
 )
 
 dinov3_vitb16 = ModelMeta(
@@ -871,6 +873,7 @@ dinov3_vitb16 = ModelMeta(
     use_instructions=False,
     training_datasets=dinov3_training_datasets,
     citation=DINOV3_CITATION,
+    adapted_from="facebook/dinov3-vit7b16-pretrain-lvd1689m",
 )
 
 dinov3_vitl16 = ModelMeta(
@@ -896,6 +899,7 @@ dinov3_vitl16 = ModelMeta(
     use_instructions=False,
     training_datasets=dinov3_training_datasets,
     citation=DINOV3_CITATION,
+    adapted_from="facebook/dinov3-vit7b16-pretrain-lvd1689m",
 )
 
 dinov3_vith16plus = ModelMeta(
@@ -921,6 +925,7 @@ dinov3_vith16plus = ModelMeta(
     use_instructions=False,
     training_datasets=dinov3_training_datasets,
     citation=DINOV3_CITATION,
+    adapted_from="facebook/dinov3-vit7b16-pretrain-lvd1689m",
 )
 
 dinov3_vit7b16 = ModelMeta(

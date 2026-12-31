@@ -9,7 +9,7 @@ greennode_embedding_large_vn_v1 = ModelMeta(
     name="GreenNode/GreenNode-Embedding-Large-VN-V1",
     model_type=["dense"],
     revision="660def1f6e1c8ecdf39f6f9c95829e3cf0cef837",
-    release_date="2024-04-11",
+    release_date="2025-04-11",
     languages=[
         "vie-Latn",
     ],
@@ -35,7 +35,7 @@ greennode_embedding_large_vn_mixed_v1 = ModelMeta(
     name="GreenNode/GreenNode-Embedding-Large-VN-Mixed-V1",
     model_type=["dense"],
     revision="1d3dddb3862292dab4bd3eddf0664c0335ad5843",
-    release_date="2024-04-11",
+    release_date="2025-04-11",
     languages=[
         "vie-Latn",
     ],
@@ -45,7 +45,7 @@ greennode_embedding_large_vn_mixed_v1 = ModelMeta(
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2167,
     embed_dim=1024,
-    license="cc-by-4.0",
+    license="mit",
     max_tokens=8192,
     reference="https://huggingface.co/GreenNode/GreenNode-Embedding-Large-VN-Mixed-V1",
     similarity_fn_name="cosine",
@@ -58,6 +58,8 @@ greennode_embedding_large_vn_mixed_v1 = ModelMeta(
 )
 
 greennode_embedding_kalm_mini_instruct_vn_v1 = ModelMeta(
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="GreenNode/GreenNode-Embedding-KaLM-Mini-Instruct-VN-V1",
     model_type=["dense"],
     revision="c123a4b0ef40ed847cb5122ff2c70ffc92129f3a",
@@ -113,7 +115,7 @@ aiteamvn_vietnamese_embeddings = ModelMeta(
     name="AITeamVN/Vietnamese_Embedding",
     model_type=["dense"],
     revision="dea33aa1ab339f38d66ae0a40e6c40e0a9249568",
-    release_date="2024-03-17",
+    release_date="2025-03-17",
     languages=[
         "vie-Latn",
     ],
@@ -123,7 +125,7 @@ aiteamvn_vietnamese_embeddings = ModelMeta(
     n_embedding_parameters=256_002_048,
     memory_usage_mb=2166,
     embed_dim=1024,
-    license="cc-by-4.0",
+    license="apache-2.0",
     max_tokens=8192,
     reference="https://huggingface.co/AITeamVN/Vietnamese_Embedding",
     similarity_fn_name="cosine",
@@ -152,7 +154,7 @@ contextboxai_halong_embedding = ModelMeta(
     memory_usage_mb=1061,
     embed_dim=768,
     license="apache-2.0",
-    max_tokens=514,
+    max_tokens=512,
     reference="https://huggingface.co/contextboxai/halong_embedding",
     similarity_fn_name="cosine",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],

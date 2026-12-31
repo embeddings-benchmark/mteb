@@ -42,7 +42,7 @@ lfm2_5_embedding_350m = ModelMeta(
     memory_usage_mb=676.0,
     max_tokens=128000.0,
     embed_dim=1024,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2.5-Embedding-350M/blob/650bb3b73b340c6752956e2335c66c981557cc17/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2.5-Embedding-350M",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=[
@@ -57,6 +57,7 @@ lfm2_5_embedding_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    extra_requirements_groups=["transformers<5.12"],
 )
 
 lfm2_5_colbert_350m = ModelMeta(
@@ -87,7 +88,7 @@ lfm2_5_colbert_350m = ModelMeta(
     memory_usage_mb=674.0,
     max_tokens=512.0,
     embed_dim=None,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2.5-ColBERT-350M/blob/d6d91b3d9468d373abdec3679538017d16c75d0f/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2.5-ColBERT-350M",
     similarity_fn_name=ScoringFunction.MAX_SIM,
     framework=[
@@ -103,7 +104,8 @@ lfm2_5_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lfm2_colbert_350m = ModelMeta(
@@ -131,7 +133,7 @@ lfm2_colbert_350m = ModelMeta(
     memory_usage_mb=1348.0,
     max_tokens=512.0,
     embed_dim=None,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/370cc1088cb5722499830bab3ff37a39c963fcd7/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M",
     similarity_fn_name=ScoringFunction.MAX_SIM,
     framework=[
@@ -147,6 +149,6 @@ lfm2_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
     citation=LFM2_CITATION,
 )

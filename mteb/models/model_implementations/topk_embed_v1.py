@@ -171,7 +171,13 @@ topk_embed_v1_xsmall = ModelMeta(
     adapted_from="Qwen/Qwen3.5-0.8B",
     superseded_by=None,
     output_dtypes=OutputDType.FLOAT16,
-    extra_requirements_groups=["topk-embed"],
+    # the remote code reads Qwen3_5DecoderLayer.layer_type; kernels>=0.15 breaks the imports of transformers<5.13
+    extra_requirements_groups=[
+        "flash-linear-attention>=0.5.1",
+        "kernels>=0.14.1,<0.15",
+        "sentence-transformers>=6.0.1",
+        "transformers>=5.9.0,<5.13.0",
+    ],
 )
 
 topk_embed_v1_small = ModelMeta(
@@ -200,5 +206,10 @@ topk_embed_v1_small = ModelMeta(
     adapted_from="Qwen/Qwen3.5-2B",
     superseded_by=None,
     output_dtypes=OutputDType.FLOAT16,
-    extra_requirements_groups=["topk-embed"],
+    extra_requirements_groups=[
+        "flash-linear-attention>=0.5.1",
+        "kernels>=0.14.1,<0.15",
+        "sentence-transformers>=6.0.1",
+        "transformers>=5.9.0,<5.13.0",
+    ],
 )

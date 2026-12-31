@@ -102,7 +102,7 @@ aurola_omni_7b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_AUROLA_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 aurola_omni_3b = ModelMeta(
@@ -136,5 +136,5 @@ aurola_omni_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_AUROLA_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

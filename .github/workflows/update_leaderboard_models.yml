@@ -34,11 +34,6 @@ jobs:
       - name: Install mteb
         run: uv sync --frozen
 
-      - name: Install hf CLI
-        run: |
-          curl -LsSf https://hf.co/cli/install.sh | bash
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
       - name: Generate model list
         run: uv run --no-sync python scripts/tools/generate_leaderboard_models.py > models.py
 
@@ -46,7 +41,7 @@ jobs:
         id: diff
         run: |
           mkdir hf-snapshot
-          hf download mteb/leaderboard models.py --repo-type space --local-dir hf-snapshot
+          uv run --no-sync hf download mteb/leaderboard models.py --repo-type space --local-dir hf-snapshot
           if diff -q models.py hf-snapshot/models.py > /dev/null; then
             echo "No changes to models.py"
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -59,6 +54,6 @@ jobs:
         env:
           HF_OIDC_RESOURCE: spaces/mteb/leaderboard
         run: |
-          hf upload mteb/leaderboard models.py models.py \
+          uv run --no-sync hf upload mteb/leaderboard models.py models.py \
             --repo-type space \
             --commit-message "Update model list"

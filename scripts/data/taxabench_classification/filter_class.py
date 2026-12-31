@@ -1,6 +1,7 @@
+import struct
 from collections import Counter
 
-from datasets import DatasetDict, load_dataset
+from datasets import Audio, DatasetDict, load_dataset
 
 from mteb._content_hashes import hash_audio, hash_image
 
@@ -8,9 +9,55 @@ SOURCE = "mteb/TaxaBench-8k-classification"
 OUTPUT = "TaxaBench-2k-classification"
 HF_REPO = "mteb/TaxaBench-2k-classification"
 TARGET_SIZE = 2_000
+KNOWN_BAD_WAVS = {
+    ("Pandion haliaetus", 3_317_804): 3_317_716,
+    ("Quiscalus quiscula", 2_678_828): 2_678_740,
+}
+
+
+def repair_known_wav(row):
+    audio = row["audio"]
+    audio_bytes = audio.get("bytes")
+    file_size = len(audio_bytes) if audio_bytes is not None else 0
+    expected_data_size = KNOWN_BAD_WAVS.get((row["label"], file_size))
+
+    if expected_data_size is None:
+        return {"audio": audio, "audio_header_repaired": False}
+    if audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
+        raise ValueError(f"Expected WAV data for {row['label']} ({file_size} bytes).")
+    if audio_bytes[36:40] != b"data":
+        raise ValueError("Expected a standard WAV data chunk at offset 36.")
+
+    riff_size = struct.unpack_from("<I", audio_bytes, 4)[0]
+    data_size = struct.unpack_from("<I", audio_bytes, 40)[0]
+    if data_size != expected_data_size or riff_size != file_size - 52:
+        raise ValueError(
+            f"Unexpected WAV header for {row['label']} ({file_size} bytes): "
+            f"RIFF size {riff_size}, data size {data_size}."
+        )
+
+    repaired = bytearray(audio_bytes)
+    struct.pack_into("<I", repaired, 4, file_size - 8)
+    struct.pack_into("<I", repaired, 40, file_size - 44)
+    return {
+        "audio": {"path": audio.get("path"), "bytes": bytes(repaired)},
+        "audio_header_repaired": True,
+    }
+
 
 # Load dataset
 ds = load_dataset(SOURCE, split="test")
+ds = ds.cast_column("audio", Audio(decode=False))
+ds = ds.map(repair_known_wav, desc="Repairing known malformed WAV headers")
+repair_count = sum(ds["audio_header_repaired"])
+if repair_count != len(KNOWN_BAD_WAVS):
+    raise RuntimeError(
+        f"Expected to repair {len(KNOWN_BAD_WAVS)} known WAV files, "
+        f"but repaired {repair_count}."
+    )
+print(f"Repaired malformed WAV headers: {repair_count}")
+ds = ds.remove_columns("audio_header_repaired")
+ds = ds.cast_column("audio", Audio())
 
 # Remove duplicate images before class selection so duplicates cannot be split
 # across train and validation folds during cross-validation.

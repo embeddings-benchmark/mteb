@@ -25,3 +25,25 @@ def test_evaluate_only_runs_subsets_to_run(task: AbsTaskBitextMining):
     )
 
     assert list(scores) == subsets_to_run
+
+
+@pytest.mark.parametrize("reciprocal", [False, True])
+def test_bitext_rejects_nan_in_later_chunk(reciprocal: bool):
+    import torch
+
+    from mteb._evaluators.text.bitext_mining_evaluator import (
+        BitextMiningEvaluator,
+        _ReciprocalPairScorer,
+    )
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    queries = torch.tensor([[1.0]])
+    corpus = torch.tensor([[1.0], [torch.nan]])
+    if reciprocal:
+        with pytest.raises(ValueError, match="NaN"):
+            _ReciprocalPairScorer(model).score("a", "b", {"a": queries, "b": corpus})
+    else:
+        with pytest.raises(ValueError, match="NaN"):
+            BitextMiningEvaluator._similarity_search(
+                queries, corpus, model, corpus_chunk_size=1
+            )

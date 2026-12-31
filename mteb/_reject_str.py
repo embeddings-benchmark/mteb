@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from mteb.models import ModelMeta
 
 
-def _reject_str(**values: Iterable[str | ModelMeta | AbsTask] | None) -> None:
+def _reject_str(**values: Iterable[str | ModelMeta | AbsTask | None] | None) -> None:
     """Raise if a filter is a single string, which would be read as a sequence of characters."""
     for name, value in values.items():
         if isinstance(value, str):

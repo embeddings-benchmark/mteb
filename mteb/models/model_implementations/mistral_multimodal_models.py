@@ -69,6 +69,7 @@ class MistralMultimodalEncoderWrapper(SentenceTransformerEncoderWrapper):
         """Encodes the inputs; the model has no prompts, so none is applied."""
         is_multimodal = _setup_modality_collator(
             inputs,
+            supported_modalities=self.mteb_model_meta.modalities,
             fps=self.fps,
             max_frames=self.max_frames,
             num_frames=self.num_frames,
@@ -168,5 +169,11 @@ mistral_multimodal_embed_1b = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     citation=_CLIPSTRAL_CITATION,
-    extra_requirements_groups=["image", "video", "multimodal-sbert", "opencv"],
+    extra_requirements_groups=[
+        "image",
+        "video",
+        "opencv-python-headless>=4.10.0.84",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

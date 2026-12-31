@@ -422,7 +422,7 @@ cohere_mult_3 = ModelMeta(
     public_training_data=None,  # assumed
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_eng_3 = ModelMeta(
@@ -450,7 +450,7 @@ cohere_eng_3 = ModelMeta(
     public_training_data=None,  # assumed
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_mult_light_3 = ModelMeta(
@@ -478,7 +478,7 @@ cohere_mult_light_3 = ModelMeta(
     public_training_data=None,  # assumed
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_eng_light_3 = ModelMeta(
@@ -506,7 +506,7 @@ cohere_eng_light_3 = ModelMeta(
     public_training_data=None,  # assumed
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 
@@ -535,7 +535,7 @@ cohere_embed_v5_pro = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_embed_v5_fast = ModelMeta(
@@ -563,5 +563,5 @@ cohere_embed_v5_fast = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )

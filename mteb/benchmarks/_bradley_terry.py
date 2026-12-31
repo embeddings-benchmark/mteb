@@ -34,18 +34,16 @@ def _task_win_matrices(scores: NDArray[np.float64]) -> NDArray[np.float32]:
     """Per-task pairwise win matrices, shape ``(T, M, M)`` (float32).
 
     ``scores`` is ``(M, T)`` with NaN for missing. ``out[t, i, j]`` is 1 if model i
-    beats j on task t, 0.5 on a tie, 0 otherwise. A model with a score beats one without;
-    pairs where both lack a score count as a tie.
+    beats j on task t, 0.5 on a tie, 0 otherwise. If either score is missing,
+    neither model gets a win or a draw.
     """
     n_models, n_tasks = scores.shape
     out = np.zeros((n_tasks, n_models, n_models), dtype=np.float32)
     for t in range(n_tasks):
         col = scores[:, t]
-        present = ~np.isnan(col)
-        filled = np.where(present, col, -np.inf)
-        wins = (filled[:, None] > filled[None, :]).astype(np.float32)
-        ties = filled[:, None] == filled[None, :]
-        wins += 0.5 * ties
+        # Both comparisons are false for NaN, skipping unplayed pairs.
+        wins = (col[:, None] > col[None, :]).astype(np.float32)
+        wins += 0.5 * (col[:, None] == col[None, :])
         np.fill_diagonal(wins, 0.0)
         out[t] = wins
     return out

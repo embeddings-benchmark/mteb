@@ -420,7 +420,7 @@ cohere_mult_3 = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_eng_3 = ModelMeta(
@@ -447,7 +447,7 @@ cohere_eng_3 = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_embed_v4_multimodal = ModelMeta(
@@ -474,7 +474,7 @@ cohere_embed_v4_multimodal = ModelMeta(
     use_instructions=False,
     training_datasets=None,
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_embed_v4_multimodal_binary = ModelMeta(
@@ -502,7 +502,7 @@ cohere_embed_v4_multimodal_binary = ModelMeta(
     training_datasets=None,
     adapted_from="Cohere/Cohere-embed-v4.0",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )
 
 cohere_embed_v4_multimodal_int8 = ModelMeta(
@@ -530,5 +530,5 @@ cohere_embed_v4_multimodal_int8 = ModelMeta(
     training_datasets=None,
     adapted_from="Cohere/Cohere-embed-v4.0",
     output_dtypes=OUTPUT_TYPES,
-    extra_requirements_groups=["cohere"],
+    extra_requirements_groups=["cohere==5.14.0"],
 )

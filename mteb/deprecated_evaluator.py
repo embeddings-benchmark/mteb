@@ -237,6 +237,7 @@ class MTEB:
         existing_evaluation_time = existing_results.evaluation_time or 0
         new_evaluation_time = new_results.evaluation_time or 0
         merged_results = TaskResult(
+            dataset_id=new_results.dataset_id,
             dataset_revision=new_results.dataset_revision,
             task_name=new_results.task_name,
             mteb_version=new_results.mteb_version,

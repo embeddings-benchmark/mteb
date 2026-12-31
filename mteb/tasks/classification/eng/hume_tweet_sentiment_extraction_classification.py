@@ -12,7 +12,7 @@ class HUMETweetSentimentExtractionClassification(AbsTaskClassification):
             "revision": "264bce01a98dfaf3581b53dcaa0fd5e2d44aa589",
         },
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],

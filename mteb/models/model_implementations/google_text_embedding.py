@@ -173,7 +173,7 @@ google_text_emb_004 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
-    extra_requirements_groups=["vertexai"],
+    extra_requirements_groups=["google-cloud-aiplatform==1.71.1"],
 )
 
 google_text_emb_005 = ModelMeta(
@@ -200,7 +200,7 @@ google_text_emb_005 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
-    extra_requirements_groups=["vertexai"],
+    extra_requirements_groups=["google-cloud-aiplatform==1.71.1"],
 )
 
 google_text_multilingual_emb_002 = ModelMeta(
@@ -227,5 +227,5 @@ google_text_multilingual_emb_002 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=GECKO_TRAINING_DATA,
-    extra_requirements_groups=["vertexai"],
+    extra_requirements_groups=["google-cloud-aiplatform==1.71.1"],
 )

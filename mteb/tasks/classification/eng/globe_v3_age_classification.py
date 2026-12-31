@@ -12,7 +12,7 @@ class GlobeV3AgeClassification(AbsTaskClassification):
             "revision": "f7399f4b836508a178c0913868e82462b4a8919b",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",

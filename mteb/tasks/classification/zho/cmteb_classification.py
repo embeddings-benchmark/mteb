@@ -364,7 +364,7 @@ class JDReview(AbsTaskClassification):
     metadata = TaskMetadata(
         name="JDReview",
         description="review for iphone",
-        reference="https://aclanthology.org/2023.nodalida-1.20/",
+        reference="https://doi.org/10.1145/3626772.3657878",
         dataset={
             "path": "C-MTEB/JDReview-classification",
             "revision": "b7c64bd89eb87f8ded463478346f76731f07bf8b",
@@ -408,7 +408,7 @@ class JDReviewV2(AbsTaskClassification):
     metadata = TaskMetadata(
         name="JDReview.v2",
         description="review for iphone This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
-        reference="https://aclanthology.org/2023.nodalida-1.20/",
+        reference="https://doi.org/10.1145/3626772.3657878",
         dataset={
             "path": "mteb/jd_review",
             "revision": "43fcb7f8f4079c749f748e966e485634c65e6ae4",
@@ -452,7 +452,7 @@ class OnlineShopping(AbsTaskClassification):
     metadata = TaskMetadata(
         name="OnlineShopping",
         description="Sentiment Analysis of User Reviews on Online Shopping Websites",
-        reference="https://aclanthology.org/2023.nodalida-1.20/",
+        reference="https://doi.org/10.1145/3626772.3657878",
         dataset={
             "path": "C-MTEB/OnlineShopping-classification",
             "revision": "e610f2ebd179a8fda30ae534c3878750a96db120",
@@ -495,7 +495,7 @@ class Waimai(AbsTaskClassification):
     metadata = TaskMetadata(
         name="Waimai",
         description="Sentiment Analysis of user reviews on takeaway platforms",
-        reference="https://aclanthology.org/2023.nodalida-1.20/",
+        reference="https://doi.org/10.1145/3626772.3657878",
         dataset={
             "path": "C-MTEB/waimai-classification",
             "revision": "339287def212450dcaa9df8c22bf93e9980c7023",
@@ -539,7 +539,7 @@ class WaimaiV2(AbsTaskClassification):
     metadata = TaskMetadata(
         name="Waimai.v2",
         description="Sentiment Analysis of user reviews on takeaway platforms This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
-        reference="https://aclanthology.org/2023.nodalida-1.20/",
+        reference="https://doi.org/10.1145/3626772.3657878",
         dataset={
             "path": "mteb/waimai",
             "revision": "29d99f78f6f1d577e1c28a097883c12a4dc88283",

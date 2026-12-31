@@ -20,7 +20,7 @@ class ZacLegalTextRetrieval(AbsTaskRetrieval):
         date=("2025-03-16", "2025-03-16"),
         domains=["Legal"],
         task_subtypes=["Article retrieval"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",

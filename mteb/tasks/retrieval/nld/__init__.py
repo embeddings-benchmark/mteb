@@ -1,5 +1,5 @@
 from .argu_ana_nl_retrieval import ArguAnaNL, ArguAnaNLv2
-from .bbsard_nl_retrieval import BBSARDNLRetrieval
+from .bbsard_nl_retrieval import BBSARDNLRetrieval, BBSARDNLRetrievalv2
 from .climate_fevernl_retrieval import ClimateFEVERNL
 from .cqa_dupstack_android_nl_retrieval import CQADupstackAndroidNLRetrieval
 from .cqa_dupstack_english_nl_retrieval import CQADupstackEnglishNLRetrieval
@@ -23,6 +23,7 @@ from .mmarconl_retrieval import MMMARCONL
 from .nf_corpus_nl_retrieval import NFCorpusNL, NFCorpusNLv2
 from .nqnl_retrieval import NQNL
 from .open_tender_retrieval import OpenTenderRetrieval
+from .quala_nl_retrieval import QuALANLRetrieval
 from .quora_nl_retrieval import QuoraNLRetrieval
 from .sci_fact_nl_retrieval import SciFactNL, SciFactNLv2
 from .scidocsnl_retrieval import SCIDOCSNL, SCIDOCSNLv2
@@ -39,6 +40,7 @@ __all__ = [
     "ArguAnaNL",
     "ArguAnaNLv2",
     "BBSARDNLRetrieval",
+    "BBSARDNLRetrievalv2",
     "CQADupstackAndroidNLRetrieval",
     "CQADupstackEnglishNLRetrieval",
     "CQADupstackGamingNLRetrieval",
@@ -60,6 +62,7 @@ __all__ = [
     "NFCorpusNL",
     "NFCorpusNLv2",
     "OpenTenderRetrieval",
+    "QuALANLRetrieval",
     "QuoraNLRetrieval",
     "SCIDOCSNLv2",
     "SciFactNL",

@@ -116,6 +116,9 @@ The output is a draft: check it as described in the docstrings of `ModelMeta.fro
   so it is recorded as an experiment.
 - MTEB selects how to run a model from the methods it has. A reranker defines `predict` and must not also define
   `encode`.
+- List the packages a model needs in `extra_requirements_groups`, always with a version
+  (`["peft>=0.11.0", "transformers==4.51.0"]`). Don't add an extra to `pyproject.toml` for a model, and don't use or
+  extend the old ones in `scripts/tools/legacy_extras.py`: they only exist for backward compatibility.
 
 ## Submitting results
 

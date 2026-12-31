@@ -25,7 +25,7 @@ class QuoraNLRetrieval(AbsTaskRetrieval):
         date=("2016-03-01", "2016-03-01"),
         domains=["Written"],
         task_subtypes=["Duplicate Detection"],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset
