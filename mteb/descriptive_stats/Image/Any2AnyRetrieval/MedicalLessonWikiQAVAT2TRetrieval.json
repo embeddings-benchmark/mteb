@@ -67,11 +67,11 @@
             }
         },
         "relevant_docs_statistics": {
-            "num_relevant_docs": 1147,
+            "num_relevant_docs": 1148,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 1.4896103896103896,
+            "average_relevant_docs_per_query": 1.490909090909091,
             "max_relevant_docs_per_query": 4,
-            "unique_relevant_docs": 946,
+            "unique_relevant_docs": 947,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0

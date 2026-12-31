@@ -12,7 +12,7 @@ class DutchNewsreelI2VARetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/DutchNewsreelI2VARetrieval",
-            "revision": "a60e7fe1c1abf3c64e8e8fa06e62bc810c7cc678",
+            "revision": "4da471b136d2c308051fb213fc6c29070ddcf678",
         },
         category="i2va",
         modalities=["image", "video", "audio"],
@@ -26,7 +26,7 @@ class DutchNewsreelI2VARetrieval(AbsTaskRetrieval):
         date=("1931-05-16", "1984-01-01"),
         domains=["News", "Encyclopaedic", "Spoken"],
         task_subtypes=["Cross-Modal Retrieval"],
-        # per file: films CC BY-SA 3.0 NL or public domain; pictures see attribution.csv on the Hub
+        # per file: films CC BY-SA 3.0 NL, CC0 or public domain; pictures see attribution.csv on the Hub
         license="multiple",
         annotations_creators="derived",
         dialect=[],
