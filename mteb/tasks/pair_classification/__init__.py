@@ -14,6 +14,7 @@ from .pol import *
 from .por import *
 from .rus import *
 from .slk import *
+from .tur import *
 from .vie import *
 from .zho import *
 from .zxx import *

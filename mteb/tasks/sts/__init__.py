@@ -16,6 +16,7 @@ from .ron import *
 from .rus import *
 from .slk import *
 from .spa import *
+from .tur import *
 from .ukr import *
 from .vie import *
 from .zho import *

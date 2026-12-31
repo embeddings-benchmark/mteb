@@ -1,0 +1,119 @@
+{
+    "test": {
+        "num_samples": 6234,
+        "text_statistics": {
+            "total_text_length": 7541085,
+            "min_text_length": 25,
+            "average_text_length": 1209.6703561116458,
+            "max_text_length": 12405,
+            "unique_texts": 6196
+        },
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 32,
+            "labels": {
+                "animal_breeding": {
+                    "count": 172
+                },
+                "anthropology": {
+                    "count": 185
+                },
+                "archeology": {
+                    "count": 234
+                },
+                "architecture": {
+                    "count": 200
+                },
+                "basic_medical": {
+                    "count": 187
+                },
+                "biology": {
+                    "count": 170
+                },
+                "biomedical": {
+                    "count": 203
+                },
+                "civil_engineering": {
+                    "count": 199
+                },
+                "communication": {
+                    "count": 211
+                },
+                "econometrics": {
+                    "count": 200
+                },
+                "economics": {
+                    "count": 210
+                },
+                "education": {
+                    "count": 193
+                },
+                "environmental_eng": {
+                    "count": 189
+                },
+                "external_diseases": {
+                    "count": 164
+                },
+                "food_engineering": {
+                    "count": 193
+                },
+                "geography": {
+                    "count": 198
+                },
+                "geology": {
+                    "count": 190
+                },
+                "history": {
+                    "count": 157
+                },
+                "industrial_engineering": {
+                    "count": 190
+                },
+                "information_management": {
+                    "count": 183
+                },
+                "int_medicine": {
+                    "count": 189
+                },
+                "law": {
+                    "count": 243
+                },
+                "linguistics": {
+                    "count": 163
+                },
+                "mechanical_engineering": {
+                    "count": 197
+                },
+                "pharmacology": {
+                    "count": 197
+                },
+                "philosophy": {
+                    "count": 202
+                },
+                "political_sciences": {
+                    "count": 213
+                },
+                "religion": {
+                    "count": 200
+                },
+                "sociology": {
+                    "count": 249
+                },
+                "sports": {
+                    "count": 190
+                },
+                "stock_marketing": {
+                    "count": 148
+                },
+                "tourism": {
+                    "count": 215
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "test": {
+        "num_samples": 3000,
+        "number_of_characters": 676604,
+        "unique_pairs": 3000,
+        "sentence1_statistics": {
+            "total_text_length": 335110,
+            "min_text_length": 7,
+            "average_text_length": 111.70333333333333,
+            "max_text_length": 431,
+            "unique_texts": 3000
+        },
+        "sentence2_statistics": {
+            "total_text_length": 341494,
+            "min_text_length": 4,
+            "average_text_length": 113.83133333333333,
+            "max_text_length": 569,
+            "unique_texts": 2998
+        }
+    }
+}
