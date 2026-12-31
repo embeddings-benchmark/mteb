@@ -36,6 +36,7 @@ from mteb.models.cache_wrappers.cache_backends.multi_vector_cache import (
 )
 from mteb.models.cache_wrappers.cache_backends.numpy_cache import NumpyCache
 from mteb.models.cache_wrappers.cache_backends.sparse_cache import SparseCache
+from mteb.models.cache_wrappers.cache_backends.usearch_cache import USearchCache
 from mteb.models.cache_wrappers.cache_wrapper import (
     CachedEmbeddingWrapper,
     CachedMultiVectorWrapper,
@@ -157,6 +158,7 @@ class TestCachedEmbeddingWrapper:
         [
             NumpyCache,
             FaissCache,
+            USearchCache,
         ],
     )
     def test_caching_functionality(  # noqa: PLR0914
@@ -167,6 +169,8 @@ class TestCachedEmbeddingWrapper:
                 import faiss  # noqa: F401
             except ImportError:
                 pytest.skip("faiss is not installed")
+        if cache_backend is USearchCache:
+            pytest.importorskip("usearch")
 
         # Create a dummy model
         dummy_model = DummyModel("test_model", revision=None)
@@ -255,14 +259,13 @@ class TestCachedEmbeddingWrapper:
             ).exists()
             assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
         else:
+            vector_file = (
+                "vectors.usearch" if cache_backend is USearchCache else "vectors.faiss"
+            )
             assert (model_cache_dir / first_task_metadata.name / "index.json").exists()
-            assert (
-                model_cache_dir / first_task_metadata.name / "vectors.faiss"
-            ).exists()
+            assert (model_cache_dir / first_task_metadata.name / vector_file).exists()
             assert (model_cache_dir / second_task_metadata.name / "index.json").exists()
-            assert (
-                model_cache_dir / second_task_metadata.name / "vectors.faiss"
-            ).exists()
+            assert (model_cache_dir / second_task_metadata.name / vector_file).exists()
 
         # Pass first dataloader with second task metadata - should compute new embeddings
         first_task_embeddings_new_meta = wrapped_model.encode(
@@ -552,7 +555,9 @@ class TestCachedEmbeddingWrapper:
         ).exists()
 
 
-@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, SparseCache])
+@pytest.mark.parametrize(
+    "cache_backend", [NumpyCache, FaissCache, SparseCache, USearchCache]
+)
 @pytest.mark.parametrize(
     ("count", "shape"),
     [(1, (2, 4)), (2, (4,)), (1, (1, 2, 4)), (1, (1, 0))],
@@ -560,30 +565,37 @@ class TestCachedEmbeddingWrapper:
 )
 def test_cache_rejects_invalid_initial_batch(
     tmp_path: Path,
-    cache_backend: type[NumpyCache | FaissCache | SparseCache],
+    cache_backend: type[NumpyCache | FaissCache | SparseCache | USearchCache],
     count: int,
     shape: tuple[int, ...],
 ) -> None:
     if cache_backend is FaissCache:
         pytest.importorskip("faiss")
+    if cache_backend is USearchCache:
+        pytest.importorskip("usearch")
     items = [{"text": str(i)} for i in range(count)]
     with closing(cache_backend(tmp_path)) as cache:
         with pytest.raises(ValueError, match="vectors"):
             cache.add(items, np.ones(shape))
         assert cache.vector_dim is None
         assert all(item not in cache for item in items)
-        if isinstance(cache, FaissCache):
+        if isinstance(cache, (FaissCache, USearchCache)):
             assert cache.index is None
         if isinstance(cache, SparseCache):
             assert cache.is_sparse is None
 
 
-@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, SparseCache])
+@pytest.mark.parametrize(
+    "cache_backend", [NumpyCache, FaissCache, SparseCache, USearchCache]
+)
 def test_cache_preserves_vectors_after_invalid_batch(
-    tmp_path: Path, cache_backend: type[NumpyCache | FaissCache | SparseCache]
+    tmp_path: Path,
+    cache_backend: type[NumpyCache | FaissCache | SparseCache | USearchCache],
 ) -> None:
     if cache_backend is FaissCache:
         pytest.importorskip("faiss")
+    if cache_backend is USearchCache:
+        pytest.importorskip("usearch")
     existing, new = {"text": "existing"}, {"text": "new"}
     with closing(cache_backend(tmp_path)) as cache:
         cache.add([], np.empty((0, 4)))
@@ -596,6 +608,8 @@ def test_cache_preserves_vectors_after_invalid_batch(
             np.testing.assert_array_equal(cache.get_vector(existing), [1, 2])
             if isinstance(cache, FaissCache):
                 assert cache.index is not None and cache.index.ntotal == 1
+            if isinstance(cache, USearchCache):
+                assert cache.index is not None and len(cache.index) == 1
 
         cache.add([new], np.array([3.0, 4.0]))
         cache.save()
@@ -705,12 +719,14 @@ def test_multi_vector_cache_validates_cached_items(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("n_first", [1, 3])
-@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache])
+@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, USearchCache])
 def test_cache_reload_and_grow(
     tmp_path: Path, n_first: int, cache_backend: type[CacheBackendProtocol]
 ):
     if cache_backend is FaissCache:
         pytest.importorskip("faiss")
+    if cache_backend is USearchCache:
+        pytest.importorskip("usearch")
 
     items = [{"text": f"item {i}"} for i in range(n_first + 3)]
     vectors = np.random.default_rng(0).random((len(items), 4), dtype=np.float32)
@@ -745,7 +761,7 @@ def test_cache_reload_and_grow(
         cache.close()
 
 
-@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache])
+@pytest.mark.parametrize("cache_backend", [NumpyCache, FaissCache, USearchCache])
 def test_cache_duplicate_items_in_batch(
     tmp_path: Path, cache_backend: type[CacheBackendProtocol]
 ):
@@ -755,6 +771,8 @@ def test_cache_duplicate_items_in_batch(
     """
     if cache_backend is FaissCache:
         pytest.importorskip("faiss")
+    if cache_backend is USearchCache:
+        pytest.importorskip("usearch")
 
     unique_items = [{"text": "a"}, {"text": "b"}, {"text": "c"}]
     unique_vectors = np.eye(3, dtype=np.float32)
@@ -1295,3 +1313,22 @@ def test_multi_vector_wrapper_returns_tensors_for_numpy_models(tmp_path: Path):
 def test_cached_embedding_wrapper_rejects_multi_vector_model(tmp_path: Path):
     with pytest.raises(ValueError, match="CachedMultiVectorWrapper"):
         CachedEmbeddingWrapper(DummyEncodeOnlyMultiVectorModel(), tmp_path)  # type: ignore[arg-type]
+
+
+def test_usearch_cache_duplicate_items_keep_vectors_aligned(tmp_path: Path):
+    pytest.importorskip("usearch")
+
+    items = [{"text": "a"}, {"text": "a"}, {"text": "b"}]
+    vectors = np.random.default_rng(0).random((3, 4), dtype=np.float32)
+
+    cache = USearchCache(tmp_path)
+    cache.add(items, vectors)
+    cache.save()
+    cache.close()
+
+    cache = USearchCache(tmp_path)
+    np.testing.assert_allclose(cache.get_vector({"text": "a"}), vectors[0])
+    np.testing.assert_allclose(cache.get_vector({"text": "b"}), vectors[2])
+    assert cache.get_vector({"text": "c"}) is None
+    with pytest.raises(ValueError, match="dimension"):
+        cache.add([{"text": "d"}], np.zeros((1, 5), dtype=np.float32))

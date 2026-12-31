@@ -60,6 +60,8 @@ length, valid frameworks, license, and degree of openness.
 
 :::mteb.models.cache_wrappers.cache_backends.MultiVectorCache
 
+:::mteb.models.cache_wrappers.cache_backends.USearchCache
+
 
 ## Multi-vector Wrapper
 
