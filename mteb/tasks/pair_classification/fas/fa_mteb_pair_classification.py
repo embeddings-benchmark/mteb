@@ -43,19 +43,13 @@ class CExaPPC(AbsTaskPairClassification):
         self,
         num_proc: int | None = None,
     ):
-        _dataset = {}
         self.dataset = self.dataset.map(
-            lambda example: {"label": 1 if example["label"] == "paraphrase" else 0}
+            lambda example: {"labels": 1 if example["label"] == "paraphrase" else 0}
         )
         for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["sentence1"],
-                    "sentence2": self.dataset[split]["sentence2"],
-                    "labels": self.dataset[split]["label"],
-                }
-            ]
-        self.dataset = _dataset
+            self.dataset[split] = self.dataset[split].select_columns(
+                ["sentence1", "sentence2", "labels"]
+            )
 
 
 class SynPerChatbotRAGFAQPC(AbsTaskPairClassification):
@@ -87,16 +81,8 @@ class SynPerChatbotRAGFAQPC(AbsTaskPairClassification):
         self,
         num_proc: int | None = None,
     ):
-        _dataset = {}
-        for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["sent1"][0],
-                    "sentence2": self.dataset[split]["sent2"][0],
-                    "labels": self.dataset[split]["labels"][0],
-                }
-            ]
-        self.dataset = _dataset
+        self.dataset = self.dataset.rename_column("sent1", "sentence1")
+        self.dataset = self.dataset.rename_column("sent2", "sentence2")
 
 
 class FarsiParaphraseDetection(AbsTaskPairClassification):
@@ -128,16 +114,7 @@ class FarsiParaphraseDetection(AbsTaskPairClassification):
         self,
         num_proc: int | None = None,
     ):
-        _dataset = {}
-        for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["sentence1"],
-                    "sentence2": self.dataset[split]["sentence2"],
-                    "labels": self.dataset[split]["label"],
-                }
-            ]
-        self.dataset = _dataset
+        self.dataset = self.dataset.rename_column("label", "labels")
 
 
 class SynPerTextKeywordsPC(AbsTaskPairClassification):
@@ -169,16 +146,8 @@ class SynPerTextKeywordsPC(AbsTaskPairClassification):
         self,
         num_proc: int | None = None,
     ):
-        _dataset = {}
-        for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["sent1"][0],
-                    "sentence2": self.dataset[split]["sent2"][0],
-                    "labels": self.dataset[split]["labels"][0],
-                }
-            ]
-        self.dataset = _dataset
+        self.dataset = self.dataset.rename_column("sent1", "sentence1")
+        self.dataset = self.dataset.rename_column("sent2", "sentence2")
 
 
 class SynPerQAPC(AbsTaskPairClassification):
@@ -210,16 +179,8 @@ class SynPerQAPC(AbsTaskPairClassification):
         self,
         num_proc: int | None = None,
     ):
-        _dataset = {}
-        for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["sent1"][0],
-                    "sentence2": self.dataset[split]["sent2"][0],
-                    "labels": self.dataset[split]["labels"][0],
-                }
-            ]
-        self.dataset = _dataset
+        self.dataset = self.dataset.rename_column("sent1", "sentence1")
+        self.dataset = self.dataset.rename_column("sent2", "sentence2")
 
 
 class ParsinluEntail(AbsTaskPairClassification):

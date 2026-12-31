@@ -115,7 +115,7 @@ def test_one_row_v2_split_is_evaluated_as_a_single_pair():
     assert stats["num_samples"] == 1
 
 
-def test_v1_single_row_layout_still_evaluates():
+def test_v1_single_row_layout_is_expanded_on_load():
     task = MockPairClassificationTask()
     task.load_data()
     split = task.dataset["test"]
@@ -130,11 +130,13 @@ def test_v1_single_row_layout_still_evaluates():
             )
         }
     )
+    task._normalize_pair_datasets()
     model = mteb.get_model("mteb/baseline-random-encoder")
 
     scores = task.evaluate(model, encode_kwargs={"show_progress_bar": False})
     stats = task._calculate_descriptive_statistics_from_split("test")
 
+    assert len(task.dataset["test"]) == 2
     assert "similarity_ap" in scores["default"]
     assert stats["num_samples"] == 2
 

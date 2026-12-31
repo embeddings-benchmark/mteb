@@ -72,4 +72,5 @@ class VELOCITIPairClassification(AbsTaskPairClassification):
         aligned_videos = videos_ds.select(aligned_indices).select_columns(["video"])
 
         self.dataset = {"test": concatenate_datasets([raw, aligned_videos], axis=1)}
+        self._normalize_pair_datasets()
         self.data_loaded = True

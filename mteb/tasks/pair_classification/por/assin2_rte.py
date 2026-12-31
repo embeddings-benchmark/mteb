@@ -48,11 +48,10 @@ class Assin2RTE(AbsTaskPairClassification):
             label="entailment_judgment",
         )
         for split in self.metadata.eval_splits:
-            _dataset[split] = [
-                {
-                    "sentence1": self.dataset[split]["premise"],
-                    "sentence2": self.dataset[split]["hypothesis"],
-                    "labels": self.dataset[split]["entailment_judgment"],
-                }
-            ]
+            _dataset[split] = (
+                self.dataset[split]
+                .rename_column("premise", "sentence1")
+                .rename_column("hypothesis", "sentence2")
+                .rename_column("entailment_judgment", "labels")
+            )
         self.dataset = _dataset

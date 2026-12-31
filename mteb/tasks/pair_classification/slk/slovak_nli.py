@@ -48,12 +48,10 @@ class SlovakNLI(AbsTaskPairClassification):
                 lambda example: {"Label": 1 if example["Label"] == "Entailment" else 0}
             )
 
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["Premise"],
-                    "sentence2": hf_dataset["Hypothesis"],
-                    "labels": hf_dataset["Label"],
-                }
-            ]
+            _dataset[split] = (
+                hf_dataset.rename_column("Premise", "sentence1")
+                .rename_column("Hypothesis", "sentence2")
+                .rename_column("Label", "labels")
+            )
 
         self.dataset = DatasetDict(_dataset)

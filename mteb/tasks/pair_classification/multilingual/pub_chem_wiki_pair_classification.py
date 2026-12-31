@@ -71,11 +71,7 @@ class PubChemWikiPairClassification(AbsTaskPairClassification):
         for lang in self.hf_subsets:
             _dataset[lang] = {}
             hf_dataset = self.dataset[lang][self.metadata.eval_splits[0]]
-            _dataset[lang]["test"] = [
-                {
-                    "sentence1": hf_dataset["sent1"],
-                    "sentence2": hf_dataset["sent2"],
-                    "labels": hf_dataset["labels"],
-                }
-            ]
+            _dataset[lang]["test"] = hf_dataset.rename_column(
+                "sent1", "sentence1"
+            ).rename_column("sent2", "sentence2")
         self.dataset = _dataset

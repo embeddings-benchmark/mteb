@@ -40,15 +40,6 @@ class DisCoTexPairClassification(AbsTaskPairClassification):
         num_proc: int | None = None,
     ):
         self.dataset = self.dataset.remove_columns(["id", "source"])
-        self.dataset = self.dataset.map(
-            lambda x: {
-                "prompt": [x["prompt"]],
-                "target": [x["target"]],
-                "class": [x["class"]],
-            },
-            batched=True,
-            batch_size=len(self.dataset["train"]),
-        )
         self.dataset = self.dataset.rename_column("prompt", "sentence1")
         self.dataset = self.dataset.rename_column("target", "sentence2")
         self.dataset = self.dataset.rename_column("class", "labels")

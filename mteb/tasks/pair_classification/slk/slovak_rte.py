@@ -64,12 +64,10 @@ class SlovakRTE(AbsTaskPairClassification):
                 1 if label == entailment_idx else 0 for label in hf_dataset["label"]
             ]
 
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["text1"],
-                    "sentence2": hf_dataset["text2"],
-                    "labels": labels,
-                }
-            ]
+            _dataset[split] = (
+                hf_dataset.add_column("labels", labels)
+                .rename_column("text1", "sentence1")
+                .rename_column("text2", "sentence2")
+            )
 
         self.dataset = DatasetDict(_dataset)

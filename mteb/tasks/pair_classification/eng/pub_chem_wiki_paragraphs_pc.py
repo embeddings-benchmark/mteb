@@ -56,11 +56,7 @@ class PubChemWikiParagraphsPC(AbsTaskPairClassification):
         _dataset = {}
         for split in self.metadata.eval_splits:
             hf_dataset = self.dataset[split]
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["sent1"],
-                    "sentence2": hf_dataset["sent2"],
-                    "labels": hf_dataset["labels"],
-                }
-            ]
+            _dataset[split] = hf_dataset.rename_column(
+                "sent1", "sentence1"
+            ).rename_column("sent2", "sentence2")
         self.dataset = _dataset

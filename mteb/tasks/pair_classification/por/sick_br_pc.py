@@ -72,11 +72,9 @@ and de Paiva, Valeria},
             hf_dataset = hf_dataset.map(
                 lambda example: {"label": 0 if example["entailment_label"] == 2 else 1}
             )
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["sentence_A"],
-                    "sentence2": hf_dataset["sentence_B"],
-                    "labels": hf_dataset["label"],
-                }
-            ]
+            _dataset[split] = (
+                hf_dataset.rename_column("sentence_A", "sentence1")
+                .rename_column("sentence_B", "sentence2")
+                .rename_column("label", "labels")
+            )
         self.dataset = _dataset

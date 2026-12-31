@@ -67,21 +67,44 @@ class AbsTaskPairClassification(AbsTask):
             (self.input1_column_name, self.input2_column_name), self.modalities
         )
 
-    def _legacy_pair_columns(self, data_split: object) -> dict[str, Any] | None:
+    def load_data(
+        self,
+        num_proc: int | None = None,
+        *,
+        timer: TimingStack | None = None,
+        **kwargs: Any,
+    ) -> None:
+        """Load the dataset and expand any remaining single-row pair splits."""
+        super().load_data(num_proc=num_proc, timer=timer, **kwargs)
+        self._normalize_pair_datasets()
+
+    def _expand_legacy_pair_split(self, data_split: object) -> object:
         if isinstance(data_split, list):
             if len(data_split) != 1:
-                return None
+                return data_split
             row = data_split[0]
         elif isinstance(data_split, Dataset) and len(data_split) == 1:
             row = data_split[0]
-        elif isinstance(data_split, dict):
-            row = data_split
         else:
-            return None
+            return data_split
         labels = row[self.label_column_name]
         if isinstance(labels, list):
-            return dict(row)
-        return None
+            return Dataset.from_dict(dict(row))
+        return data_split
+
+    def _normalize_pair_datasets(self) -> None:
+        if self.dataset is None:
+            return
+        if self.metadata.is_multilingual:
+            for splits in self.dataset.values():
+                for split, data in list(splits.items()):
+                    splits[split] = cast(
+                        "Dataset", self._expand_legacy_pair_split(data)
+                    )
+        else:
+            dataset = cast("DatasetDict", self.dataset)  # ty: ignore[disjoint-cast]
+            for split, data in list(dataset.items()):
+                dataset[split] = cast("Dataset", self._expand_legacy_pair_split(data))
 
     def _evaluate_subset(
         self,
@@ -99,11 +122,6 @@ class AbsTaskPairClassification(AbsTask):
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
-        if self.metadata.modalities == ["text"]:
-            # for compatibility with v1 version where datasets were stored in a single row
-            legacy_columns = self._legacy_pair_columns(data_split)
-            if legacy_columns is not None:
-                data_split = Dataset.from_dict(legacy_columns)
         evaluator = PairClassificationEvaluator(
             data_split,
             input1_column_name=self.input1_column_name,
@@ -180,21 +198,11 @@ class AbsTaskPairClassification(AbsTask):
         elif compute_overall:
             dataset = defaultdict(list)
             for hf_subset in self.metadata.eval_langs:  # noqa: PLR1704
-                cur_dataset = self.dataset[hf_subset][split]
-                legacy_columns = self._legacy_pair_columns(cur_dataset)
-                if legacy_columns is not None:
-                    for key, value in legacy_columns.items():
-                        dataset[key].extend(value)
-                else:
-                    for row in cur_dataset:
-                        for k, v in row.items():
-                            dataset[k].append(v)
+                for row in self.dataset[hf_subset][split]:
+                    for k, v in row.items():
+                        dataset[k].append(v)
         else:
             dataset = self.dataset[split]
-
-        legacy_columns = self._legacy_pair_columns(dataset)
-        if legacy_columns is not None:
-            dataset = legacy_columns
 
         def _get_col_data(col: str) -> list[Any]:
             return list(dataset[col])
@@ -249,24 +257,12 @@ class AbsTaskPairClassification(AbsTask):
         num_proc: int | None = None,
         **kwargs: Any,
     ) -> None:
-        # previously pair classification datasets were stored in a single row
         if self.dataset is None:
             # overall this shouldn't happen as we check for dataset before pushing to hub
             # added here for type checking purposes
             raise RuntimeError(
                 "Dataset not loaded. To load dataset run `task.load_data()`."
             )
-        subsets = (
-            list(self.dataset.values())
-            if self.metadata.is_multilingual
-            else [cast("DatasetDict", self.dataset)]  # ty: ignore[disjoint-cast]
-        )
-        for splits in subsets:
-            for split, data in splits.items():
-                legacy_columns = self._legacy_pair_columns(data)
-                if legacy_columns is not None:
-                    # the single row holds each column as a list
-                    splits[split] = Dataset.from_dict(legacy_columns)
         if isinstance(self.input1_column_name, str):
             cols1 = [self.input1_column_name]
         else:

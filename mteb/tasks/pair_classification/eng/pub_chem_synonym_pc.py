@@ -57,11 +57,7 @@ class PubChemSynonymPC(AbsTaskPairClassification):
 
         for split in self.metadata.eval_splits:
             hf_dataset = self.dataset[split]
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["title"],
-                    "sentence2": hf_dataset["synonyms"],
-                    "labels": hf_dataset["labels"],
-                }
-            ]
+            _dataset[split] = hf_dataset.rename_column(
+                "title", "sentence1"
+            ).rename_column("synonyms", "sentence2")
         self.dataset = _dataset
