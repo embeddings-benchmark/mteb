@@ -46,11 +46,12 @@ def test_multi_column_images_and_captions_stay_row_aligned() -> None:
     from mteb.models.abs_encoder import AbsEncoder
     from mteb.timing import TimingStack
 
-    red, blue = Image.new("RGB", (4, 4), "red"), Image.new("RGB", (4, 4), "blue")
+    colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+    images = [Image.new("RGB", (4, 4), color) for color in colors]
     dataset = Dataset.from_dict(
         {
-            "image_0": [red, blue],
-            "image_1": [blue, red],
+            "image_0": [images[0], images[2]],
+            "image_1": [images[1], images[3]],
             "caption_0": ["c00", "c10"],
             "caption_1": ["c01", "c11"],
         }
@@ -83,7 +84,6 @@ def test_multi_column_images_and_captions_stay_row_aligned() -> None:
     )
     scores = evaluator(RecordingEncoder(), encode_kwargs={"batch_size": 2})
 
-    red_px, blue_px = (255, 0, 0), (0, 0, 255)
     assert len(scores) == 2
     assert encoded_texts == ["c00", "c01", "c10", "c11"]
-    assert encoded_colors == [red_px, blue_px, blue_px, red_px]
+    assert encoded_colors == colors
