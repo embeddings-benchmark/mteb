@@ -282,7 +282,12 @@ def stage_push(work: Path, only_small: bool = False) -> None:
             folder_path=str(work),
             repo_id=_TARGET,
             repo_type="dataset",
-            allow_patterns=["*.parquet", "README.md"],
+            allow_patterns=[
+                "*-corpus.parquet",
+                "*-qrels.parquet",
+                "*-top_ranked.parquet",
+                "README.md",
+            ],
             commit_message="Update corpus, qrels and top_ranked",
         )
     else:
