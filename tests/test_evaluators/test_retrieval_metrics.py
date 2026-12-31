@@ -1,7 +1,11 @@
 import numpy as np
 import pytest
 
-from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores, nauc
+from mteb._evaluators.retrieval_metrics import (
+    calculate_retrieval_scores,
+    evaluate_abstention,
+    nauc,
+)
 
 
 def test_retrieval_keeps_mrr_naucs_separate() -> None:
@@ -20,6 +24,21 @@ def test_retrieval_keeps_mrr_naucs_separate() -> None:
     )
     assert scores.naucs["nAUC_Recall@2_max"] == pytest.approx(-1.0)
     assert not scores.naucs.keys() & scores.naucs_mrr.keys()
+
+
+def test_evaluate_abstention_keeps_confidence_functions_separate() -> None:
+    # The maxima tie, but the standard deviation and top-two gap rank the queries oppositely.
+    results = {
+        "q1": {"a": 1.0, "b": 1.0, "c": 0.0},
+        "q2": {"a": 1.0, "b": 0.8, "c": 0.8},
+    }
+    scores = evaluate_abstention(results, {"flat": [1.0, 1.0], "hit": [1.0, 0.0]})
+
+    for name in ("max", "std", "diff1"):
+        assert np.isnan(scores[f"nAUC_flat_{name}"])
+    assert scores["nAUC_hit_max"] == pytest.approx(0.0)
+    assert scores["nAUC_hit_std"] == pytest.approx(1.0)
+    assert scores["nAUC_hit_diff1"] == pytest.approx(-1.0)
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
