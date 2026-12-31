@@ -1097,7 +1097,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "VoxPopuliAccentPairClassification",  # pairs constructed combinatorially from a small pool of audio clips
     ],
     "duplicate_audio": [
-        "SoundWikiQAAT2TRetrieval",  # 38 queries ask a second question about the same recording
+        "SoundWikiQAAT2TRetrieval",  # 23 recordings are used for two or three questions
         "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
         "AmbientAcousticContext",
