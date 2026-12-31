@@ -26,8 +26,16 @@ class INatLookalikeSpeciesClustering(AbsTaskClustering):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        # the source gives no citation
-        bibtex_citation=None,
+        # there is no paper; the AWS registry page of the data asks to cite the dataset
+        bibtex_citation=r"""
+@misc{inaturalist_licensed_2026,
+  author = {{iNaturalist}},
+  howpublished = {https://registry.opendata.aws/inaturalist-open-data},
+  note = {Snapshot of 27 December 2026},
+  title = {{iNaturalist Licensed Observation Images}},
+  year = {2026},
+}
+""",
     )
     input_column_name: str = "image"
     label_column_name: str = "label"
