@@ -87,6 +87,8 @@ class AbsTaskPairClassification(AbsTask):
             row = data_split[0]
         else:
             return data_split
+        if self.label_column_name not in row:
+            return data_split
         labels = row[self.label_column_name]
         if isinstance(labels, list):
             return Dataset.from_dict(dict(row))
