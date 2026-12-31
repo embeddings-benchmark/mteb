@@ -123,8 +123,9 @@ class FaissSearchIndex:
                 query_idx_to_id=query_idx_to_id,
             )
         else:
-            capped_top_k = min(top_k, self.index.ntotal)
-            sim_array, id_array = self.index.search(embeddings_f32, capped_top_k)
+            sim_array, id_array = self._search(
+                self.index, embeddings_f32, top_k, self.idxs
+            )
             similarities = sim_array.tolist()
             ids = id_array.tolist()
 
@@ -135,10 +136,75 @@ class FaissSearchIndex:
 
         return similarities, ids
 
+    @staticmethod
+    def _search(
+        index: faiss.Index,
+        queries: NDArray[np.float32],
+        top_k: int,
+        doc_ids: list[str],
+    ) -> tuple[NDArray[np.float32], NDArray[np.int64]]:
+        """Break ties at the cutoff using IDs in this index's row order."""
+        import faiss
+
+        scores, rows = index.search(queries, min(top_k + 1, index.ntotal))
+        if top_k == 0 or top_k >= index.ntotal:
+            return scores[:, :top_k], rows[:, :top_k]
+
+        tied = np.flatnonzero(scores[:, top_k - 1] == scores[:, top_k])
+        batched = queries.size >= faiss.cvar.distance_compute_blas_threshold
+        # FAISS has a specialized BLAS L2 top-1 kernel with different rounding.
+        if batched and top_k == 1 and index.metric_type == faiss.METRIC_L2:
+            best_scores, best_rows = index.search(queries, 1)
+        else:
+            best_scores, best_rows = scores[:, :top_k], rows[:, :top_k]
+        if tied.size:
+            # Keep the batch shape for BLAS: rescoring a single query can
+            # change which scores are exactly tied.
+            batch = queries if batched else queries[tied]
+            query_rows = tied.tolist() if batched else range(len(tied))
+            cutoffs = dict(zip(query_rows, scores[tied, top_k], strict=True))
+            candidates = FaissSearchIndex._cutoff_rows(
+                index, batch, cutoffs, doc_ids, top_k
+            )
+            for q, matches in zip(tied, candidates, strict=True):
+                count = int(np.count_nonzero(scores[q, :top_k] == scores[q, top_k]))
+                best_rows[q, top_k - count :] = matches[:count]
+        return best_scores, best_rows
+
+    @staticmethod
+    def _cutoff_rows(
+        index: faiss.Index,
+        queries: NDArray[np.float32],
+        cutoffs: dict[int, np.float32],
+        doc_ids: list[str],
+        top_k: int,
+    ) -> list[list[int]]:
+        """Scan FAISS database blocks to bound memory even when all scores tie."""
+        import faiss
+
+        # FAISS uses a strict radius, so include the cutoff by one float32 step.
+        if index.metric_type == faiss.METRIC_L2:
+            radius = np.nextafter(max(cutoffs.values()), np.float32(np.inf))
+        else:
+            radius = np.nextafter(min(cutoffs.values()), np.float32(-np.inf))
+        best: dict[int, list[int]] = {q: [] for q in cutoffs}
+        block_size = faiss.cvar.distance_compute_blas_database_bs
+        for start in range(0, index.ntotal, block_size):
+            block = type(index)(index.d)
+            block.add(index.reconstruct_n(start, min(block_size, index.ntotal - start)))
+            limits, values, indices = block.range_search(queries, float(radius))
+            for q, cutoff in cutoffs.items():
+                span = slice(limits[q], limits[q + 1])
+                matches = indices[span][values[span] == cutoff]
+                best[q].extend((start + matches).tolist())
+                best[q].sort(key=doc_ids.__getitem__, reverse=True)
+                del best[q][top_k:]
+        return list(best.values())
+
     def _reranking(
         self,
         index: faiss.Index,
-        embeddings: Array,
+        embeddings: NDArray[np.float32],
         top_k: int,
         top_ranked: TopRankedDocumentsType,
         query_idx_to_id: dict[int, str],
@@ -165,10 +231,8 @@ class FaissSearchIndex:
             sub_reranking_index = self.index_type(index.d)
             sub_reranking_index.add(candidate_embs)
 
-            # Search returns scores and indices in one call
-            scores, local_indices = sub_reranking_index.search(
-                query_emb.reshape(1, -1).astype(np.float32),
-                min(top_k, len(candidate_indices)),
+            scores, local_indices = self._search(
+                sub_reranking_index, query_emb.reshape(1, -1), top_k, ranked_ids
             )
             # faiss will output 2d arrays even for single query
             scores_all.append(scores[0].tolist())

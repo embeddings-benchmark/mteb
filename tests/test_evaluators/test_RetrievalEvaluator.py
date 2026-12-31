@@ -16,6 +16,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from mteb.cache import ResultCache
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.mocks.mock_tasks.retrieval import general_args
+from mteb.models.search_encoder_index import FaissSearchIndex
 from mteb.models.search_wrappers import (
     SearchCrossEncoderWrapper,
     SearchEncoderWrapper,
@@ -417,9 +418,13 @@ def test_top_k_documents_preserves_scores(top_k: int) -> None:
 
 
 @pytest.mark.parametrize(
-    "chunk_size", [1, 6, 12, None], ids=["single", "partial", "full", "rerank"]
+    ("chunk_size", "use_faiss"),
+    [(1, False), (6, False), (12, False), (None, False), (12, True), (None, True)],
+    ids=["single", "partial", "full", "rerank", "faiss", "faiss-rerank"],
 )
-def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> None:
+def test_search_breaks_cutoff_ties_by_document_id(
+    chunk_size: int | None, use_faiss: bool
+) -> None:
     class RetrievalAtTen(MockRetrievalTask):
         k_values = (10,)
 
@@ -436,7 +441,10 @@ def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> Non
         split["top_ranked"] = {"q1": ids, "q2": ids[::-1]}
 
     model = mteb.get_model("mteb/baseline-random-encoder")
-    if chunk_size is not None:
+    if use_faiss:
+        pytest.importorskip("faiss")
+        model = SearchEncoderWrapper(model, index_backend=FaissSearchIndex(model))
+    elif chunk_size is not None:
         model = SearchEncoderWrapper(model, corpus_chunk_size=chunk_size)
     result = mteb.evaluate(model, task, cache=None)[0]
 
