@@ -5,18 +5,18 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class SentiMixHinglishClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="SentiMixHinglishClassification",
-        description="Hinglish tweets (Hindi-English code-mixed, mostly in Latin script) labelled as negative, neutral or positive, from the Hinglish data of SemEval-2020 Task 9 (SentiMix). Each tweet was labelled by two annotators proficient in Hindi and kept only if they agreed. User mentions are replaced by @USER and links by HTTPURL.",
+        description="Hinglish tweets (Hindi-English code-mixed, mostly in Latin script) labelled as negative, neutral or positive, from the Hinglish data of SemEval-2020 Task 9 (SentiMix). Each tweet was labelled by two annotators proficient in Hindi and kept only if they agreed. User mentions, links, postal addresses and long numbers such as phone numbers are masked.",
         reference="https://aclanthology.org/2020.semeval-1.100/",
         dataset={
             "path": "sameerchoudhary67/SentiMixHinglishClassification",
-            "revision": "42283622e2cf94826f3bc514c6969496edfa1d57",
+            "revision": "7b718a867ecc87cce65a26344ef00c8abcf5a083",
         },
         type="Classification",
         category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["hin-Latn", "eng-Latn"],
-        main_score="f1",
+        main_score="f1_weighted",
         # The paper gives no collection dates. The tweets were crawled with a word list taken from
         # arXiv:1803.06745 (March 2018), and the data was released on Zenodo on 2020-08-06.
         date=("2018-03-01", "2020-08-06"),

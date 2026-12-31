@@ -9,9 +9,12 @@ The files are in CoNLL format, one token per line, so the text is the tokens joi
 
 Processing:
   - test: the released file was encoded as UTF-8 twice ("ðŸ˜…" for an emoji), which is reversed
-  - all: user mentions are replaced by @USER and links by HTTPURL
+  - all: user mentions are replaced by @USER, links by HTTPURL, postal addresses by ADDRESS, and numbers of 9 to 13
+    digits (phone numbers, but also booking and customer numbers) by NUMBER
   - all: drop tweets without any word left after that, and tweets whose normalised text occurs earlier in the split
   - train and validation: drop tweets whose normalised text occurs in a later split (validation, test)
+The normalised text is the letters and digits in lower case, without a leading "RT" and the masked mentions and links.
+Many tweets are cut off by "…". Such a tweet also counts as a duplicate of a tweet that continues it.
 
 Usage:
   uv run python scripts/data/sentimix_hinglish/create_data.py --output-dir out/
@@ -22,9 +25,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import bisect
 import hashlib
 import io
 import re
+import unicodedata
 import urllib.request
 import zipfile
 from collections import Counter
@@ -45,12 +50,25 @@ N_TWEETS = {"train": 14000, "validation": 3000, "test": 3000}
 LABELS = ["negative", "neutral", "positive"]
 
 # The tokeniser split "@a_b" into "@ a _ b" and "@_a" into "@_ a". A handle that ends in "_" can't be told apart from
-# one that continues, so the word after it is masked too.
-MENTION = re.compile(r"@[ _]*\w+(?: _+(?: \w+)?)*")
+# one that continues, so the word after it is masked too, unless it is a link.
+MENTION = re.compile(r"@[ _]*\w+(?: _+(?: (?!HTTPURL)\w+)?)*")
 # "https // t . co / id", also without the dot or the spaces in "t.co", and cut off at any point by "…"
 LINK = re.compile(
-    r"https?(?: ?//(?: (?:tco|t co|\w+(?: \. \w+)+|\w+(?= ?…)|t(?: \.)?))?(?: /(?: [A-Za-z0-9]+)?)*)?(?: ?…)?"
+    r"https?(?: ?//?(?: (?:tco|t co|\w+(?: \. \w+)+|t c(?= ?…)|\w+(?= ?…)|t(?: \.)?))?(?: /(?: [A-Za-z0-9]+)?)*)?(?: ?…)?"
+    r"|\bhtt? ?…"
 )
+# "House no . 1 Some Road 110001": a house number up to the six-digit PIN code
+ADDRESS = re.compile(
+    r"\b(?:house|flat|plot) no\b.{1,80}?(?<!\d)\d{6}(?!\d)", re.IGNORECASE
+)
+# Also with a country code, with spaces ("0123 4567890"), or with the last digits of further lines
+# ("0123456789 / 2288 / 3388"). Round numbers such as 130000000 stay.
+NUMBER = re.compile(
+    r"(?<!\d)(?!\d{1,3}0{6,}(?!\d))(?:(?:\+ ?)?\d{9,13}|0\d{3}(?: \d{7}| \d{3} \d{2,4}))(?!\d)(?: / \d{3,4}(?!\d))*"
+)
+CUT_OFF = re.compile(r"…(?: HTTPURL)*$")
+# A cut-off text needs this many letters and digits to be matched with a longer one
+MIN_CUT_OFF_LENGTH = 20
 
 
 def download(path: Path | None) -> zipfile.ZipFile:
@@ -77,8 +95,11 @@ def undo_double_encoding(text: str) -> str:
 
 def clean(tokens: list[str]) -> str:
     text = " ".join(" ".join(tokens).split())
+    # Links first: a mention that ends in "_" would take the "https" of a link after it
+    text = LINK.sub("HTTPURL", text)
     text = MENTION.sub("@USER", text)
-    return LINK.sub("HTTPURL", text)
+    text = ADDRESS.sub("ADDRESS", text)
+    return NUMBER.sub("NUMBER", text)
 
 
 def read_tweets(text: str, name: str) -> list[tuple[str, str | None, str]]:
@@ -95,7 +116,44 @@ def read_tweets(text: str, name: str) -> list[tuple[str, str | None, str]]:
 
 def normalise(text: str) -> str:
     text = text.lower().replace("@user", " ").replace("httpurl", " ")
-    return " ".join(text.split())
+    text = re.sub(r"^\s*rt\b", "", text)
+    # Combining marks are kept, since they are the vowel signs of Hindi, but not the emoji variation selector
+    return "".join(
+        char
+        for char in text
+        if unicodedata.category(char) in {"Ll", "Lm", "Lo", "Mc", "Mn", "Nd"}
+        and char != "\ufe0f"
+    )
+
+
+class SeenTexts:
+    """Normalised texts, where a cut-off text also matches the texts that continue it."""
+
+    def __init__(self) -> None:
+        # Sorted, so the texts that start with a prefix are next to each other
+        self.texts: list[str] = []
+        self.cut_off: set[str] = set()
+
+    def add(self, key: str, cut_off: bool) -> None:
+        bisect.insort(self.texts, key)
+        if cut_off and len(key) >= MIN_CUT_OFF_LENGTH:
+            self.cut_off.add(key)
+
+    def matches(self, key: str, cut_off: bool) -> bool:
+        i = bisect.bisect_left(self.texts, key)
+        if i < len(self.texts):
+            if self.texts[i] == key:
+                return True
+            if (
+                cut_off
+                and len(key) >= MIN_CUT_OFF_LENGTH
+                and self.texts[i].startswith(key)
+            ):
+                return True
+        return any(
+            key[:length] in self.cut_off
+            for length in range(MIN_CUT_OFF_LENGTH, len(key))
+        )
 
 
 def main() -> None:
@@ -132,24 +190,25 @@ def main() -> None:
 
     features = Features({"text": Value("string"), "label": ClassLabel(names=LABELS)})
     splits = {}
-    later: set[str] = set()
+    later: list[SeenTexts] = []
     for split in ("test", "validation", "train"):
-        seen: set[str] = set()
+        seen = SeenTexts()
         texts, labels = [], []
         dropped: Counter[str] = Counter()
         for _, label, text in rows[split]:
             key = normalise(text)
+            cut_off = CUT_OFF.search(text) is not None
             if not re.search(r"\w", key):
                 dropped["no words"] += 1
-            elif key in later:
+            elif any(split_texts.matches(key, cut_off) for split_texts in later):
                 dropped["also in a later split"] += 1
-            elif key in seen:
+            elif seen.matches(key, cut_off):
                 dropped["duplicate"] += 1
             else:
                 texts.append(text)
                 labels.append(LABELS.index(str(label)))  # fails on an unknown label
-            seen.add(key)
-        later |= seen
+            seen.add(key, cut_off)
+        later.append(seen)
         splits[split] = Dataset.from_dict(
             {"text": texts, "label": labels}, features=features
         )

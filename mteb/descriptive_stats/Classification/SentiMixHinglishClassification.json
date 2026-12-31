@@ -1,13 +1,13 @@
 {
     "test": {
-        "num_samples": 2986,
+        "num_samples": 2970,
         "samples_in_train": 0,
         "text_statistics": {
-            "total_text_length": 308307,
+            "total_text_length": 306515,
             "min_text_length": 22,
-            "average_text_length": 103.25083724045545,
+            "average_text_length": 103.20370370370371,
             "max_text_length": 145,
-            "unique_texts": 2986
+            "unique_texts": 2970
         },
         "image_statistics": null,
         "audio_statistics": null,
@@ -19,26 +19,26 @@
             "unique_labels": 3,
             "labels": {
                 "1": {
-                    "count": 1088
+                    "count": 1085
                 },
                 "0": {
-                    "count": 899
+                    "count": 893
                 },
                 "2": {
-                    "count": 999
+                    "count": 992
                 }
             }
         }
     },
     "train": {
-        "num_samples": 13685,
+        "num_samples": 13047,
         "samples_in_train": null,
         "text_statistics": {
-            "total_text_length": 1410495,
+            "total_text_length": 1339483,
             "min_text_length": 5,
-            "average_text_length": 103.06868834490318,
+            "average_text_length": 102.66597685291637,
             "max_text_length": 165,
-            "unique_texts": 13685
+            "unique_texts": 13047
         },
         "image_statistics": null,
         "audio_statistics": null,
@@ -50,13 +50,13 @@
             "unique_labels": 3,
             "labels": {
                 "1": {
-                    "count": 5126
+                    "count": 4913
                 },
                 "0": {
-                    "count": 4029
+                    "count": 3887
                 },
                 "2": {
-                    "count": 4530
+                    "count": 4247
                 }
             }
         }
