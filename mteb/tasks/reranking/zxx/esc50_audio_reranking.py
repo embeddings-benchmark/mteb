@@ -33,7 +33,7 @@ class ESC50AudioReranking(AbsTaskRetrieval):
         date=("2015-01-01", "2015-12-31"),
         domains=["AudioScene"],
         task_subtypes=["Environment Sound Reranking"],
-        license="cc-by-3.0",
+        license="cc-by-nc-3.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
