@@ -11,7 +11,7 @@ separately and the embeddings are averaged.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import (
@@ -55,6 +55,13 @@ def late_fusion_encode(
 
 class MistralMultimodalEncoderWrapper(SentenceTransformerEncoderWrapper):
     """Sentence Transformers wrapper that late-fuses inputs mixing several modalities."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # The collator already samples the frames; sampling again indexes past them.
+        self.model[0].processing_kwargs.setdefault("video", {})["do_sample_frames"] = (
+            False
+        )
 
     def encode(  # type: ignore[override]
         self,

@@ -109,7 +109,7 @@ def test_task_results_to_scores_isolates_splits():
     assert math.isclose(scores["dev"]["default"]["main_score"], 0.4)  # (0.5 + 0.3) / 2
 
 
-def test_task_results_to_scores_ignores_extra_tasks():
+def test_aggregate_ignores_extra_tasks():
     agg_task = MockAggregatedTask()
 
     # Provide the two expected tasks
@@ -132,6 +132,7 @@ def test_task_results_to_scores_ignores_extra_tasks():
             ]
         },
         evaluation_time=1.0,
+        kg_co2_emissions=0.25,
     )
 
     mock_task_result_2 = TaskResult(
@@ -150,6 +151,7 @@ def test_task_results_to_scores_ignores_extra_tasks():
             ]
         },
         evaluation_time=1.0,
+        kg_co2_emissions=0.25,
     )
 
     # Provide an extra rogue task that should be completely ignored
@@ -171,12 +173,15 @@ def test_task_results_to_scores_ignores_extra_tasks():
         evaluation_time=1.0,
     )
 
-    scores = agg_task.task_results_to_scores(
-        [mock_task_result_1, mock_task_result_extra, mock_task_result_2]
-    )
+    results = [mock_task_result_1, mock_task_result_extra, mock_task_result_2]
+    scores = agg_task.task_results_to_scores(results)
 
     # The 100.0 should be ignored, so the average is still (0.8 + 0.6) / 2 = 0.7
     assert math.isclose(scores["test"]["default"]["main_score"], 0.7)
+
+    combined = agg_task.combine_task_results(results)
+    assert combined.evaluation_time == 2.0
+    assert combined.kg_co2_emissions == 0.5
 
 
 def test_task_results_to_scores_raises_on_missing_tasks():
