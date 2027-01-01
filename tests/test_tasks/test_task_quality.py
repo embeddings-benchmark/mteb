@@ -717,6 +717,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SpartQA",
         "SpeechEditAcousticRetrieval",  # repeated instruction for speech edit
         "SpokenSQuADT2ARetrieval",
+        "SpokenTranslationAT2ARetrieval",  # the question only names the language; every (audio, text) query is unique
         "StackExchangeClustering",
         "StackExchangeClustering-VN",
         "StackExchangeClusteringP2P",
@@ -1130,6 +1131,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SpeechCommands",  # many repeated recordings of the same short command word
         "SpeechCommandsZeroshotv0.01",
         "SpeechCommandsZeroshotv0.02",
+        "SpokenTranslationAT2ARetrieval",  # 16 recordings are asked about with two target languages
         "StanfordI2VRetrieval",  # official manifest contains repeated video+audio clips
         "VCDBCoreAudioVideoRetrieval",  # distinct copied videos can have identical soundtracks
         "VCDBCoreMiniAudioVideoRetrieval",  # distinct copied videos can have identical soundtracks
