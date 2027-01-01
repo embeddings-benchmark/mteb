@@ -27,13 +27,13 @@ class SOPI2IRetrieval(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="hit_rate_at_1",
         date=("2019-07-17", "2019-07-17"),
-        domains=["Encyclopaedic"],
+        domains=["Web"],
         task_subtypes=["Object recognition"],
         license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],
-        sample_creation="created",
+        sample_creation="found",
         bibtex_citation=_CITATION,
     )
     skip_first_result = True
@@ -44,12 +44,12 @@ class SOPMiniI2IRetrieval(AbsTaskRetrieval):
         name="SOPMiniI2IRetrieval",
         description=(
             "Given a photo of a product, retrieve the other photos of the same product. A smaller version of "
-            "SOPI2IRetrieval with 1,478 products."
+            "SOPI2IRetrieval with 1,481 products from the test split of the dataset."
         ),
         reference="https://github.com/rksltnl/Deep-Metric-Learning-CVPR16",
         dataset={
             "path": "mteb/SOPMiniI2I",
-            "revision": "096e648ee5d44be96eb4289daa2bbe1c7b7e10c0",
+            "revision": "c17a5fef86d1df59e0e06bbe0771a6629d8ec6fc",
         },
         type="Any2AnyRetrieval",
         category="i2i",
