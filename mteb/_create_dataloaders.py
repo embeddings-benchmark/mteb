@@ -275,6 +275,7 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
     """Custom collate function for DataLoader.
 
     - For the "image", "conversation" key, leave the images as a list (to avoid stacking errors).
+    - For columns that hold a list per row, keep one list per row (the lists can have different lengths).
     - For other keys, use the default collate.
 
     Args:
@@ -287,7 +288,7 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
 
     collated = {}
     for key in batch[0]:
-        if key in (  # noqa: PLR6201
+        if isinstance(batch[0][key], list) or key in (  # noqa: PLR6201
             "image",  # images can be with different sizes
             "conversation",  # conversations are lists of varying lengths
             "audio",  # audio can have different lengths
