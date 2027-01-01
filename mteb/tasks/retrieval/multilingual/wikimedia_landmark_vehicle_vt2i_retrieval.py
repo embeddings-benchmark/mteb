@@ -15,7 +15,7 @@ class WikimediaLandmarkVehicleVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaLandmarkVehicleVT2IRetrieval",
-            "revision": "e47f7a3957b3c1856b6c45f8bf019231ceea2801",
+            "revision": "dee59c98404e3d2bd1a9a5886f275e409cf1dc0e",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
