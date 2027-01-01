@@ -14,7 +14,7 @@ class ImageNameIT2ARetrieval(AbsTaskRetrieval):
         reference="https://www.wikidata.org/wiki/Property:P443",
         dataset={
             "path": "mteb/ImageNameIT2ARetrieval",
-            "revision": "7a34eccfd3a2ac2b9437afd3e57f267f751d8313",
+            "revision": "c39ddbf3d2f8fa4345605942402bb322825ad9ea",
         },
         type="Any2AnyRetrieval",
         category="it2a",
