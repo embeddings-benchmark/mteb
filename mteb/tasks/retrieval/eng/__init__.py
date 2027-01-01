@@ -1,5 +1,6 @@
 from .acm_composed_audio_retrieval import ACMComposedAudioRetrieval
 from .activitynet_captions_retrieval import (
+    ActivityNetCaptionsMiniT2VRetrieval,
     ActivityNetCaptionsT2VRetrieval,
     ActivityNetCaptionsV2TRetrieval,
 )
@@ -95,7 +96,7 @@ from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
 from .circo_it2i_retrieval import CIRCOIT2IRetrieval
-from .cirr_it2i_retrieval import CIRRIT2IRetrieval
+from .cirr_it2i_retrieval import CIRRIT2IHardNegatives, CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
     ClimateFEVER,
@@ -522,7 +523,7 @@ from .temp_reason_l3_pure_retrieval import TempReasonL3Pure
 from .tool_retrieval import ToolRetrieval, ToolRetrievalInstruction
 from .topi_ocqa_retrieval import TopiOCQARetrieval, TopiOCQARetrievalHardNegatives
 from .touche2020_retrieval import Touche2020, Touche2020v3Retrieval
-from .treccovid_retrieval import TRECCOVID
+from .treccovid_retrieval import TRECCOVID, TRECCOVIDHardNegatives
 from .trecdl_retrieval import TRECDL2019, TRECDL2020
 from .tu_berlin_t2i_retrieval import TUBerlinT2IRetrieval
 from .tuna_bench_t2v_retrieval import TUNABenchT2VRetrieval
@@ -590,11 +591,15 @@ from .vqa2_it2t_retrieval import VQA2IT2TRetrieval
 from .web_qa_t2it_retrieval import WebQAT2ITRetrieval
 from .web_qa_t2t_retrieval import WebQAT2TRetrieval
 from .webvid_covr_retrieval import WebVidCoVRIT2VRetrieval
-from .wiki_video_caption_retrieval import WikiVideoCaptionIT2VRetrieval
+from .wiki_video_caption_retrieval import (
+    WikiVideoCaptionIT2VRetrieval,
+    WikiVideoCaptionMiniIT2VRetrieval,
+)
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
     YouCook2AT2VRetrieval,
+    YouCook2MiniT2VARetrieval,
     YouCook2T2VARetrieval,
     YouCook2T2VRetrieval,
     YouCook2V2ARetrieval,
@@ -650,6 +655,7 @@ __all__ = [
     "AVMemeExamV2TRetrieval",
     "AVMemeExamVA2TRetrieval",
     "AVMemeExamVT2ARetrieval",
+    "ActivityNetCaptionsMiniT2VRetrieval",
     "ActivityNetCaptionsT2VRetrieval",
     "ActivityNetCaptionsV2TRetrieval",
     "AlphaNLI",
@@ -711,6 +717,7 @@ __all__ = [
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
     "CIRCOIT2IRetrieval",
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
@@ -1057,6 +1064,7 @@ __all__ = [
     "SpokenCOCOI2ARetrieval",
     "SpokenSQuADT2ARetrieval",
     "StanfordCarsI2I",
+    "TRECCOVIDHardNegatives",
     "TUBerlinT2IRetrieval",
     "TUNABenchT2VRetrieval",
     "TUNABenchV2TRetrieval",
@@ -1132,9 +1140,11 @@ __all__ = [
     "WebQAT2TRetrieval",
     "WebVidCoVRIT2VRetrieval",
     "WikiVideoCaptionIT2VRetrieval",
+    "WikiVideoCaptionMiniIT2VRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",
+    "YouCook2MiniT2VARetrieval",
     "YouCook2T2VARetrieval",
     "YouCook2T2VRetrieval",
     "YouCook2V2ARetrieval",

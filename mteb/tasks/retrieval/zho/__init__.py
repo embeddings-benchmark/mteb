@@ -1,6 +1,7 @@
 from .cmteb_retrieval import (
     CmedqaRetrieval,
     CovidRetrieval,
+    CovidRetrievalHardNegatives,
     DuRetrieval,
     EcomRetrieval,
     MedicalRetrieval,
@@ -14,6 +15,7 @@ from .mipr_it2it_retrieval import MIPRIT2ITRetrieval
 __all__ = [
     "CmedqaRetrieval",
     "CovidRetrieval",
+    "CovidRetrievalHardNegatives",
     "DuRetrieval",
     "EcomRetrieval",
     "LeCaRDv2",
