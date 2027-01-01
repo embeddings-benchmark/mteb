@@ -741,6 +741,16 @@
                 "note": ""
             }
         },
+        "benitez_ipn_2021|||ipn hand: a video dataset and benchmark for real-time continuous hand gesture recognition|2021": {
+            "stored_at": 1798808285.794163,
+            "value": {
+                "verdict": "OK",
+                "found_title": "IPN Hand: A Video Dataset and Benchmark for Real-Time Continuous Hand Gesture Recognition",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "berdicevskis_superlim_2023|||superlim: a swedish language understanding evaluation benchmark|2023": {
             "stored_at": 1796921239.18924,
             "value": {
@@ -5391,6 +5401,16 @@
                 "note": ""
             }
         },
+        "pacheco_padufes20_2020|10.1016/j.dib.2020.106221||pad-ufes-20: a skin lesion dataset composed of patient data and clinical images collected from smartphones|2020": {
+            "stored_at": 1798808284.4374816,
+            "value": {
+                "verdict": "OK",
+                "found_title": "PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pajupuu_estonian_2023|10.6084/m9.figshare.24517054.v1||{estonian valence corpus / eesti valentsikorpus}|2023": {
             "stored_at": 1796920700.1769395,
             "value": {
@@ -7557,6 +7577,16 @@
                 "verdict": "OK",
                 "found_title": "CodeRAG-Bench: Can Retrieval Augment Code Generation?",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wang_cragmm_2025||2510.26160|crag-mm: multi-modal multi-turn comprehensive rag benchmark|2025": {
+            "stored_at": 1798808284.609467,
+            "value": {
+                "verdict": "OK",
+                "found_title": "CRAG-MM: Multi-modal Multi-turn Comprehensive RAG Benchmark",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
