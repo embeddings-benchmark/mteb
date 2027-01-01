@@ -1,6 +1,6 @@
 {
     "test": {
-        "num_samples": 1345,
+        "num_samples": 1339,
         "samples_in_train": 0,
         "text_statistics": null,
         "image_statistics": {
@@ -10,37 +10,37 @@
             "min_image_height": 480,
             "average_image_height": 480.0,
             "max_image_height": 480,
-            "unique_images": 1345,
+            "unique_images": 1339,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.062453531598513,
-            "max_labels_per_text": 7,
+            "average_label_per_text": 2.1321882001493653,
+            "max_labels_per_text": 8,
             "unique_labels": 32,
             "labels": {
                 "grapes": {
-                    "count": 81
+                    "count": 80
                 },
                 "almonds": {
-                    "count": 101
+                    "count": 102
                 },
                 "berries": {
-                    "count": 173
+                    "count": 180
                 },
                 "cantaloupe": {
-                    "count": 83
+                    "count": 87
                 },
                 "carrot": {
-                    "count": 91
+                    "count": 102
                 },
                 "lettuce or mixed greens": {
-                    "count": 73
+                    "count": 88
                 },
                 "corn": {
-                    "count": 30
+                    "count": 32
                 },
                 "egg whites": {
                     "count": 84
@@ -49,10 +49,10 @@
                     "count": 122
                 },
                 "sweet potato": {
-                    "count": 133
+                    "count": 130
                 },
                 "arugula": {
-                    "count": 73
+                    "count": 72
                 },
                 "caesar salad": {
                     "count": 60
@@ -64,16 +64,19 @@
                     "count": 110
                 },
                 "cucumbers": {
-                    "count": 73
+                    "count": 74
                 },
                 "rice": {
-                    "count": 77
+                    "count": 82
+                },
+                "spinach": {
+                    "count": 87
                 },
                 "tomatoes": {
-                    "count": 104
+                    "count": 116
                 },
                 "pineapple": {
-                    "count": 72
+                    "count": 77
                 },
                 "avocado": {
                     "count": 22
@@ -81,29 +84,29 @@
                 "pizza": {
                     "count": 155
                 },
-                "spinach": {
-                    "count": 80
-                },
                 "broccoli": {
                     "count": 167
                 },
                 "cauliflower": {
-                    "count": 104
+                    "count": 98
                 },
                 "sausage": {
-                    "count": 96
+                    "count": 95
                 },
                 "olives": {
                     "count": 81
                 },
+                "bell peppers": {
+                    "count": 61
+                },
                 "beef": {
                     "count": 52
                 },
-                "chicken": {
-                    "count": 109
-                },
                 "potatoes": {
-                    "count": 111
+                    "count": 119
+                },
+                "chicken": {
+                    "count": 116
                 },
                 "brussels sprouts": {
                     "count": 61
@@ -112,16 +115,13 @@
                     "count": 40
                 },
                 "watermelon": {
-                    "count": 61
-                },
-                "bell peppers": {
-                    "count": 55
+                    "count": 63
                 }
             }
         }
     },
     "train": {
-        "num_samples": 710,
+        "num_samples": 709,
         "samples_in_train": null,
         "text_statistics": null,
         "image_statistics": {
@@ -131,14 +131,14 @@
             "min_image_height": 480,
             "average_image_height": 480.0,
             "max_image_height": 480,
-            "unique_images": 710,
+            "unique_images": 709,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.0985915492957745,
+            "average_label_per_text": 2.152327221438646,
             "max_labels_per_text": 7,
             "unique_labels": 32,
             "labels": {
@@ -146,16 +146,16 @@
                     "count": 55
                 },
                 "carrot": {
-                    "count": 94
+                    "count": 98
                 },
                 "chicken": {
-                    "count": 80
+                    "count": 81
                 },
                 "olives": {
                     "count": 49
                 },
                 "tomatoes": {
-                    "count": 68
+                    "count": 72
                 },
                 "caesar salad": {
                     "count": 43
@@ -164,10 +164,10 @@
                     "count": 55
                 },
                 "cantaloupe": {
-                    "count": 38
+                    "count": 43
                 },
                 "lettuce or mixed greens": {
-                    "count": 59
+                    "count": 65
                 },
                 "bacon": {
                     "count": 56
@@ -176,16 +176,16 @@
                     "count": 72
                 },
                 "berries": {
-                    "count": 71
+                    "count": 72
+                },
+                "grapes": {
+                    "count": 35
                 },
                 "sweet potato": {
                     "count": 87
                 },
                 "sausage": {
                     "count": 23
-                },
-                "grapes": {
-                    "count": 33
                 },
                 "scrambled eggs": {
                     "count": 56
@@ -194,16 +194,16 @@
                     "count": 64
                 },
                 "watermelon": {
-                    "count": 43
+                    "count": 44
                 },
                 "broccoli": {
-                    "count": 36
+                    "count": 39
                 },
                 "spinach": {
-                    "count": 29
+                    "count": 33
                 },
                 "beef": {
-                    "count": 28
+                    "count": 29
                 },
                 "pineapple": {
                     "count": 50
@@ -224,19 +224,19 @@
                     "count": 18
                 },
                 "rice": {
-                    "count": 55
+                    "count": 53
                 },
                 "arugula": {
                     "count": 20
                 },
                 "potatoes": {
-                    "count": 34
+                    "count": 38
                 },
                 "cucumbers": {
-                    "count": 22
+                    "count": 23
                 },
                 "brussels sprouts": {
-                    "count": 32
+                    "count": 33
                 }
             }
         }
