@@ -1112,7 +1112,7 @@ class MultiVectorSearchEncoderWrapper:
                 prompt_type=query_prompt_type,
                 **encode_kwargs,
             )
-        query_idx_to_id = {i: row["id"] for i, row in enumerate(queries)}
+        query_idx_to_id = dict(enumerate(queries["id"]))
 
         if top_ranked is not None:
             logger.info("Reranking pre-ranked documents with MaxSim...")
