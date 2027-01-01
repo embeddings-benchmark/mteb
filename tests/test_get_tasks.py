@@ -1,11 +1,16 @@
+import subprocess
+import sys
+
 import pytest
 
 import mteb
 from mteb import get_task, get_tasks
 from mteb.abstasks.abstask import AbsTask
+from mteb.abstasks.aggregate_task_metadata import AggregateTaskMetadata
 from mteb.abstasks.task_metadata import TaskType
 from mteb.filter_tasks import filter_tasks
-from mteb.get_tasks import _TASK_RENAMES, MTEBTasks
+from mteb.get_tasks import _TASK_RENAMES, _TASKS_REGISTRY, MTEBTasks
+from mteb.mocks.mock_tasks import MockAggregatedTask, MockRetrievalTask
 from mteb.types import Modalities
 
 pytestmark = pytest.mark.core
@@ -297,6 +302,37 @@ def test_get_tasks_privacy_filtering():
         assert (
             task.metadata.is_public is not False
         )  # None or True are both considered public
+
+
+def test_import_does_not_warn_about_beta_tasks():
+    result = subprocess.run(
+        [sys.executable, "-c", "import mteb"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "is currently in beta" not in result.stderr
+
+
+def test_beta_subtask_makes_aggregate_beta(monkeypatch):
+
+    class BetaTask(MockRetrievalTask):
+        metadata = MockRetrievalTask.metadata.model_copy(update={"is_beta": True})
+
+    class Aggregate(MockAggregatedTask):
+        metadata = AggregateTaskMetadata(
+            name="TestBetaAggregate",
+            description="An aggregate with one beta task.",
+            type="Retrieval",
+            main_score="ndcg_at_10",
+            eval_splits=["test"],
+            tasks=[MockRetrievalTask(), BetaTask()],
+        )
+
+    monkeypatch.setitem(_TASKS_REGISTRY, Aggregate.metadata.name, Aggregate)
+    with pytest.warns(UserWarning, match="TestBetaAggregate.*is currently in beta"):
+        task = get_task(Aggregate.metadata.name)
+    assert not filter_tasks([task], exclude_beta=True, exclude_aggregate=False)
 
 
 def test_get_tasks_warning_with_beta_tasks():

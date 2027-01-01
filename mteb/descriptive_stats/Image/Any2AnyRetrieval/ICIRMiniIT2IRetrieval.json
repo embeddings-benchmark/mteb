@@ -1,0 +1,61 @@
+{
+    "test": {
+        "num_samples": 14716,
+        "num_queries": 941,
+        "num_documents": 13775,
+        "number_of_characters": 18781,
+        "documents_text_statistics": null,
+        "documents_image_statistics": {
+            "min_image_width": 66,
+            "average_image_width": 417.76174228675137,
+            "max_image_width": 512,
+            "min_image_height": 51,
+            "average_image_height": 376.70656987295826,
+            "max_image_height": 512,
+            "unique_images": 13753,
+            "black_or_white_images": 0
+        },
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 18781,
+            "min_text_length": 4,
+            "average_text_length": 19.95855472901169,
+            "max_text_length": 59,
+            "unique_texts": 334
+        },
+        "queries_image_statistics": {
+            "min_image_width": 156,
+            "average_image_width": 462.99256110520724,
+            "max_image_width": 512,
+            "min_image_height": 137,
+            "average_image_height": 391.6503719447396,
+            "max_image_height": 512,
+            "unique_images": 524,
+            "black_or_white_images": 0
+        },
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 6873,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 7.3039319872476085,
+            "max_relevant_docs_per_query": 127,
+            "unique_relevant_docs": 3675,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 3505225,
+            "num_queries_without_candidates": 0,
+            "num_relevant_docs_not_in_top_ranked": 0,
+            "min_top_ranked_per_query": 3725,
+            "average_top_ranked_per_query": 3725.0,
+            "max_top_ranked_per_query": 3725,
+            "min_relevant_docs_in_top_ranked_per_query": 1,
+            "average_relevant_docs_in_top_ranked_per_query": 7.3039319872476085,
+            "max_relevant_docs_in_top_ranked_per_query": 127
+        }
+    }
+}

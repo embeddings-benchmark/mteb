@@ -39,6 +39,11 @@ class AbsTaskAggregate(AbsTask):
         self.tasks = self.metadata.tasks
         self.taskname_to_task = {task.metadata.name: task for task in self.tasks}
 
+    def _filter_subtask_results(
+        self, task_results: list[TaskResult]
+    ) -> list[TaskResult]:
+        return [tr for tr in task_results if tr.task_name in self.taskname_to_task]
+
     def task_results_to_scores(
         self, task_results: list[TaskResult]
     ) -> dict[str, Mapping[HFSubset, ScoresDict]]:
@@ -62,9 +67,7 @@ class AbsTaskAggregate(AbsTask):
             else [self.metadata.eval_langs]
         )
 
-        valid_task_results = [
-            tr for tr in task_results if tr.task_name in self.taskname_to_task
-        ]
+        valid_task_results = self._filter_subtask_results(task_results)
 
         provided_task_names = {tr.task_name for tr in valid_task_results}
         missing_tasks = set(self.taskname_to_task.keys()) - provided_task_names
@@ -108,6 +111,7 @@ class AbsTaskAggregate(AbsTask):
         Returns:
             A TaskResult object for the aggregate task.
         """
+        task_results = self._filter_subtask_results(task_results)
         eval_times = [
             tr.evaluation_time for tr in task_results if tr.evaluation_time is not None
         ]

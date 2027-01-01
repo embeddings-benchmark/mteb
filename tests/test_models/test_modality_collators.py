@@ -279,3 +279,12 @@ def test_video_with_unsupported_audio(encoder):
     assert sample["video"]["array"].equal(
         dataset[0]["video"].get_frames_at([0, 3]).data
     )
+
+
+def test_collate_keeps_one_list_per_row():
+    """A metadata column of lists, such as in Vidore2ESGReportsHLRetrieval, must not break batching."""
+    rows = {"text": ["a", "b"], "source_type": [["chart"], ["table", "text"]]}
+    (batch,) = DataLoader(
+        Dataset.from_dict(rows), batch_size=2, collate_fn=_custom_collate_fn
+    )
+    assert batch == rows
