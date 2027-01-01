@@ -96,6 +96,16 @@ class TestHammingScore:
         with pytest.raises(ValueError, match="Arrays must contain only binary values"):
             hamming_score([["invalid", "data"]], [[1, 0]])
 
+    def test_strided_labels_with_float_predictions(self):
+        y_true = np.array([[True, False, True], [False, False, False]])[:, ::2]
+        y_pred = np.array([[1.0, 0.5, 0.0], [0.0, 0.5, 0.0]])[:, ::2]
+        assert hamming_score(y_true, y_pred) == 0.75
+
+    @pytest.mark.parametrize("invalid", [0.5, np.nan])
+    def test_nonbinary_predictions(self, invalid: float):
+        with pytest.raises(ValueError, match="only binary values"):
+            hamming_score(np.array([[1, 0]]), np.array([[1.0, invalid]]))
+
     def test_mixed_performance_case(self):
         """Test hamming score with mixed performance across samples."""
         y_true = np.array([[0, 1, 0], [0, 1, 1], [1, 0, 1], [0, 0, 1]])
