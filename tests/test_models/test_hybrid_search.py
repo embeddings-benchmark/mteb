@@ -10,6 +10,7 @@ import mteb
 from mteb import HybridSearch
 from mteb.mocks.mock_tasks import MockRetrievalTask
 from mteb.models.hybrid_wrappers import fuse_dbsf, fuse_rrf
+from tests.mock_models import FixedResultsSearch
 
 
 def test_hybrid_search_init_and_meta():
@@ -133,6 +134,28 @@ def test_relative_score_fusion_logic():
     assert pytest.approx(fused["doc1"]) == 0.15
     assert pytest.approx(fused["doc2"]) == 0.325
     assert pytest.approx(fused["doc3"]) == 0.7
+
+
+def test_hybrid_search_distinguishes_missing_and_empty_results() -> None:
+    first = FixedResultsSearch({"q1": {}, "q2": {"doc": 1.0}})
+    second = FixedResultsSearch({"q1": {}})
+    hybrid = HybridSearch([first, second], fusion_strategy="rrf")
+
+    def search():
+        return hybrid.search(
+            queries=Dataset.from_dict({"id": ["q1", "q2"], "text": ["a", "b"]}),
+            task_metadata=MockRetrievalTask.metadata,
+            hf_split="test",
+            hf_subset="default",
+            top_k=1,
+            encode_kwargs={},
+        )
+
+    with pytest.raises(ValueError, match="Sub-model 2.*q2"):
+        search()
+
+    second.output["q2"] = {}
+    assert search() == {"q1": {}, "q2": {"doc": 0.5 / 61}}
 
 
 def test_hybrid_search_e2e_retrieval():

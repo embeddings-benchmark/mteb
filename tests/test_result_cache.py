@@ -50,6 +50,22 @@ def test_result_cache() -> None:
     assert result.task_name == "BornholmBitextMining", "Task name should match"
 
 
+@pytest.mark.parametrize("from_env", [False, True])
+def test_result_cache_expands_home(
+    from_env: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.setenv("MTEB_CACHE", "~/results")
+    monkeypatch.chdir(tmp_path)
+
+    cache = ResultCache() if from_env else ResultCache("~/results")
+
+    assert cache.cache_path == home / "results"
+    assert not (tmp_path / "~").exists()
+
+
 def test_get_cache_path() -> None:
     cache = ResultCache(cache_path=test_cache_path)
     paths = cache.get_cache_paths(require_model_meta=False, include_remote=False)
@@ -633,6 +649,29 @@ def test_download_from_remote_keeps_full_clone_and_branch(results_source):
     assert _git(repo, "rev-parse", "--is-shallow-repository") == "false"
     cache.download_from_remote(remote, revision="main")
     assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+
+
+def test_clear_cache_removes_downloaded_repository(results_source):
+    cache, remote, _ = results_source
+    cache.download_from_remote(remote)
+
+    cache.clear_cache()
+    assert not cache.cache_path.exists()
+
+
+def test_download_from_remote_keeps_unpushed_submission_branch(results_source):
+    cache, remote, old_revision = results_source
+    repo = cache.remote_repo_path
+    _git(cache.cache_path, "clone", remote, str(repo))
+    _git(repo, "config", "user.email", "test@mteb.com")
+    _git(repo, "config", "user.name", "MTEB Test")
+    _git(repo, "checkout", "-b", "mteb-results-1", old_revision)
+    submission = _git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "results")
+    _git(repo, "reset", submission)
+
+    cache.download_from_remote(remote)
+    assert _git(repo, "rev-parse", "mteb-results-1") == submission
+    assert (repo / "README.md").read_text(encoding="utf-8") == "latest"
 
 
 def _setup_test_model_results(cache_path: Path) -> tuple[ModelMeta, list[str]]:

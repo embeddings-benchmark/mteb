@@ -5,9 +5,8 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class NanoSCIDOCSRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="NanoSCIDOCSRetrieval",
-        description="NanoFiQA2018 is a smaller subset of "
-        "SciDocs, a new evaluation benchmark consisting of seven document-level tasks ranging from citation"
-        " prediction, to document classification and recommendation.",
+        description="NanoSCIDOCS is a subset of SCIDOCS for citation retrieval. "
+        "Given a paper title, retrieve the abstracts of papers it cites.",
         reference="https://allenai.org/data/scidocs",
         dataset={
             "path": "mteb/NanoSCIDOCSRetrieval",

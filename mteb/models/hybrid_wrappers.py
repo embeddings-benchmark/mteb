@@ -225,8 +225,13 @@ class HybridSearch:
         fused_results: RetrievalOutputType = {}
         for qid in queries["id"]:
             query_scores_list = []
-            for res in all_results:
-                query_scores_list.append(res.get(qid, {}))
+            for model_index, res in enumerate(all_results, start=1):
+                if qid not in res:
+                    raise ValueError(
+                        f"Sub-model {model_index} returned no entry for query {qid!r}. "
+                        "Return an empty dict for a query with no results."
+                    )
+                query_scores_list.append(res[qid])
 
             fused_query_scores = self.fuse(query_scores_list)
 
