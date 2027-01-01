@@ -248,7 +248,7 @@ from .giga_speech import (
     GigaSpeechT2ARetrieval,
     GigaSpeechT2ARetrievalV2,
 )
-from .gl_dv2_i2i_retrieval import GLDv2I2IRetrieval
+from .gl_dv2_i2i_retrieval import GLDv2I2IRetrieval, GLDv2MiniI2IRetrieval
 from .gl_dv2_i2t_retrieval import GLDv2I2TRetrieval
 from .gov_report_retrieval import GovReportRetrieval
 from .greatest_hits_retrieval import GreatestHitsA2VRetrieval, GreatestHitsV2ARetrieval
@@ -358,7 +358,7 @@ from .mathlib_qr_retrieval import MathlibQRRetrieval
 from .medical_qa_retrieval import MedicalQARetrieval
 from .memotion_i2t_retrieval import MemotionI2TRetrieval
 from .memotion_t2i_retrieval import MemotionT2IRetrieval
-from .met_i2i_retrieval import METI2IRetrieval
+from .met_i2i_retrieval import METI2IRetrieval, METVisitorPhotosI2IRetrieval
 from .miao_retrieval import MIAOA2IRetrieval, MIAOI2ARetrieval
 from .ml_questions import MLQuestionsRetrieval
 from .mm_long_bench_doc_retrieval import MMLongBenchDocRetrieval
@@ -854,6 +854,7 @@ __all__ = [
     "FoleyBenchVT2ARetrieval",
     "GLDv2I2IRetrieval",
     "GLDv2I2TRetrieval",
+    "GLDv2MiniI2IRetrieval",
     "GigaSpeechA2TRetrieval",
     "GigaSpeechA2TRetrievalV2",
     "GigaSpeechT2ARetrieval",
@@ -930,6 +931,7 @@ __all__ = [
     "MACST2ARetrieval",
     "MACST2ARetrievalV2",
     "METI2IRetrieval",
+    "METVisitorPhotosI2IRetrieval",
     "MIAOA2IRetrieval",
     "MIAOI2ARetrieval",
     "MLQuestionsRetrieval",
