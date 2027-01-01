@@ -50,6 +50,7 @@ class AggregateTaskMetadata(TaskMetadata):
         prompt: An aggregate task does not have a prompt, thus this value is always None.
         dataset: The dataset for the aggregated task is specified in its tasks.
             The aggregate task thus only specified the revision and uses a placeholder path.
+        is_beta: True if the aggregate itself or any of its tasks is in beta.
         tasks: A list of tasks, the majority of the metadata is described within its tasks.
         eval_splits: The splits of the tasks used for evaluation.
     """
@@ -74,6 +75,7 @@ class AggregateTaskMetadata(TaskMetadata):
 
     @model_validator(mode="after")
     def _compute_unfilled_cases(self) -> Self:
+        self.is_beta = self.is_beta or any(task.metadata.is_beta for task in self.tasks)
         if not self.eval_langs:
             self.eval_langs = self._compute_eval_langs()
         if not self.date:

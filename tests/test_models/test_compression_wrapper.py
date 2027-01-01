@@ -11,7 +11,9 @@ import mteb
 from mteb import AbsTask, EncoderProtocol, TaskMetadata
 from mteb.mocks import MOCK_TASK_TEST_GRID_MONOLINGUAL
 from mteb.models import CachedEmbeddingWrapper, CompressionWrapper
+from mteb.similarity_functions import cos_sim, dot_score
 from mteb.types import OutputDType
+from tests.mock_models import RandomMultiVectorEncoder
 
 task_metadata = TaskMetadata(
     name="DummyTask",
@@ -78,8 +80,8 @@ def test_bf16_compression():
     [OutputDType.INT8, OutputDType.UINT8, OutputDType.INT4, OutputDType.UINT4],
 )
 def test_integer_compression_single_input(level: OutputDType):
-    model = mteb.get_model("mteb/baseline-random-encoder")
-    wrapper = CompressionWrapper(model, level)
+    model = mteb.get_model("mteb/baseline-random-encoder", dtype=np.float64)
+    wrapper = CompressionWrapper(model, level, (0.25, 0.75))
     inputs = DataLoader(Dataset.from_dict({"text": ["hello world"]}))
 
     with pytest.warns(UserWarning, match="Parameters are likely unstable"):
@@ -90,6 +92,7 @@ def test_integer_compression_single_input(level: OutputDType):
             hf_subset="test",
         )
 
+    assert embeddings.dtype == torch.float32
     assert torch.isfinite(embeddings).all()
 
 
@@ -146,17 +149,38 @@ def test_integer_compression_single_input_is_unchanged(level: OutputDType):
     torch.testing.assert_close(quantized, embeddings)
 
 
-def test_binary_compression():
+def test_binary_compression_scores_follow_hamming_distance():
     model = mteb.get_model("mteb/baseline-random-encoder")
     wrapper = CompressionWrapper(model, OutputDType.BINARY)
-    embeddings = wrapper.encode(
-        task_texts,
-        task_metadata=task_metadata,
-        hf_split="test",
-        hf_subset="test",
+    embeddings = torch.tensor([[0.3, -0.2], [-0.1, -0.4], [-0.2, 0.5]])
+    bits = (embeddings > 0).float()
+    hamming = torch.cdist(bits, bits, p=0)
+    quantized = wrapper._quantize_embeddings(embeddings)
+
+    torch.testing.assert_close(dot_score(quantized, quantized), 2 - 2 * hamming)
+    torch.testing.assert_close(cos_sim(quantized, quantized), 1 - hamming)
+
+
+def test_binary_compression_max_sim_ignores_padding():
+    baseline = mteb.get_model("mteb/baseline-random-colbert", num_tokens=(3, 12))
+    model = RandomMultiVectorEncoder(baseline)
+    assert isinstance(model, EncoderProtocol)
+    wrapper = CompressionWrapper(model, OutputDType.BINARY)
+    inputs = DataLoader(Dataset.from_dict({"text": ["a", "b", "c", "d", "e"]}))
+    docs = wrapper.encode(
+        inputs, task_metadata=task_metadata, hf_split="test", hf_subset="test"
     )
-    assert torch.max(embeddings) <= 1
-    assert torch.min(embeddings) >= 0
+    assert isinstance(docs, list)
+    assert len({len(doc) for doc in docs}) > 1
+    padded = wrapper._quantize_embeddings(
+        torch.nn.utils.rnn.pad_sequence(docs, batch_first=True)
+    )
+    expected = torch.tensor([-doc.numel() for doc in docs], dtype=torch.float32)
+    torch.testing.assert_close(
+        wrapper.similarity([-d for d in docs], docs).diagonal(), expected
+    )
+    torch.testing.assert_close(wrapper.similarity(-padded, padded).diagonal(), expected)
+    torch.testing.assert_close(wrapper.similarity_pairwise(-padded, padded), expected)
 
 
 @pytest.mark.parametrize("margins", [(-0.1, 0.7), (0.1, 1.3), (0.2, 0.1)])
@@ -233,7 +257,6 @@ def test_compression_wraps_cached_encoder(tmp_path: Path):
         (torch.bfloat16, "cpu", torch.float32),
         (torch.float32, "cpu", torch.float32),
         (torch.float64, "cpu", torch.float64),
-        (np.float64, "cpu", torch.float32),
         pytest.param(
             torch.float32,
             "cuda",
@@ -244,24 +267,14 @@ def test_compression_wraps_cached_encoder(tmp_path: Path):
         ),
     ],
 )
-def test_integer_compression_clipping(dtype, device, expected_dtype, monkeypatch):
+def test_integer_compression_clipping(dtype, device, expected_dtype):
     model = mteb.get_model("mteb/baseline-random-encoder")
-    inputs = DataLoader(Dataset.from_dict({"text": ["a", "b", "c", "d", "e"]}))
-    values = [[-200.0], [0.0], [127.0], [255.0], [500.0]]
-    if dtype is np.float64:
-        embeddings = np.array(values, dtype=dtype)
-    else:
-        embeddings = torch.tensor(values, dtype=dtype, device=device)
-    monkeypatch.setattr(model, "encode", lambda *args, **kwargs: embeddings)
     wrapper = CompressionWrapper(model, OutputDType.UINT8, (0.25, 0.75))
-
+    embeddings = torch.tensor(
+        [[-200.0], [0.0], [127.0], [255.0], [500.0]], dtype=dtype, device=device
+    )
     with pytest.warns(UserWarning, match="Parameters are likely unstable"):
-        quantized = wrapper.encode(
-            inputs,
-            task_metadata=task_metadata,
-            hf_split="test",
-            hf_subset="test",
-        )
+        quantized = wrapper._quantize_embeddings(embeddings)
 
     expected = torch.tensor(
         [[0], [0], [127], [255], [255]], dtype=expected_dtype, device=device

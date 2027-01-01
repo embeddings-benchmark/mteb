@@ -44,3 +44,22 @@ class MIPRIT2ITRetrieval(AbsTaskRetrieval):
 }
 """,
     )
+
+
+class MIPRMiniIT2ITRetrieval(AbsTaskRetrieval):
+    metadata = MIPRIT2ITRetrieval.metadata.model_copy(
+        update={
+            "name": "MIPRMiniIT2ITRetrieval",
+            "description": (
+                "A smaller version of MIPRIT2ITRetrieval. Given a photo of a situation and "
+                "a question in Chinese that states a need, find the Taobao products (image "
+                "and title) that meet it. It has 700 random queries, all their relevant "
+                "products and random other products, 8,000 in total."
+            ),
+            "dataset": {
+                "path": "mteb/MIPRMiniIT2ITRetrieval",
+                "revision": "a4144c9114a9f4f110aa58c19bb965a5163300be",
+            },
+            "adapted_from": ["MIPRIT2ITRetrieval"],
+        }
+    )
