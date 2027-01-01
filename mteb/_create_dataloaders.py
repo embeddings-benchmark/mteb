@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import warnings
 from typing import TYPE_CHECKING, Any, cast
@@ -205,6 +206,45 @@ def _unique_text_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
     return list(first_rows.values()), [positions[text] for text in texts]
 
 
+def _unique_rows(dataset: Dataset) -> tuple[list[int], list[int]]:
+    """Find the first row of each distinct input of any modality, so that each input can be encoded once.
+
+    Images, audio and videos are compared by their stored bytes, without decoding them.
+
+    Args:
+        dataset: A dataset with only the columns that the model reads.
+
+    Returns:
+        The first row of each distinct input, in order, and each row's position among those rows.
+    """
+    import datasets
+
+    media_features = tuple(
+        feature
+        for name in ("Audio", "Image", "Video")
+        if isinstance(feature := getattr(datasets, name, None), type)
+    )
+    features = dataset.features
+    is_media = [isinstance(features[c], media_features) for c in dataset.column_names]
+    first_rows: dict[bytes, int] = {}
+    positions: list[int] = []
+    for batch in dataset.with_format("arrow").iter(batch_size=32):
+        for row in range(batch.num_rows):
+            digest = hashlib.sha256()
+            for column, media in zip(batch.columns, is_media, strict=True):
+                value = column[row]
+                if media and value.is_valid and value["bytes"].is_valid:
+                    digest.update(b"B")
+                    content = value["bytes"].as_buffer()
+                else:
+                    digest.update(b"R")
+                    content = repr(value.as_py()).encode()
+                digest.update(hashlib.sha256(content).digest())
+            positions.append(first_rows.setdefault(digest.digest(), len(positions)))
+    unique = {row: i for i, row in enumerate(first_rows.values())}
+    return list(unique), [unique[row] for row in positions]
+
+
 def _transform_image_to_rgb(image: Any) -> Any:  # noqa: ANN401
     """Convert PIL images to RGB and leave other inputs unchanged."""
     from PIL import Image as PILImage
@@ -235,6 +275,7 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
     """Custom collate function for DataLoader.
 
     - For the "image", "conversation" key, leave the images as a list (to avoid stacking errors).
+    - For columns that hold a list per row, keep one list per row (the lists can have different lengths).
     - For other keys, use the default collate.
 
     Args:
@@ -247,7 +288,7 @@ def _custom_collate_fn(batch: list[dict[str, Any]]) -> BatchedInput:
 
     collated = {}
     for key in batch[0]:
-        if key in (  # noqa: PLR6201
+        if isinstance(batch[0][key], list) or key in (  # noqa: PLR6201
             "image",  # images can be with different sizes
             "conversation",  # conversations are lists of varying lengths
             "audio",  # audio can have different lengths

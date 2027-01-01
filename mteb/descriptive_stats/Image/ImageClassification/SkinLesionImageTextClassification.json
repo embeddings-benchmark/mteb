@@ -1,0 +1,100 @@
+{
+    "test": {
+        "num_samples": 612,
+        "samples_in_train": 0,
+        "text_statistics": {
+            "total_text_length": 77371,
+            "min_text_length": 107,
+            "average_text_length": 126.42320261437908,
+            "max_text_length": 139,
+            "unique_texts": 438
+        },
+        "image_statistics": {
+            "min_image_width": 167,
+            "average_image_width": 635.1699346405229,
+            "max_image_width": 768,
+            "min_image_height": 167,
+            "average_image_height": 635.1813725490196,
+            "max_image_height": 768,
+            "unique_images": 612,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 6,
+            "labels": {
+                "actinic keratosis": {
+                    "count": 239
+                },
+                "basal cell carcinoma": {
+                    "count": 189
+                },
+                "seborrheic keratosis": {
+                    "count": 76
+                },
+                "melanoma": {
+                    "count": 13
+                },
+                "nevus": {
+                    "count": 58
+                },
+                "squamous cell carcinoma": {
+                    "count": 37
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 1223,
+        "samples_in_train": null,
+        "text_statistics": {
+            "total_text_length": 155038,
+            "min_text_length": 107,
+            "average_text_length": 126.76860179885527,
+            "max_text_length": 139,
+            "unique_texts": 834
+        },
+        "image_statistics": {
+            "min_image_width": 172,
+            "average_image_width": 650.6132461161079,
+            "max_image_width": 768,
+            "min_image_height": 172,
+            "average_image_height": 650.64758789861,
+            "max_image_height": 768,
+            "unique_images": 1223,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 6,
+            "labels": {
+                "seborrheic keratosis": {
+                    "count": 151
+                },
+                "basal cell carcinoma": {
+                    "count": 379
+                },
+                "actinic keratosis": {
+                    "count": 477
+                },
+                "squamous cell carcinoma": {
+                    "count": 73
+                },
+                "nevus": {
+                    "count": 117
+                },
+                "melanoma": {
+                    "count": 26
+                }
+            }
+        }
+    }
+}

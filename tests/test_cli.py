@@ -209,10 +209,20 @@ def test_create_meta(tmp_path: Path):
         )
 
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 
@@ -316,10 +326,22 @@ def test_create_meta_from_existing(  # noqa: PLR0914
         )
     assert readme_output == gold_readme
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --from-existing {existing_readme.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--from-existing",
+        existing_readme.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 

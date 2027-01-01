@@ -9,6 +9,7 @@ import numpy as np
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import (
+    _unique_rows,
     _unique_text_rows,
     create_dataloader,
 )
@@ -479,15 +480,16 @@ class SearchEncoderWrapper:
             num_proc=num_proc,
             **encode_kwargs,
         )
-        # Encode each distinct query text once, after instructions have been appended to it
+        # Encode each distinct prepared query once (with instructions applied).
         query_positions = None
+        prepared_queries = cast("Dataset", queries_dataloader.dataset)
         if task_metadata.get_modalities(PromptType.query) == ["text"]:
-            query_rows, positions = _unique_text_rows(
-                cast("Dataset", queries_dataloader.dataset)
-            )
-            if len(query_rows) < len(positions):
-                queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
-                query_positions = positions
+            query_rows, positions = _unique_text_rows(prepared_queries)
+        else:
+            query_rows, positions = _unique_rows(prepared_queries.remove_columns("id"))
+        if len(query_rows) < len(positions):
+            queries_dataloader = _select_loader_rows(queries_dataloader, query_rows)
+            query_positions = positions
 
         with timer("Encoding queries", split=hf_split, subset=hf_subset):
             query_embeddings = self.model.encode(

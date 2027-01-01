@@ -256,6 +256,10 @@ INSTRUCTOR_BASE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the Coronavirus question for retrieving supporting documents: ",
         "document": "Represent the Coronavirus document for retrieval: ",
     },
+    "TRECCOVIDHardNegatives": {
+        "query": "Represent the Coronavirus question for retrieving supporting documents: ",
+        "document": "Represent the Coronavirus document for retrieval: ",
+    },
     "Touche2020": {
         "query": "Represent a question: ",
         "document": "Represent an argument: ",
@@ -442,6 +446,10 @@ INSTRUCTOR_LARGE_PROMPTS: dict[str, str | dict[str, str]] = {
         "query": "Represent the Coronavirus question for retrieving supporting documents: ",
         "document": "Represent the Coronavirus document for retrieval: ",
     },
+    "TRECCOVIDHardNegatives": {
+        "query": "Represent the Coronavirus question for retrieving supporting documents: ",
+        "document": "Represent the Coronavirus document for retrieval: ",
+    },
     "Touche2020": {
         "query": "Represent a question: ",
         "document": "Represent an argument: ",
@@ -625,6 +633,10 @@ INSTRUCTOR_XL_PROMPTS: dict[str, str | dict[str, str]] = {
     "SummEval": "Represent the news statement for retrieval: ",
     "SummEvalSummarization.v2": "Represent the news statement for retrieval: ",
     "TRECCOVID": {
+        "query": "Represent the Coronavirus questions to retrieve a supporting document: ",
+        "document": "Represent the Coronavirus documents for retrieval: ",
+    },
+    "TRECCOVIDHardNegatives": {
         "query": "Represent the Coronavirus questions to retrieve a supporting document: ",
         "document": "Represent the Coronavirus documents for retrieval: ",
     },
