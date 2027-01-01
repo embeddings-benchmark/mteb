@@ -13,7 +13,7 @@ class ExplainerClipI2VARetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/ExplainerClipI2VARetrieval",
-            "revision": "08f66d73008f43065b9e3c3a18eae4b53bce06d4",
+            "revision": "3fad056385d67eed80478b5d267341bbe04bf67b",
         },
         category="i2va",
         modalities=["image", "video", "audio"],
@@ -49,7 +49,7 @@ class ExplainerClipVA2IRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/ExplainerClipVA2IRetrieval",
-            "revision": "2940e0beb8a535f09b17e7b49d644dc453834e51",
+            "revision": "dad82da01728403aa6a272c58333e16ecfbccf71",
         },
         category="va2i",
         modalities=["video", "audio", "image"],
