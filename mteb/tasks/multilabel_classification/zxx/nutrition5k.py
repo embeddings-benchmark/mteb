@@ -14,7 +14,7 @@ class Nutrition5kFoodMultilabelClassification(AbsTaskMultilabelClassification):
         reference="https://github.com/google-research-datasets/Nutrition5k",
         dataset={
             "path": "mteb/Nutrition5kFoodMultilabelClassification",
-            "revision": "73d25bd61220b05943afff657d7c7116bf72cb6f",
+            "revision": "b4a3b5558012b1e802f9365a76bc7ec4d547b16a",
         },
         type="ImageClassification",
         category="i2c",

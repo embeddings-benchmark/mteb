@@ -17,7 +17,7 @@
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.025278810408922,
+            "average_label_per_text": 2.062453531598513,
             "max_labels_per_text": 7,
             "unique_labels": 32,
             "labels": {
@@ -46,7 +46,7 @@
                     "count": 84
                 },
                 "scrambled eggs": {
-                    "count": 113
+                    "count": 122
                 },
                 "sweet potato": {
                     "count": 133
@@ -82,7 +82,7 @@
                     "count": 155
                 },
                 "spinach": {
-                    "count": 54
+                    "count": 80
                 },
                 "broccoli": {
                     "count": 167
@@ -103,7 +103,7 @@
                     "count": 109
                 },
                 "potatoes": {
-                    "count": 96
+                    "count": 111
                 },
                 "brussels sprouts": {
                     "count": 61
@@ -138,7 +138,7 @@
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.076056338028169,
+            "average_label_per_text": 2.0985915492957745,
             "max_labels_per_text": 7,
             "unique_labels": 32,
             "labels": {
@@ -188,7 +188,7 @@
                     "count": 33
                 },
                 "scrambled eggs": {
-                    "count": 53
+                    "count": 56
                 },
                 "pizza": {
                     "count": 64
@@ -200,7 +200,7 @@
                     "count": 36
                 },
                 "spinach": {
-                    "count": 27
+                    "count": 29
                 },
                 "beef": {
                     "count": 28
@@ -230,7 +230,7 @@
                     "count": 20
                 },
                 "potatoes": {
-                    "count": 23
+                    "count": 34
                 },
                 "cucumbers": {
                     "count": 22

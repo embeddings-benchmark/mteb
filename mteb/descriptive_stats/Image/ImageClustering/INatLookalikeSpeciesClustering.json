@@ -1,15 +1,15 @@
 {
     "test": {
-        "num_samples": 2400,
+        "num_samples": 2399,
         "text_statistics": null,
         "image_statistics": {
             "min_image_width": 274,
-            "average_image_width": 642.7333333333333,
+            "average_image_width": 642.8211754897874,
             "max_image_width": 768,
             "min_image_height": 320,
-            "average_image_height": 690.6945833333333,
+            "average_image_height": 690.6623593163819,
             "max_image_height": 768,
-            "unique_images": 2400,
+            "unique_images": 2399,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
@@ -219,7 +219,7 @@
                     "count": 30
                 },
                 "Podarcis siculus": {
-                    "count": 30
+                    "count": 29
                 },
                 "Pieris rapae": {
                     "count": 30
