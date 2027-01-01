@@ -327,7 +327,7 @@ class Shot2Story20KMiniV2ARetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Shot2Story20KMiniV2ARetrieval",
         description=(
-            "Match 1,000 silent video clips to their audio tracks. The clips last 10.0 to 12.2 "
+            "Match 1,000 video clips to their audio tracks. The clips last 10.0 to 12.2 "
             "seconds, to reduce matching by length."
         ),
         reference="https://arxiv.org/abs/2312.10300",
