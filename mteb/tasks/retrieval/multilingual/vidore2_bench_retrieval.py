@@ -15,7 +15,7 @@ class Vidore2ESGReportsRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Vidore2ESGReportsRetrieval",
         description="Retrieve associated pages according to questions.",
-        reference="https://arxiv.org/pdf/2407.01449",
+        reference="https://arxiv.org/pdf/2505.17166",
         dataset={
             "path": "mteb/Vidore2ESGReportsRetrieval",
             "revision": "bc9973be54a3d906420b87479ebae493fcc18805",
@@ -49,7 +49,7 @@ class Vidore2EconomicsReportsRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Vidore2EconomicsReportsRetrieval",
         description="Retrieve associated pages according to questions.",
-        reference="https://arxiv.org/pdf/2407.01449",
+        reference="https://arxiv.org/pdf/2505.17166",
         dataset={
             "path": "mteb/Vidore2EconomicsReportsRetrieval",
             "revision": "36a169018cb0538920ba763d5a2c262947d2fd39",
@@ -83,7 +83,7 @@ class Vidore2BioMedicalLecturesRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Vidore2BioMedicalLecturesRetrieval",
         description="Retrieve associated pages according to questions.",
-        reference="https://arxiv.org/pdf/2407.01449",
+        reference="https://arxiv.org/pdf/2505.17166",
         dataset={
             "path": "mteb/Vidore2BioMedicalLecturesRetrieval",
             "revision": "e66f7e7a63cf5cf0f542a5e912e72e37aa1c905a",
@@ -117,7 +117,7 @@ class Vidore2ESGReportsHLRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="Vidore2ESGReportsHLRetrieval",
         description="Retrieve associated pages according to questions.",
-        reference="https://arxiv.org/pdf/2407.01449",
+        reference="https://arxiv.org/pdf/2505.17166",
         dataset={
             "path": "mteb/Vidore2ESGReportsHLRetrieval",
             "revision": "33946fc1f4f03be38b80d512a8e988b1c5f41e8c",

@@ -76,26 +76,40 @@ class SparseCache(_RaggedCacheBase):
         """Add the non-zero entries of each vector (a 2D sparse or dense array) to the cache."""
         import torch
 
-        if vectors.ndim == 1:
-            vectors = vectors[None, :]
+        if vectors.ndim == 1 and len(item) == 1:
+            vectors = (
+                vectors.unsqueeze(0)
+                if isinstance(vectors, torch.Tensor)
+                else vectors[None, :]
+            )
+        if vectors.ndim != 2 or len(vectors) != len(item):
+            msg = f"Expected one row of vectors per item, got shape {vectors.shape} for {len(item)} items."
+            raise ValueError(msg)
+        if not item:
+            return
+        dim = int(vectors.shape[1])
+        if not dim:
+            msg = f"Cannot add vectors of dimension {dim} to a cache with dimension {self.vector_dim}."
+            raise ValueError(msg)
         is_sparse = isinstance(vectors, torch.Tensor) and vectors.is_sparse
-        if self.vector_dim is None:
-            self.vector_dim = int(vectors.shape[1])
-            self.is_sparse = is_sparse
-        elif self.is_sparse != is_sparse:
-            raise ValueError(
-                f"SparseCache in {self.directory} stores {'sparse' if self.is_sparse else 'dense'} "
-                f"vectors, but {'sparse' if is_sparse else 'dense'} vectors were added."
-            )
-        elif vectors.shape[1] != self.vector_dim:
-            raise ValueError(
-                f"SparseCache in {self.directory} stores vectors of dimension {self.vector_dim}, "
-                f"but vectors of dimension {vectors.shape[1]} were added."
-            )
+        if self.vector_dim is not None:
+            if self.is_sparse != is_sparse:
+                raise ValueError(
+                    f"SparseCache in {self.directory} stores {'sparse' if self.is_sparse else 'dense'} "
+                    f"vectors, but {'sparse' if is_sparse else 'dense'} vectors were added."
+                )
+            if dim != self.vector_dim:
+                raise ValueError(
+                    f"SparseCache in {self.directory} stores vectors of dimension {self.vector_dim}, "
+                    f"but vectors of dimension {dim} were added."
+                )
 
         positions, hashes = self._new_items(item)
         if positions:
             entries, lengths = self._nonzero_entries(vectors, positions)
+            if self.vector_dim is None:
+                self.vector_dim = dim
+                self.is_sparse = is_sparse
             self._append_items(hashes, entries, lengths)
 
     def get_vector(

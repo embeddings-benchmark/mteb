@@ -201,6 +201,10 @@ GIGA_task_prompts = {
         "query": "Given a medical query, retrieve documents that answer the query",
         "document": "",
     },
+    "TRECCOVIDHardNegatives": {
+        "query": "Given a medical query, retrieve documents that answer the query",
+        "document": "",
+    },
     "Touche2020": {
         "query": "Given a question, retrieve detailed and persuasive arguments that answer the question",
         "document": "",
@@ -373,6 +377,10 @@ GIGA_task_prompts = {
         "query": "Given a question on COVID-19, retrieve news articles that answer the question",
         "document": "",
     },
+    "CovidRetrievalHardNegatives": {
+        "query": "Given a question on COVID-19, retrieve news articles that answer the question",
+        "document": "",
+    },
     "Core17InstructionRetrieval": {
         "query": "Retrieval the relevant passage for the given query with conditions",
         "document": "",
@@ -527,9 +535,10 @@ giga_embeddings_10b_a1_8b = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=True,
     training_datasets=None,
-    adapted_from="https://huggingface.co/ai-sage/GigaChat3-10B-A1.8B-base",
+    adapted_from="ai-sage/GigaChat3-10B-A1.8B-base",
     modalities=["text"],
     model_type=["dense"],
     citation=None,
     contacts=None,
+    extra_requirements_groups=["transformers>=5.13,<5.20"],
 )

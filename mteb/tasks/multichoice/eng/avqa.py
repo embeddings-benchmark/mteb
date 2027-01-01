@@ -13,7 +13,7 @@ class AVQAVideoCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="AVQAVideoCentricQA",
         description="AVQA is an audio-visual question answering benchmark requiring models to understand both the audio and visual content of videos to answer questions. Each example pairs a video with a question and multiple candidate answers. The task is formulated as multiple-choice retrieval: given the (video, question) pair, retrieve the correct candidate. Used the test QA split keyed by (video, question) (~921 examples).",
-        reference="https://arxiv.org/abs/2207.10489",
+        reference="https://doi.org/10.1145/3503161.3548291",
         dataset={
             "path": "mteb/AVQA_val",
             "revision": "91c54bcc1debe3a468ff705ce98ac5e34712fd77",
@@ -86,7 +86,7 @@ class AVQAVideoAudioCentricQA(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="AVQAVideoAudioCentricQA",
         description="AVQA is an audio-visual question answering benchmark requiring models to understand both the audio and visual content of videos to answer questions. Each example pairs a video with audio and a question and multiple candidate answers. The task is formulated as multiple-choice retrieval: given the (video, audio, question) tuple, retrieve the correct candidate. Used the test QA split keyed by (video, question) (~921 examples).",
-        reference="https://arxiv.org/abs/2207.10489",
+        reference="https://doi.org/10.1145/3503161.3548291",
         dataset={
             "path": "mteb/AVQA_val",
             "revision": "91c54bcc1debe3a468ff705ce98ac5e34712fd77",

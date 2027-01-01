@@ -245,7 +245,7 @@ def vista_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
                 )
             raise ValueError
 
-    return VisualizedBGEWrapper(model_name, **kwargs)
+    return VisualizedBGEWrapper(**kwargs)
 
 
 vista_training_datasets = set(
@@ -255,6 +255,7 @@ vista_training_datasets = set(
 visualized_bge_base = ModelMeta(
     loader=vista_loader,
     loader_kwargs=dict(
+        model_name_bge="BAAI/bge-base-en-v1.5",
         model_weight="visualized_base_en_V1.5.pth",
         image_tokens_num=196,
     ),
@@ -284,6 +285,7 @@ visualized_bge_base = ModelMeta(
 visualized_bge_m3 = ModelMeta(
     loader=vista_loader,
     loader_kwargs=dict(
+        model_name_bge="BAAI/bge-m3",
         model_weight="visualized_m3.pth",
         image_tokens_num=256,
     ),

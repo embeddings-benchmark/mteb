@@ -1,0 +1,56 @@
+{
+    "test": {
+        "num_samples": 753975,
+        "num_queries": 1883,
+        "num_documents": 752092,
+        "number_of_characters": 37650,
+        "documents_text_statistics": null,
+        "documents_image_statistics": {
+            "min_image_width": 174,
+            "average_image_width": 495.23579429112397,
+            "max_image_width": 11366,
+            "min_image_height": 200,
+            "average_image_height": 440.30584556144726,
+            "max_image_height": 10080,
+            "unique_images": 659981,
+            "black_or_white_images": 10
+        },
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": {
+            "total_text_length": 37650,
+            "min_text_length": 4,
+            "average_text_length": 19.994689325544343,
+            "max_text_length": 59,
+            "unique_texts": 334
+        },
+        "queries_image_statistics": {
+            "min_image_width": 211,
+            "average_image_width": 1241.4614976101966,
+            "max_image_width": 6016,
+            "min_image_height": 150,
+            "average_image_height": 1050.9468932554435,
+            "max_image_height": 6016,
+            "unique_images": 695,
+            "black_or_white_images": 0
+        },
+        "queries_audio_statistics": null,
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 16251,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 8.630377057886351,
+            "max_relevant_docs_per_query": 127,
+            "unique_relevant_docs": 3675,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": {
+            "num_top_ranked": 6568265,
+            "min_top_ranked_per_query": 960,
+            "average_top_ranked_per_query": 3488.1917153478494,
+            "max_top_ranked_per_query": 10088
+        }
+    }
+}

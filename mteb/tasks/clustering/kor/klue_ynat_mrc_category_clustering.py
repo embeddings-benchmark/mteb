@@ -8,7 +8,7 @@ class KlueYnatMrcCategoryClustering(AbsTaskClusteringLegacy):
         description="this dataset is a processed and redistributed version of the KLUE-Ynat & KLUE-MRC  dataset. News_category: IT/Science, Sports, Media/Culture, Ecomomy/Finance, Real Estate",
         reference="https://huggingface.co/datasets/on-and-on/clustering_klue_mrc_ynat_title",
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["kor-Hang"],

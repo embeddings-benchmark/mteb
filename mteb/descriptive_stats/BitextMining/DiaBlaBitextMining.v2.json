@@ -1,0 +1,61 @@
+{
+    "test": {
+        "num_samples": 10888,
+        "number_of_characters": 1016670,
+        "unique_pairs": 10885,
+        "sentence1_statistics": {
+            "total_text_length": 508335,
+            "min_text_length": 4,
+            "average_text_length": 46.687637766348274,
+            "max_text_length": 250,
+            "unique_texts": 10885
+        },
+        "sentence2_statistics": {
+            "total_text_length": 508335,
+            "min_text_length": 4,
+            "average_text_length": 46.687637766348274,
+            "max_text_length": 250,
+            "unique_texts": 10885
+        },
+        "hf_subset_descriptive_stats": {
+            "fr-en": {
+                "num_samples": 5444,
+                "number_of_characters": 508335,
+                "unique_pairs": 5444,
+                "sentence1_statistics": {
+                    "total_text_length": 272260,
+                    "min_text_length": 4,
+                    "average_text_length": 50.01102130786187,
+                    "max_text_length": 250,
+                    "unique_texts": 5444
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 236075,
+                    "min_text_length": 4,
+                    "average_text_length": 43.36425422483468,
+                    "max_text_length": 213,
+                    "unique_texts": 5444
+                }
+            },
+            "en-fr": {
+                "num_samples": 5444,
+                "number_of_characters": 508335,
+                "unique_pairs": 5444,
+                "sentence1_statistics": {
+                    "total_text_length": 236075,
+                    "min_text_length": 4,
+                    "average_text_length": 43.36425422483468,
+                    "max_text_length": 213,
+                    "unique_texts": 5444
+                },
+                "sentence2_statistics": {
+                    "total_text_length": 272260,
+                    "min_text_length": 4,
+                    "average_text_length": 50.01102130786187,
+                    "max_text_length": 250,
+                    "unique_texts": 5444
+                }
+            }
+        }
+    }
+}

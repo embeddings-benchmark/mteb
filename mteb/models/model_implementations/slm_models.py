@@ -110,12 +110,13 @@ class SLMBaseWrapper(AbsEncoder):
             image_embeddings = self.get_image_embeddings(inputs, **kwargs)
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -401,7 +402,7 @@ slm_collfm2_450m = ModelMeta(
     memory_usage_mb=860,
     max_tokens=32768,
     embed_dim=128,
-    license="https://huggingface.co/LiquidAI/LFM2-VL-450M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2-VL-450M/blob/d355d88bf86e5c7054230232120e573ca2238286/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,

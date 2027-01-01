@@ -60,4 +60,5 @@ geoembedding = ModelMeta(
         "STSBenchmark",
         "StackOverflowDupQuestions",
     },
+    extra_requirements_groups=["transformers<4.52"],
 )

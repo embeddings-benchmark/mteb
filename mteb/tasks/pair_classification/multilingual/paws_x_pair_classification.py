@@ -20,7 +20,7 @@ class PawsXPairClassification(AbsTaskPairClassification):
             "en": ["eng-Latn"],
             "es": ["spa-Latn"],
             "fr": ["fra-Latn"],
-            "ja": ["jpn-Hira"],
+            "ja": ["jpn-Jpan"],
             "ko": ["kor-Hang"],
             "zh": ["cmn-Hans"],
         },

@@ -4,6 +4,8 @@ import logging
 import sys
 
 import pytest
+import sklearn
+from packaging.version import Version
 
 import mteb
 from mteb.abstasks import AbsTask
@@ -33,7 +35,10 @@ SPARSE_MODEL = ModelInfo(
     name="mteb/baseline-random-sparse-encoder",
     expected_scores={
         "BornholmBitextMining": 0.0,
-        "TwentyNewsgroupsClustering": 0.05676,
+        # MiniBatchKMeans assignments changed in scikit-learn 1.10.
+        "TwentyNewsgroupsClustering": (
+            0.05661 if Version(sklearn.__version__) >= Version("1.10") else 0.05676
+        ),
         "TwentyNewsgroupsClustering.v2": 0.07125,
         "LccSentimentClassification": 0.32600,
         "FarsTail": 0.53992,

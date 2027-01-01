@@ -6,6 +6,7 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 
 pawan_embd_68m = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
+    loader_kwargs={"trust_remote_code": True},
     name="dmedhi/PawanEmbd-68M",
     model_type=["dense"],
     languages=["eng-Latn"],

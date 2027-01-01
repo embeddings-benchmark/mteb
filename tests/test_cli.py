@@ -1,5 +1,6 @@
 """tests for the MTEB CLI"""
 
+import io
 import os
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+import mteb
 from mteb.cli.build_cli import (
     _available_benchmarks,
     _available_tasks,
@@ -19,8 +21,10 @@ from mteb.cli.build_cli import (
     _mock_run,
     build_cli,
     evaluate,
+    main,
 )
 from mteb.cli.generate_model_card import generate_model_card
+from mteb.mocks.mock_run import MockRunResults
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -46,6 +50,17 @@ def test_available_benchmarks(capsys: pytest.CaptureFixture[str]):
     assert "MTEB(eng, v1)" in captured.out, (
         "Sample benchmark MTEB(eng, v1) task not found in available benchmarks"
     )
+
+
+def test_available_benchmarks_preserves_task_order(capsys: pytest.CaptureFixture[str]):
+    benchmark = mteb.get_benchmark("BEIR")
+    tasks = benchmark.tasks
+
+    _available_benchmarks(Namespace(benchmarks=["BEIR"]))
+
+    output = capsys.readouterr().out
+    assert output.index("ArguAna") < output.index("TRECCOVID")
+    assert benchmark.tasks is tasks
 
 
 run_task_fixures = [
@@ -144,6 +159,16 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
     )
 
 
+def test_create_meta_requires_model_name(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args(["create-model-results", "--results-folder", "results"])
+
+    assert exc.value.code == 2
+    assert (
+        "the following arguments are required: --model-name" in capsys.readouterr().err
+    )
+
+
 def test_create_meta(tmp_path: Path):
     """Test create_meta function directly as well as through the command line interface"""
     test_folder = Path(__file__).parent
@@ -184,10 +209,20 @@ def test_create_meta(tmp_path: Path):
         )
 
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 
@@ -291,10 +326,22 @@ def test_create_meta_from_existing(  # noqa: PLR0914
         )
     assert readme_output == gold_readme
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --from-existing {existing_readme.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--from-existing",
+        existing_readme.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 
@@ -348,22 +395,10 @@ def test_leaderboard_cache_paths(
         mock_get_app_func.called_with_rebuild = rebuild
         return mock_app
 
-    # Mock gradio themes
-    mock_theme = MagicMock()
-    mock_font = MagicMock()
-
     # Patch the local import inside _leaderboard function
     with patch.dict(
         "sys.modules",
-        {
-            "mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func),
-            "gradio": MagicMock(
-                themes=MagicMock(
-                    Soft=MagicMock(return_value=mock_theme),
-                    GoogleFont=MagicMock(return_value=mock_font),
-                )
-            ),
-        },
+        {"mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func)},
     ):
         args = Namespace(
             cache_path=cache_path,
@@ -389,7 +424,6 @@ def test_leaderboard_cache_paths(
             server_name=host,
             server_port=port,
             share=share,
-            theme=mock_theme,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
 
@@ -470,6 +504,30 @@ def test_mock_run_cli(tmp_path: Path):
         )
     finally:
         os.chdir(orig_cwd)
+
+
+@pytest.mark.parametrize(
+    ("encoding", "errors"), [("cp1252", "strict"), ("utf-8", "surrogateescape")]
+)
+def test_mock_run_with_redirected_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, encoding: str, errors: str
+):
+    """Redirected summaries use UTF-8 and preserve the stream's error handler."""
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding=encoding, errors=errors)
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(
+        sys, "argv", ["mteb", "mock-run", "-m", "mteb/baseline-random-encoder"]
+    )
+    monkeypatch.chdir(tmp_path)
+
+    results = MockRunResults(model_name="my-model", task_results={})
+    with patch("mteb.cli.build_cli.mock_run", return_value=results):
+        main()
+    sys.stdout.flush()
+
+    assert stream.errors == errors
+    assert "✓ `my-model` passed" in output.getvalue().decode("utf-8")
 
 
 def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):

@@ -28,8 +28,10 @@
 import mteb
 
 benchmark = mteb.get_benchmark("{{ benchmark_name }}")
-model = mteb.get_model(YOUR_MODEL)
-results = mteb.run(model, tasks=benchmark)
+model = mteb.get_model(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)  # Choose a model suited to the benchmark.
+results = mteb.evaluate(model, tasks=benchmark)
 ```
 
 {% if citation %}

@@ -492,7 +492,7 @@ _LANGUAGES = [
     "mxp_Latn",  # Tlahuitoltepec Mixe
     "mxq_Latn",  # Juquila Mixe
     "mxt_Latn",  # Jamiltepec Mixtec
-    "mya_Latn",  # Muya
+    "mya_Latn",  # Burmese
     "myk_Latn",  # Mamara Senoufo
     "myu_Latn",  # Mundurukú
     "myw_Latn",  # Muyuw
@@ -753,7 +753,7 @@ _LANGUAGES = [
     "viv_Latn",  # Iduna
     "vmy_Latn",  # Mixtec, many Mixtec languages use Latin script, though there are multiple variants of Mixtec.
     "waj_Latn",  # Waffa
-    "wal_Ethi",  # Wolaytta, uses the Ethiopic script
+    "wal_Ethi",  # Wolaytta
     "wap_Latn",  # Wapishana
     "wat_Latn",  # Kaninuwa
     "wbi_Latn",  # Vwanji
@@ -842,14 +842,29 @@ _SPLIT = ["train"]
 _N = 256
 
 
+# Subsets whose name carries a different script from the one in the data. The
+# language labels must match the data, but the subset names stay as they are
+# because existing results are keyed by them.
+_SCRIPT_CORRECTIONS = {
+    "aak_Arab": "aak-Latn",
+    "azb_Arab": "azb-Latn",
+    "mdy_Latn": "mdy-Ethi",
+    "mya_Latn": "mya-Mymr",
+    "suz_Latn": "suz-Deva",
+    "urd_Arab": "urd-Latn",
+    "wal_Ethi": "wal-Latn",
+}
+
+
 def extend_lang_pairs_english_centric() -> dict[str, list[str]]:
     # add all language pairs with english as source or target
     hf_lang_subset2isolang = {}
     for lang in _LANGUAGES:
+        lang_script = _SCRIPT_CORRECTIONS.get(lang, lang.replace("_", "-"))
         pair = f"eng_Latn-{lang}"
-        hf_lang_subset2isolang[pair] = ["eng-Latn", lang.replace("_", "-")]
+        hf_lang_subset2isolang[pair] = ["eng-Latn", lang_script]
         pair = f"{lang}-eng_Latn"
-        hf_lang_subset2isolang[pair] = [lang.replace("_", "-"), "eng-Latn"]
+        hf_lang_subset2isolang[pair] = [lang_script, "eng-Latn"]
     return hf_lang_subset2isolang
 
 

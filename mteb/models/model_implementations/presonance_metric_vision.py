@@ -101,6 +101,7 @@ presonance_generalist_vision_metric_v1 = ModelMeta(
     },
     modalities=["image"],
     model_type=["dense"],
+    adapted_from="saa938/presonance-generalist-vision-v1",
 )
 
 
@@ -136,4 +137,5 @@ presonance_generalist_vision_geometry_v1 = ModelMeta(
     },
     modalities=["image"],
     model_type=["dense"],
+    adapted_from="saa938/presonance-generalist-vision-v1",
 )

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import os
+import sys
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -426,6 +428,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
     parser.add_argument(
         "--model-name",
         type=str,
+        required=True,
         help="Name of the model",
     )
     parser.add_argument(
@@ -517,8 +520,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
     # Import leaderboard module only when needed to avoid requiring leaderboard dependencies
     # for other CLI commands
     try:
-        import gradio as gr
-
         from mteb.leaderboard import get_leaderboard_app
     except ImportError as e:
         raise ImportError(
@@ -562,9 +563,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
         server_name=args.host,
         server_port=args.port,
         share=args.share,
-        theme=gr.themes.Soft(
-            font=[gr.themes.GoogleFont("Roboto Mono"), "Arial", "sans-serif"],
-        ),
         head=head,
     )
 
@@ -721,6 +719,10 @@ def build_cli() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Main entry point for the MTEB CLI."""
+    # On Windows, redirected output defaults to a legacy code page without e.g. the ✓ of `mock-run`.
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors=sys.stdout.errors)
+
     logging.basicConfig(
         level=logging.WARNING,
         format="%(message)s",

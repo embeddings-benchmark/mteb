@@ -129,7 +129,6 @@
     "jinaai/jina-reranker-v2-base-multilingual": "None",
     "kakaobrain/align-base": "None",
     "keeeeenw/MicroLlama-text-embedding": "None",
-    "malenia1/ternary-weight-embedding": "None",
     "manu/bge-m3-custom-fr": "None",
     "manu/sentence_croissant_alpha_v0.2": "None",
     "manu/sentence_croissant_alpha_v0.3": "Over threshold. Not tested.",

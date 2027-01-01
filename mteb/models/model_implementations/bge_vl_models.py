@@ -36,7 +36,7 @@ bge_vl_base = ModelMeta(
     n_embedding_parameters=25_296_896,
     memory_usage_mb=285,
     max_tokens=77,
-    embed_dim=768,
+    embed_dim=512,
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/VectorSpaceLab/MegaPairs",
@@ -47,6 +47,7 @@ bge_vl_base = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
+    adapted_from="openai/clip-vit-base-patch16",
 )
 
 bge_vl_large = ModelMeta(
@@ -62,7 +63,7 @@ bge_vl_large = ModelMeta(
     n_embedding_parameters=37_945_344,
     memory_usage_mb=816,
     max_tokens=77,
-    embed_dim=1024,
+    embed_dim=768,
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/VectorSpaceLab/MegaPairs",
@@ -73,6 +74,7 @@ bge_vl_large = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
+    adapted_from="openai/clip-vit-large-patch14",
 )
 
 bge_vl_mllm_s1 = ModelMeta(

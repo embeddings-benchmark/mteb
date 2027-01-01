@@ -89,6 +89,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
         if text_content is not None and len(text_content) > self._max_tokens:
             text_content = text_content[: self._max_tokens]
 
+        if isinstance(image_base64, str):
+            image_base64 = [image_base64]
+
         if image_base64 is not None and text_content is None:
             inputs = []
             for image in image_base64:
@@ -164,6 +167,7 @@ class Seed16EmbeddingWrapper(AbsEncoder):
             images_base64 = [None for _ in range(batch_len)]
         elif texts is None:
             batch_len = len(images)
+            texts = [""] * batch_len
             images_base64 = [self.pil_to_base64(image) for image in images]
         else:
             raise ValueError("images and texts cannot be None at the same time")
@@ -322,10 +326,12 @@ TASK_NAME_TO_INSTRUCTION = {
     "Touche2020": "Given a question, retrieve detailed and persuasive arguments that answer the question\n{}",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question\n{}",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query\n{}",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query\n{}",
     "T2Retrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "MMarcoRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "DuRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "CovidRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
+    "CovidRetrievalHardNegatives": "为这个句子生成表示以用于检索相关内容：{}",
     "CmedqaRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "EcomRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "MedicalRetrieval": "为这个句子生成表示以用于检索相关内容：{}",

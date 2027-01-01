@@ -83,6 +83,10 @@ jasper_token_compression_600m_prompts_dict = {
         "query": "Given a question on COVID-19, retrieve news articles that answer the question",
         "document": "",
     },
+    "CovidRetrievalHardNegatives": {
+        "query": "Given a question on COVID-19, retrieve news articles that answer the question",
+        "document": "",
+    },
     "DuRetrieval": {
         "query": "Given a Chinese search query, retrieve web passages that answer the question",
         "document": "",
@@ -184,6 +188,10 @@ jasper_token_compression_600m_prompts_dict = {
     },
     "TNews": "Classify the fine-grained category of the given news title",
     "TRECCOVID": {
+        "query": "Given a query on COVID-19, retrieve documents that answer the query",
+        "document": "",
+    },
+    "TRECCOVIDHardNegatives": {
         "query": "Given a query on COVID-19, retrieve documents that answer the query",
         "document": "",
     },
@@ -302,7 +310,7 @@ jasper_en_v1 = ModelMeta(
     n_embedding_parameters=232_932_864,
     memory_usage_mb=3802,
     max_tokens=131072,
-    embed_dim=8960,
+    embed_dim=12288,
     license="apache-2.0",
     reference="https://huggingface.co/infgrad/jasper_en_vision_language_v1",
     similarity_fn_name=ScoringFunction.COSINE,
@@ -334,7 +342,7 @@ jasper_en_v1 = ModelMeta(
       url={https://arxiv.org/abs/2412.19048},
 }
 """,
-    extra_requirements_groups=["pillow>=10.0.1"],
+    extra_requirements_groups=["pillow>=10.0.1", "transformers<4.54"],
 )
 
 
@@ -360,6 +368,7 @@ Jasper_Token_Compression_600M = ModelMeta(
     public_training_code="https://github.com/DunZhang/Jasper-Token-Compression-Training",
     # public_training_data: unsupervised data for distillation
     public_training_data="https://huggingface.co/datasets/infgrad/jasper_text_distill_dataset",
+    adapted_from="Qwen/Qwen3-Embedding-0.6B",
     training_datasets=bge_m3_training_data
     | bge_chinese_training_data
     | bge_full_data

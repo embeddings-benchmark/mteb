@@ -341,6 +341,21 @@ _VLM2VEC2_TASK_PROMPTS: dict[str, dict[str, str]] = {
         "query": "Understand the content of the provided video.",
         "document": "Find a video that demonstrates the following action while making a recipe:",
     },
+    # --- Composed video retrieval (OmniCVR) ---
+    # MMEB has no composed *video* task; the query adapts MMEB's composed image
+    # retrieval (CIRR) instruction, "Given an image, find a similar everyday
+    # image with the described changes:", to video, and the document side uses
+    # the MMEB-V2 video-corpus instruction.
+    **{
+        name: {
+            "query": "Given a video, find a similar video with the described changes:",
+            "document": "Understand the content of the provided video.",
+        }
+        for name in (
+            "OmniCVRVT2VRetrieval",
+            "OmniCVRMiniVT2VRetrieval",
+        )
+    },
     # --- Image retrieval (VisRAG) ---
     "VisRAGRetChartQA": {
         "query": "Find a document image that matches the given query:",

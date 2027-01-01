@@ -17,6 +17,125 @@ def instruction_template(
     )
 
 
+def gte_qwen2_instruction_template(
+    instruction: str, prompt_type: PromptType | None = None
+) -> str:
+    # Only the documents in GTE_QWEN2_TASK_PROMPTS are already formatted, others get no instruction.
+    if prompt_type == PromptType.document:
+        return instruction if instruction.startswith("Instruct: ") else ""
+    return instruction_template(instruction, prompt_type)
+
+
+def _query_and_document(instruction: str) -> dict[str, str]:
+    return {"query": instruction, "document": instruction_template(instruction)}
+
+
+# Authors' evaluation (wording and spacing retained):
+# https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct/blob/a8d08b36ada9cacfe34c4d6f80957772a025daf2/scripts/eval_mteb.py
+# https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct/blob/a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644/scripts/eval_mteb.py
+GTE_QWEN2_TASK_PROMPTS: dict[str, str | dict[str, str]] = {
+    **dict.fromkeys(
+        [
+            "CQADupstackAndroidRetrieval",
+            "CQADupstackEnglishRetrieval",
+            "CQADupstackGamingRetrieval",
+            "CQADupstackGisRetrieval",
+            "CQADupstackMathematicaRetrieval",
+            "CQADupstackPhysicsRetrieval",
+            "CQADupstackProgrammersRetrieval",
+            "CQADupstackStatsRetrieval",
+            "CQADupstackTexRetrieval",
+            "CQADupstackUnixRetrieval",
+            "CQADupstackWebmastersRetrieval",
+            "CQADupstackWordpressRetrieval",
+        ],
+        _query_and_document(
+            "Given a question, retrieve detailed question descriptions from Stackexchange that are duplicates to the given question"
+        ),
+    ),
+    **dict.fromkeys(
+        [
+            "AFQMC",
+            "ATEC",
+            "BIOSSES",
+            "BQ",
+            "CDSC-E",
+            "CDSC-R",
+            "LCQMC",
+            "OpusparcusPC",
+            "PAWSX",
+            "PSC",
+            "PawsXPairClassification",
+            "PpcPC",
+            "QBQTC",
+            "SICK-E-PL",
+            "SICK-R",
+            "SICK-R-PL",
+            "SICKFr",
+            "STS12",
+            "STS13",
+            "STS14",
+            "STS15",
+            "STS16",
+            "STS17",
+            "STS22",
+            "STSB",
+            "STSBenchmark",
+            "STSBenchmarkMultilingualSTS",
+        ],
+        "Retrieve semantically similar text",
+    ),
+    **dict.fromkeys(
+        [
+            "AlloprofReranking",
+            "AlloprofRetrieval",
+            "BSARDRetrieval",
+            "MintakaRetrieval",
+            "SyntecReranking",
+            "SyntecRetrieval",
+            "XPQARetrieval",
+        ],
+        "Given a question, retrieve passages that answer the question",
+    ),
+    **dict.fromkeys(
+        [
+            "SummEval",
+            "SummEvalFr",
+        ],
+        "Given a news summary, retrieve other semantically similar summaries",
+    ),
+    "AllegroReviews": "Classify the sentiment of reviews from e-commerce marketplace Allegro",
+    "AlloProfClusteringP2P": "Identify the main category of Allo Prof document based on the titles and descriptions",
+    "AlloProfClusteringS2S": "Identify the main category of Allo Prof document based on the titles",
+    **dict.fromkeys(
+        ["ArguAna", "ArguAna-PL"],
+        _query_and_document("Given a claim, find documents that refute the claim"),
+    ),
+    "CBD": "Classify the sentiment of polish tweet reviews",
+    "DBPedia-PL": "Given a query, retrieve relevant entity descriptions from DBPedia",
+    "EightTagsClustering": "Identify of headlines from social media posts in Polish  into 8 categories: film, history, food, medicine, motorization, work, sport and technology",
+    "FiQA-PL": "Given a financial question, retrieve user replies that best answer the question",
+    "HALClusteringS2S": "Identify the main category of academic passage based on the titles and contents",
+    "HotpotQA-PL": "Given a multi-hop question, retrieve documents that can help answer the question",
+    "MLSUMClusteringP2P": "Identify the topic or theme of the given articles based on the titles and contents",
+    "MLSUMClusteringS2S": "Identify the topic or theme of the given articles based on the titles",
+    "MSMARCO-PL": "Given a web search query, retrieve relevant passages that answer the query",
+    "MasakhaNEWSClusteringP2P": "Identify the topic or theme of the given news articles based on the titles and contents",
+    "MasakhaNEWSClusteringS2S": "Identify the topic or theme of the given news articles based on the titles",
+    "NFCorpus-PL": "Given a question, retrieve relevant documents that best answer the question",
+    "NQ-PL": "Given a question, retrieve Wikipedia passages that answer the question",
+    "PAC": 'Classify the sentence into one of the two types: "BEZPIECZNE_POSTANOWIENIE_UMOWNE" and "KLAUZULA_ABUZYWNA"',
+    "PolEmo2.0-IN": "Classify the sentiment of in-domain (medicine and hotels) online reviews",
+    "PolEmo2.0-OUT": "Classify the sentiment of out-of-domain (products and school) online reviews",
+    "Quora-PL": "Given a question, retrieve questions that are semantically equivalent to the given question",
+    "QuoraRetrieval": _query_and_document(
+        "Given a question, retrieve questions that are semantically equivalent to the given question"
+    ),
+    "SCIDOCS-PL": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
+    "SciFact-PL": "Given a scientific claim, retrieve documents that support or refute the claim",
+    "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query",
+}
+
 GTE_CITATION = """
 @misc{li_general_2023,
   title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
@@ -32,21 +151,17 @@ GTE_CITATION = """
 gte_qwen2_7b_instruct = ModelMeta(
     loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
-        apply_instruction_to_passages=False,
+        instruction_template=gte_qwen2_instruction_template,
+        prompts_dict=GTE_QWEN2_TASK_PROMPTS,
+        apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.BF16},
-        # The remote modeling_qwen.py calls DynamicCache.get_usable_length(),
-        # removed in transformers>=4.56; encoding never needs the KV cache,
-        # and use_cache=False skips that code path.
-        config_kwargs={"use_cache": False},
         add_eos_token=True,
-        trust_remote_code=True,
     ),
     name="Alibaba-NLP/gte-Qwen2-7B-instruct",
     model_type=["dense"],
     languages=None,
     open_weights=True,
-    revision="e26182b2122f4435e8b3ebecbf363990f409b45b",
+    revision="a8d08b36ada9cacfe34c4d6f80957772a025daf2",
     release_date="2024-06-15",  # initial commit of hf model.
     n_parameters=7069121024,
     n_embedding_parameters=543_499_264,
@@ -55,6 +170,8 @@ gte_qwen2_7b_instruct = ModelMeta(
     license="apache-2.0",
     reference="https://huggingface.co/Alibaba-NLP/gte-Qwen2-7B-instruct",
     similarity_fn_name=ScoringFunction.COSINE,
+    # config.json sets is_causal=False, which transformers <5.2 ignores for Qwen2.
+    extra_requirements_groups=["transformers>=5.2.0"],
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     citation=GTE_CITATION,
@@ -106,8 +223,9 @@ gte_qwen1_5_7b_instruct = ModelMeta(
 gte_qwen2_1_5b_instruct = ModelMeta(
     loader=InstructSentenceTransformerModel,
     loader_kwargs=dict(
-        instruction_template=instruction_template,
-        apply_instruction_to_passages=False,
+        instruction_template=gte_qwen2_instruction_template,
+        prompts_dict=GTE_QWEN2_TASK_PROMPTS,
+        apply_instruction_to_passages=True,
         model_kwargs={"dtype": OutputDType.FLOAT16},
         add_eos_token=True,
     ),
@@ -115,7 +233,7 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
-    revision="c6c1b92f4a3e1b92b326ad29dd3c8433457df8dd",
+    revision="a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
     release_date="2024-07-29",  # initial commit of hf model.
     n_parameters=1543268864,
     n_embedding_parameters=232_928_256,
@@ -125,6 +243,8 @@ gte_qwen2_1_5b_instruct = ModelMeta(
     max_tokens=32_768,
     reference="https://huggingface.co/Alibaba-NLP/gte-Qwen2-1.5B-instruct",
     similarity_fn_name=ScoringFunction.COSINE,
+    # config.json sets is_causal=False, which transformers <5.2 ignores for Qwen2.
+    extra_requirements_groups=["transformers>=5.2.0"],
     framework=["Sentence Transformers", "PyTorch", "safetensors", "Transformers"],
     use_instructions=True,
     public_training_code=None,
@@ -378,6 +498,7 @@ gte_multilingual_base = ModelMeta(
   year = {2024},
 }""",
     output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["transformers<5"],
 )
 
 gte_modernbert_base = ModelMeta(
@@ -386,7 +507,7 @@ gte_modernbert_base = ModelMeta(
     model_type=["dense"],
     languages=["eng-Latn"],
     open_weights=True,
-    revision="7ca8b4ca700621b67618669f5378fe5f5820b8e4",
+    revision="e7f32e3c00f91d699e8c43b53106206bcc72bb22",
     release_date="2025-01-21",  # initial commit of hf model.
     n_parameters=149014272,
     n_embedding_parameters=38682624,
@@ -463,6 +584,64 @@ gte_base_en_v15 = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
+    # the pinned config loads as GteModel, which transformers added in 5.18.0
+    extra_requirements_groups=["transformers>=5.18.0"],
+    citation="""@inproceedings{zhang_mgte_2024,
+  address = {Miami, Florida, US},
+  author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},
+  booktitle = {Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track},
+  doi = {10.18653/v1/2024.emnlp-industry.103},
+  editor = {Dernoncourt, Franck and Preo{\\c{t}}iuc-Pietro, Daniel and Shimorina, Anastasia},
+  month = {nov},
+  pages = {1393--1412},
+  publisher = {Association for Computational Linguistics},
+  title = {{mGTE}: Generalized Long-Context Text Representation and Reranking Models for Multilingual Text Retrieval},
+  url = {https://aclanthology.org/2024.emnlp-industry.103/},
+  year = {2024},
+}
+@misc{li_general_2023,
+  title={Towards General Text Embeddings with Multi-stage Contrastive Learning},
+  author={Zehan Li and Xin Zhang and Yanzhao Zhang and Dingkun Long and Pengjun Xie and Meishan Zhang},
+  year={2023},
+  eprint={2308.03281},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2308.03281},
+}""",
+)
+
+
+gte_large_en_v15 = ModelMeta(
+    loader=SentenceTransformerEncoderWrapper,
+    name="Alibaba-NLP/gte-large-en-v1.5",
+    model_type=["dense"],
+    languages=["eng-Latn"],
+    open_weights=True,
+    revision="64398e609b86432f369a09219c102a3eaa1d3c9e",
+    release_date="2024-04-20",  # initial commit of hf model
+    n_parameters=434139136,
+    n_embedding_parameters=31_260_672,
+    memory_usage_mb=1656,
+    embed_dim=1024,
+    license="apache-2.0",
+    max_tokens=8192,
+    reference="https://huggingface.co/Alibaba-NLP/gte-large-en-v1.5",
+    similarity_fn_name=ScoringFunction.COSINE,
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "ONNX",
+        "safetensors",
+    ],
+    use_instructions=False,
+    superseded_by=None,
+    adapted_from=None,
+    public_training_code=None,
+    public_training_data=None,
+    training_datasets=None,
+    # the pinned config loads as GteModel, which transformers added in 5.18.0
+    extra_requirements_groups=["transformers>=5.18.0"],
     citation="""@inproceedings{zhang_mgte_2024,
   address = {Miami, Florida, US},
   author = {Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and Zhang, Meishan and Li, Wenjie and Zhang, Min},

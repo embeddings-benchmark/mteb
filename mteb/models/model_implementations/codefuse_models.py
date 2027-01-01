@@ -244,6 +244,7 @@ prompts_dict = {
     "HotpotQAHardNegatives": "Given a multi-hop question, retrieve passages that answer the question.",
     "SCIDOCS": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper.",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query.",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query.",
     "Touche2020Retrieval.v3": "Given a question, retrieve passages that answer the question.",
     "BIOSSES": "Retrieve semantically similar text.",
     "SICK-R": "Retrieve semantically similar text.",
@@ -316,6 +317,7 @@ f2llmv2_prompts_dict.update(
         "AILAStatutes": "Identify the most relevant statutes for the given situation.",
         "LegalBenchCorporateLobbying": "Given a bill title, retrieve the corresponding bill summary.",
         "CovidRetrieval": "Given a query on COVID-19, retrieve documents that answer the query.",
+        "CovidRetrievalHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query.",
         "WebLINXCandidatesReranking": "Given a web navigation step, retrieve relevant elements.",
         "NFCorpus": "Given a question, retrieve passages that answer the question.",
         "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query.",
@@ -917,7 +919,7 @@ C2LLM_0B5 = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0"],
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 C2LLM_7B = ModelMeta(
@@ -946,7 +948,7 @@ C2LLM_7B = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0"],
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 F2LLM_v2_80M = ModelMeta(
