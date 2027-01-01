@@ -243,6 +243,7 @@ from .foleybench_retrieval import (
     FoleyBenchVT2ARetrieval,
 )
 from .forb_i2i_retrieval import FORBI2I, FORBI2IV2
+from .fs_coco_it2i_retrieval import FSCOCOIT2IRetrieval
 from .giga_speech import (
     GigaSpeechA2TRetrieval,
     GigaSpeechA2TRetrievalV2,
@@ -839,6 +840,7 @@ __all__ = [
     "FLAREAudioT2VARetrieval",
     "FLAREUnifiedT2VARetrieval",
     "FLAREVisionT2VRetrieval",
+    "FSCOCOIT2IRetrieval",
     "FaithDialRetrieval",
     "Fashion200kI2TRetrieval",
     "Fashion200kT2IRetrieval",
