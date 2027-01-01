@@ -1,0 +1,176 @@
+{
+    "test": {
+        "num_samples": 676,
+        "samples_in_train": 0,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 1406.4,
+            "total_frames": 21096,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 360,
+            "average_height": 360.0,
+            "max_height": 360,
+            "min_duration_seconds": 0.5333333333333333,
+            "average_duration_seconds": 2.080473372781065,
+            "max_duration_seconds": 4.933333333333334,
+            "unique_videos": 676,
+            "average_fps": 15.0,
+            "fps": {
+                "15": 676
+            },
+            "min_resolution": [
+                480,
+                360
+            ],
+            "average_resolution": [
+                480.0,
+                360.0
+            ],
+            "max_resolution": [
+                480,
+                360
+            ],
+            "resolutions": {
+                "480x360": 676
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 13,
+            "labels": {
+                "pointing with two fingers": {
+                    "count": 52
+                },
+                "double click with two fingers": {
+                    "count": 52
+                },
+                "pointing with one finger": {
+                    "count": 52
+                },
+                "double click with one finger": {
+                    "count": 52
+                },
+                "zoom out": {
+                    "count": 52
+                },
+                "zoom in": {
+                    "count": 52
+                },
+                "throw left": {
+                    "count": 52
+                },
+                "throw up": {
+                    "count": 52
+                },
+                "click with one finger": {
+                    "count": 52
+                },
+                "throw down": {
+                    "count": 52
+                },
+                "open twice": {
+                    "count": 52
+                },
+                "throw right": {
+                    "count": 52
+                },
+                "click with two fingers": {
+                    "count": 52
+                }
+            }
+        }
+    },
+    "train": {
+        "num_samples": 1921,
+        "samples_in_train": null,
+        "text_statistics": null,
+        "image_statistics": null,
+        "audio_statistics": null,
+        "video_statistics": {
+            "total_duration_seconds": 4193.933333333333,
+            "total_frames": 62909,
+            "min_width": 480,
+            "average_width": 480.0,
+            "max_width": 480,
+            "min_height": 360,
+            "average_height": 360.0,
+            "max_height": 360,
+            "min_duration_seconds": 0.5333333333333333,
+            "average_duration_seconds": 2.1832031927815376,
+            "max_duration_seconds": 7.933333333333334,
+            "unique_videos": 1921,
+            "average_fps": 15.0,
+            "fps": {
+                "15": 1921
+            },
+            "min_resolution": [
+                480,
+                360
+            ],
+            "average_resolution": [
+                480.0,
+                360.0
+            ],
+            "max_resolution": [
+                480,
+                360
+            ],
+            "resolutions": {
+                "480x360": 1921
+            }
+        },
+        "label_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 13,
+            "labels": {
+                "throw down": {
+                    "count": 148
+                },
+                "zoom out": {
+                    "count": 148
+                },
+                "double click with two fingers": {
+                    "count": 148
+                },
+                "zoom in": {
+                    "count": 148
+                },
+                "throw right": {
+                    "count": 148
+                },
+                "click with one finger": {
+                    "count": 146
+                },
+                "open twice": {
+                    "count": 148
+                },
+                "pointing with two fingers": {
+                    "count": 148
+                },
+                "throw left": {
+                    "count": 148
+                },
+                "throw up": {
+                    "count": 148
+                },
+                "double click with one finger": {
+                    "count": 148
+                },
+                "click with two fingers": {
+                    "count": 147
+                },
+                "pointing with one finger": {
+                    "count": 148
+                }
+            }
+        }
+    }
+}

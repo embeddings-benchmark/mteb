@@ -1,3 +1,4 @@
+from .abo_listing_it2it_retrieval import ABOListingIT2ITRetrieval
 from .afri_mcqa_answer_retrieval import (
     AfriMCQAIA2TEngRetrieval,
     AfriMCQAIA2TRetrieval,
@@ -8,6 +9,7 @@ from .audio_caps import AudioCapsA2TRetrieval, AudioCapsT2ARetrieval
 from .belebele_retrieval import BelebeleRetrieval
 from .chinaopen_retrieval import ChinaOpenT2VRetrieval, ChinaOpenV2TRetrieval
 from .common_voice import (
+    CommonVoiceMicro21T2ARetrieval,
     CommonVoiceMini17A2TRetrieval,
     CommonVoiceMini17T2ARetrieval,
     CommonVoiceMini21A2TRetrieval,
@@ -144,6 +146,7 @@ from .omnilingual_asr_retrieval import (
 )
 from .public_health_qa_retrieval import PublicHealthQARetrieval
 from .ru_sci_bench_retrieval import RuSciBenchCiteRetrieval, RuSciBenchCociteRetrieval
+from .spoken_translation_at2a_retrieval import SpokenTranslationAT2ARetrieval
 from .spoken_wikipedia_retrieval import (
     SpokenWikipediaA2TRetrieval,
     SpokenWikipediaT2ARetrieval,
@@ -181,7 +184,12 @@ from .vidore3_bench_retrieval import (
 )
 from .web_faq_retrieval import WebFAQRetrieval
 from .wikipedia_retrieval_multilingual import WikipediaRetrievalMultilingual
-from .wit_t2i_retrieval import WITI2TRetrieval, WITT2IRetrieval
+from .wit_t2i_retrieval import (
+    WITI2TRetrieval,
+    WITI2TRetrievalV2,
+    WITT2IRetrieval,
+    WITT2IRetrievalV2,
+)
 from .x_flickr30k_co_t2i_retrieval import (
     XFlickr30kCoI2TRetrieval,
     XFlickr30kCoT2IRetrieval,
@@ -192,6 +200,7 @@ from .xm3600_t2i_retrieval import XM3600I2TRetrieval, XM3600T2IRetrieval
 from .xpqa_retrieval import XPQARetrieval
 
 __all__ = [
+    "ABOListingIT2ITRetrieval",
     "AfriMCQAA2IRetrieval",
     "AfriMCQAI2ARetrieval",
     "AfriMCQAIA2TEngRetrieval",
@@ -203,6 +212,7 @@ __all__ = [
     "CUREv1Retrieval",
     "ChinaOpenT2VRetrieval",
     "ChinaOpenV2TRetrieval",
+    "CommonVoiceMicro21T2ARetrieval",
     "CommonVoiceMini17A2TRetrieval",
     "CommonVoiceMini17T2ARetrieval",
     "CommonVoiceMini21A2TRetrieval",
@@ -315,6 +325,7 @@ __all__ = [
     "PublicNewsRetrieval",
     "RuSciBenchCiteRetrieval",
     "RuSciBenchCociteRetrieval",
+    "SpokenTranslationAT2ARetrieval",
     "SpokenWikipediaA2TRetrieval",
     "SpokenWikipediaT2ARetrieval",
     "StatcanDialogueDatasetRetrieval",
@@ -346,7 +357,9 @@ __all__ = [
     "Vidore3TelecomRetrieval",
     "Vidore3TelecomRetrievalv2",
     "WITI2TRetrieval",
+    "WITI2TRetrievalV2",
     "WITT2IRetrieval",
+    "WITT2IRetrievalV2",
     "WebFAQRetrieval",
     "WikipediaRetrievalMultilingual",
     "XFlickr30kCoI2TRetrieval",

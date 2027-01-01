@@ -20,10 +20,12 @@ from mteb.models.search_wrappers import (
     SearchCrossEncoderWrapper,
     SearchEncoderWrapper,
     _top_k_documents,
+    chunked_full_corpus_search,
 )
 from mteb.models.sentence_transformer_wrapper import MultiVectorSearchEncoderWrapper
 from mteb.similarity_functions import cos_sim, max_sim
 from mteb.timing import TimingStack
+from tests.mock_models import FixedResultsSearch
 
 TOL = 0.0001
 
@@ -124,6 +126,19 @@ class TestRetrievalEvaluator:
         assert _map == expected_metrics["map"]
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
+
+    @pytest.mark.parametrize("order", [("a", "b"), ("b", "a")])
+    def test_ignore_identical_ids_with_shared_ranking(self, order):
+        # A query-independent baseline can return the same ranking for every query.
+        ranking = {"a": 1.0, "b": 1.0, "z": 0.5}
+        results = dict.fromkeys(order, ranking)
+        qrels = {"a": {"b": 1}, "b": {"a": 1}}
+
+        scores = self.evaluator.evaluate(qrels, results, [1], ignore_identical_ids=True)
+
+        assert scores.ndcg == {"NDCG@1": 1.0}
+        assert results == {"a": {"b": 1.0}, "b": {"a": 1.0}}
+        assert ranking == {"a": 1.0, "b": 1.0, "z": 0.5}
 
     def test_repeated_cutoffs_count_each_query_once(self):
         class RepeatedCutoffsTask(MockRetrievalTask):
@@ -388,7 +403,8 @@ def test_top_k_documents_preserves_scores(top_k: int) -> None:
         [[2, -1, -1, -1], [2, 1 + 2**-30, 1, 0], [0, 0, 0, 0]], dtype=torch.float64
     )
 
-    values, indices = _top_k_documents(scores, ids, top_k)
+    rows = torch.arange(len(ids)).expand_as(scores)
+    values, indices = _top_k_documents([(scores, rows)], ids, top_k)
 
     for row, (values_row, indices_row) in enumerate(zip(values, indices, strict=True)):
         expected = sorted(zip(scores[row].tolist(), ids, strict=True), reverse=True)[
@@ -425,6 +441,39 @@ def test_search_breaks_cutoff_ties_by_document_id(chunk_size: int | None) -> Non
     result = mteb.evaluate(model, task, cache=None)[0]
 
     assert result.scores["test"][0]["recall_at_10"] == 1.0
+
+
+@pytest.mark.parametrize("chunk_size", [1, 3, 7, 40])
+def test_full_corpus_search_merges_chunks_exactly(chunk_size: int) -> None:
+    generator = torch.Generator().manual_seed(0)
+    n_docs, top_k = 40, 5
+    # few distinct scores, so that ties are common within and across chunks
+    scores = torch.randint(-2, 3, (20, n_docs), generator=generator).float()
+    # Later chunks can tie the previous cutoff or fall entirely below it.
+    scores[0] = -torch.inf
+    scores[1, :top_k] = 0
+    scores[1, top_k:] = -1
+    ids = [str(i) for i in torch.randperm(n_docs, generator=generator).tolist()]
+
+    results = chunked_full_corpus_search(
+        task_corpus=Dataset.from_dict({"id": ids, "text": ids}),
+        corpus_chunk_size=chunk_size,
+        query_idx_to_id={i: f"q{i}" for i in range(len(scores))},
+        query_embeddings=scores,
+        task_metadata=METADATA,
+        hf_subset="default",
+        hf_split="test",
+        top_k=top_k,
+        encode_kwargs=ENCODE_KWARGS,
+        encode_fn=lambda inputs, **kwargs: [
+            ids.index(doc_id) for batch in inputs for doc_id in batch["id"]
+        ],
+        similarity_fn=lambda queries, documents: queries[:, documents],
+    )
+
+    for i, row in enumerate(scores.tolist()):
+        expected = sorted(zip(row, ids, strict=True), reverse=True)[:top_k]
+        assert results[f"q{i}"] == expected
 
 
 def _run_retrieval(search_model, top_ranked=None) -> TimingStack:
@@ -580,6 +629,23 @@ def test_binary_ap_ranks_a_retrieved_class_above_a_missing_one(score: float):
     assert scores.classification["ap_weighted"] == 1.0
 
 
+def test_classification_scores_with_prediction_only_class() -> None:
+    # "x" contributes a zero to the macro averages but has no support.
+    qrels = {"q1": {"a": 1}, "q2": {"a": 1}, "q3": {"b": 1}, "q4": {"c": 1}}
+    results = {"q1": {"a": 1.0}, "q2": {"a": 1.0}, "q3": {"a": 1.0}, "q4": {"x": 1.0}}
+
+    assert classification_scores(qrels, results) == pytest.approx(
+        {
+            "precision": 1 / 6,
+            "recall": 1 / 4,
+            "f1": 1 / 5,
+            "precision_weighted": 1 / 3,
+            "recall_weighted": 1 / 2,
+            "f1_weighted": 2 / 5,
+        }
+    )
+
+
 def test_classification_scores_without_relevant_documents():
     assert classification_scores({"q": {"a": 0}}, {"q": {"a": 1.0}}) == {}
 
@@ -587,8 +653,7 @@ def test_classification_scores_without_relevant_documents():
 def test_classification_scores_skip_queries_that_were_not_searched():
     """Qrels of a query that is not in the task's queries (e.g. another language's query) are not scored."""
     # q2 is searched but has no results, so it still counts as wrong
-    model = _FixedResultsSearch({"q1": {"d1": 1.0}, "q2": {}})
-    model.mteb_model_meta = None
+    model = FixedResultsSearch({"q1": {"d1": 1.0}, "q2": {}})
     scores = []
     for extra_qrels in ({}, {"unsearched": {"d1": 1}}):
         task = MockRetrievalTask()
@@ -621,23 +686,10 @@ def test_filter_queries_without_positives_drops_qrels_for_unsearched_queries():
     assert filtered_queries["id"] == ["q1"]
 
 
-class _FixedResultsSearch:
-    """A custom search model that returns the given results."""
-
-    def __init__(self, output: dict[str, dict[str, float]]) -> None:
-        self.output = output
-
-    def index(self, **kwargs: Any) -> None:
-        pass
-
-    def search(self, **kwargs: Any) -> dict[str, dict[str, float]]:
-        return self.output
-
-
 def test_custom_search_rejects_nan_before_saving_predictions():
     results = {"q0": {"d0": float("nan")}, "q1": {}, "q2": {}}
     with pytest.raises(ValueError, match="NaN.*q0"):
-        _run_retrieval(_FixedResultsSearch(results))
+        _run_retrieval(FixedResultsSearch(results))
 
 
 def test_query_left_out_by_the_model_raises() -> None:
@@ -654,10 +706,10 @@ def test_query_left_out_by_the_model_raises() -> None:
     )
 
     with pytest.raises(ValueError, match="1 of 2 queries have no entry"):
-        evaluator(_FixedResultsSearch({"q0": {"d0": 1.0}}), encode_kwargs={})
+        evaluator(FixedResultsSearch({"q0": {"d0": 1.0}}), encode_kwargs={})
 
     complete = {"q0": {"d0": 1.0}, "q1": {}}
-    assert evaluator(_FixedResultsSearch(complete), encode_kwargs={}) == complete
+    assert evaluator(FixedResultsSearch(complete), encode_kwargs={}) == complete
 
 
 def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
@@ -665,10 +717,9 @@ def test_results_for_queries_that_were_not_searched_are_not_scored() -> None:
     task.load_data()
     task.dataset["default"]["test"]["relevant_docs"]["unsearched"] = {"d1": 1}
     # Both searched queries rank their relevant document first.
-    model = _FixedResultsSearch(
+    model = FixedResultsSearch(
         {"q1": {"d1": 1.0}, "q2": {"d2": 1.0}, "unsearched": {"d2": 1.0}}
     )
-    model.mteb_model_meta = None
 
     scores = task.evaluate(model, encode_kwargs={})["default"]
 
@@ -685,7 +736,7 @@ def test_corpus_dataloader_handles_none_titles() -> None:
         {
             "id": ["d1", "d2", "d3"],
             "title": ["First Title", None, ""],
-            "text": ["body one", "body two", "body three"],
+            "text": ["body one  ", "  body two", "body three"],
         }
     )
 
@@ -705,7 +756,7 @@ def test_corpus_dataloader_handles_none_titles() -> None:
     assert batch["id"] == ["d1", "d2", "d3"]
     assert batch["title"] == ["First Title", "", ""]
     assert batch["text"] == ["First Title body one", "body two", "body three"]
-    assert batch["body"] == ["body one", "body two", "body three"]
+    assert batch["body"] == ["body one  ", "  body two", "body three"]
 
 
 def test_corpus_dataloader_all_none_titles_and_missing_title_column() -> None:
@@ -781,13 +832,22 @@ def test_empty_queries_and_invalid_conversations() -> None:
 def test_image_conversion() -> None:
     import numpy as np
 
-    from mteb._create_dataloaders import _transform_image_to_rgb
+    from mteb._create_dataloaders import (
+        _prepare_image_dataset,
+        _transform_image_to_rgb,
+    )
     from mteb.mocks.mock_tasks.create_mock_samples import create_mock_images
 
     (image,) = create_mock_images(np.random.default_rng(42), n=1)
     assert _transform_image_to_rgb(image).mode == "RGB"
     tensor = torch.zeros(1, 2, 2)
     assert _transform_image_to_rgb(tensor) is tensor
+
+    images = [image.convert(mode) for mode in ("RGB", "L", "RGBA")]
+    dataset = _prepare_image_dataset(Dataset.from_dict({"image": images}))
+    for converted, original in zip(dataset["image"], images, strict=True):
+        assert converted.mode == "RGB"
+        np.testing.assert_array_equal(converted, original.convert("RGB"))
 
 
 @pytest.mark.parametrize("top_ranked", [None, TOP_RANKED])

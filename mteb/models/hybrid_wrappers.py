@@ -223,12 +223,15 @@ class HybridSearch:
             all_results.append(res)
 
         fused_results: RetrievalOutputType = {}
-        for row in queries:
-            qid = row["id"]
-
+        for qid in queries["id"]:
             query_scores_list = []
-            for res in all_results:
-                query_scores_list.append(res.get(qid, {}))
+            for model_index, res in enumerate(all_results, start=1):
+                if qid not in res:
+                    raise ValueError(
+                        f"Sub-model {model_index} returned no entry for query {qid!r}. "
+                        "Return an empty dict for a query with no results."
+                    )
+                query_scores_list.append(res[qid])
 
             fused_query_scores = self.fuse(query_scores_list)
 
@@ -264,8 +267,9 @@ def fuse_dbsf(
             lower_limit = mu - 3 * sigma
             upper_limit = mu + 3 * sigma
             denom = upper_limit - lower_limit
+            # Not clipped to [0, 1]: the best documents are often more than 3 sigma above
+            # the mean, and clipping would tie them.
             normalized = (raw_scores - lower_limit) / denom
-            normalized = np.clip(normalized, 0.0, 1.0)
 
         for doc_id, norm_score in zip(doc_ids, normalized, strict=True):
             fused[doc_id] = fused.get(doc_id, 0.0) + weight * float(norm_score)

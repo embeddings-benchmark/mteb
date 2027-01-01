@@ -7,7 +7,7 @@ _LANGUAGES = {
     "mal": ["mal-Mlym"],
     "mr": ["mar-Deva"],
     "tel": ["tel-Telu"],
-    "ori": ["ori-Orya"],
+    "ori": ["ory-Orya"],
     "pa": ["pan-Guru"],
     "ta": ["tam-Taml"],
 }

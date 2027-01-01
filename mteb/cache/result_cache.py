@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import shutil
+import stat
 import subprocess
 import warnings
 from collections import defaultdict
@@ -239,7 +240,7 @@ class ResultCache:
 
     def __init__(self, cache_path: Path | str | None = None) -> None:
         if cache_path is not None:
-            self.cache_path = Path(cache_path)
+            self.cache_path = Path(cache_path).expanduser()
         else:
             self.cache_path = self.default_cache_path
         self.cache_path.mkdir(parents=True, exist_ok=True)
@@ -475,7 +476,9 @@ class ResultCache:
 
         _cache_directory = os.environ.get("MTEB_CACHE", None)
         cache_directory = (
-            Path(_cache_directory) if _cache_directory else default_cache_directory
+            Path(_cache_directory).expanduser()
+            if _cache_directory
+            else default_cache_directory
         )
         return cache_directory
 
@@ -560,8 +563,11 @@ class ResultCache:
                     capture_output=True,
                 ).stdout.strip()  # e.g. "origin/main"
                 logger.info(f"Updating working tree to {default_branch}")
+                # Update the local default branch, not the current one: that may be a
+                # submission branch whose commit has not been pushed yet.
+                local_branch = default_branch.removeprefix("origin/")
                 subprocess.run(
-                    ["git", "reset", "--keep", default_branch],
+                    ["git", "checkout", "-B", local_branch, default_branch],
                     cwd=results_directory,
                     check=True,
                     text=True,
@@ -732,6 +738,10 @@ class ResultCache:
     def clear_cache(self) -> None:
         """Clear the local cache directory."""
         if self.cache_path.exists() and self.cache_path.is_dir():
+            if os.name == "nt":
+                # git makes its object files read-only, and Windows does not delete read-only files
+                for path in (self.remote_repo_path / ".git" / "objects").rglob("*"):
+                    path.chmod(stat.S_IWRITE)
             shutil.rmtree(self.cache_path)
             logger.info(f"Cache directory {self.cache_path} cleared.")
         else:
@@ -1559,21 +1569,12 @@ class ResultCache:
                         logger.info("Skipping unregistered task: %s", e)
                         continue
                 try:
-                    filtered = [
-                        task_result.validate_and_filter_scores(task=task)
-                        for task in selections
-                    ]
+                    task_result = task_result.validate_and_filter_scores(selections)
                 except ValidationError as e:
                     logger.info(
                         f"Validation failed for {task_result.task_name} in {model_meta.name} {model_meta.revision}: {e}"
                     )
                     continue
-                task_result = filtered[0]
-                for other in filtered[1:]:
-                    for split, scores in other.scores.items():
-                        task_result.scores[split] = TaskResult._merge_split_scores(
-                            task_result.scores.get(split, []), scores
-                        )
 
             # Local paths come first, so keep the first score for each task.
             runs[model_meta].setdefault(task_result.task_name, task_result)

@@ -9,7 +9,7 @@ class FER2013ZeroShotClassification(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="FER2013ZeroShot",
         description="Classifying facial emotions.",
-        reference="https://arxiv.org/abs/1412.6572",
+        reference="https://arxiv.org/abs/1307.0414",
         dataset={
             "path": "mteb/FER2013ZeroShot",
             "revision": "df7f6fcf19a6ef2b79e7fb278e8b4c8f084ac516",
@@ -31,13 +31,14 @@ class FER2013ZeroShotClassification(AbsTaskRetrieval):
         modalities=["image", "text"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{goodfellow_explaining_2015,
-  archiveprefix = {arXiv},
-  author = {Ian J. Goodfellow and Jonathon Shlens and Christian Szegedy},
-  booktitle = {3rd International Conference on Learning Representations, {ICLR} 2015},
-  eprint = {1412.6572},
-  primaryclass = {stat.ML},
-  title = {Explaining and Harnessing Adversarial Examples},
+@article{goodfellow_challenges_2015,
+  author = {Goodfellow, Ian J. and Erhan, Dumitru and Carrier, Pierre Luc and Courville, Aaron and Mirza, Mehdi and Hamner, Ben and Cukierski, Will and Tang, Yichuan and Thaler, David and Lee, Dong-Hyun and Zhou, Yingbo and Ramaiah, Chetan and Feng, Fangxiang and Li, Ruifan and Wang, Xiaojie and Athanasakis, Dimitris and Shawe-Taylor, John and Milakov, Maxim and Park, John and Ionescu, Radu and Popescu, Marius and Grozea, Cristian and Bergstra, James and Xie, Jingjing and Romaszko, Lukasz and Xu, Bing and Chuang, Zhang and Bengio, Yoshua},
+  doi = {10.1016/j.neunet.2014.09.005},
+  journal = {Neural Networks},
+  month = apr,
+  pages = {59--63},
+  title = {Challenges in representation learning: A report on three machine learning contests},
+  volume = {64},
   year = {2015},
 }
 """,

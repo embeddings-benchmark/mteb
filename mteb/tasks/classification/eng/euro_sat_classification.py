@@ -26,7 +26,7 @@ class EuroSATClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Scene recognition"],
-        license="not specified",
+        license="mit",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],

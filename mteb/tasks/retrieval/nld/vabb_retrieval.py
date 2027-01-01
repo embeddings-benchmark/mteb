@@ -24,7 +24,7 @@ class VABBRetrieval(AbsTaskRetrieval):
         date=("2009-11-01", "2010-01-01"),
         domains=["Academic", "Written"],
         task_subtypes=["Article retrieval"],
-        license="cc-by-nc-sa-4.0",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",

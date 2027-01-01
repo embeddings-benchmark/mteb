@@ -9,7 +9,7 @@ class OxfordPetsZeroShotClassification(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="OxfordPetsZeroShot",
         description="Classifying animal images.",
-        reference="https://arxiv.org/abs/1306.5151",
+        reference="https://ieeexplore.ieee.org/abstract/document/6248092",
         dataset={
             "path": "mteb/OxfordPetsZeroShot",
             "revision": "706cc8449a8dbe975b09a50010d0238c57781230",
@@ -25,20 +25,22 @@ class OxfordPetsZeroShotClassification(AbsTaskRetrieval):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        license="not specified",
+        license="cc-by-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         modalities=["text", "image"],
         sample_creation="created",
         bibtex_citation=r"""
-@misc{maji_fine-grained_2013,
-  archiveprefix = {arXiv},
-  author = {Subhransu Maji and Esa Rahtu and Juho Kannala and Matthew Blaschko and Andrea Vedaldi},
-  eprint = {1306.5151},
-  primaryclass = {cs.CV},
-  title = {Fine-Grained Visual Classification of Aircraft},
-  url = {https://arxiv.org/abs/1306.5151},
-  year = {2013},
+@inproceedings{parkhi_cats_2012,
+  author = {Parkhi, Omkar M and Vedaldi, Andrea and Zisserman, Andrew and Jawahar, C. V.},
+  booktitle = {2012 IEEE Conference on Computer Vision and Pattern Recognition},
+  doi = {10.1109/CVPR.2012.6248092},
+  keywords = {Positron emission tomography;Image segmentation;Cats;Dogs;Layout;Deformable models;Head},
+  number = {},
+  pages = {3498-3505},
+  title = {Cats and dogs},
+  volume = {},
+  year = {2012},
 }
 """,
     )

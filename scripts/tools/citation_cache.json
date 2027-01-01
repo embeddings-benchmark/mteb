@@ -51,11 +51,41 @@
                 "note": ""
             }
         },
+        "agerri_give_2020||2004.00033|give your text representation models some love: the case for basque|2020": {
+            "stored_at": 1798716715.88534,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Give your Text Representation Models some Love: the Case for Basque",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "agerri_give_2020||2004.00033|give your text representation models some love: the case for {b}asque|2020": {
+            "stored_at": 1798716787.569864,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Give your Text Representation Models some Love: the Case for Basque",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "aggarwal_indicxnli_2022|10.18653/v1/2022.emnlp-main.755||{i}ndic{xnli}: evaluating multilingual inference for {i}ndian languages|2022": {
             "stored_at": 1796920798.4402616,
             "value": {
                 "verdict": "OK",
                 "found_title": "IndicXNLI: Evaluating Multilingual Inference for Indian Languages",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "agirre_semeval-2014_2014|10.3115/v1/S14-2010||{s}em{e}val-2014 task 10: multilingual semantic textual similarity|2014": {
+            "stored_at": 1798366625.028862,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2014 Task 10: Multilingual Semantic Textual Similarity",
                 "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
@@ -71,12 +101,32 @@
                 "note": ""
             }
         },
+        "agirre_semeval-2015_2015|10.18653/v1/S15-2045||{s}em{e}val-2015 task 2: semantic textual similarity, {e}nglish, {s}panish and pilot on interpretability|2015": {
+            "stored_at": 1798366626.110461,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "agirre_semeval-2015_2015|||semeval-2015 task 2: semantic textual similarity, english, spanish and pilot on interpretability|2015": {
             "stored_at": 1796921333.113489,
             "value": {
                 "verdict": "OK",
                 "found_title": "SemEval-2015 Task 2: Semantic Textual Similarity, English, Spanish and Pilot on Interpretability",
                 "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "agirre_semeval-2016_2016|10.18653/v1/S16-1081||{s}em{e}val-2016 task 1: semantic textual similarity, monolingual and cross-lingual evaluation|2016": {
+            "stored_at": 1798366627.3729181,
+            "value": {
+                "verdict": "OK",
+                "found_title": "SemEval-2016 Task 1: Semantic Textual Similarity, Monolingual and Cross-Lingual Evaluation",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -686,6 +736,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "A question-entailment approach to question answering",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "benitez_ipn_2021|||ipn hand: a video dataset and benchmark for real-time continuous hand gesture recognition|2021": {
+            "stored_at": 1798808285.794163,
+            "value": {
+                "verdict": "OK",
+                "found_title": "IPN Hand: A Video Dataset and Benchmark for Real-Time Continuous Hand Gesture Recognition",
                 "source": "crossref:title",
                 "similarity": 1.0,
                 "note": ""
@@ -1301,6 +1361,16 @@
                 "note": ""
             }
         },
+        "chowdhury_fscoco_2022|10.1007/978-3-031-20074-8_15||fs-coco: towards understanding of freehand sketches of common objects in context|2022": {
+            "stored_at": 1798814664.0658329,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FS-COCO: Towards Understanding of\u00a0Freehand Sketches of\u00a0Common Objects in\u00a0Context",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "christop_cameo_2026|10.1109/icassp55912.2026.11461331||cameo: collection of multilingual emotional speech corpora|2026": {
             "stored_at": 1796920712.5090597,
             "value": {
@@ -1627,6 +1697,16 @@
                 "verdict": "OK",
                 "found_title": "Swahili : News Classification Dataset",
                 "source": "datacite:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "defferrard_fma_2017||1612.01840|{fma}: a dataset for music analysis|2017": {
+            "stored_at": 1798810609.7867954,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FMA: A Dataset For Music Analysis",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -2381,6 +2461,16 @@
                 "note": ""
             }
         },
+        "goodfellow_challenges_2015|10.1016/j.neunet.2014.09.005||challenges in representation learning: a report on three machine learning contests|2015": {
+            "stored_at": 1798366629.006764,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Challenges in representation learning: A report on three machine learning contests",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "goodfellow_explaining_2015||1412.6572|explaining and harnessing adversarial examples|2015": {
             "stored_at": 1796920673.4377031,
             "value": {
@@ -2927,6 +3017,16 @@
                 "verdict": "OK",
                 "found_title": "Piccolo2: General Text Embedding with Multi-task Hybrid Loss Training",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "huh_epic-sounds_2025|10.1109/TPAMI.2025.3590390||{epic-sounds}: {a} {l}arge-{s}cale {d}ataset of {a}ctions {t}hat {s}ound|2025": {
+            "stored_at": 1797616688.4264379,
+            "value": {
+                "verdict": "OK",
+                "found_title": "EPIC-SOUNDS: A Large-Scale Dataset of Actions That Sound",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -5321,6 +5421,16 @@
                 "note": ""
             }
         },
+        "pacheco_padufes20_2020|10.1016/j.dib.2020.106221||pad-ufes-20: a skin lesion dataset composed of patient data and clinical images collected from smartphones|2020": {
+            "stored_at": 1798808284.4374816,
+            "value": {
+                "verdict": "OK",
+                "found_title": "PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pajupuu_estonian_2023|10.6084/m9.figshare.24517054.v1||{estonian valence corpus / eesti valentsikorpus}|2023": {
             "stored_at": 1796920700.1769395,
             "value": {
@@ -6046,6 +6156,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Introduction to the CoNLL-2003 shared task: language-independent named entity recognition",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "sangkloy_sketchy_2016|||the sketchy database: learning to retrieve badly drawn bunnies|2016": {
+            "stored_at": 1798366625.8221178,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The sketchy database: learning to retrieve badly drawn bunnies",
                 "source": "openalex",
                 "similarity": 1.0,
                 "note": ""
@@ -7241,6 +7361,26 @@
                 "note": ""
             }
         },
+        "urbizu_basqueglue_2022|||basqueglue: a natural language understanding benchmark for basque|2022": {
+            "stored_at": 1798716716.1566348,
+            "value": {
+                "verdict": "OK",
+                "found_title": "BasqueGLUE: A Natural Language Understanding Benchmark for Basque",
+                "source": "openalex",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "urbizu_basqueglue_2022|||{b}asque{glue}: a natural language understanding benchmark for {b}asque|2022": {
+            "stored_at": 1798716792.091039,
+            "value": {
+                "verdict": "NOT_FOUND",
+                "found_title": "Investigations of potential roles of hypoxic response genes in Drosophila primordial germ cell development",
+                "source": "crossref:title",
+                "similarity": 0.2,
+                "note": "no close title match found"
+            }
+        },
         "valk_voxlingua107_2021|10.1109/slt48900.2021.9383459||voxlingua107: a dataset for spoken language recognition|2021": {
             "stored_at": 1796920698.725086,
             "value": {
@@ -7421,6 +7561,16 @@
                 "note": ""
             }
         },
+        "wadden_fact_2020|10.18653/v1/2020.emnlp-main.609||fact or fiction: verifying scientific claims|2020": {
+            "stored_at": 1798366625.030049,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Fact or Fiction: Verifying Scientific Claims",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "walke_bridgedata_2024||2308.12952|bridgedata v2: a dataset for robot learning at scale|2024": {
             "stored_at": 1796921254.6038527,
             "value": {
@@ -7447,6 +7597,16 @@
                 "verdict": "OK",
                 "found_title": "CodeRAG-Bench: Can Retrieval Augment Code Generation?",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wang_cragmm_2025||2510.26160|crag-mm: multi-modal multi-turn comprehensive rag benchmark|2025": {
+            "stored_at": 1798808284.609467,
+            "value": {
+                "verdict": "OK",
+                "found_title": "CRAG-MM: Multi-modal Multi-turn Comprehensive RAG Benchmark",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -7626,6 +7786,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "warner_smarter_2024||2412.13663|smarter, better, faster, longer: a modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference|2024": {
+            "stored_at": 1798498092.0250077,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""

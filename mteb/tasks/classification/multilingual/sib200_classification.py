@@ -308,7 +308,7 @@ class SIB200ClassificationV2(AbsTaskClassification):
         date=("2023-09-14", "2024-01-27"),
         domains=["News", "Written"],
         task_subtypes=["Topic classification"],
-        license="cc-by-4.0",
+        license="cc-by-sa-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="human-translated and localized",
