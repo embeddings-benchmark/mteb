@@ -13,7 +13,7 @@ class DROIDVT2VRetrieval(AbsTaskRetrieval):
         reference="https://droid-dataset.github.io/",
         dataset={
             "path": "mteb/DROIDVT2VRetrieval",
-            "revision": "6d6ebada233f0390fea7351f7a31ad13d4045648",
+            "revision": "c34ce1ce0b4afcda125aeefea5b0b5b283b3610a",
         },
         type="Any2AnyRetrieval",
         category="vt2v",
