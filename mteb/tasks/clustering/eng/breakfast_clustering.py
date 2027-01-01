@@ -27,7 +27,7 @@ class BreakfastClustering(AbsTaskClustering):
         date=("2014-06-23", "2014-06-28"),
         domains=["Activity", "Instructional"],
         task_subtypes=["Activity recognition"],
-        license="not specified",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["video"],
