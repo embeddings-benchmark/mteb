@@ -82,7 +82,7 @@ _FLEURS_EVAL_LANGS = {
     "ny_mw": ["nya-Latn"],  # Nyanja
     "oc_fr": ["oci-Latn"],  # Occitan
     "om_et": ["orm-Latn"],  # Oromo
-    "or_in": ["ori-Orya"],  # Odia (Oriya)
+    "or_in": ["ory-Orya"],  # Odia (Oriya)
     "pa_in": ["pan-Guru"],  # Punjabi
     "pl_pl": ["pol-Latn"],  # Polish
     "ps_af": ["pus-Arab"],  # Pashto
