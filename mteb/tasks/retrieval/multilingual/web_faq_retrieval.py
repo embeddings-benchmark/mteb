@@ -50,7 +50,7 @@ _LANGUAGES = {
     "tur": ["tur-Latn"],
     "ukr": ["ukr-Cyrl"],
     "urd": ["urd-Arab"],
-    "uzb": ["uzb-Latn"],
+    "uzb": ["uzn-Latn"],
     "vie": ["vie-Latn"],
     "zho": ["zho-Hans"],
 }
