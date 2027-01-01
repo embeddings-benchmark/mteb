@@ -15,6 +15,10 @@ youtu_instruction = {
         "query": "Given a question on COVID-19, retrieve news articles that answer the question",
         "document": "",
     },
+    "CovidRetrievalHardNegatives": {
+        "query": "Given a question on COVID-19, retrieve news articles that answer the question",
+        "document": "",
+    },
     "DuRetrieval": {
         "query": "Given a Chinese search query, retrieve web passages that answer the question",
         "document": "",

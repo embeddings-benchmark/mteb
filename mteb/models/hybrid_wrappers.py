@@ -223,9 +223,7 @@ class HybridSearch:
             all_results.append(res)
 
         fused_results: RetrievalOutputType = {}
-        for row in queries:
-            qid = row["id"]
-
+        for qid in queries["id"]:
             query_scores_list = []
             for model_index, res in enumerate(all_results, start=1):
                 if qid not in res:

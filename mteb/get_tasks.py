@@ -246,6 +246,15 @@ class MTEBTasks(tuple[AbsTask, ...]):
         return df.to_latex(escape=False)
 
 
+def _warn_if_beta(task: AbsTask) -> None:
+    if task.metadata.is_beta:
+        warnings.warn(
+            f"The task '{task.metadata.name}' is currently in beta. "
+            "The dataset and its scores may change. Use the scores with caution.",
+            stacklevel=3,
+        )
+
+
 def get_tasks(  # noqa: PLR0913, PLR0917
     tasks: Sequence[str] | None = None,
     languages: Sequence[str] | None = None,
@@ -352,7 +361,9 @@ def get_tasks(  # noqa: PLR0913, PLR0917
                 script,
                 exclusive_language_filter=exclusive_language_filter,
             )
-            _tasks.append(filtered.filter_eval_splits(eval_splits))
+            filtered = filtered.filter_eval_splits(eval_splits)
+            _warn_if_beta(filtered)
+            _tasks.append(filtered)
         except ValueError as e:
             log_once.warning(f"Skipping task '{cls.metadata.name}': {e}")
     return MTEBTasks(_tasks)
@@ -407,9 +418,11 @@ def get_task(
     task = _TASKS_REGISTRY[task_name]()
     if eval_splits:
         task.filter_eval_splits(eval_splits=eval_splits)
-    return task.filter_languages(
+    task = task.filter_languages(
         languages,
         script,
         hf_subsets=hf_subsets,
         exclusive_language_filter=exclusive_language_filter,
     )
+    _warn_if_beta(task)
+    return task
