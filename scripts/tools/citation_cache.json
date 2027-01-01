@@ -2061,6 +2061,16 @@
                 "note": ""
             }
         },
+        "erbacher_design-debt_2026||2612.31336|design debt in neural retrieval: encoders should read like bm25|2026": {
+            "stored_at": 1798686816.222173,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Design Debt in Neural Retrieval: Encoders Should Read Like BM25",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "eskelinen_toxicity_2023|||toxicity detection in {f}innish using machine translation|2023": {
             "stored_at": 1794304329.90859,
             "value": {
