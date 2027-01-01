@@ -20,11 +20,16 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-UNITE_CITATION = """@article{kong_modality_2025,
-  title={Modality Curation: Building Universal Embeddings for Advanced Multimodal Information Retrieval},
-  author={Kong, Fanheng and Zhang, Jingyuan and Liu, Yahui and Zhang, Hongzhi and Feng, Shi and Yang, Xiaocui and Wang, Daling and Tian, Yu and W., Victoria and Zhang, Fuzheng and Zhou, Guorui},
-  journal={arXiv preprint arXiv:2505.19650},
-  year={2025}
+UNITE_CITATION = """@inproceedings{kong_modality_2025,
+  author = {Kong, Fanheng and Zhang, Jingyuan and Liu, Yahui and Zhang, Hongzhi and Feng, Shi and Yang, Xiaocui and Wang, Daling and Tian, Yu and Bi, Wei and Zhang, Fuzheng and Zhou, Guorui},
+  booktitle = {Proceedings of the 34th ACM International Conference on Multimedia},
+  doi = {10.1145/3767308.3836506},
+  month = {Nov},
+  pages = {4155–4164},
+  publisher = {ACM},
+  title = {Modality Curation: Building Universal Embeddings for Advanced Multimodal Information Retrieval},
+  url = {https://doi.org/10.1145/3767308.3836506},
+  year = {2026},
 }"""
 
 # Vendored from https://github.com/friedrichor/UNITE/blob/main/inference/modeling_unite.py

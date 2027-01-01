@@ -391,14 +391,16 @@ class PEAudioVisualWrapper(AbsEncoder):
 # --- Model Metadata ---
 
 _PE_AV_CITATION = r"""
-@misc{vyas_pushing_2025,
-      title={Pushing the Frontier of Audiovisual Perception with Large-Scale Multimodal Correspondence Learning},
-      author={Apoorv Vyas and Heng-Jui Chang and Cheng-Fu Yang and Po-Yao Huang and Luya Gao and Julius Richter and Sanyuan Chen and Matt Le and Piotr Dollár and Christoph Feichtenhofer and Ann Lee and Wei-Ning Hsu},
-      year={2025},
-      eprint={2512.19687},
-      archivePrefix={arXiv},
-      primaryClass={cs.SD},
-      url={https://arxiv.org/abs/2512.19687},
+@inproceedings{vyas_pushing_2025,
+  author = {Vyas, Apoorv and Chang, Heng-Jui and Yang, Cheng-Fu and Huang, Po-Yao and Gao, Luya and Richter, Julius and Chen, Sanyuan and Le, Matthew and Dollár, Piotr and Feichtenhofer, Christoph and Lee, Ann and Hsu, Wei-Ning},
+  booktitle = {2026 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  doi = {10.1109/cvpr54509.2026.02815},
+  month = {June},
+  pages = {1–11},
+  publisher = {IEEE},
+  title = {Pushing the Frontier of Audiovisual Perception with Large-Scale Multimodal Correspondence Learning},
+  url = {https://doi.org/10.1109/cvpr54509.2026.02815},
+  year = {2026},
 }
 """
 

@@ -47,12 +47,16 @@ BERTIMBAU_CITATION = r"""
 """
 
 ALBERTINA_CITATION = r"""
-@misc{rodrigues_advancing_2023,
-  archiveprefix = {arXiv},
-  author = {Jo{\~a}o Rodrigues and Lu{\'i}s Gomes and Jo{\~a}o Silva and Ant{\'o}nio Branco and Rodrigo Santos and Henrique Lopes Cardoso and Tom{\'a}s Os{\'o}rio},
-  eprint = {2305.06721},
-  primaryclass = {cs.CL},
+@inbook{rodrigues_advancing_2023,
+  author = {Rodrigues, João and Gomes, Luís and Silva, João and Branco, António and Santos, Rodrigo and Cardoso, Henrique Lopes and Osório, Tomás},
+  booktitle = {Progress in Artificial Intelligence},
+  doi = {10.1007/978-3-031-49008-8_35},
+  isbn = {9783031490088},
+  issn = {1611-3349},
+  pages = {441–453},
+  publisher = {Springer Nature Switzerland},
   title = {Advancing Neural Encoding of Portuguese with Transformer Albertina PT-*},
+  url = {https://doi.org/10.1007/978-3-031-49008-8_35},
   year = {2023},
 }
 """

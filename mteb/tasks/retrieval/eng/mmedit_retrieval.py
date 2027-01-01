@@ -17,7 +17,7 @@ class MMEditAT2ARetrieval(AbsTaskRetrieval):
             "strong shortcut on this task; results should therefore be interpreted "
             "together with an audio-only diagnostic."
         ),
-        reference="https://arxiv.org/abs/2512.20339",
+        reference="https://doi.org/10.1109/icme66108.2026.11791988",
         dataset={
             "path": "pranitchawla/MMEdit-AT2A",
             "revision": "ab1ce44e7fc3dc31292c025b6e002915538d4feb",
@@ -36,12 +36,16 @@ class MMEditAT2ARetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@article{tao_mmedit_2025,
-  author = {Tao, Ye and Xu, Xuenan and Wu, Wen and Wang, Shuai and Wu, Mengyue and Zhang, Chao},
-  journal = {arXiv preprint arXiv:2512.20339},
+@inproceedings{tao_mmedit_2025,
+  author = {Tao, Ye and Wu, Wen and Zhang, Chao and Wu, Mengyue and Wang, Shuai and Xu, Xuenan},
+  booktitle = {2026 IEEE International Conference on Multimedia and Expo (ICME)},
+  doi = {10.1109/icme66108.2026.11791988},
+  month = {July},
+  pages = {1–6},
+  publisher = {IEEE},
   title = {MMEDIT: A Unified Framework for Multi-Type Audio Editing via Audio Language Model},
-  url = {https://arxiv.org/abs/2512.20339},
-  year = {2025},
+  url = {https://doi.org/10.1109/icme66108.2026.11791988},
+  year = {2026},
 }
 """,
         prompt={

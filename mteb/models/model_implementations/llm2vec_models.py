@@ -120,14 +120,17 @@ def _loader(
 
 
 LLM2VEC_CITATION = """
-@misc{behnamghader_llm2vec_2024,
-      title={LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders},
-      author={Parishad BehnamGhader and Vaibhav Adlakha and Marius Mosbach and Dzmitry Bahdanau and Nicolas Chapados and Siva Reddy},
-      year={2024},
-      eprint={2404.05961},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2404.05961},
+@inproceedings{behnamghader_llm2vec_2024,
+  author = {BehnamGhader, Parishad and Adlakha, Vaibhav and Mosbach, Marius and Bahdanau, Dzmitry and Chapados, Nicolas and Reddy, Siva},
+  booktitle = {First Annual Conference on Language Modeling (COLM 2024)},
+  collection = {COLM 2024},
+  doi = {10.52202/087200-0086},
+  pages = {2125–2152},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2024},
+  title = {LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders},
+  url = {https://doi.org/10.52202/087200-0086},
+  year = {2024},
 }"""
 
 

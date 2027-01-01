@@ -14,14 +14,17 @@ ARCTIC_V1_CITATION = """@article{merrick_embedding_2024,
       url={https://arxiv.org/abs/2407.18887}
 }"""
 
-ARCTIC_V2_CITATION = """@article{yu_arctic-embed_2024,
-      title={Arctic-Embed 2.0: Multilingual Retrieval Without Compromise},
-      author={Yu, Puxuan and Merrick, Luke and Nuti, Gaurav and Campos, Daniel},
-      journal={arXiv preprint arXiv:2412.04506},
-      year={2024},
-      eprint={2412.04506},
-      archivePrefix={arXiv},
-      url={https://arxiv.org/abs/2412.04506}
+ARCTIC_V2_CITATION = """@inproceedings{yu_arctic-embed_2024,
+  author = {Yu, Puxuan and Merrick, Luke and Nuti, Gaurav and Campos, Daniel},
+  booktitle = {Second Annual Conference on Language Modeling (COLM 2025)},
+  collection = {COLM 2025},
+  doi = {10.52202/087201-0371},
+  pages = {9755–9769},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2025},
+  title = {Arctic-Embed 2.0: Multilingual Retrieval Without Compromise},
+  url = {https://doi.org/10.52202/087201-0371},
+  year = {2025},
 }"""
 
 LANGUAGES_V2_0 = [

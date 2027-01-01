@@ -19,12 +19,18 @@ _COMMON_METADATA = dict(
     sample_creation="created",
     bibtex_citation=r"""
 @article{kumar_mmau-pro_2025,
-  archiveprefix = {arXiv},
-  author = {Kumar, Sonal and Sedl{\'a}{\v{c}}ek, {\v{S}}imon and Lokegaonkar, Vaibhavi and L{\'o}pez, Fernando and Yu, Wenyi and Anand, Nishit and Ryu, Hyeonggon and Chen, Lichang and Pli{\v{c}}ka, Maxim and Hlav{\'a}{\v{c}}ek, Miroslav and others},
-  eprint = {2508.13992},
-  journal = {arXiv preprint arXiv:2508.13992},
+  author = {Kumar, Sonal and Sedláček, Šimon and Lokegaonkar, Vaibhavi and López, Fernando and Yu, Wenyi and Anand, Nishit and Ryu, Hyeonggon and Chen, Lichang and Plička, Maxim and Hlaváček, Miroslav and Ellingwood, William Fineas and Udupa, Sathvik and Hou, Siyuan and Ferner, Allison and Barahona, Sara and Bolaños, Cecilia and Rahi, Satish and Herrera-Alarcón, Laura and Dixit, Satvik and Patil, Siddhi and Deshmukh, Soham and Koroshinadze, Lasha and Liu, Yao and Garcia Perera, Leibny Paola and Zanou, Eleni and Stafylakis, Themos and Chung, Joon Son and Harwath, David and Zhang, Chao and Manocha, Dinesh and Lozano-Diez, Alicia and Kesiraju, Santosh and Ghosh, Sreyan and Duraiswami, Ramani},
+  doi = {10.1609/aaai.v40i27.39430},
+  issn = {2159-5399},
+  journal = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  month = {Mar},
+  number = {27},
+  pages = {22688–22697},
+  publisher = {Association for the Advancement of Artificial Intelligence (AAAI)},
   title = {MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence},
-  year = {2025},
+  url = {https://doi.org/10.1609/aaai.v40i27.39430},
+  volume = {40},
+  year = {2026},
 }
 """,
     is_public=True,
@@ -55,7 +61,7 @@ class MMAUProAT2TReranking(AbsTaskRetrieval):
             "MMAUProMiniAT2TReranking is the subset with clips of at most 60 "
             "seconds."
         ),
-        reference="https://arxiv.org/abs/2508.13992",
+        reference="https://doi.org/10.1609/aaai.v40i27.39430",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking-Full",
             "revision": "7ff92af28f80fa0792bd303e13a7ae31ca6fd4b8",
@@ -77,7 +83,7 @@ class MMAUProMiniAT2TReranking(AbsTaskRetrieval):
             "321 spatial items, whose left/right cues are lost in the mono "
             "downmix MTEB applies to stereo clips."
         ),
-        reference="https://arxiv.org/abs/2508.13992",
+        reference="https://doi.org/10.1609/aaai.v40i27.39430",
         dataset={
             "path": "omkar334/MMAU-Pro-AT2T-Reranking",
             "revision": "967377d13fdb2609eae25bf3d40a59e9b3755ce3",

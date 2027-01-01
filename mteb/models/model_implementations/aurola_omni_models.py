@@ -60,14 +60,16 @@ class AuroLAOmniWrapper(SentenceTransformerEncoderWrapper):
 
 
 _AUROLA_CITATION = r"""
-@misc{xu_re-purposing_2026,
-    title={Re-purposing Multimodal Large Language Models for Audio-Text Retrieval},
-    author={Jilan Xu and Carl Thom{\'e} and Danijela Horak and Weidi Xie and Andrew Zisserman},
-    year={2026},
-    eprint={2602.18010},
-    archivePrefix={arXiv},
-    primaryClass={cs.SD},
-    url={https://arxiv.org/abs/2602.18010}
+@inproceedings{xu_re-purposing_2026,
+  author = {Xu, Jilan and Thomé, Carl and Horak, Danijela and Xie, Weidi and Zisserman, Andrew},
+  booktitle = {2026 IEEE International Conference on Content-Based Multimedia Indexing (CBMI)},
+  doi = {10.1109/cbmi70236.2026.11808323},
+  month = {Oct},
+  pages = {1–8},
+  publisher = {IEEE},
+  title = {Re-purposing Multimodal Large Language Models for Audio-Text Retrieval},
+  url = {https://doi.org/10.1109/cbmi70236.2026.11808323},
+  year = {2026},
 }
 """
 
