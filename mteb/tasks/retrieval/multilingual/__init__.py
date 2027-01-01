@@ -9,6 +9,7 @@ from .audio_caps import AudioCapsA2TRetrieval, AudioCapsT2ARetrieval
 from .belebele_retrieval import BelebeleRetrieval
 from .chinaopen_retrieval import ChinaOpenT2VRetrieval, ChinaOpenV2TRetrieval
 from .common_voice import (
+    CommonVoiceMicro21T2ARetrieval,
     CommonVoiceMini17A2TRetrieval,
     CommonVoiceMini17T2ARetrieval,
     CommonVoiceMini21A2TRetrieval,
@@ -210,6 +211,7 @@ __all__ = [
     "CUREv1Retrieval",
     "ChinaOpenT2VRetrieval",
     "ChinaOpenV2TRetrieval",
+    "CommonVoiceMicro21T2ARetrieval",
     "CommonVoiceMini17A2TRetrieval",
     "CommonVoiceMini17T2ARetrieval",
     "CommonVoiceMini21A2TRetrieval",

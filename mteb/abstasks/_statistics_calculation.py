@@ -399,16 +399,16 @@ def calculate_relevant_docs_statistics(
     corpus_ids: Iterable[str],
     black_or_white_doc_ids: Container[str] | None = None,
 ) -> RelevantDocsStatistics:
+    """Count positive judgments for relevance and check all judgments for missing IDs."""
     qrel_query_ids = set(relevant_docs)
-    qrel_corpus_ids = {doc for qid in relevant_docs for doc in relevant_docs[qid]}
-    relevant_corpus_ids = {
-        doc for docs in relevant_docs.values() for doc in docs if docs[doc] != 0
-    }
-    # number of qrels that are not 0
-    qrels_lengths = [
-        sum(1 for doc_id in docs if docs[doc_id] != 0)
-        for docs in relevant_docs.values()
-    ]
+    qrel_corpus_ids: set[str] = set()
+    relevant_corpus_ids: set[str] = set()
+    qrels_lengths = []
+    for docs in relevant_docs.values():
+        qrel_corpus_ids.update(docs)
+        relevant_ids = [doc_id for doc_id, score in docs.items() if score > 0]
+        relevant_corpus_ids.update(relevant_ids)
+        qrels_lengths.append(len(relevant_ids))
     qrels_per_doc = sum(qrels_lengths) / len(relevant_docs)
 
     return RelevantDocsStatistics(
