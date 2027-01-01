@@ -1,43 +1,43 @@
 {
     "test": {
-        "num_samples": 2093,
-        "num_queries": 759,
-        "num_documents": 1334,
-        "number_of_characters": 24614,
+        "num_samples": 2073,
+        "num_queries": 740,
+        "num_documents": 1333,
+        "number_of_characters": 24099,
         "documents_text_statistics": null,
         "documents_image_statistics": null,
         "documents_audio_statistics": null,
         "documents_video_statistics": {
-            "total_duration_seconds": 22983.6,
-            "total_frames": 344754,
+            "total_duration_seconds": 22964.533333333333,
+            "total_frames": 344468,
             "min_width": 128,
-            "average_width": 506.4902548725637,
+            "average_width": 506.3900975243811,
             "max_width": 640,
             "min_height": 96,
-            "average_height": 344.23238380809596,
+            "average_height": 344.2205551387847,
             "max_height": 360,
             "min_duration_seconds": 4,
-            "average_duration_seconds": 17.229085457271363,
+            "average_duration_seconds": 17.22770692673168,
             "max_duration_seconds": 20,
-            "unique_videos": 1334,
+            "unique_videos": 1333,
             "average_fps": 15.0,
             "fps": {
-                "15": 1334
+                "15": 1333
             },
             "min_resolution": [
                 128,
                 96
             ],
             "average_resolution": [
-                506.4902548725637,
-                344.23238380809596
+                506.3900975243811,
+                344.2205551387847
             ],
             "max_resolution": [
                 640,
                 360
             ],
             "resolutions": {
-                "640x360": 427,
+                "640x360": 426,
                 "480x360": 580,
                 "320x240": 128,
                 "500x280": 8,
@@ -77,53 +77,53 @@
             }
         },
         "queries_text_statistics": {
-            "total_text_length": 24614,
+            "total_text_length": 24099,
             "min_text_length": 6,
-            "average_text_length": 32.42951251646904,
+            "average_text_length": 32.56621621621622,
             "max_text_length": 79,
-            "unique_texts": 206
+            "unique_texts": 204
         },
         "queries_image_statistics": null,
         "queries_audio_statistics": null,
         "queries_video_statistics": {
-            "total_duration_seconds": 13277.866666666667,
-            "total_frames": 199168,
+            "total_duration_seconds": 12920.4,
+            "total_frames": 193806,
             "min_width": 160,
-            "average_width": 503.95783926218706,
+            "average_width": 504.53513513513514,
             "max_width": 640,
             "min_height": 120,
-            "average_height": 346.05533596837944,
+            "average_height": 346.56216216216217,
             "max_height": 360,
             "min_duration_seconds": 4.666666666666667,
-            "average_duration_seconds": 17.49389547650417,
+            "average_duration_seconds": 17.46,
             "max_duration_seconds": 20,
-            "unique_videos": 434,
+            "unique_videos": 428,
             "average_fps": 15.0,
             "fps": {
-                "15": 759
+                "15": 740
             },
             "min_resolution": [
                 160,
                 120
             ],
             "average_resolution": [
-                503.95783926218706,
-                346.05533596837944
+                504.53513513513514,
+                346.56216216216217
             ],
             "max_resolution": [
                 640,
                 360
             ],
             "resolutions": {
-                "480x360": 402,
+                "480x360": 393,
                 "176x144": 5,
-                "320x240": 58,
-                "640x360": 193,
+                "320x240": 54,
+                "640x360": 189,
                 "428x360": 2,
                 "202x360": 10,
                 "270x360": 5,
                 "352x288": 6,
-                "636x360": 17,
+                "636x360": 16,
                 "540x360": 6,
                 "600x360": 2,
                 "400x300": 4,
@@ -136,7 +136,7 @@
                 "160x120": 2,
                 "500x280": 2,
                 "568x320": 3,
-                "352x200": 2,
+                "352x200": 1,
                 "640x352": 2,
                 "480x272": 3,
                 "500x282": 1,
@@ -145,11 +145,11 @@
             }
         },
         "relevant_docs_statistics": {
-            "num_relevant_docs": 1581,
+            "num_relevant_docs": 1540,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 2.08300395256917,
+            "average_relevant_docs_per_query": 2.081081081081081,
             "max_relevant_docs_per_query": 8,
-            "unique_relevant_docs": 430,
+            "unique_relevant_docs": 423,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
