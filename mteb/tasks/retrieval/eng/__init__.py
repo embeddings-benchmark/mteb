@@ -1,5 +1,9 @@
-from .acm_composed_audio_retrieval import ACMComposedAudioRetrieval
+from .acm_composed_audio_retrieval import (
+    ACMComposedAudioRetrieval,
+    ACMComposedAudioRetrievalV2,
+)
 from .activitynet_captions_retrieval import (
+    ActivityNetCaptionsMiniT2VRetrieval,
     ActivityNetCaptionsT2VRetrieval,
     ActivityNetCaptionsV2TRetrieval,
 )
@@ -8,6 +12,7 @@ from .aila_casedocs_retrieval import AILACasedocs
 from .aila_statutes_retrieval import AILAStatutes
 from .alpha_nli_retrieval import AlphaNLI
 from .arc_challenge_retrieval import ARCChallenge
+from .archive_photo_caption_i2t_retrieval import ArchivePhotoCaptionI2TRetrieval
 from .argu_ana_retrieval import ArguAna
 from .audio_set_strong import (
     AudioSetStrongA2TRetrieval,
@@ -95,7 +100,7 @@ from .chem_hotpot_qa_retrieval import ChemHotpotQARetrieval
 from .chem_nq_retrieval import ChemNQRetrieval
 from .chemrxiv import ChemRxivRetrieval
 from .circo_it2i_retrieval import CIRCOIT2IRetrieval
-from .cirr_it2i_retrieval import CIRRIT2IRetrieval
+from .cirr_it2i_retrieval import CIRRIT2IHardNegatives, CIRRIT2IRetrieval
 from .cld_at2a_retrieval import CLDA2TRetrieval, CLDAT2ARetrieval
 from .climate_fever_retrieval import (
     ClimateFEVER,
@@ -138,6 +143,7 @@ from .cqa_dupstack_tex_retrieval import CQADupstackTexRetrieval
 from .cqa_dupstack_unix_retrieval import CQADupstackUnixRetrieval
 from .cqa_dupstack_webmasters_retrieval import CQADupstackWebmastersRetrieval
 from .cqa_dupstack_wordpress_retrieval import CQADupstackWordpressRetrieval
+from .crag_mm_it2t_retrieval import CRAGMMIT2TRetrieval
 from .cub200_i2i_retrieval import CUB200I2I
 from .dapfam_patent_retrieval import (
     DAPFAMAllTitlAbsClmToFullTextRetrieval,
@@ -237,13 +243,14 @@ from .foleybench_retrieval import (
     FoleyBenchVT2ARetrieval,
 )
 from .forb_i2i_retrieval import FORBI2I, FORBI2IV2
+from .fs_coco_it2i_retrieval import FSCOCOIT2IRetrieval
 from .giga_speech import (
     GigaSpeechA2TRetrieval,
     GigaSpeechA2TRetrievalV2,
     GigaSpeechT2ARetrieval,
     GigaSpeechT2ARetrievalV2,
 )
-from .gl_dv2_i2i_retrieval import GLDv2I2IRetrieval
+from .gl_dv2_i2i_retrieval import GLDv2I2IRetrieval, GLDv2MiniI2IRetrieval
 from .gl_dv2_i2t_retrieval import GLDv2I2TRetrieval
 from .gov_report_retrieval import GovReportRetrieval
 from .greatest_hits_retrieval import GreatestHitsA2VRetrieval, GreatestHitsV2ARetrieval
@@ -269,7 +276,7 @@ from .hotpot_qa_retrieval import (
     HotpotQAHardNegatives,
     HotpotQAHardNegativesV2,
 )
-from .icir_it2i_retrieval import ICIRIT2IRetrieval
+from .icir_it2i_retrieval import ICIRIT2IRetrieval, ICIRMiniIT2IRetrieval
 from .image_co_de_t2i_retrieval import ImageCoDeT2IRetrieval, ImageCoDeT2IRetrievalV2
 from .inat_calling_species_retrieval import INatCallingSpeciesIA2TRetrieval
 from .incompe_bench_retrieval import (
@@ -354,7 +361,7 @@ from .mathlib_qr_retrieval import MathlibQRRetrieval
 from .medical_qa_retrieval import MedicalQARetrieval
 from .memotion_i2t_retrieval import MemotionI2TRetrieval
 from .memotion_t2i_retrieval import MemotionT2IRetrieval
-from .met_i2i_retrieval import METI2IRetrieval
+from .met_i2i_retrieval import METI2IRetrieval, METVisitorPhotosI2IRetrieval
 from .miao_retrieval import MIAOA2IRetrieval, MIAOI2ARetrieval
 from .ml_questions import MLQuestionsRetrieval
 from .mm_long_bench_doc_retrieval import MMLongBenchDocRetrieval
@@ -425,6 +432,10 @@ from .omni_cvr import (
     OmniCVRVT2VRetrieval,
 )
 from .omni_wiki_retrieval import OmniWikiV2IRetrieval, OmniWikiV2TRetrieval
+from .open_video_description_retrieval import (
+    OpenVideoDescriptionT2VRetrieval,
+    OpenVideoDescriptionV2TRetrieval,
+)
 from .oven_it2it_retrieval import OVENIT2ITRetrieval
 from .oven_it2t_retrieval import OVENIT2TRetrieval
 from .panda70m_retrieval import (
@@ -433,6 +444,7 @@ from .panda70m_retrieval import (
     Panda70MV2TRetrieval,
     Panda70MVA2TRetrieval,
 )
+from .photo_wiki_qa_retrieval import PhotoWikiQAIT2TRetrieval
 from .piqa_retrieval import PIQA
 from .quail_retrieval import Quail
 from .quora_retrieval import (
@@ -523,7 +535,7 @@ from .temp_reason_l3_pure_retrieval import TempReasonL3Pure
 from .tool_retrieval import ToolRetrieval, ToolRetrievalInstruction
 from .topi_ocqa_retrieval import TopiOCQARetrieval, TopiOCQARetrievalHardNegatives
 from .touche2020_retrieval import Touche2020, Touche2020v3Retrieval
-from .treccovid_retrieval import TRECCOVID
+from .treccovid_retrieval import TRECCOVID, TRECCOVIDHardNegatives
 from .trecdl_retrieval import TRECDL2019, TRECDL2020
 from .tu_berlin_t2i_retrieval import TUBerlinT2IRetrieval
 from .tuna_bench_t2v_retrieval import TUNABenchT2VRetrieval
@@ -591,11 +603,15 @@ from .vqa2_it2t_retrieval import VQA2IT2TRetrieval
 from .web_qa_t2it_retrieval import WebQAT2ITRetrieval
 from .web_qa_t2t_retrieval import WebQAT2TRetrieval
 from .webvid_covr_retrieval import WebVidCoVRIT2VRetrieval
-from .wiki_video_caption_retrieval import WikiVideoCaptionIT2VRetrieval
+from .wiki_video_caption_retrieval import (
+    WikiVideoCaptionIT2VRetrieval,
+    WikiVideoCaptionMiniIT2VRetrieval,
+)
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
     YouCook2AT2VRetrieval,
+    YouCook2MiniT2VARetrieval,
     YouCook2T2VARetrieval,
     YouCook2T2VRetrieval,
     YouCook2V2ARetrieval,
@@ -631,6 +647,7 @@ __all__ = [
     "TRECDL2019",
     "TRECDL2020",
     "ACMComposedAudioRetrieval",
+    "ACMComposedAudioRetrievalV2",
     "ADVANCEA2IRetrieval",
     "ADVANCEI2ARetrieval",
     "AILACasedocs",
@@ -651,9 +668,11 @@ __all__ = [
     "AVMemeExamV2TRetrieval",
     "AVMemeExamVA2TRetrieval",
     "AVMemeExamVT2ARetrieval",
+    "ActivityNetCaptionsMiniT2VRetrieval",
     "ActivityNetCaptionsT2VRetrieval",
     "ActivityNetCaptionsV2TRetrieval",
     "AlphaNLI",
+    "ArchivePhotoCaptionI2TRetrieval",
     "ArguAna",
     "ArguAnaDecontaminated",
     "AudioCapsAVA2VRetrieval",
@@ -712,6 +731,7 @@ __all__ = [
     "CASTELLAAMRRetrieval",
     "CASTELLAAMRRetrievalV2",
     "CIRCOIT2IRetrieval",
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CLDA2TRetrieval",
     "CLDAT2ARetrieval",
@@ -737,6 +757,7 @@ __all__ = [
     "CQADupstackUnixRetrieval",
     "CQADupstackWebmastersRetrieval",
     "CQADupstackWordpressRetrieval",
+    "CRAGMMIT2TRetrieval",
     "CaReBenchT2VRetrieval",
     "CaReBenchV2TRetrieval",
     "ChatDoctorRetrieval",
@@ -820,6 +841,7 @@ __all__ = [
     "FLAREAudioT2VARetrieval",
     "FLAREUnifiedT2VARetrieval",
     "FLAREVisionT2VRetrieval",
+    "FSCOCOIT2IRetrieval",
     "FaithDialRetrieval",
     "Fashion200kI2TRetrieval",
     "Fashion200kT2IRetrieval",
@@ -842,6 +864,7 @@ __all__ = [
     "FoleyBenchVT2ARetrieval",
     "GLDv2I2IRetrieval",
     "GLDv2I2TRetrieval",
+    "GLDv2MiniI2IRetrieval",
     "GigaSpeechA2TRetrieval",
     "GigaSpeechA2TRetrievalV2",
     "GigaSpeechT2ARetrieval",
@@ -865,6 +888,7 @@ __all__ = [
     "HotpotQAHardNegatives",
     "HotpotQAHardNegativesV2",
     "ICIRIT2IRetrieval",
+    "ICIRMiniIT2IRetrieval",
     "INSPIREExpressoAT2ARetrieval",
     "INatCallingSpeciesIA2TRetrieval",
     "IRPapersT2IRetrieval",
@@ -918,6 +942,7 @@ __all__ = [
     "MACST2ARetrieval",
     "MACST2ARetrievalV2",
     "METI2IRetrieval",
+    "METVisitorPhotosI2IRetrieval",
     "MIAOA2IRetrieval",
     "MIAOI2ARetrieval",
     "MLQuestionsRetrieval",
@@ -984,11 +1009,14 @@ __all__ = [
     "OmniCVRVT2VRetrieval",
     "OmniWikiV2IRetrieval",
     "OmniWikiV2TRetrieval",
+    "OpenVideoDescriptionT2VRetrieval",
+    "OpenVideoDescriptionV2TRetrieval",
     "Panda70MT2VARetrieval",
     "Panda70MT2VRetrieval",
     "Panda70MV2TRetrieval",
     "Panda70MVA2TRetrieval",
     "PeerQA",
+    "PhotoWikiQAIT2TRetrieval",
     "ProceduralMemBench",
     "Quail",
     "QuoraRetrieval",
@@ -1059,6 +1087,7 @@ __all__ = [
     "SpokenCOCOI2ARetrieval",
     "SpokenSQuADT2ARetrieval",
     "StanfordCarsI2I",
+    "TRECCOVIDHardNegatives",
     "TUBerlinT2IRetrieval",
     "TUNABenchT2VRetrieval",
     "TUNABenchV2TRetrieval",
@@ -1134,9 +1163,11 @@ __all__ = [
     "WebQAT2TRetrieval",
     "WebVidCoVRIT2VRetrieval",
     "WikiVideoCaptionIT2VRetrieval",
+    "WikiVideoCaptionMiniIT2VRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",
+    "YouCook2MiniT2VARetrieval",
     "YouCook2T2VARetrieval",
     "YouCook2T2VRetrieval",
     "YouCook2V2ARetrieval",

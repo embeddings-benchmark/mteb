@@ -56,11 +56,13 @@ def evaclip_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             self.model_name = model_name
             self.device = device
             pretrained = "eva_clip"  # or "/path/to/EVA02_CLIP_B_psz16_s8B.pt"
+            # eva_clip names its configs without the organization
+            eva_name = model_name.rsplit("/", maxsplit=1)[-1]
             self.model, _, self.img_preprocess = create_model_and_transforms(
-                model_name, pretrained, force_custom_clip=True, device=device
+                eva_name, pretrained, force_custom_clip=True, device=device
             )
             self.model.eval()
-            self.tokenizer = get_tokenizer(model_name)
+            self.tokenizer = get_tokenizer(eva_name)
 
         def get_text_embeddings(
             self,
