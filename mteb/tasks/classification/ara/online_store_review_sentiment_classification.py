@@ -20,12 +20,12 @@ class OnlineStoreReviewSentimentClassification(AbsTaskClassification):
         date=("2024-05-01", "2024-05-15"),
         domains=["Reviews", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="not specified",
+        license="apache-2.0",
         annotations_creators="derived",
         dialect=["ara-Arab-SA"],
         sample_creation="found",
-        bibtex_citation="",
         superseded_by="OnlineStoreReviewSentimentClassification.v2",
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -59,5 +59,5 @@ class OnlineStoreReviewSentimentClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=["ara-Arab-SA"],
         sample_creation="found",
-        bibtex_citation="",
+        bibtex_citation=None,
     )

@@ -5,14 +5,14 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class CSTRVCTKAccentID(AbsTaskClassification):
     metadata = TaskMetadata(
         name="CSTRVCTKAccentID",
-        description="Gender classification from CSTR-VCTK dataset. This is a stratified and downsampled version of the original dataset. The dataset was recorded with 2 different microphones, and this mini version uniformly samples data from the 2 microphone types.",
+        description="Accent classification from CSTR-VCTK dataset. This is a stratified and downsampled version of the original dataset. The dataset was recorded with 2 different microphones, and this mini version uniformly samples data from the 2 microphone types.",
         reference="https://datashare.ed.ac.uk/handle/10283/3443",
         dataset={
             "path": "mteb/cstr-vctk-accent-mini",
             "revision": "ceb854ae5018298bd1b5edb5983b78515ef8ded6",
         },
         type="AudioClassification",
-        category="a2t",
+        category="a2c",
         eval_splits=["train"],
         eval_langs=["eng-Latn"],
         main_score="accuracy",
@@ -25,7 +25,7 @@ class CSTRVCTKAccentID(AbsTaskClassification):
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{Yamagishi2019CSTRVC,
+@inproceedings{yamagishi_cstr_2019,
   author = {Junichi Yamagishi and Christophe Veaux and Kirsten MacDonald},
   title = {CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice Cloning Toolkit (version 0.92)},
   url = {https://api.semanticscholar.org/CorpusID:213060286},

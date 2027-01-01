@@ -155,7 +155,7 @@ model_prompts = {
 }
 
 REPLLAMA_CITATION = """
-@inproceedings{rankllama,
+@inproceedings{ma_fine-tuning_2024,
   author = {Ma, Xueguang and Wang, Liang and Yang, Nan and Wei, Furu and Lin, Jimmy},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -184,16 +184,17 @@ repllama_llama2_original = ModelMeta(
     open_weights=True,
     revision="01c7f73d771dfac7d292323805ebc428287df4f9-6097554dfe6e7d93e92f55010b678bcca1e233a8",  # base-peft revision
     release_date="2023-10-11",
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets={
         # "Tevatron/msmarco-passage-aug",
         "mMARCO-NL",  # translation not trained on
     },
     n_parameters=7_000_000_000,
     n_embedding_parameters=131_072_000,
-    memory_usage_mb=27,
+    memory_usage_mb=26703,
     max_tokens=4096,
     embed_dim=4096,
-    license="apache-2.0",
+    license="https://huggingface.co/meta-llama/Llama-2-7b-hf/blob/01c7f73d771dfac7d292323805ebc428287df4f9/LICENSE.txt",
     reference="https://huggingface.co/castorini/repllama-v1-7b-lora-passage",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch", "Tevatron"],
@@ -201,8 +202,7 @@ repllama_llama2_original = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )
 
 
@@ -222,7 +222,7 @@ repllama_llama2_reproduced = ModelMeta(
     release_date="2024-09-15",
     n_parameters=7_000_000_000,
     n_embedding_parameters=131_072_000,
-    memory_usage_mb=27,
+    memory_usage_mb=26703,
     max_tokens=4096,
     embed_dim=4096,
     license="apache-2.0",
@@ -233,7 +233,7 @@ repllama_llama2_reproduced = ModelMeta(
     citation=REPLLAMA_CITATION,
     public_training_code=None,
     public_training_data=None,
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets=None,
-    extra_requirements_groups=["peft"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0"],
 )

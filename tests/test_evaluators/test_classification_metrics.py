@@ -38,7 +38,8 @@ class TestHammingScore:
         # Sample 1: both all zeros -> score = 1.0
         # Sample 2: intersection=1, union=3 -> 1/3
         # Average: (1.0 + 1/3) / 2 = 2/3
-        score = hamming_score(y_true, y_pred)
+        with np.errstate(invalid="raise"):
+            score = hamming_score(y_true, y_pred)
         expected = (1.0 + 1 / 3) / 2
         assert abs(score - expected) < 1e-6
 

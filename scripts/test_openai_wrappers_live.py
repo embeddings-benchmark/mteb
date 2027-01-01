@@ -24,7 +24,7 @@ default port).
 Usage
 -----
   python scripts/test_openai_wrappers_live.py text-embed
-  python scripts/test_openai_wrappers_live.py multimodal-embed --endpoint-url http://localhost:8000
+  python scripts/test_openai_wrappers_live.py multimodal-embed --endpoint-url http://localhost:8000/v1
   python scripts/test_openai_wrappers_live.py text-rerank --num-proc 4
 """
 
@@ -70,7 +70,7 @@ class Scenario:
 
 SCENARIOS: dict[str, Scenario] = {
     "text-embed": Scenario(
-        description="Text-only embeddings via /v1/embeddings",
+        description="Text-only embeddings via /embeddings",
         wrapper="encode",
         model_name="BAAI/bge-small-en-v1.5",
         default_port=8000,
@@ -89,7 +89,7 @@ SCENARIOS: dict[str, Scenario] = {
         task_names=["Vidore3HrRetrieval"],
     ),
     "text-rerank": Scenario(
-        description="Text-only reranking via /v1/rerank",
+        description="Text-only reranking via /rerank",
         wrapper="rerank",
         model_name="BAAI/bge-reranker-v2-m3",
         default_port=8001,
@@ -97,7 +97,7 @@ SCENARIOS: dict[str, Scenario] = {
         task_names=["AskUbuntuDupQuestions"],
     ),
     "multimodal-rerank": Scenario(
-        description="Image+text reranking via /v1/rerank (manual smoke test)",
+        description="Image+text reranking via /rerank (manual smoke test)",
         wrapper="rerank",
         model_name="Qwen/Qwen3-VL-Reranker-2B",
         default_port=8001,
@@ -201,7 +201,7 @@ def main() -> None:
     parser.add_argument(
         "--endpoint-url",
         default=None,
-        help="Server URL. Defaults to http://localhost:<scenario's default port>.",
+        help="API base URL. Defaults to http://localhost:<scenario's default port>/v1.",
     )
     parser.add_argument(
         "--num-proc",
@@ -212,7 +212,7 @@ def main() -> None:
     args = parser.parse_args()
 
     scenario = SCENARIOS[args.scenario]
-    endpoint_url = args.endpoint_url or f"http://localhost:{scenario.default_port}"
+    endpoint_url = args.endpoint_url or f"http://localhost:{scenario.default_port}/v1"
 
     print(f"Scenario: {args.scenario} - {scenario.description}")
     print(f"Model:    {scenario.model_name}")

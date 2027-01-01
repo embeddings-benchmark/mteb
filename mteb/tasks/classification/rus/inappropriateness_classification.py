@@ -25,7 +25,7 @@ class InappropriatenessClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{babakov-etal-2021-detecting,
+@inproceedings{babakov_detecting_2021,
   address = {Kiyv, Ukraine},
   author = {Babakov, Nikolay  and
 Logacheva, Varvara  and
@@ -89,7 +89,7 @@ class InappropriatenessClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{babakov-etal-2021-detecting,
+@inproceedings{babakov_detecting_2021,
   address = {Kiyv, Ukraine},
   author = {Babakov, Nikolay  and
 Logacheva, Varvara  and
@@ -140,7 +140,7 @@ class InappropriatenessClassificationv2(AbsTaskClassification):
         description="Inappropriateness identification in the form of binary classification",
         reference="https://aclanthology.org/2021.bsnlp-1.4",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["rus-Cyrl"],
@@ -153,7 +153,7 @@ class InappropriatenessClassificationv2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{babakov-etal-2021-detecting,
+@inproceedings{babakov_detecting_2021,
   address = {Kiyv, Ukraine},
   author = {Babakov, Nikolay  and
 Logacheva, Varvara  and

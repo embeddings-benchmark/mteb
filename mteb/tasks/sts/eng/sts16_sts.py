@@ -9,8 +9,8 @@ class STS16STS(AbsTaskSTS):
             "path": "mteb/sts16-sts",
             "revision": "4d8694f8f0e0100860b497b999b3dbed754a0513",
         },
-        description="SemEval-2016 Task 4",
-        reference="https://www.aclweb.org/anthology/S16-1001",
+        description="SemEval-2016 Task 1",
+        reference="https://aclanthology.org/S16-1081",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -25,15 +25,18 @@ class STS16STS(AbsTaskSTS):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{nakov-etal-2016-semeval,
+@inproceedings{agirre_semeval-2016_2016,
   address = {San Diego, California},
-  author = {Nakov, Preslav  and
-Ritter, Alan  and
-Rosenthal, Sara  and
-Sebastiani, Fabrizio  and
-Stoyanov, Veselin},
-  booktitle = {Proceedings of the 10th International Workshop on Semantic Evaluation ({S}em{E}val-2016)},
-  doi = {10.18653/v1/S16-1001},
+  author = {Agirre, Eneko  and
+Banea, Carmen  and
+Cer, Daniel  and
+Diab, Mona  and
+Gonzalez-Agirre, Aitor  and
+Mihalcea, Rada  and
+Rigau, German  and
+Wiebe, Janyce},
+  booktitle = {Proceedings of the 10th {I}nternational {W}orkshop on {S}emantic {E}valuation ({S}em{E}val-2016)},
+  doi = {10.18653/v1/S16-1081},
   editor = {Bethard, Steven  and
 Carpuat, Marine  and
 Cer, Daniel  and
@@ -41,10 +44,10 @@ Jurgens, David  and
 Nakov, Preslav  and
 Zesch, Torsten},
   month = jun,
-  pages = {1--18},
+  pages = {497--511},
   publisher = {Association for Computational Linguistics},
-  title = {{S}em{E}val-2016 Task 4: Sentiment Analysis in {T}witter},
-  url = {https://aclanthology.org/S16-1001},
+  title = {{S}em{E}val-2016 Task 1: Semantic Textual Similarity, Monolingual and Cross-Lingual Evaluation},
+  url = {https://aclanthology.org/S16-1081/},
   year = {2016},
 }
 """,

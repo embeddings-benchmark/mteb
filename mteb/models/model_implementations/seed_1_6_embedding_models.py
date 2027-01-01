@@ -187,7 +187,7 @@ class Seed16EmbeddingWrapper(AbsEncoder):
         Returns:
             The truncated string.
         """
-        truncated_sentence = self._encoding.encode(text)[: self._max_tokens]
+        truncated_sentence = self._encoding.encode_ordinary(text)[: self._max_tokens]
         return self._encoding.decode(truncated_sentence)
 
     def get_text_embeddings(
@@ -202,7 +202,7 @@ class Seed16EmbeddingWrapper(AbsEncoder):
 
         trimmed_sentences = []
         for sentence in sentences:
-            encoded_sentence = self._encoding.encode(sentence)
+            encoded_sentence = self._encoding.encode_ordinary(sentence)
             if len(encoded_sentence) > self._max_tokens:
                 truncated_sentence = self.truncate_text_tokens(sentence)
                 trimmed_sentences.append(truncated_sentence)
@@ -275,8 +275,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
                 )
             embedding = torch.tensor(resp["data"]["embedding"])
             embedding = torch.reshape(embedding, (1, -1))
+            outputs.append(embedding)
 
-        outputs = torch.stack(outputs, dim=0)
+        outputs = torch.cat(outputs, dim=0)
 
         if self._embed_dim is not None:
             outputs = outputs[:, : self._embed_dim]
@@ -311,8 +312,9 @@ class Seed16EmbeddingWrapper(AbsEncoder):
             )
             embedding = torch.tensor(resp["data"]["embedding"])
             embedding = torch.reshape(embedding, (1, -1))
+            outputs.append(embedding)
 
-        outputs = torch.stack(outputs, dim=0)
+        outputs = torch.cat(outputs, dim=0)
 
         if self._embed_dim is not None:
             outputs = outputs[:, : self._embed_dim]
@@ -362,6 +364,7 @@ TASK_NAME_TO_INSTRUCTION = {
     "SCIDOCS": "Given a title of a scientific paper, retrieve the titles of other relevant papers\n{}",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question\n{}",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query\n{}",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query\n{}",
     "AskUbuntuDupQuestions": "Retrieve duplicate questions from AskUbuntu forum\n{}",
     "MindSmallReranking": "Retrieve relevant news articles based on user browsing history\n{}",
     "SprintDuplicateQuestions": "Retrieve semantically similar text\n{}",
@@ -377,6 +380,7 @@ TASK_NAME_TO_INSTRUCTION = {
     "CMedQAv1-reranking": "为这个句子生成表示以用于检索相关内容：{}",
     "CMedQAv2-reranking": "为这个句子生成表示以用于检索相关内容：{}",
     "CovidRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
+    "CovidRetrievalHardNegatives": "为这个句子生成表示以用于检索相关内容：{}",
     "CmedqaRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "VideoRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
     "EcomRetrieval": "为这个句子生成表示以用于检索相关内容：{}",
@@ -458,5 +462,5 @@ seed_embedding = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     modalities=["text", "image"],
-    extra_requirements_groups=["ark"],
+    extra_requirements_groups=["tiktoken>=0.8.0"],
 )

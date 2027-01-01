@@ -17,7 +17,7 @@ class MSMARCOVN(AbsTaskRetrieval):
         eval_langs=["vie-Latn"],
         main_score="ndcg_at_10",
         date=("2025-07-29", "2025-07-30"),
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and LM verified",
@@ -35,7 +35,7 @@ class MSMARCOVN(AbsTaskRetrieval):
         ],
         task_subtypes=["Question answering"],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},
@@ -87,7 +87,7 @@ class NanoMSMARCOVN(AbsTaskRetrieval):
         ],
         task_subtypes=["Question answering"],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},

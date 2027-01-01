@@ -46,6 +46,7 @@ hybrid_bm25s_e5_rrf = ModelMeta(
     training_datasets=ME5_TRAINING_DATA,
     adapted_from="microsoft/Multilingual-MiniLM-L12-H384",
     citation=MULTILINGUAL_E5_CITATION,
+    output_dtypes=None,
 )
 
 
@@ -64,7 +65,7 @@ hybrid_bm25s_e5_dbsf = ModelMeta(
     model_type=["hybrid"],
     languages=XLMR_LANGUAGES,
     open_weights=True,
-    revision="0.1.0",
+    revision="0.2.0",
     release_date=E5_PAPER_RELEASE_DATE,
     n_parameters=118_000_000,
     n_embedding_parameters=96_014_208,
@@ -81,6 +82,7 @@ hybrid_bm25s_e5_dbsf = ModelMeta(
     training_datasets=ME5_TRAINING_DATA,
     adapted_from="microsoft/Multilingual-MiniLM-L12-H384",
     citation=MULTILINGUAL_E5_CITATION,
+    output_dtypes=None,
 )
 
 
@@ -116,4 +118,5 @@ hybrid_bm25s_e5_rsf = ModelMeta(
     training_datasets=ME5_TRAINING_DATA,
     adapted_from="microsoft/Multilingual-MiniLM-L12-H384",
     citation=MULTILINGUAL_E5_CITATION,
+    output_dtypes=None,
 )

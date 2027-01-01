@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from tqdm.auto import tqdm
 
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta
 from mteb.types import OutputDType
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-class GraniteVisionEmbeddingWrapper:
+class GraniteVisionEmbeddingWrapper(AbsEncoder):
     def __init__(
         self,
         model_name: str,
@@ -142,12 +143,13 @@ class GraniteVisionEmbeddingWrapper:
             )
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -168,6 +170,8 @@ granite_vision_embedding = ModelMeta(
     languages=["eng-Latn"],
     revision="cee615db64d89d1552a4ee39c50f25c0fc5c66ca",
     release_date="2025-06-11",
+    # the remote code does not load its weights with transformers>=4.52
+    extra_requirements_groups=["transformers>=4.49.0,<4.52.0"],
     modalities=["image", "text"],
     n_parameters=2_980_000_000,
     n_embedding_parameters=100671488,
@@ -183,11 +187,10 @@ granite_vision_embedding = ModelMeta(
     similarity_fn_name="MaxSim",
     use_instructions=True,
     training_datasets=None,  # proprietary, not public
-    citation="""@article{karlinsky2025granitevision,
+    citation="""@article{team_granite_2025,
   title={Granite Vision: a lightweight, open-source multimodal model for enterprise Intelligence},
   author={Granite Vision Team and Karlinsky, Leonid and Arbelle, Assaf and Daniels, Abraham and Nassar, Ahmed and Alfassi, Amit and Wu, Bo and Schwartz, Eli and Joshi, Dhiraj and Kondic, Jovana and Shabtay, Nimrod and Li, Pengyuan and Herzig, Roei and Abedin, Shafiq and Perek, Shaked and Harary, Sivan and Barzelay, Udi and Raz Goldfarb, Adi and Oliva, Aude and Wieles, Ben and Bhattacharjee, Bishwaranjan and Huang, Brandon and Auer, Christoph and Gutfreund, Dan and Beymer, David and Wood, David and Kuehne, Hilde and Hansen, Jacob and Shtok, Joseph and Wong, Ken and Bathen, Luis Angel and Mishra, Mayank and Lysak, Maksym and Dolfi, Michele and Yurochkin, Mikhail and Livathinos, Nikolaos and Harel, Nimrod and Azulai, Ophir and Naparstek, Oshri and de Lima, Rafael Teixeira and Panda, Rameswar and Doveh, Sivan and Gupta, Shubham and Das, Subhro and Zawad, Syed and Kim, Yusik and He, Zexue and Brooks, Alexander and Goodhart, Gabe and Govindjee, Anita and Leist, Derek and Ibrahim, Ibrahim and Soffer, Aya and Cox, David and Soule, Kate and Lastras, Luis and Desai, Nirmit and Ofek-koifman, Shila and Raghavan, Sriram and Syeda-Mahmood, Tanveer and Staar, Peter and Drory, Tal and Feris, Rogerio},
   journal={arXiv preprint arXiv:2502.09927},
   year={2025}
 }""",
-    output_dtypes=OutputDType.FLOAT16,
 )

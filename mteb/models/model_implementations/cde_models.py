@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput
 logger = logging.getLogger(__name__)
 
-CDE_CITATION = """@inproceedings{morris2024contextualdocumentembeddings,
+CDE_CITATION = """@inproceedings{morris_contextual_2025,
   archiveprefix = {arXiv},
   author = {John Xavier Morris and Alexander M Rush},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -66,7 +66,9 @@ class CDEWrapper(SentenceTransformerEncoderWrapper):
         from transformers import AutoConfig
 
         super().__init__(model, *args, revision=revision, device=device, **kwargs)
-        model_config = AutoConfig.from_pretrained(model, trust_remote_code=True)
+        model_config = AutoConfig.from_pretrained(
+            model, revision=revision, trust_remote_code=True
+        )
         self.max_sentences = model_config.transductive_corpus_size
 
     def _create_embeddings_key(  # noqa: PLR6301
@@ -166,7 +168,7 @@ class CDEWrapper(SentenceTransformerEncoderWrapper):
             cur_ds = task.dataset[hf_subset][hf_split]["corpus"]
             from mteb._create_dataloaders import _corpus_to_dict
 
-            sentences = cur_ds.map(_corpus_to_dict)["text"]
+            sentences = cur_ds.map(_corpus_to_dict, batched=True)["text"]
         elif task_metadata.type in self.classification_task_types:
             task: AbsTaskClassification = mteb.get_task(task_metadata.name)
             task.load_data()
@@ -261,10 +263,10 @@ cde_small_v2 = ModelMeta(
     license="mit",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["Sentence Transformers", "safetensors", "Transformers"],
-    reference="https://huggingface.co/jxm/cde-small-v1",
+    reference="https://huggingface.co/jxm/cde-small-v2",
     use_instructions=True,
     adapted_from="answerdotai/ModernBERT-base",
-    superseded_by="jxm/cde-small-v2",
+    superseded_by=None,
     training_datasets=bge_full_data,
     public_training_code="https://github.com/jxmorris12/cde",
     public_training_data="https://huggingface.co/datasets/cfli/bge-full-data",

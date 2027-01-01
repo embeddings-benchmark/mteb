@@ -3,8 +3,6 @@ from mteb.abstasks.task_metadata import TaskMetadata
 
 
 class AmazonCounterfactualVNClassification(AbsTaskClassification):
-    num_samples = 32
-
     metadata = TaskMetadata(
         name="AmazonCounterfactualVNClassification",
         dataset={
@@ -19,14 +17,14 @@ class AmazonCounterfactualVNClassification(AbsTaskClassification):
         eval_langs=["vie-Latn"],
         main_score="accuracy",
         date=("2025-07-29", "2025-07-30"),
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and LM verified",
         domains=["Reviews", "Written"],
         task_subtypes=["Counterfactual Detection"],
         bibtex_citation=r"""
-@inproceedings{pham2025vnmtebvietnamesemassivetext,
+@inproceedings{pham_vn-mteb_2026,
   address = {Rabat, Morocco},
   author = {Pham, Loc and Luu, Tung and Vo, Thu and Nguyen, Minh and Hoang, Viet},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EACL} 2026},

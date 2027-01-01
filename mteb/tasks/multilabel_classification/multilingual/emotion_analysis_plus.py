@@ -34,7 +34,7 @@ class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
             "amh": ["amh-Ethi"],
             "arq": ["arq-Arab"],
             "ary": ["ary-Arab"],
-            "chn": ["cdo-Hans"],
+            "chn": ["cmn-Hans"],
             "deu": ["deu-Latn"],
             "eng": ["eng-Latn"],
             "esp": ["spa-Latn"],
@@ -69,8 +69,8 @@ class EmotionAnalysisPlus(AbsTaskMultilabelClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="",
         superseded_by="EmotionAnalysisPlus.v2",
+        bibtex_citation=None,
     )
     # Published results score the whole evaluation split, so the cap stays off to keep them comparable.
     max_eval_samples: int | None = None
@@ -87,12 +87,12 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         name="EmotionAnalysisPlus.v2",
         description=(
             "Multi-label emotion classification dataset for 28 languages "
-            "released with the BRIGHTER project and SemEval-2025 Task 11. This version scores at most 3000 rows of each evaluation split, sampled with iterative stratification over the labels."
+            "released with the BRIGHTER project and SemEval-2025 Task 11. This version scores at most 3000 rows of each evaluation split, sampled with iterative stratification over the labels. The previous version dropped texts with fewer than three space-separated words, which removed 97% of the Chinese data; this version takes the Chinese subset from the original release."
         ),
         reference="https://github.com/emotion-analysis-project/SemEval2025-Task11",
         dataset={
             "path": "mteb/EmotionAnalysis",
-            "revision": "685471a409449f8f8c6337dabac334ecb762d4f0",
+            "revision": "d8694c19064a755b51f9801d39a86e73d4c5af14",
         },
         type="MultilabelClassification",
         category="t2c",
@@ -104,7 +104,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
             "amh": ["amh-Ethi"],
             "arq": ["arq-Arab"],
             "ary": ["ary-Arab"],
-            "chn": ["cdo-Hans"],
+            "chn": ["cmn-Hans"],
             "deu": ["deu-Latn"],
             "eng": ["eng-Latn"],
             "esp": ["spa-Latn"],
@@ -139,7 +139,7 @@ class EmotionAnalysisPlusV2(AbsTaskMultilabelClassification):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
-        bibtex_citation="",
         adapted_from=["EmotionAnalysisPlus"],
+        bibtex_citation=None,
     )
     max_eval_samples = 3000

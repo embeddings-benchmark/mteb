@@ -12,7 +12,8 @@
             "min_image_height": 512,
             "average_image_height": 512.0,
             "max_image_height": 512,
-            "unique_images": 5075
+            "unique_images": 5075,
+            "black_or_white_images": 0
         },
         "documents_audio_statistics": null,
         "documents_video_statistics": null,
@@ -31,11 +32,14 @@
         },
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 5075,
+            "num_relevant_docs": 18035,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 1.0,
-            "max_relevant_docs_per_query": 1,
-            "unique_relevant_docs": 5075
+            "average_relevant_docs_per_query": 3.553694581280788,
+            "max_relevant_docs_per_query": 9,
+            "unique_relevant_docs": 5075,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
         },
         "top_ranked_statistics": null
     }

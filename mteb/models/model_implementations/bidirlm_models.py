@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 BIDIRLM_LANGUAGES = [
     "afr-Latn",
@@ -94,7 +94,7 @@ BIDIRLM_LANGUAGES = [
     "zul-Latn",
 ]
 
-BIDIRLM_CITATION = """@misc{boizard2026bidirlmtextomnimodalbidirectional,
+BIDIRLM_CITATION = """@misc{boizard_bidirlm_2026,
       title={BidirLM: From Text to Omnimodal Bidirectional Encoders by Adapting and Composing Causal LLMs},
       author={Nicolas Boizard and Théo Deschamps-Berger and Hippolyte Gisserot-Boukhlef and Céline Hudelot and Pierre Colombo},
       year={2026},
@@ -167,7 +167,7 @@ bidirlm_training_data = {
     "mnli",
     "nli_zh",
     "nllb",
-    "ocnli",
+    "Ocnli",
     "rag-dataset-12000",
     "simcse_sup_nli",
     "webgpt_comparisons",
@@ -242,6 +242,7 @@ bidirlm_task_prompts = {
     "Core17InstructionRetrieval": "Given a query, retrieve documents that answer the query.",
     "CosQA": "Given a query, retrieve documents that answer the query.",
     "CovidRetrieval": "Given a query on COVID-19, retrieve documents that answer the query",
+    "CovidRetrievalHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query",
     "CyrillicTurkicLangClassification": "Given a text, classify its language",
     "CzechProductReviewSentimentClassification": "Classifying sentiment of the customer review into positive, neutral, or negative",
     "DBPedia": "Given a query, retrieve documents that answer the query.",
@@ -418,6 +419,7 @@ bidirlm_task_prompts = {
     "TERRa": "Retrieve semantically similar text.",
     "TNews": "Categorizing the given news title",
     "TRECCOVID": "Given a query, retrieve documents that answer the query.",
+    "TRECCOVIDHardNegatives": "Given a query, retrieve documents that answer the query.",
     "TRECCOVID-PL": "Given a query, retrieve documents that answer the query.",
     "Tatoeba": "Retrieve semantically similar text.",
     "TempReasonL1": "Given a temporal reasoning question, retrieve the passage that answers the question",
@@ -486,7 +488,6 @@ bidirlm_270m = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_0_6b = ModelMeta(
@@ -518,7 +519,6 @@ bidirlm_0_6b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_1b = ModelMeta(
@@ -550,7 +550,6 @@ bidirlm_1b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 bidirlm_1_7b = ModelMeta(
@@ -582,5 +581,4 @@ bidirlm_1_7b = ModelMeta(
     public_training_data="https://huggingface.co/datasets/BidirLM/BidirLM-Contrastive",
     training_datasets=bidirlm_training_data,
     citation=BIDIRLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

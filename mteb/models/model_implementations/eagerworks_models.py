@@ -34,12 +34,14 @@ class EagerEmbedV1Wrapper(AbsEncoder):
         self.image_size = image_size
 
         # Load model
-        self.mdl = Qwen3VLForConditionalGeneration.from_pretrained(model_name, **kwargs)
+        self.mdl = Qwen3VLForConditionalGeneration.from_pretrained(
+            model_name, revision=revision, **kwargs
+        )
         self.mdl = self.mdl.to(self.device)
         self.mdl.eval()
 
         # Load processor
-        self.processor = AutoProcessor.from_pretrained(model_name)
+        self.processor = AutoProcessor.from_pretrained(model_name, revision=revision)
 
     def get_embedding(self, last_hidden_state: torch.Tensor) -> torch.Tensor:  # noqa: PLR6301
         """Extract embeddings from last token of last hidden state."""
@@ -154,9 +156,8 @@ Eager_Embed_V1 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=True,
     training_datasets=EAGER_EMBED_V1_TRAINING_DATASETS,
-    adapted_from="https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct",
+    adapted_from="Qwen/Qwen3-VL-4B-Instruct",
     public_training_code="https://github.com/eagerworks/eager-embed",
     public_training_data="https://github.com/eagerworks/eager-embed/blob/main/dataset_config.yaml",
-    extra_requirements_groups=["eager_embed"],
-    output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["qwen-vl-utils>=0.0.14"],
 )

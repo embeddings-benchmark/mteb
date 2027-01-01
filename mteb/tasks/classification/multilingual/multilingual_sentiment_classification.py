@@ -4,7 +4,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _LANGUAGES = {
     "urd": ["urd-Arab"],
     "vie": ["vie-Latn"],
-    "dza": ["dza-Arab"],
+    "dza": ["arq-Arab"],
     "tha": ["tha-Thai"],
     "tur": ["tur-Latn"],
     "slk": ["slk-Latn"],
@@ -14,18 +14,18 @@ _LANGUAGES = {
     "mlt": ["mlt-Latn"],
     "kor": ["kor-Hang"],
     "ind": ["ind-Latn"],
-    "heb": ["heb-Latn"],
+    "heb": ["heb-Hebr"],
     "jpn": ["jpn-Jpan"],
-    "ell": ["ell-Latn"],
+    "ell": ["ell-Grek"],
     "deu": ["deu-Latn"],
     "eng": ["eng-Latn"],
     "fin": ["fin-Latn"],
     "hrv": ["hrv-Latn"],
-    "zho": ["zho-Hans"],
-    "cmn": ["cmn-Hans"],
+    "zho": ["zho-Hant"],
+    "cmn": ["yue-Hant"],
     "bul": ["bul-Cyrl"],
     "eus": ["eus-Latn"],
-    "uig": ["uig-Hans"],
+    "uig": ["uig-Arab"],
     "bam": ["bam-Latn"],
     "pol": ["pol-Latn"],
     # The train set for "cym" language is created from the test set
@@ -63,7 +63,7 @@ class MultilingualSentimentClassification(AbsTaskClassification):
         dialect=["ar-dz"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{mollanorozy-etal-2023-cross,
+@inproceedings{mollanorozy_cross-lingual_2023,
   address = {Dubrovnik, Croatia},
   author = {Mollanorozy, Sepideh  and
 Tanti, Marc  and

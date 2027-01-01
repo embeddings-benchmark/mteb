@@ -157,7 +157,7 @@ class MTEB:
     def mteb_tasks(cls) -> None:
         """Get all tasks available in the MTEB."""
         tasks = get_tasks()
-        instance = cls(tasks)
+        instance = cls(tasks)  # ty: ignore[deprecated]
         instance._display_tasks(tasks, name="MTEB tasks")
 
     def print_selected_tasks(self) -> None:
@@ -237,6 +237,7 @@ class MTEB:
         existing_evaluation_time = existing_results.evaluation_time or 0
         new_evaluation_time = new_results.evaluation_time or 0
         merged_results = TaskResult(
+            dataset_id=new_results.dataset_id,
             dataset_revision=new_results.dataset_revision,
             task_name=new_results.task_name,
             mteb_version=new_results.mteb_version,
@@ -351,7 +352,7 @@ class MTEB:
 
             if task.is_aggregate:
                 aggregated_task = cast("AbsTaskAggregate", task)
-                self_ = MTEB(tasks=aggregated_task.metadata.tasks)
+                self_ = MTEB(tasks=aggregated_task.metadata.tasks)  # ty: ignore[deprecated]
                 aggregated_task_results = self_.run(
                     mteb_model,
                     verbosity=verbosity - 1,

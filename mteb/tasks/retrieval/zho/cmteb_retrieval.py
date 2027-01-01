@@ -33,7 +33,7 @@ class T2Retrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{xie2023t2ranking,
+@inproceedings{xie_t2ranking_2023,
   author = {Xie, Xiaohui and Dong, Qian and Wang, Bingning and Lv, Feiyang and Yao, Ting and Gan, Weinan and Wu, Zhijing and Li, Xiangsheng and Li, Haitao and Liu, Yiqun and Ma, Jin},
   booktitle = {Proceedings of the 46th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR ’23},
@@ -78,7 +78,7 @@ class MMarcoRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@inproceedings{xiao2024cpackpackedresourcesgeneral,
+@inproceedings{xiao_c-pack_2024,
   author = {Xiao, Shitao and Liu, Zheng and Zhang, Peitian and Muennighoff, Niklas and Lian, Defu and Nie, Jian-Yun},
   booktitle = {Proceedings of the 47th International ACM SIGIR Conference on Research and Development in Information Retrieval},
   collection = {SIGIR 2024},
@@ -122,7 +122,7 @@ class DuRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{qiu2022dureaderretrievallargescalechinesebenchmark,
+@inproceedings{qiu_dureader-retrieval_2022,
   address = {Abu Dhabi, United Arab Emirates},
   author = {Qiu, Yifu and Li, Hongyu and Qu, Yingqi and Chen, Ying and She, QiaoQiao and Liu, Jing and Wu, Hua and Wang, Haifeng},
   booktitle = {Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing},
@@ -165,7 +165,7 @@ class CovidRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{long2022multicprmultidomainchinese,
+@misc{long_multi-cpr_2022,
   archiveprefix = {arXiv},
   author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
   eprint = {2203.03367},
@@ -178,6 +178,53 @@ class CovidRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Given a question on COVID-19, retrieve news articles that answer the question"
         },
+    )
+
+
+class CovidRetrievalHardNegatives(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="CovidRetrievalHardNegatives",
+        description=(
+            "Retrieve COVID-19 news articles that answer a question. The 11,055 articles are the "
+            "relevant ones and the top 10 of ten embedding models for each of the 949 queries."
+        ),
+        reference="https://aclanthology.org/2022.emnlp-main.357.pdf",
+        dataset={
+            "path": "mteb/CovidRetrievalHardNegatives",
+            "revision": "f395b1149ec764793e34922333c3a3c4481624a6",
+        },
+        type="Retrieval",
+        category="t2t",
+        modalities=["text"],
+        eval_splits=["test"],
+        eval_langs=["cmn-Hans"],
+        main_score="ndcg_at_10",
+        date=("2020-01-01", "2022-03-19"),
+        domains=["Medical", "News", "Written"],
+        task_subtypes=[],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=r"""
+@inproceedings{qiu_dureader-retrieval_2022,
+  address = {Abu Dhabi, United Arab Emirates},
+  author = {Qiu, Yifu and Li, Hongyu and Qu, Yingqi and Chen, Ying and She, QiaoQiao and Liu, Jing and Wu, Hua and Wang, Haifeng},
+  booktitle = {Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/v1/2022.emnlp-main.357},
+  editor = {Goldberg, Yoav and Kozareva, Zornitsa and Zhang, Yue},
+  month = {dec},
+  pages = {5326--5338},
+  publisher = {Association for Computational Linguistics},
+  title = {{D}u{R}eader-Retrieval: A Large-scale {C}hinese Benchmark for Passage Retrieval from Web Search Engine},
+  url = {https://aclanthology.org/2022.emnlp-main.357/},
+  year = {2022},
+}
+""",
+        prompt={
+            "query": "Given a question on COVID-19, retrieve news articles that answer the question"
+        },
+        adapted_from=["CovidRetrieval"],
     )
 
 
@@ -204,7 +251,7 @@ class CmedqaRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{qiu2022dureaderretrievallargescalechinesebenchmark,
+@inproceedings{qiu_dureader-retrieval_2022,
   address = {Abu Dhabi, United Arab Emirates},
   author = {Qiu, Yifu and Li, Hongyu and Qu, Yingqi and Chen, Ying and She, QiaoQiao and Liu, Jing and Wu, Hua and Wang, Haifeng},
   booktitle = {Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing},
@@ -250,7 +297,7 @@ class EcomRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{long2022multicprmultidomainchinese,
+@misc{long_multi-cpr_2022,
   archiveprefix = {arXiv},
   author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
   eprint = {2203.03367},
@@ -291,7 +338,7 @@ class MedicalRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{long2022multicprmultidomainchinese,
+@misc{long_multi-cpr_2022,
   archiveprefix = {arXiv},
   author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
   eprint = {2203.03367},
@@ -332,7 +379,7 @@ class VideoRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{long2022multicprmultidomainchinese,
+@misc{long_multi-cpr_2022,
   archiveprefix = {arXiv},
   author = {Dingkun Long and Qiong Gao and Kuan Zou and Guangwei Xu and Pengjun Xie and Ruijie Guo and Jian Xu and Guanjun Jiang and Luxi Xing and Ping Yang},
   eprint = {2203.03367},

@@ -7,7 +7,6 @@ from tqdm.auto import tqdm
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import FramesCollator
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -209,7 +208,12 @@ _COSMOS_COMMON = dict(
     # 8 frames: num_video_frames=8
     # https://huggingface.co/nvidia/Cosmos-Embed1-224p/blob/main/config.json
     loader_kwargs=dict(num_frames=8),
-    extra_requirements_groups=["cosmos-embed1"],
+    # the remote code needs transformers<5
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "transformers<5",
+        "torchvision>=0.16.0",
+    ],
 )
 
 cosmos_embed1_224p = ModelMeta(
@@ -221,7 +225,6 @@ cosmos_embed1_224p = ModelMeta(
     embed_dim=256,
     reference="https://huggingface.co/nvidia/Cosmos-Embed1-224p",
     **_COSMOS_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 cosmos_embed1_336p = ModelMeta(
@@ -233,7 +236,6 @@ cosmos_embed1_336p = ModelMeta(
     embed_dim=768,
     reference="https://huggingface.co/nvidia/Cosmos-Embed1-336p",
     **_COSMOS_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 cosmos_embed1_448p = ModelMeta(
@@ -245,5 +247,4 @@ cosmos_embed1_448p = ModelMeta(
     embed_dim=768,
     reference="https://huggingface.co/nvidia/Cosmos-Embed1-448p",
     **_COSMOS_COMMON,
-    output_dtypes=OutputDType.BF16,
 )

@@ -27,7 +27,7 @@ From this you will get a `BenchmarkResults` object:
 results
 # BenchmarkResults(model_results=[...](#1))
 type(results)
-# mteb.load_results.benchmark_results.BenchmarkResults
+# mteb.results.benchmark_results.BenchmarkResults
 ```
 Which you can then convert to a dataframe:
 

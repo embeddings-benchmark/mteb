@@ -6,7 +6,7 @@ from mteb.models.sentence_transformer_wrapper import (
 )
 from mteb.types import OutputDType
 
-MEGAPAIRS_CITATION = """@inproceedings{zhou2024megapairs,
+MEGAPAIRS_CITATION = """@inproceedings{zhou_megapairs_2025,
   address = {Vienna, Austria},
   author = {Zhou, Junjie and Xiong, Yongping and Liu, Zheng and Liu, Ze and Xiao, Shitao and Wang, Yueze and Zhao, Bo and Zhang, Chen Jason and Lian, Defu},
   booktitle = {Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
@@ -36,7 +36,7 @@ bge_vl_base = ModelMeta(
     n_embedding_parameters=25_296_896,
     memory_usage_mb=285,
     max_tokens=77,
-    embed_dim=768,
+    embed_dim=512,
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/VectorSpaceLab/MegaPairs",
@@ -47,7 +47,7 @@ bge_vl_base = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
-    output_dtypes=OutputDType.BF16,
+    adapted_from="openai/clip-vit-base-patch16",
 )
 
 bge_vl_large = ModelMeta(
@@ -63,7 +63,7 @@ bge_vl_large = ModelMeta(
     n_embedding_parameters=37_945_344,
     memory_usage_mb=816,
     max_tokens=77,
-    embed_dim=1024,
+    embed_dim=768,
     license="mit",
     open_weights=True,
     public_training_code="https://github.com/VectorSpaceLab/MegaPairs",
@@ -74,7 +74,7 @@ bge_vl_large = ModelMeta(
     use_instructions=True,
     training_datasets=BGE_VL_TRAINING_DATASETS,
     citation=MEGAPAIRS_CITATION,
-    output_dtypes=OutputDType.BF16,
+    adapted_from="openai/clip-vit-large-patch14",
 )
 
 bge_vl_mllm_s1 = ModelMeta(

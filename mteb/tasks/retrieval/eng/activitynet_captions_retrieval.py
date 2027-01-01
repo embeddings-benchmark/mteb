@@ -11,7 +11,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "mteb/ActivityNet_Captions_val2"
 _DATASET_REVISION = "e87473c4832ea982bbeca1dde94bbebfa6ea6ada"
 _BIBTEX = r"""
-@inproceedings{krishna2017dense,
+@inproceedings{krishna_dense-captioning_2017,
   author = {Krishna, Ranjay and Hata, Kenji and Ren, Frederic and Fei-Fei, Li and Niebles, Juan Carlos},
   booktitle = {Proceedings of the IEEE International Conference on Computer Vision (ICCV)},
   title = {Dense-Captioning Events in Videos},
@@ -116,3 +116,31 @@ class ActivityNetCaptionsT2VRetrieval(AbsTaskRetrieval):
 
     def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
         _load_activitynet(self, query_columns=["caption"], corpus_columns=["video"])
+
+
+class ActivityNetCaptionsMiniT2VRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="ActivityNetCaptionsMiniT2VRetrieval",
+        description="Retrieve the video that matches a caption, using 1,500 random ActivityNet Captions videos.",
+        reference="https://arxiv.org/abs/1705.00754",
+        dataset={
+            "path": "mteb/ActivityNetCaptionsMiniT2VRetrieval",
+            "revision": "70615a343a6d918d42a572a395579c3531738b38",
+        },
+        type="Any2AnyRetrieval",
+        category="t2v",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        date=("2017-01-01", "2017-12-31"),
+        domains=["Activity", "Web"],
+        task_subtypes=["Caption Pairing"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        modalities=["video", "text"],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the video clip that matches the given caption."},
+        adapted_from=["ActivityNetCaptionsT2VRetrieval"],
+    )

@@ -2,7 +2,6 @@
 
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType
 
 comsat_embed_ja_8b_preview = ModelMeta(
     # Plain sentence-transformers load: the instruct query prompt
@@ -11,7 +10,7 @@ comsat_embed_ja_8b_preview = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     name="sionic-ai/comsat-embed-ja-8b-preview",
     model_type=["dense"],
-    revision="5dccac94bcba067e2a3cf413e8adc338e15a8d59",
+    revision="0d5884729498017d77fe960157b98aa818ae2082",
     release_date="2026-07-03",
     languages=["jpn-Jpan", "eng-Latn"],
     open_weights=True,
@@ -33,7 +32,6 @@ comsat_embed_ja_8b_preview = ModelMeta(
     # model's (Qwen/Qwen3-Embedding-8B) training data be inherited via
     # adapted_from.
     training_datasets=set(),
-    output_dtypes=OutputDType.BF16,
 )
 
 comsat_embed_ja_03b_preview = ModelMeta(
@@ -43,7 +41,7 @@ comsat_embed_ja_03b_preview = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
     name="sionic-ai/comsat-embed-ja-0.3b-preview",
     model_type=["dense"],
-    revision="6466ce998f3a4a74f52b51c625e9ac1d7fb00fd7",
+    revision="191474804b5bf6d6535e75c80e73d23d694b96b0",
     release_date="2026-07-02",
     languages=["jpn-Jpan"],
     open_weights=True,
@@ -93,5 +91,4 @@ comsat_embed_ko_8b_preview = ModelMeta(
     # model's (Qwen/Qwen3-Embedding-8B) training data be inherited via
     # adapted_from.
     training_datasets=set(),
-    output_dtypes=OutputDType.BF16,
 )

@@ -8,8 +8,8 @@ mini_gte_datasets = {
     "NQ",
     "NQHardNegatives",
     "NanoNQRetrieval",
-    "HotPotQA",
-    "HotPotQAHardNegatives",
+    "HotpotQA",
+    "HotpotQAHardNegatives",
     "FEVER",
     "FEVERHardNegatives",
     # Other Datasets (see GTE-series)

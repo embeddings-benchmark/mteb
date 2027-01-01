@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 from .facebookai import XLMR_LANGUAGES
 
@@ -89,6 +89,7 @@ harrier_task_prompts = {
     "CataloniaTweetClassification": "Given a tweet, classify its sentiment into AGAINST, FAVOR or NEUTRAL towards Catalonia's independence.",
     "Core17InstructionRetrieval": "Retrieve relevant passages for the given query with conditions",
     "CovidRetrieval": "Given a question on COVID-19, retrieve news articles that answer the question",
+    "CovidRetrievalHardNegatives": "Given a question on COVID-19, retrieve news articles that answer the question",
     "CyrillicTurkicLangClassification": "Given a text, classify its language",
     "CzechProductReviewSentimentClassification": "Classify product reviews into positive, neutral, or negative sentiment",
     "DBpediaClassification": "Given the following text, retrieve the appropriate DBpedia category including Company, EducationalInstitution, Artist, Athlete, OfficeHolder, MeanOfTransportation, Building, NaturalPlace, Village, Animal, Plant, Album, Film, WrittenWork.",
@@ -180,6 +181,7 @@ harrier_task_prompts = {
     "T2Reranking": "Given a Chinese search query, retrieve web passages that answer the question",
     "TERRa": "Given a premise, retrieve a hypothesis that is entailed by the premise",
     "TRECCOVID": "Given a medical query, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives": "Given a medical query, retrieve documents that answer the query",
     "Tatoeba": "Retrieve parallel sentences",
     "TempReasonL1": "Given the following question about time, retrieve the correct answer.",
     "ToxicConversationsClassification": "Classify the given comments as either toxic or not toxic",
@@ -237,7 +239,6 @@ Harrier_OSS_v1_270m = ModelMeta(
     training_datasets=harrier_training_data,
     adapted_from="google/gemma-3-270m",
     superseded_by=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 Harrier_OSS_v1_0B6 = ModelMeta(
@@ -268,7 +269,6 @@ Harrier_OSS_v1_0B6 = ModelMeta(
     training_datasets=harrier_training_data,
     adapted_from="Qwen/Qwen3-0.6B",
     superseded_by=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 Harrier_OSS_v1_27b = ModelMeta(
@@ -299,5 +299,4 @@ Harrier_OSS_v1_27b = ModelMeta(
     training_datasets=harrier_training_data,
     adapted_from="google/gemma-3-27b-pt",
     superseded_by=None,
-    output_dtypes=OutputDType.BF16,
 )

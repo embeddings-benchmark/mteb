@@ -20,12 +20,12 @@ class SDSEyeProtectionClassification(AbsTaskClassification):
         date=("2024-06-01", "2024-11-30"),
         domains=["Chemistry"],
         task_subtypes=[],
-        license="cc-by-nc-sa-4.0",
+        license="gpl-2.0",
         annotations_creators="LM-generated and reviewed",
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{kasmaee2024chemteb,
+@inproceedings{kasmaee_chemteb_2024,
   archiveprefix = {arXiv},
   author = {Ali Shiraee Kasmaee and Mohammad Khodadad and Mohammad Arshi Saloot and Nick Sherck and Stephen Dokas and Hamidreza Mahyar and Soheila Samiee},
   booktitle = {ENLSP},
@@ -36,7 +36,7 @@ class SDSEyeProtectionClassification(AbsTaskClassification):
   year = {2024},
 }
 
-@inproceedings{pereira2020msds,
+@inproceedings{pereira_msds-opp_2020,
   author = {Pereira, Eliseu},
   booktitle = {15th Doctoral Symposium},
   pages = {42},
@@ -71,7 +71,7 @@ class SDSEyeProtectionClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{kasmaee2024chemteb,
+@inproceedings{kasmaee_chemteb_2024,
   archiveprefix = {arXiv},
   author = {Ali Shiraee Kasmaee and Mohammad Khodadad and Mohammad Arshi Saloot and Nick Sherck and Stephen Dokas and Hamidreza Mahyar and Soheila Samiee},
   booktitle = {ENLSP},
@@ -82,7 +82,7 @@ class SDSEyeProtectionClassificationV2(AbsTaskClassification):
   year = {2024},
 }
 
-@inproceedings{pereira2020msds,
+@inproceedings{pereira_msds-opp_2020,
   author = {Pereira, Eliseu},
   booktitle = {15th Doctoral Symposium},
   pages = {42},

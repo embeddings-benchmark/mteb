@@ -24,8 +24,9 @@ class NamaaMrTydiReranking(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
+        adapted_from=["MrTidyRetrieval"],
         bibtex_citation=r"""
-@inproceedings{muennighoff2022mteb,
+@inproceedings{muennighoff_mteb_2023,
   address = {Dubrovnik, Croatia},
   author = {Muennighoff, Niklas and Tazi, Nouamane and Magne, Loic and Reimers, Nils},
   booktitle = {Proceedings of the 17th Conference of the {E}uropean Chapter of the {A}ssociation for {C}omputational {L}inguistics},

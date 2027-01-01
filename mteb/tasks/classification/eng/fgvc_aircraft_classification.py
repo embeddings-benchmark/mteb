@@ -28,13 +28,13 @@ class FGVCAircraftClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        license="not specified",
+        license="https://www.robots.ox.ac.uk/~vgg/data/fgvc-aircraft/",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],
         sample_creation="created",
         bibtex_citation=r"""
-@misc{maji2013finegrainedvisualclassificationaircraft,
+@misc{maji_fine-grained_2013,
   archiveprefix = {arXiv},
   author = {Subhransu Maji and Esa Rahtu and Juho Kannala and Matthew Blaschko and Andrea Vedaldi},
   eprint = {1306.5151},

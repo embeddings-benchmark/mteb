@@ -10,8 +10,14 @@ from .hin_dialect_classification import HinDialectClassification
 from .hume_multilingual_sentiment_classification import (
     HUMEMultilingualSentimentClassification,
 )
-from .indic_lang_classification import IndicLangClassification
-from .indic_nlp_news_classification import IndicNLPNewsClassification
+from .indic_lang_classification import (
+    IndicLangClassification,
+    IndicLangClassificationV2,
+)
+from .indic_nlp_news_classification import (
+    IndicNLPNewsClassification,
+    IndicNLPNewsClassificationV2,
+)
 from .indic_sentiment_classification import IndicSentimentClassification
 from .injongo_intent import InjongoIntent
 from .kin_news_classification import KinNewsClassification
@@ -63,7 +69,9 @@ __all__ = [
     "HUMEMultilingualSentimentClassification",
     "HinDialectClassification",
     "IndicLangClassification",
+    "IndicLangClassificationV2",
     "IndicNLPNewsClassification",
+    "IndicNLPNewsClassificationV2",
     "IndicSentimentClassification",
     "InjongoIntent",
     "KinNewsClassification",

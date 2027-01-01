@@ -25,14 +25,14 @@ from mteb.benchmarks._create_table import _training_datasets_cached
 from mteb.models.model_implementations import MODEL_REGISTRY
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from concurrent.futures import Future
 
 logger = logging.getLogger(__name__)
 
 
 @contextlib.contextmanager
-def _timed(label: str) -> Iterator[None]:
+def _timed(label: str) -> Generator[None]:
     """Log ``label`` start; on clean exit, log elapsed wall-time.
 
     Skips the "done" log on exception so callers can attach their own failure

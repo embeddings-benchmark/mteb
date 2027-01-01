@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 
-RADIO_CITATION = """@InProceedings{Ranzinger_2024_CVPR,
+RADIO_CITATION = """@InProceedings{ranzinger_am-radio_2024,
     author    = {Ranzinger, Mike and Heinrich, Greg and Kautz, Jan and Molchanov, Pavlo},
     title     = {AM-RADIO: Agglomerative Vision Foundation Model Reduce All Domains Into One},
     booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
@@ -152,7 +152,7 @@ radio_b = ModelMeta(
     memory_usage_mb=375,
     max_tokens=None,
     embed_dim=2304,
-    license="https://github.com/NVlabs/RADIO/blob/main/LICENSE",  # NSCLv1
+    license="https://github.com/NVlabs/RADIO/blob/4ffaf15d0ff48197c194e306772bdb5fb92db230/LICENSE",  # NSCLv1
     open_weights=True,
     public_training_code="https://github.com/NVlabs/RADIO",
     public_training_data=None,
@@ -162,7 +162,12 @@ radio_b = ModelMeta(
     use_instructions=False,
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
-    extra_requirements_groups=["radio"],
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
+        "timm>=1.0.15,<1.1.0",
+        "transformers>=4.57.0,<5.0.0",
+    ],
 )
 
 radio_l = ModelMeta(
@@ -178,7 +183,7 @@ radio_l = ModelMeta(
     memory_usage_mb=1220,
     max_tokens=None,
     embed_dim=3072,
-    license="https://github.com/NVlabs/RADIO/blob/main/LICENSE",  # NSCLv1
+    license="https://github.com/NVlabs/RADIO/blob/4ffaf15d0ff48197c194e306772bdb5fb92db230/LICENSE",  # NSCLv1
     open_weights=True,
     public_training_code="https://github.com/NVlabs/RADIO",
     public_training_data=None,
@@ -188,7 +193,12 @@ radio_l = ModelMeta(
     use_instructions=False,
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
-    extra_requirements_groups=["radio"],
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
+        "timm>=1.0.15,<1.1.0",
+        "transformers>=4.57.0,<5.0.0",
+    ],
 )
 
 radio_h = ModelMeta(
@@ -204,7 +214,7 @@ radio_h = ModelMeta(
     memory_usage_mb=2486,
     max_tokens=None,
     embed_dim=3840,
-    license="https://github.com/NVlabs/RADIO/blob/main/LICENSE",  # NSCLv1
+    license="https://github.com/NVlabs/RADIO/blob/4ffaf15d0ff48197c194e306772bdb5fb92db230/LICENSE",  # NSCLv1
     open_weights=True,
     public_training_code="https://github.com/NVlabs/RADIO",
     public_training_data=None,
@@ -214,5 +224,10 @@ radio_h = ModelMeta(
     use_instructions=False,
     training_datasets=RADIO_TRAINING_DATASETS,
     citation=RADIO_CITATION,
-    extra_requirements_groups=["radio"],
+    extra_requirements_groups=[
+        "einops>=0.8.0",
+        "open_clip_torch>=2.31.0,<5",
+        "timm>=1.0.15,<1.1.0",
+        "transformers>=4.57.0,<5.0.0",
+    ],
 )

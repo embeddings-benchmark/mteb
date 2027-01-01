@@ -5,7 +5,6 @@ from mteb.models.model_meta import (
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
-from mteb.types import OutputDType
 
 mme5_mllama = ModelMeta(
     loader=SentenceTransformerEncoderWrapper,
@@ -34,7 +33,7 @@ mme5_mllama = ModelMeta(
     training_datasets=set(),  # synthetic training dataset
     adapted_from="meta-llama/Llama-3.2-11B-Vision",
     citation="""
-@inproceedings{chen2025mmE5,
+@inproceedings{chen_mme5_2025,
   address = {Vienna, Austria},
   author = {Chen, Haonan and Wang, Liang and Yang, Nan and Zhu, Yutao and Zhao, Ziliang and Wei, Furu and Dou, Zhicheng},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2025},
@@ -49,5 +48,4 @@ mme5_mllama = ModelMeta(
   year = {2025},
 }
 """,
-    output_dtypes=OutputDType.BF16,
 )

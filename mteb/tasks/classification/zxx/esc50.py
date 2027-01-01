@@ -21,13 +21,13 @@ class ESC50Classification(AbsTaskClassification):
             "Spoken"
         ],  # Replace with appropriate domain from allowed list?? No appropriate domain name is available
         task_subtypes=["Environment Sound Classification"],
-        license="cc-by-nc-sa-3.0",  # Replace with appropriate license from allowed list
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["audio"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{piczak2015dataset,
+@inproceedings{piczak_esc_2015,
   author = {Piczak, Karol J.},
   booktitle = {Proceedings of the 23rd {Annual ACM Conference} on {Multimedia}},
   date = {2015-10-13},

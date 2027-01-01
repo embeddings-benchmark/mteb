@@ -24,7 +24,7 @@ class BUCCBitextMining(AbsTaskBitextMining):
             "revision": "414572247440f0ccacf7eb0bb70a31533a0e5443",
         },
         description="BUCC bitext mining dataset train split.",
-        reference="https://comparable.limsi.fr/bucc2018/bucc2018-task.html",
+        reference="https://comparable.lisn.upsaclay.fr/bucc2018/bucc2018-task.html",
         type="BitextMining",
         category="t2t",
         modalities=["text"],
@@ -39,7 +39,7 @@ class BUCCBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="human-translated",
         bibtex_citation=r"""
-@inproceedings{zweigenbaum-etal-2017-overview,
+@inproceedings{zweigenbaum_overview_2017,
   address = {Vancouver, Canada},
   author = {Zweigenbaum, Pierre  and
 Sharoff, Serge  and

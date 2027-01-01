@@ -12,7 +12,7 @@ class RuToxicOKMLCUPClassification(AbsTaskClassification):
         description="On the Odnoklassniki social network, users post a huge number of comments of various directions and nature every day.",
         reference="https://cups.online/ru/contests/okmlcup2020",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["rus-Cyrl"],
@@ -24,8 +24,8 @@ class RuToxicOKMLCUPClassification(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""""",
         superseded_by="RuToxicOKMLCUPClassification.v2",
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -45,7 +45,7 @@ class RuToxicOKMLCUPClassificationV2(AbsTaskClassification):
         description="On the Odnoklassniki social network, users post a huge number of comments of various directions and nature every day. This version corrects errors found in the original data. For details, see [pull request](https://github.com/embeddings-benchmark/mteb/pull/2900)",
         reference="https://cups.online/ru/contests/okmlcup2020",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["rus-Cyrl"],
@@ -57,6 +57,6 @@ class RuToxicOKMLCUPClassificationV2(AbsTaskClassification):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="""""",
         adapted_from=["RuToxicOKMLCUPClassification"],
+        bibtex_citation=None,
     )

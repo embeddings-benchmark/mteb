@@ -16,12 +16,12 @@ _sci_fact_nl_metadata = dict(
     date=("2020-05-01", "2020-05-01"),  # best guess: based on submission date
     domains=["Academic", "Medical", "Written"],
     task_subtypes=[],
-    license="cc-by-4.0",
+    license="cc-by-nc-sa-4.0",
     annotations_creators="derived",
     dialect=[],
     sample_creation="machine-translated and verified",  # manually checked a small subset
     bibtex_citation=r"""
-@inproceedings{banar2024beirnlzeroshotinformationretrieval,
+@inproceedings{lotfi_beir-nl_2025,
   address = {Abu Dhabi, UAE},
   archiveprefix = {arXiv},
   author = {Lotfi, Ehsan and Banar, Nikolay and Daelemans, Walter},

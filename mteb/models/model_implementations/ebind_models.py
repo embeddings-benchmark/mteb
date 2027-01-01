@@ -185,7 +185,7 @@ class EBindWrapper(AbsEncoder):
 
 
 _EBIND_CITATION = r"""
-@misc{broadbent2025ebindpracticalapproachspace,
+@misc{broadbent_ebind_2025,
       title={{EBind}: a practical approach to space binding},
       author={Jim Broadbent and Felix Cohen and Frederik Hvilshøj and Eric Landau and Eren Sasoglu},
       year={2025},
@@ -211,7 +211,12 @@ _EBIND_COMMON = dict(
     citation=_EBIND_CITATION,
     # ebind is installed from git and not on PyPI, so it cannot be an mteb extra:
     # pip install "ebind @ git+https://github.com/encord-team/ebind@7909701e9372353ca678b9515f9f61cf87c83c71"
-    extra_requirements_groups=["audio", "video"],
+    extra_requirements_groups=[
+        "audio",
+        "video",
+        "soundfile>=0.13.1",
+        "transformers>=4.57.1,!=5.0.0",
+    ],
 )
 
 _EBIND_AV_TRAINING = {

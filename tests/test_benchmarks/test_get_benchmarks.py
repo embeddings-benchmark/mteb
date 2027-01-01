@@ -26,7 +26,7 @@ def test_get_benchmark(name):
             "MTEB(eng, v1)",
         ),
         ("MTEB(rus)", "MTEB(rus, v1)"),
-        ("MTEB(Scandinavian)", "MTEB(Scandinavian, v1)"),
+        ("MTEB(Scandinavian)", "MTEB(Scandinavian, v1.1)"),
     ],
 )
 def test_benchmark_aliases(alias, full_name):
@@ -37,7 +37,7 @@ def test_benchmark_aliases(alias, full_name):
 
 
 def test_benchmark_on_leaderboard():
-    on_leaderboard = "RTEB(eng, beta)"
+    on_leaderboard = "RTEB(eng, v1)"
     not_on_leaderboard = "MTEB(Multilingual, v1)"
     benchmark = mteb.get_benchmarks(display_on_leaderboard=True)
     names = {b.name for b in benchmark}

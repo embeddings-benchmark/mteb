@@ -1,6 +1,6 @@
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 
-SONAR_CITATION = """@misc{Duquenne:2023:sonar_arxiv,
+SONAR_CITATION = """@misc{duquenne_sonar_2023,
   author = {Paul-Ambroise Duquenne and Holger Schwenk and Benoit Sagot},
   title = {{SONAR:} Sentence-Level Multimodal and Language-Agnostic Representations},
   publisher = {arXiv},
@@ -228,7 +228,7 @@ sonar = ModelMeta(
     n_embedding_parameters=None,  # it is really multiple models so not sure how to calculate this
     max_tokens=512,  # https://github.com/facebookresearch/SONAR/blob/549d287466443bd8720f938047882630c1c5c3f7/sonar/models/sonar_text/builder.py#L139
     embed_dim=1024,
-    license="mit",
+    license="cc-by-nc-4.0",
     memory_usage_mb=None,
     similarity_fn_name=ScoringFunction.COSINE,
     framework=["PyTorch"],

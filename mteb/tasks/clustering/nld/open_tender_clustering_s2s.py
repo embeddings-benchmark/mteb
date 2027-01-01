@@ -10,9 +10,7 @@ class OpenTenderClusteringS2S(AbsTaskClustering):
             "path": "clips/mteb-nl-opentender-clst-s2s-pr",
             "revision": "ad86cf1813d130e17dda0092d1c4f2c664e68d0c",
         },
-        description="This dataset contains all the articles published by the NOS as of the 1st of January 2010. The "
-        "data is obtained by scraping the NOS website. The NOS is one of the biggest (online) news "
-        "organizations in the Netherlands.",
+        description="This dataset contains Belgian and Dutch tender calls from OpenTender in Dutch",
         reference="https://aclanthology.org/2026.findings-acl.1236/",
         type="Clustering",
         category="t2c",
@@ -28,7 +26,7 @@ class OpenTenderClusteringS2S(AbsTaskClustering):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{banar2025mtebnle5nlembeddingbenchmark,
+@inproceedings{banar_mteb-nl_2026,
   address = {San Diego, California, United States},
   author = {Banar, Nikolay and Lotfi, Ehsan and Van Nooten, Jens and Arhiliuc, Cristina and Kliocaite, Marija and Daelemans, Walter},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},

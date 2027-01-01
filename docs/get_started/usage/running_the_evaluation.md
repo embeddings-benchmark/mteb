@@ -16,13 +16,13 @@ Evaluating models in `mteb` typically takes the simple form:
     import mteb
 
     model = mteb.get_model("sentence-transformers/static-similarity-mrl-multilingual-v1")
-    tasks = mteb.get_task(["MultiHateClassification"], languages=["ita", "dan"])
+    tasks = mteb.get_tasks(tasks=["MultiHateClassification"], languages=["ita", "dan"])
 
     results = mteb.evaluate(model, tasks=tasks)
     ```
 === "CLI"
     ```bash
-    mteb run -t MultiHateClassification \
+    mteb evaluate -t MultiHateClassification \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       -l ita dan
     ```
@@ -53,11 +53,11 @@ results = mteb.evaluate(model, tasks=tasks, cache=cache)
 
 === "Python"
     ```python
-    results = mteb.evaluate(tasks=tasks, co2_tracker=True)
+    results = mteb.evaluate(model, tasks=tasks, co2_tracker=True)
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --co2-tracker
     ```
@@ -120,12 +120,19 @@ To save the predictions from a task simply set the `prediction_folder`:
 
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval \
+    mteb evaluate -t NanoArguAnaRetrieval \
       -m sentence-transformers/static-similarity-mrl-multilingual-v1 \
       --prediction-folder predictions
     ```
 
-The file will now be saved to `"{prediction_folder}/{task_name}_predictions.json"` and contain the rankings for each query along with the model name and revision of the model that produced the result.
+MTEB groups prediction files by model and revision under `prediction_folder`. For a named experiment, it adds an `experiments/{experiment_name}` subfolder.
+
+```text
+{prediction_folder}/{model_name_as_path}/{revision}/{task_name}_predictions.json
+{prediction_folder}/{model_name_as_path}/{revision}/experiments/{experiment_name}/{task_name}_predictions.json
+```
+
+For retrieval tasks, each file contains the rankings for each query and the model metadata. If several runs contain predictions for the same task, pass the specific file to `task.convert_to_reranking()` instead of the parent folder.
 
 ## Speeding up Evaluations
 
@@ -181,7 +188,6 @@ model = SearchEncoderWrapper(model, corpus_chunk_size=512)
 mteb.evaluate(model, task)
 ```
 
-
 ### Speeding up Data Loading
 
 By default, datasets are loaded and transformed in a single process. On larger machines, you can use more processes by setting `num_proc`:
@@ -192,7 +198,7 @@ By default, datasets are loaded and transformed in a single process. On larger m
     ```
 === "CLI"
     ```bash
-    mteb run -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
+    mteb evaluate -t NanoArguAnaRetrieval       -m sentence-transformers/static-similarity-mrl-multilingual-v1       --num-proc 8
     ```
 
 ### Speeding Download

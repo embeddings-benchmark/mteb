@@ -4,11 +4,11 @@ from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _LANGUAGES = [
-    "pan-Guru",
+    "pan-Deva",
     "bgc-Deva",
     "mag-Deva",
     "bns-Deva",
-    "kfg-Deva",
+    "kfq-Deva",
     "noe-Deva",
     "bhb-Deva",
     "bho-Deva",
@@ -19,8 +19,8 @@ _LANGUAGES = [
     "bra-Deva",
     "raj-Deva",
     "awa-Deva",
-    "guj-Gujr",
-    "ben-Beng",
+    "guj-Deva",
+    "ben-Deva",
     "bhd-Deva",
     "kfy-Deva",
     "mar-Deva",
@@ -35,7 +35,7 @@ class HinDialectClassification(AbsTaskClassification):
             "path": "mlexplorer008/hin_dialect_classification",
             "revision": "944a44cf93932ce62b51e7c07d44d8cc03d6bcae",
         },
-        description="HinDialect: 26 Hindi-related languages and dialects of the Indic Continuum in North India",
+        description="Language identification of folk songs in 21 Hindi-related languages and dialects of North India, from the HinDialect collection. All texts are written in Devanagari, including the Bengali, Gujarati and Panjabi ones.",
         reference="https://lindat.mff.cuni.cz/repository/xmlui/handle/11234/1-4839",
         category="t2c",
         modalities=["text"],
@@ -46,11 +46,11 @@ class HinDialectClassification(AbsTaskClassification):
         date=("2010-01-01", "2023-01-01"),
         domains=["Social", "Spoken", "Written"],
         task_subtypes=["Language identification"],
-        license="cc-by-sa-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
+        bibtex_citation=None,
     )
 
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:

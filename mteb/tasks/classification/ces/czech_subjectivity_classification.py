@@ -6,7 +6,7 @@ class CzechSubjectivityClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="CzechSubjectivityClassification",
         description="An Czech dataset for subjectivity classification.",
-        reference="https://arxiv.org/abs/2009.08712",
+        reference="https://aclanthology.org/2022.lrec-1.148",
         dataset={
             "path": "pauli31/czech-subjectivity-dataset",
             "revision": "e387ddf167f3eba99936cff89909ed6264f17e1f",
@@ -20,12 +20,12 @@ class CzechSubjectivityClassification(AbsTaskClassification):
         main_score="accuracy",
         domains=["Reviews", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="not specified",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{priban-steinberger-2022-czech,
+@inproceedings{priban_czech_2022,
   address = {Marseille, France},
   author = {P{\v{r}}ib{\'a}{\v{n}}, Pavel  and
 Steinberger, Josef},

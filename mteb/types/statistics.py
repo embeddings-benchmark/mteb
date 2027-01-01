@@ -14,7 +14,12 @@ class SplitDescriptiveStatistics(TypedDict):
     STS, …) inherits from this. The per-task fields are added by each
     subclass; the multilingual subset wrapper is provided separately by
     :class:`DescriptiveStatistics`.
+
+    Attributes:
+        num_samples: Number of samples
     """
+
+    num_samples: int
 
 
 class DescriptiveStatistics(SplitDescriptiveStatistics):
@@ -199,15 +204,25 @@ class TopRankedStatistics(TypedDict):
 
     Attributes:
         num_top_ranked: Total number of top ranked documents across all queries.
+        num_queries_without_candidates: Queries with nonempty judgments but missing or empty candidate lists.
+        num_relevant_docs_not_in_top_ranked: Positive query-document pairs missing from nonempty candidate lists.
         min_top_ranked_per_query: Minimum number of top ranked documents for any query.
         average_top_ranked_per_query: Average number of top ranked documents per query.
         max_top_ranked_per_query: Maximum number of top ranked documents for any query.
+        min_relevant_docs_in_top_ranked_per_query: Minimum number of relevant candidates per query.
+        average_relevant_docs_in_top_ranked_per_query: Average number of relevant candidates per query.
+        max_relevant_docs_in_top_ranked_per_query: Maximum number of relevant candidates per query.
     """
 
     num_top_ranked: int
+    num_queries_without_candidates: int
+    num_relevant_docs_not_in_top_ranked: int
     min_top_ranked_per_query: int
     average_top_ranked_per_query: float
     max_top_ranked_per_query: int
+    min_relevant_docs_in_top_ranked_per_query: int | None
+    average_relevant_docs_in_top_ranked_per_query: float | None
+    max_relevant_docs_in_top_ranked_per_query: int | None
 
 
 class RelevantDocsStatistics(TypedDict):
@@ -307,7 +322,6 @@ class AnySTSDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
     number_of_characters: int | None
     unique_pairs: int | None
 
@@ -338,7 +352,6 @@ class BitextDescriptiveStatistics(SplitDescriptiveStatistics):
         sentence2_statistics: Statistics for sentence2
     """
 
-    num_samples: int
     number_of_characters: int
     unique_pairs: int
 
@@ -361,7 +374,6 @@ class ClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
     samples_in_train: int | None
 
     text_statistics: TextStatistics | None
@@ -386,7 +398,6 @@ class RegressionDescriptiveStatistics(SplitDescriptiveStatistics):
         values_statistics: Statistics of values
     """
 
-    num_samples: int
     samples_in_train: int | None
 
     text_statistics: TextStatistics | None
@@ -409,8 +420,6 @@ class ClusteringDescriptiveStatistics(SplitDescriptiveStatistics):
         label_statistics: Statistics for labels
     """
 
-    num_samples: int
-
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
     audio_statistics: AudioStatistics | None
@@ -430,8 +439,6 @@ class ClusteringFastDescriptiveStatistics(SplitDescriptiveStatistics):
         video_statistics: Statistics for video
         labels_statistics: Statistics for labels
     """
-
-    num_samples: int
 
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
@@ -459,7 +466,6 @@ class PairClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
         labels_statistics: Statistics for labels
     """
 
-    num_samples: int
     number_of_characters: int | None
     unique_pairs: int | None
 
@@ -488,8 +494,6 @@ class ZeroShotClassificationDescriptiveStatistics(SplitDescriptiveStatistics):
 
         candidates_labels_text_statistics: Statistics for candidate labels text
     """
-
-    num_samples: int
 
     text_statistics: TextStatistics | None
     image_statistics: ImageStatistics | None
@@ -520,7 +524,6 @@ class RetrievalDescriptiveStatistics(SplitDescriptiveStatistics):
         top_ranked_statistics: Statistics for top ranked documents (if available)
     """
 
-    num_samples: int
     num_queries: int
     num_documents: int
     number_of_characters: int
@@ -554,7 +557,6 @@ class SummarizationDescriptiveStatistics(SplitDescriptiveStatistics):
         score_statistics: Statistics for the relevance scores
     """
 
-    num_samples: int
     number_of_characters: int
 
     text_statistics: TextStatistics
@@ -572,7 +574,6 @@ class ImageTextPairClassificationDescriptiveStatistics(SplitDescriptiveStatistic
         image_statistics: Statistics for images
     """
 
-    num_samples: int
     text_statistics: TextStatistics
     image_statistics: ImageStatistics
 

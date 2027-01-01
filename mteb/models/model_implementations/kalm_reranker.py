@@ -378,7 +378,7 @@ kalm_reranker_v1_training_data = {
     "dureader",
     "dureader-checklist",
     "esci",
-    "fever",
+    "FEVER",
     "fiqa",
     "hotpot_qa",
     "law-gpt",
@@ -389,10 +389,10 @@ kalm_reranker_v1_training_data = {
     "mr-tydi",
     "msmarco-passage",
     "msmarco-v2",
-    "nfcorpus",
+    "NFCorpus",
     "rag-dataset-12000",
     "retrieval_data_llm_infgrad",
-    "scifact",
+    "SciFact",
     "squad_v2",
     "triviaqa",
     "webgpt_comparisons",
@@ -400,7 +400,7 @@ kalm_reranker_v1_training_data = {
     "wikipedia-nq",
     "yahoo-answers",
     "quora-question-pairs",
-    "arguana",
+    "ArguAna",
 }
 
 multilingual_langs = [
@@ -479,7 +479,7 @@ multilingual_langs = [
     "zho-Hans",
 ]
 
-KALM_RERANKER_V1_CITATION = """@misc{zhao2026lycheererankerfastlateinteraction,
+KALM_RERANKER_V1_CITATION = """@misc{zhao_lychee-reranker_2026,
       title={Lychee-Reranker: Fast but Not Late Interaction for Compressed Document Reranking},
       author={Xinping Zhao and Jiaxin Xu and Ziqi Dai and Xin Zhang and Huiyao Chen and Shouzheng Huang and Xianhao Xiong and Danyu Tang and Xinshuo Hu and Guohong Fu and Meishan Zhang and Baotian Hu},
       year={2026},
@@ -519,7 +519,6 @@ kalm_reranker_v1_nano = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -552,7 +551,6 @@ kalm_reranker_v1_small = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 kalm_reranker_v1_large = ModelMeta(
@@ -584,7 +582,6 @@ kalm_reranker_v1_large = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -678,7 +675,6 @@ kalm_reranker_v1_nano_r2 = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -711,7 +707,6 @@ kalm_reranker_v1_small_r2 = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 
@@ -744,5 +739,4 @@ kalm_reranker_v1_large_r2 = ModelMeta(
     model_type=["cross-encoder"],
     citation=KALM_RERANKER_V1_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )

@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from mteb.types import PromptType
@@ -36,7 +35,7 @@ vdr_2b_multi_v1 = ModelMeta(
     languages=vdr_languages,
     open_weights=True,
     revision="2c4e54c8db4071cc61fc3c62f4490124e40c37db",
-    release_date="2024-01-08",
+    release_date="2025-01-08",
     modalities=["text"],  # TODO: integrate with image
     n_parameters=2208985600,
     n_embedding_parameters=233_373_696,
@@ -54,5 +53,4 @@ vdr_2b_multi_v1 = ModelMeta(
         # llamaindex/vdr-multilingual-train
         "VDRMultilingualRetrieval",
     ),
-    output_dtypes=OutputDType.BF16,
 )

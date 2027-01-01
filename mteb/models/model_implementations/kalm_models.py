@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-KALM_EMBEDDING_CITATION = """@misc{hu2025kalmembedding,
+KALM_EMBEDDING_CITATION = """@misc{hu_kalm-embedding_2025,
   title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
   author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
   year={2025},
@@ -75,6 +75,28 @@ class KALMWrapper(InstructSentenceTransformerModel):
             # sometimes in kwargs can be return_tensors=True
             embeddings = embeddings.cpu().detach().float().numpy()
         return embeddings
+
+
+class KALMV2Wrapper(InstructSentenceTransformerModel):
+    """KaLM v2 with bidirectional attention and the instructions of its authors.
+
+    The repository ships a bidirectional modeling.py, which does not load on transformers 5. Its
+    config.json does not say `is_causal`, so transformers' own Qwen2 class would be causal.
+    """
+
+    def __init__(self, model_name: str, revision: str, **kwargs: Any) -> None:
+        super().__init__(model_name, revision, **kwargs)
+        self.model[0].auto_model.config.is_causal = False
+
+    def get_instruction(
+        self, task_metadata: TaskMetadata, prompt_type: PromptType | None
+    ) -> str:
+        # symmetric tasks have "{task}-query" and "{task}-document", documents of others get none
+        if prompt_type is not None:
+            key = f"{task_metadata.name}-{prompt_type.value}"
+            if key in self.prompts_dict or prompt_type == PromptType.document:
+                return self.prompts_dict.get(key, "")
+        return super().get_instruction(task_metadata, prompt_type)
 
 
 kalm_training_data = {
@@ -409,6 +431,7 @@ KaLM_v2_task_prompts = {
     "StackOverflowDupQuestions-document": "Retrieve semantically similar questions",
     "CmedqaRetrieval": "Given a query, retrieve documents that answer the query",
     "CovidRetrieval": "Given a query, retrieve documents that answer the query",
+    "CovidRetrievalHardNegatives": "Given a query, retrieve documents that answer the query",
     "DuRetrieval": "Given a query, retrieve documents that answer the query",
     "EcomRetrieval": "Given a query, retrieve documents that answer the query",
     "MedicalRetrieval": "Given a query, retrieve documents that answer the query",
@@ -455,6 +478,7 @@ KaLM_v2_task_prompts = {
     "SciFact": "Given a query, retrieve documents that answer the query",
     "Touche2020": "Given a query, retrieve documents that answer the query",
     "TRECCOVID": "Given a query, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives": "Given a query, retrieve documents that answer the query",
     "AFQMC-query": "Retrieve semantically similar text",
     "AFQMC-document": "Retrieve semantically similar text",
     "ATEC-query": "Retrieve semantically similar text",
@@ -566,11 +590,13 @@ KaLM_Embedding_gemma_3_12b_task_prompts = {
     "Touche2020-query": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "Touche2020Retrieval.v3-query": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "TRECCOVID-query": "Given a medical query, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives-query": "Given a medical query, retrieve documents that answer the query",
     "T2Retrieval-query": "Given a Chinese search query, retrieve web passages that answer the question",
     "MMarcoRetrieval-query": "Given a web search query, retrieve relevant passages that answer the query",
     "VoyageMMarcoReranking-query": "Given a Japanese search query, retrieve web passages that answer the question",
     "DuRetrieval-query": "Given a Chinese search query, retrieve web passages that answer the question",
     "CovidRetrieval-query": "Given a question on COVID-19, retrieve news articles that answer the question",
+    "CovidRetrievalHardNegatives-query": "Given a question on COVID-19, retrieve news articles that answer the question",
     "CmedqaRetrieval-query": "Given a Chinese community medical question, retrieve replies that best answer the question",
     "EcomRetrieval-query": "Given a user query from an e-commerce website, retrieve description sentences of relevant products",
     "MedicalRetrieval-query": "Given a medical question, retrieve user replies that best answer the question",
@@ -860,13 +886,15 @@ HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v1_5 = ModelMeta(
 )
 
 HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v2 = ModelMeta(
-    loader=InstructSentenceTransformerModel,
+    loader=KALMV2Wrapper,
     loader_kwargs=dict(
         instruction_template=KaLM_INSTRUCTION,
         max_seq_length=512,
-        apply_instruction_to_passages=False,
+        apply_instruction_to_passages=True,
         prompts_dict=KaLM_v2_task_prompts,
     ),
+    # transformers honours `config.is_causal=False` since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2",
     model_type=["dense"],
     revision="d2a21c232dc712ae8230af56d1027cf21b7864bf",
@@ -889,7 +917,6 @@ HIT_TMG__KaLM_embedding_multilingual_mini_instruct_v2 = ModelMeta(
     adapted_from="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v1.5",
     superseded_by=None,
     citation=KALM_EMBEDDING_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
@@ -900,6 +927,8 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
         apply_instruction_to_passages=False,
         prompts_dict=KaLM_v2_task_prompts,
     ),
+    # bidirectional through `is_causal` in config.json, which transformers honours since 5.2.0
+    extra_requirements_groups=["transformers>=5.2.0"],
     name="KaLM-Embedding/KaLM-embedding-multilingual-mini-instruct-v2.5",
     model_type=["dense"],
     revision="6a4cfc1084cb459ebd4729b53a8656a61448c720",
@@ -921,7 +950,7 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
     training_datasets=kalm_v2_training_data,
     adapted_from="HIT-TMG/KaLM-embedding-multilingual-mini-instruct-v2",
     superseded_by=None,
-    citation="""@misc{zhao2025kalmembeddingv2,
+    citation="""@misc{zhao_kalm-embedding-v2_2025,
       title={KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
       author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Xin Zhang and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
       year={2025},
@@ -931,7 +960,7 @@ KaLM_Embedding_KaLM_embedding_multilingual_mini_instruct_v2_5 = ModelMeta(
       url={https://arxiv.org/abs/2506.20923},
 }
 
-@misc{hu2025kalmembedding,
+@misc{hu_kalm-embedding_2025,
       title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
       author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
       year={2025},
@@ -961,7 +990,7 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
     memory_usage_mb=44884,
     max_tokens=32768,
     embed_dim=3840,
-    license=None,
+    license="https://huggingface.co/tencent/KaLM-Embedding-Gemma3-12B-2511/blob/edf22f4753f58b05e3f5495818d31f12db63056d/LICENSE.txt",
     reference="https://huggingface.co/tencent/KaLM-Embedding-Gemma3-12B-2511",
     similarity_fn_name="cosine",
     framework=["Sentence Transformers", "PyTorch"],
@@ -969,7 +998,7 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
     public_training_code="https://github.com/HITsz-TMG/KaLM-Embedding",
     public_training_data=None,
     training_datasets=KaLM_Embedding_gemma_3_12b_training_data,
-    citation="""@misc{zhao2025kalmembeddingv2,
+    citation="""@misc{zhao_kalm-embedding-v2_2025,
       title={KaLM-Embedding-V2: Superior Training Techniques and Data Inspire A Versatile Embedding Model},
       author={Xinping Zhao and Xinshuo Hu and Zifei Shan and Shouzheng Huang and Yao Zhou and Xin Zhang and Zetian Sun and Zhenyu Liu and Dongfang Li and Xinyuan Wei and Youcheng Pan and Yang Xiang and Meishan Zhang and Haofen Wang and Jun Yu and Baotian Hu and Min Zhang},
       year={2025},
@@ -979,7 +1008,7 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
       url={https://arxiv.org/abs/2506.20923},
 }
 
-@misc{hu2025kalmembedding,
+@misc{hu_kalm-embedding_2025,
       title={KaLM-Embedding: Superior Training Data Brings A Stronger Embedding Model},
       author={Xinshuo Hu and Zifei Shan and Xinping Zhao and Zetian Sun and Zhenyu Liu and Dongfang Li and Shaolin Ye and Xinyuan Wei and Qian Chen and Baotian Hu and Haofen Wang and Jun Yu and Min Zhang},
       year={2025},
@@ -988,5 +1017,4 @@ KaLM_Embedding_gemma_3_12b_2511 = ModelMeta(
       primaryClass={cs.CL},
       url={https://arxiv.org/abs/2501.01028},
 }""",
-    output_dtypes=OutputDType.BF16,
 )

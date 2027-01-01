@@ -8,7 +8,6 @@ from tqdm.auto import tqdm
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import AudioCollator, check_duration_cap
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -134,7 +133,7 @@ qwen2_audio_meta = ModelMeta(
     n_parameters=7_000_000_000,
     memory_usage_mb=None,
     embed_dim=4096,
-    license="mit",
+    license="apache-2.0",
     reference="https://huggingface.co/Qwen/Qwen2-Audio-7B",
     similarity_fn_name="cosine",
     framework=["PyTorch"],
@@ -144,7 +143,7 @@ qwen2_audio_meta = ModelMeta(
     training_datasets=None,
     modalities=["audio", "text"],
     citation="""
-@misc{chu2024qwen2audiotechnicalreport,
+@misc{chu_qwen2-audio_2024,
       title={Qwen2-Audio Technical Report},
       author={Yunfei Chu and Jin Xu and Qian Yang and Haojie Wei and Xipin Wei and Zhifang Guo and Yichong Leng and Yuanjun Lv and Jinzheng He and Junyang Lin and Chang Zhou and Jingren Zhou},
       year={2024},
@@ -154,5 +153,4 @@ qwen2_audio_meta = ModelMeta(
       url={https://arxiv.org/abs/2407.10759},
 }
 """,
-    output_dtypes=OutputDType.BF16,
 )

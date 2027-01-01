@@ -6,7 +6,7 @@ class AlphaNLI(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="AlphaNLI",
         description="Measuring the ability to retrieve the groundtruth answers to reasoning task queries on AlphaNLI.",
-        reference="https://leaderboard.allenai.org/anli/submissions/get-started",
+        reference="https://arxiv.org/abs/1908.05739",
         dataset={
             "path": "mteb/AlphaNLI",
             "revision": "f145e68f0f5097f5d160c345eabeb2db8745eb13",
@@ -25,7 +25,7 @@ class AlphaNLI(AbsTaskRetrieval):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{bhagavatula2019abductive,
+@inproceedings{bhagavatula_abductive_2020,
   archiveprefix = {arXiv},
   author = {Bhagavatula, Chandra and Bras, Ronan Le and Malaviya, Chaitanya and Sakaguchi, Keisuke and Holtzman, Ari and Rashkin, Hannah and Downey, Doug and Yih, Scott Wen-tau and Choi, Yejin},
   booktitle = {8th International Conference on Learning Representations, {ICLR} 2020},
@@ -35,10 +35,13 @@ class AlphaNLI(AbsTaskRetrieval):
   year = {2020},
 }
 
-@article{xiao2024rar,
-  author = {Xiao, Chenghao and Hudson, G Thomas and Moubayed, Noura Al},
-  journal = {arXiv preprint arXiv:2404.06347},
+@misc{xiao_rar-b_2024,
+  archiveprefix = {arXiv},
+  author = {Chenghao Xiao and G Thomas Hudson and Noura Al Moubayed},
+  eprint = {2404.06347},
+  primaryclass = {cs.CL},
   title = {RAR-b: Reasoning as Retrieval Benchmark},
+  url = {https://arxiv.org/abs/2404.06347},
   year = {2024},
 }
 """,

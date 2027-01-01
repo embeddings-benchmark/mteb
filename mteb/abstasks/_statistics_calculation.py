@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from tqdm.auto import tqdm
 
@@ -39,6 +39,15 @@ if TYPE_CHECKING:
 def _audio_duration_seconds(audio: AudioInputItem) -> float:
     """The duration of an audio clip in seconds."""
     return len(audio["array"]) / audio["sampling_rate"]
+
+
+_T = TypeVar("_T")
+
+
+def _all_or_none(values: list[_T | None]) -> list[_T] | None:
+    """Return `values` if none of them is missing, otherwise None."""
+    known = [value for value in values if value is not None]
+    return known if len(known) == len(values) else None
 
 
 def _video_duration_seconds(video: VideoDecoder) -> float | None:
@@ -235,10 +244,10 @@ def calculate_video_statistics(  # noqa: PLR0914
             resolution_counts[f"{meta.width}x{meta.height}"] += 1
 
     n = len(videos)
-    all_durations = durations if None not in durations else None
-    all_frames = frames_counts if None not in frames_counts else None
-    all_widths = widths if None not in widths else None
-    all_heights = heights if None not in heights else None
+    all_durations = _all_or_none(durations)
+    all_frames = _all_or_none(frames_counts)
+    all_widths = _all_or_none(widths)
+    all_heights = _all_or_none(heights)
     has_all_fps = len(fps_counts) > 0 and sum(fps_counts.values()) == n
     has_all_resolutions = sum(resolution_counts.values()) == n
 
@@ -257,30 +266,34 @@ def calculate_video_statistics(  # noqa: PLR0914
         max_resolution = None
 
     return VideoStatistics(
-        total_duration_seconds=sum(all_durations)  # type: ignore[arg-type]
-        if all_durations is not None
-        else None,
-        total_frames=sum(all_frames) if all_frames is not None else None,  # type: ignore[arg-type]
-        min_width=min(all_widths) if all_widths is not None else None,  # type: ignore[type-var]
-        average_width=sum(all_widths) / n if all_widths is not None else None,  # type: ignore[arg-type]
-        max_width=max(all_widths) if all_widths is not None else None,  # type: ignore[type-var]
-        min_height=min(all_heights) if all_heights is not None else None,  # type: ignore[type-var]
-        average_height=sum(all_heights) / n if all_heights is not None else None,  # type: ignore[arg-type]
-        max_height=max(all_heights) if all_heights is not None else None,  # type: ignore[type-var]
-        min_duration_seconds=min(all_durations) if all_durations is not None else None,  # type: ignore[type-var]
-        average_duration_seconds=sum(all_durations) / n  # type: ignore[arg-type]
-        if all_durations is not None
-        else None,
-        max_duration_seconds=max(all_durations) if all_durations is not None else None,  # type: ignore[type-var]
+        total_duration_seconds=(
+            sum(all_durations) if all_durations is not None else None
+        ),
+        total_frames=sum(all_frames) if all_frames is not None else None,
+        min_width=min(all_widths) if all_widths is not None else None,
+        average_width=sum(all_widths) / n if all_widths is not None else None,
+        max_width=max(all_widths) if all_widths is not None else None,
+        min_height=min(all_heights) if all_heights is not None else None,
+        average_height=sum(all_heights) / n if all_heights is not None else None,
+        max_height=max(all_heights) if all_heights is not None else None,
+        min_duration_seconds=min(all_durations) if all_durations is not None else None,
+        average_duration_seconds=(
+            sum(all_durations) / n if all_durations is not None else None
+        ),
+        max_duration_seconds=max(all_durations) if all_durations is not None else None,
         unique_videos=len(set(hashes)),
-        average_fps=sum(rate * count for rate, count in fps_counts.items()) / n
-        if has_all_fps
-        else None,
+        average_fps=(
+            sum(rate * count for rate, count in fps_counts.items()) / n
+            if has_all_fps
+            else None
+        ),
         fps=dict(fps_counts),
         min_resolution=min_resolution,
-        average_resolution=(sum(all_widths) / n, sum(all_heights) / n)  # type: ignore[arg-type]
-        if all_widths is not None and all_heights is not None
-        else None,
+        average_resolution=(
+            (sum(all_widths) / n, sum(all_heights) / n)
+            if all_widths is not None and all_heights is not None
+            else None
+        ),
         max_resolution=max_resolution,
         resolutions=dict(resolution_counts),
     )
@@ -297,32 +310,23 @@ def calculate_label_statistics(labels: list[int | list[int]]) -> LabelStatistics
 
     """
     total_labels: list[int | None] = []
-
-    if not isinstance(labels[0], list):
-        # single label classification
-        single_label = cast("list[int]", labels)
-        label_len = [1] * len(single_label)
-        total_label_len = len(single_label)
-        total_labels.extend(single_label)
-    elif isinstance(labels[0], list):
-        # multilabel classification
-        multilabel_labels = cast("list[list[int]]", labels)
-        label_len = [len(l) for l in multilabel_labels]
-        total_label_len = sum(label_len)
-        for l in multilabel_labels:
-            if l and len(l) > 0:
-                total_labels.extend(l)
+    label_len: list[int] = []
+    for label in labels:
+        if isinstance(label, list):
+            # multilabel classification, where a text without labels counts as a `None` label
+            label_len.append(len(label))
+            if label:
+                total_labels.extend(label)
             else:
                 total_labels.append(None)
-    else:
-        raise ValueError(
-            "Labels must be a list of integers or a list of lists of integers."
-        )
+        else:
+            label_len.append(1)
+            total_labels.append(label)
 
     label_count = Counter(total_labels)
     return LabelStatistics(
         min_labels_per_text=min(label_len),
-        average_label_per_text=total_label_len / len(labels),
+        average_label_per_text=sum(label_len) / len(labels),
         max_labels_per_text=max(label_len),
         unique_labels=len(label_count),
         labels={
@@ -351,31 +355,41 @@ def calculate_score_statistics(scores: list[int | float]) -> ScoreStatistics:
 
 
 def calculate_top_ranked_statistics(
-    top_ranked: TopRankedDocumentsType, num_queries: int
+    top_ranked: TopRankedDocumentsType,
+    query_ids: set[str],
+    relevant_docs: Mapping[str, Mapping[str, int]],
 ) -> TopRankedStatistics:
-    """Calculate statistics for top-ranked items.
+    """Count candidates for all queries and matches for queries with positive judgments."""
+    counts = []
+    relevant_counts = []
+    without_candidates = 0
+    missing_relevant = 0
+    for qid in query_ids:
+        candidates = top_ranked.get(qid) or []
+        counts.append(len(candidates))
+        judgments = relevant_docs.get(qid, {})
+        relevant_ids = {doc_id for doc_id, score in judgments.items() if score > 0}
+        matched = len(relevant_ids.intersection(candidates))
+        if relevant_ids:
+            relevant_counts.append(matched)
+        if candidates:
+            missing_relevant += len(relevant_ids) - matched
+        elif judgments:
+            without_candidates += 1
 
-    Args:
-        top_ranked: List of lists, where each inner list contains IDs of top-ranked items.
-        num_queries: Total number of queries.
-
-    Returns:
-        dict: A dictionary with the count of top-ranked items per ID.
-    """
+    total = sum(counts)
     return TopRankedStatistics(
-        num_top_ranked=sum(
-            len(docs) for docs in top_ranked.values() if docs is not None
+        num_top_ranked=total,
+        num_queries_without_candidates=without_candidates,
+        num_relevant_docs_not_in_top_ranked=missing_relevant,
+        min_top_ranked_per_query=min(counts),
+        average_top_ranked_per_query=total / len(counts),
+        max_top_ranked_per_query=max(counts),
+        min_relevant_docs_in_top_ranked_per_query=min(relevant_counts, default=None),
+        average_relevant_docs_in_top_ranked_per_query=(
+            sum(relevant_counts) / len(relevant_counts) if relevant_counts else None
         ),
-        min_top_ranked_per_query=min(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
-        average_top_ranked_per_query=(
-            sum(len(docs) for docs in top_ranked.values() if docs is not None)
-            / num_queries
-        ),
-        max_top_ranked_per_query=max(
-            len(docs) for docs in top_ranked.values() if docs is not None
-        ),
+        max_relevant_docs_in_top_ranked_per_query=max(relevant_counts, default=None),
     )
 
 
@@ -385,13 +399,16 @@ def calculate_relevant_docs_statistics(
     corpus_ids: Iterable[str],
     black_or_white_doc_ids: Container[str] | None = None,
 ) -> RelevantDocsStatistics:
+    """Count positive judgments for relevance and check all judgments for missing IDs."""
     qrel_query_ids = set(relevant_docs)
-    qrel_corpus_ids = {doc for qid in relevant_docs for doc in relevant_docs[qid]}
-    # number of qrels that are not 0
-    qrels_lengths = [
-        sum(1 for doc_id in docs if docs[doc_id] != 0)
-        for docs in relevant_docs.values()
-    ]
+    qrel_corpus_ids: set[str] = set()
+    relevant_corpus_ids: set[str] = set()
+    qrels_lengths = []
+    for docs in relevant_docs.values():
+        qrel_corpus_ids.update(docs)
+        relevant_ids = [doc_id for doc_id, score in docs.items() if score > 0]
+        relevant_corpus_ids.update(relevant_ids)
+        qrels_lengths.append(len(relevant_ids))
     qrels_per_doc = sum(qrels_lengths) / len(relevant_docs)
 
     return RelevantDocsStatistics(
@@ -399,7 +416,7 @@ def calculate_relevant_docs_statistics(
         min_relevant_docs_per_query=min(qrels_lengths),
         average_relevant_docs_per_query=qrels_per_doc,
         max_relevant_docs_per_query=max(qrels_lengths),
-        unique_relevant_docs=len(qrel_corpus_ids),
+        unique_relevant_docs=len(relevant_corpus_ids),
         num_missing_query_ids=len(qrel_query_ids.difference(query_ids)),
         num_missing_corpus_ids=len(qrel_corpus_ids.difference(corpus_ids)),
         queries_with_all_gold_black_or_white=(
@@ -421,29 +438,39 @@ def calculate_single_input_modality_statistics(
     """Compute per-modality statistics for a single-input dataset."""
     _hashes = hashes or {}
     return SingleInputModalityStatistics(
-        text_statistics=calculate_text_statistics(
-            col_inputs["text"], hashes=_hashes.get("text")
-        )
-        if "text" in col_inputs
-        else None,
-        image_statistics=calculate_image_statistics(
-            col_inputs["image"],
-            hashes=_hashes.get("image"),
-            black_or_white_flags=image_black_or_white_flags,
-            max_workers=max_workers,
-        )
-        if "image" in col_inputs
-        else None,
-        audio_statistics=calculate_audio_statistics(
-            col_inputs["audio"], hashes=_hashes.get("audio"), max_workers=max_workers
-        )
-        if "audio" in col_inputs
-        else None,
-        video_statistics=calculate_video_statistics(
-            col_inputs["video"], hashes=_hashes.get("video"), max_workers=max_workers
-        )
-        if "video" in col_inputs
-        else None,
+        text_statistics=(
+            calculate_text_statistics(col_inputs["text"], hashes=_hashes.get("text"))
+            if "text" in col_inputs
+            else None
+        ),
+        image_statistics=(
+            calculate_image_statistics(
+                col_inputs["image"],
+                hashes=_hashes.get("image"),
+                black_or_white_flags=image_black_or_white_flags,
+                max_workers=max_workers,
+            )
+            if "image" in col_inputs
+            else None
+        ),
+        audio_statistics=(
+            calculate_audio_statistics(
+                col_inputs["audio"],
+                hashes=_hashes.get("audio"),
+                max_workers=max_workers,
+            )
+            if "audio" in col_inputs
+            else None
+        ),
+        video_statistics=(
+            calculate_video_statistics(
+                col_inputs["video"],
+                hashes=_hashes.get("video"),
+                max_workers=max_workers,
+            )
+            if "video" in col_inputs
+            else None
+        ),
     )
 
 

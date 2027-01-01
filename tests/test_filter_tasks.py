@@ -25,6 +25,15 @@ def test_get_tasks_size_differences(all_tasks: list[AbsTask]):
     assert len(filter_tasks(all_tasks, modalities=["text", "image"])) >= len(text_task)
 
 
+@pytest.mark.parametrize(
+    "name", ["languages", "script", "domains", "task_types", "categories", "modalities"]
+)
+def test_filter_tasks_rejects_single_string(all_tasks: list[AbsTask], name: str):
+    """A single string would be read as a sequence of characters."""
+    with pytest.raises(TypeError, match=f"`{name}` must be a list of strings"):
+        filter_tasks(all_tasks, **{name: "eng"})
+
+
 @pytest.mark.parametrize("languages", [["eng", "deu"], ["eng"], None])
 @pytest.mark.parametrize("script", [["Latn"], ["Cyrl"], None])
 @pytest.mark.parametrize("domains", [["Legal"], ["Medical", "Non-fiction"], None])
@@ -269,3 +278,14 @@ def test_filter_languages_script_exclusive_mismatch_raises(
         task.filter_languages(
             languages=languages, script=script, exclusive_language_filter=True
         )
+
+
+def test_filter_tasks_language_script_only_matches_that_script_regression_5720(
+    all_tasks: list[AbsTask],
+):
+    """Raised in https://github.com/embeddings-benchmark/mteb/pull/5720/"""
+    tasks = filter_tasks(all_tasks, languages=["zho-Hant"])
+
+    assert tasks
+    for task in tasks:
+        assert "zho-Hant" in task.metadata.bcp47_codes

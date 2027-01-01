@@ -30,7 +30,7 @@ class BeytooteClustering(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=""" """,
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -67,7 +67,7 @@ class DigikalamagClustering(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=""" """,
+        bibtex_citation=None,
     )
 
 
@@ -93,7 +93,7 @@ class HamshahriClustring(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=""" """,
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -150,11 +150,11 @@ class NLPTwitterAnalysisClustering(AbsTaskClustering):
         date=("2024-09-01", "2024-12-31"),
         domains=["Social"],
         task_subtypes=[],
-        license="not specified",
+        license="mit",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=""" """,
+        bibtex_citation=None,
     )
 
     def dataset_transform(
@@ -193,7 +193,7 @@ class SIDClustring(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=""" """,
+        bibtex_citation=None,
     )
 
     def dataset_transform(

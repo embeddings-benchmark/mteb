@@ -24,7 +24,6 @@ from mteb.models.model_implementations.colpali_models import (
 )
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import MultiVectorWrapper
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -111,12 +110,13 @@ class SLMBaseWrapper(AbsEncoder):
             image_embeddings = self.get_image_embeddings(inputs, **kwargs)
 
         if text_embeddings is not None and image_embeddings is not None:
+            import torch
+
             if len(text_embeddings) != len(image_embeddings):
                 raise ValueError(
                     "The number of texts and images must have the same length"
                 )
-            fused_embeddings = text_embeddings + image_embeddings
-            return fused_embeddings
+            return torch.cat([text_embeddings, image_embeddings], dim=1)
         if text_embeddings is not None:
             return text_embeddings
         if image_embeddings is not None:
@@ -298,8 +298,9 @@ slm_colqwen3_1_7b_turbo = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_2b = ModelMeta(
@@ -326,8 +327,9 @@ slm_colqwen3_2b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-2B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_4b = ModelMeta(
@@ -354,8 +356,9 @@ slm_colqwen3_4b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-4B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colqwen3_8b = ModelMeta(
@@ -382,8 +385,9 @@ slm_colqwen3_8b = ModelMeta(
     adapted_from="Qwen/Qwen3-VL-8B-Instruct",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_collfm2_450m = ModelMeta(
@@ -398,7 +402,7 @@ slm_collfm2_450m = ModelMeta(
     memory_usage_mb=860,
     max_tokens=32768,
     embed_dim=128,
-    license="https://huggingface.co/LiquidAI/LFM2-VL-450M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2-VL-450M/blob/d355d88bf86e5c7054230232120e573ca2238286/LICENSE",
     open_weights=True,
     public_training_code=None,
     public_training_data=None,
@@ -409,8 +413,9 @@ slm_collfm2_450m = ModelMeta(
     adapted_from="LiquidAI/LFM2-VL-450M",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_colministral3_3b = ModelMeta(
@@ -437,8 +442,9 @@ slm_colministral3_3b = ModelMeta(
     adapted_from="mistralai/Ministral-3B-Instruct-2410",
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["sauerkrautlm-colpali"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "sauerkrautlm-colpali>=0.1.0; python_full_version < '3.14'"
+    ],
 )
 
 slm_moederncolbert_1_5m = ModelMeta(

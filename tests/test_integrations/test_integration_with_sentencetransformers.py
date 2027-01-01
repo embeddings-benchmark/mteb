@@ -254,6 +254,14 @@ def test_model_meta_load_sentence_transformer_metadata_from_model():
         assert meta.similarity_fn_name.value == "cosine"
 
 
+def test_model_meta_from_sentence_transformer_model_fetch_from_hf():
+    model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    meta = ModelMeta.from_sentence_transformer_model(model, fetch_from_hf=True)
+
+    assert meta.n_parameters == 22713728
+    assert meta.release_date == "2021-08-30"
+
+
 @pytest.mark.parametrize("model_name", ["sentence-transformers/all-MiniLM-L6-v2"])
 def test_model_meta_sentence_transformer_from_hub(model_name: str):
     meta = ModelMeta.from_hub(model_name)

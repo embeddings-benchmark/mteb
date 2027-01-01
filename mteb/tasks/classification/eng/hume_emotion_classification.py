@@ -12,7 +12,7 @@ class HUMEEmotionClassification(AbsTaskClassification):
             "revision": "bc2a4c799c86abc5bc138b0de038f46e24e88eb4",
         },
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
@@ -28,7 +28,7 @@ class HUMEEmotionClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{saravia-etal-2018-carer,
+@inproceedings{saravia_carer_2018,
   address = {Brussels, Belgium},
   author = {Saravia, Elvis  and
 Liu, Hsien-Chi Toby  and

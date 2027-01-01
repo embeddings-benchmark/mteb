@@ -1,6 +1,25 @@
 import numpy as np
+import pytest
 
-from mteb._evaluators.retrieval_metrics import nauc
+from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores, nauc
+
+
+def test_retrieval_keeps_mrr_naucs_separate() -> None:
+    # The more confident query finds a relevant document first but misses another.
+    qrels = {"q1": {"a": 1, "c": 1}, "q2": {"b": 1}}
+    results = {"q1": {"a": 0.9, "b": 0.1}, "q2": {"a": 0.5, "b": 0.4}}
+
+    scores = calculate_retrieval_scores(results, qrels, [1, 2])
+
+    assert scores.naucs_mrr == pytest.approx(
+        {
+            f"nAUC_MRR@{k}_{confidence}": 1.0
+            for k in (1, 2)
+            for confidence in ("max", "std", "diff1")
+        }
+    )
+    assert scores.naucs["nAUC_Recall@2_max"] == pytest.approx(-1.0)
+    assert not scores.naucs.keys() & scores.naucs_mrr.keys()
 
 
 def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
@@ -18,3 +37,41 @@ def test_nauc_is_the_same_for_every_order_of_equally_confident_queries():
 
     assert nauc(confidence, metrics) == 0.0
     assert nauc(confidence, metrics[::-1]) == 0.0
+
+
+@pytest.mark.parametrize(("size", "value"), [(7, 0.9), (3, 0.1)])
+def test_nauc_is_undefined_for_constant_metrics(size: int, value: float) -> None:
+    confidence = np.arange(size, dtype=float)
+    metrics = np.full(size, value)
+
+    assert np.isnan(nauc(confidence, metrics))
+
+
+def test_nauc_is_zero_for_flat_confidence_on_a_grid_starting_above_zero() -> None:
+    confidence = np.ones(4)
+    metrics = np.array([0.0, 0.0, 1.0, 1.0])
+    abstention_rates = np.array([0.25, 0.5])
+
+    assert nauc(confidence, metrics, abstention_rates) == 0.0
+
+
+def test_nauc_is_undefined_for_metrics_differing_only_by_rounding() -> None:
+    confidence = np.arange(3, dtype=float)
+    metrics = np.array([0.3, 0.1 + 0.2, 0.3])
+
+    assert np.isnan(nauc(confidence, metrics))
+
+
+def test_nauc_is_undefined_for_a_grid_that_never_drops_a_query() -> None:
+    confidence = np.array([1.0, 2.0, 3.0])
+    metrics = np.array([0.3, 0.2, 0.1])
+    abstention_rates = np.array([0.0, 0.1])
+
+    assert np.isnan(nauc(confidence, metrics, abstention_rates))
+
+
+def test_nauc_is_undefined_for_nan_inputs() -> None:
+    scores = np.array([np.nan, 0.1, 0.2, 0.3])
+    metrics = np.array([1.0, 0.0, 0.0, 1.0])
+    assert np.isnan(nauc(scores, metrics))
+    assert np.isnan(nauc(metrics, scores))

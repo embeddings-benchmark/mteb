@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import functools
 import logging
+import math
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, cast
 
@@ -10,13 +12,15 @@ from mteb._log_once import LogOnce
 from mteb.types._encoder_io import AudioInputItem
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     import torch
+    import torchaudio
     from torch.utils.data import DataLoader
     from torchcodec.decoders import VideoDecoder  # type: ignore[attr-defined]
 
     from mteb.types import BatchedInput
+    from mteb.types._encoder_io import VideoMetadata
 
 logger = logging.getLogger(__name__)
 log_once = LogOnce(logger)
@@ -28,8 +32,8 @@ DEFAULT_MIN_FRAMES = 1
 
 # Order of the modality columns in a collated row. Wrappers that build a prompt in
 # row order (e.g. Qwen-Omni based ones) then match the authors' text, image, video,
-# audio order, whatever the dataset's column order.
-_MODALITY_ORDER = ("text", "image", "video", "audio")
+# audio order, whatever the dataset's column order. The frames' timing follows them.
+_MODALITY_ORDER = ("text", "image", "video", "video_metadata", "audio")
 
 
 def _order_modalities(row: dict[str, Any]) -> dict[str, Any]:
@@ -44,6 +48,23 @@ def frame_indices(n_source: int, target: int) -> list[int]:
         # back to the start, as linspace-based upstream samplers do
         return [i * n_source // target for i in range(target)]
     return [int(i) for i in np.linspace(0, n_source - 1, target).round()]
+
+
+def _as_int_sampling_rate(rate: float) -> int:
+    if isinstance(rate, bool) or (
+        isinstance(rate, (float, np.floating)) and not float(rate).is_integer()
+    ):
+        raise ValueError(f"Sampling rate must be an integer, got {rate}.")
+    return int(rate)
+
+
+@functools.lru_cache(maxsize=64)
+def _get_audio_resampler(
+    orig_freq: int, new_freq: int
+) -> torchaudio.transforms.Resample:
+    import torchaudio
+
+    return torchaudio.transforms.Resample(orig_freq=orig_freq, new_freq=new_freq)
 
 
 class AudioCollator:
@@ -128,25 +149,32 @@ class AudioCollator:
         if max_samples is not None and max_samples <= 0:
             raise ValueError(f"max_samples must be positive, got {max_samples}.")
         import torch
-        import torchaudio
 
         audio = audio["audio"]
-        if audio["sampling_rate"] != target_sampling_rate:
-            logger.debug(
-                f"Resampling audio from {audio['sampling_rate']} Hz to {target_sampling_rate} Hz."
-            )
-            resampler = torchaudio.transforms.Resample(
-                orig_freq=audio["sampling_rate"],
-                new_freq=target_sampling_rate,
-            )
-            audio_array = resampler(
-                torch.from_numpy(np.asarray(audio["array"])).float()
-            ).numpy()
-        else:
-            audio_array = np.asarray(audio["array"])
+        audio_array = np.asarray(audio["array"])
 
-        # Convert to mono if needed
-        if audio_array.ndim > 1 and audio_array.shape[0] > 1:
+        if audio["sampling_rate"] != target_sampling_rate:
+            orig_sr = _as_int_sampling_rate(audio["sampling_rate"])
+            target_sr = _as_int_sampling_rate(target_sampling_rate)
+            logger.debug(f"Resampling audio from {orig_sr} Hz to {target_sr} Hz.")
+            resampler = _get_audio_resampler(orig_sr, target_sr)
+            if max_samples is not None:
+                # Trim long clips before resampling, keeping enough trailing
+                # source samples for the sinc filter window at the cutoff.
+                orig_f = orig_sr // math.gcd(orig_sr, target_sr)
+                src_limit = (
+                    (int(max_samples) * orig_sr + target_sr - 1) // target_sr
+                    + resampler.width
+                    + orig_f
+                )
+                if audio_array.shape[-1] > src_limit:
+                    audio_array = audio_array[..., :src_limit]
+            waveform = torch.from_numpy(audio_array).float()
+            # Resampling is linear, so mix to mono before resampling.
+            if waveform.ndim > 1 and waveform.shape[0] > 1:
+                waveform = waveform.mean(dim=0)
+            audio_array = resampler(waveform).numpy()
+        elif audio_array.ndim > 1 and audio_array.shape[0] > 1:
             audio_array = np.mean(audio_array, axis=0)
 
         if max_samples is not None:
@@ -188,7 +216,7 @@ def seconds_to_samples(seconds: float | None, sampling_rate: int) -> int | None:
 
 
 @contextmanager
-def fixed_numpy_seed(seed: int = 0) -> Iterator[None]:
+def fixed_numpy_seed(seed: int = 0) -> Generator[None]:
     """Seed numpy's global RNG for a block, then restore it.
 
     Some feature extractors pick random crops of long clips from the global
@@ -279,13 +307,7 @@ class FramesCollator:
         collated_inputs = []
         for row in inputs:
             # assign in place (no pop) to keep the dataset's column order
-            row["video"] = self.resample_video(
-                row["video"],
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-                min_frames=self.min_frames,
-            )
+            row["video"], row["video_metadata"] = _sample_video(row["video"], self)
             collated_inputs.append(row)
         return cast(
             "BatchedInput",
@@ -300,7 +322,7 @@ class FramesCollator:
         max_frames: int | None = None,
         num_frames: int | None = None,
         min_frames: int = DEFAULT_MIN_FRAMES,
-    ) -> torch.Tensor:
+    ) -> tuple[torch.Tensor, VideoMetadata]:
         """Resample a video input to a target number of frames.
 
         When both ``fps`` and ``num_frames`` are None, all frames are returned
@@ -314,6 +336,9 @@ class FramesCollator:
             num_frames: If set, select exactly this many frames uniformly
                 (fixed-sample mode).
             min_frames: Minimum number of frames in FPS-based sampling.
+
+        Returns:
+            The sampled frames and their timing.
         """
 
         def _indices(n_source: int) -> list[int]:
@@ -345,13 +370,24 @@ class FramesCollator:
         original_n = n
         while n > 0:
             try:
-                frames: torch.Tensor = video.get_frames_at(_indices(n)).data
+                indices = _indices(n)
+                frames: torch.Tensor = video.get_frames_at(indices).data
                 if n < original_n:
                     logger.warning(
                         "Dropped %d undecodable trailing frame(s) from video",
                         original_n - n,
                     )
-                return frames
+                duration = video.metadata.end_stream_seconds
+                source_fps = video.metadata.average_fps or (
+                    original_n / duration if duration else None
+                )
+                metadata: VideoMetadata = {
+                    "fps": source_fps,
+                    "total_num_frames": n,
+                    "duration": duration,
+                    "frames_indices": indices,
+                }
+                return frames, metadata
             except RuntimeError as e:
                 if not any(
                     msg in str(e) for msg in ("no more frames", "Invalid data found")
@@ -371,7 +407,7 @@ class VideoCollator:
     def __init__(
         self,
         *,
-        target_sampling_rate: int,
+        target_sampling_rate: int | None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
@@ -381,7 +417,7 @@ class VideoCollator:
         """Initialize the collator.
 
         Args:
-            target_sampling_rate: The sampling rate to resample audio to.
+            target_sampling_rate: The sampling rate to resample audio to, or None to skip audio processing.
             fps: Target frames per second for video downsampling.
             max_frames: Safety cap on frames per video for FPS mode.
             num_frames: If set, use fixed-sample mode instead of FPS-based.
@@ -400,15 +436,9 @@ class VideoCollator:
         collated_inputs = []
         for row in inputs:
             # rows can lack one modality (None) in mixed-modality datasets
-            if row.get("video") is not None:
-                row["video"] = FramesCollator.resample_video(
-                    row["video"],
-                    fps=self.fps,
-                    max_frames=self.max_frames,
-                    num_frames=self.num_frames,
-                    min_frames=self.min_frames,
-                )
-            if row.get("audio") is not None:
+            if "video" in row:
+                row["video"], row["video_metadata"] = _sample_video(row["video"], self)
+            if self.target_sampling_rate is not None and row.get("audio") is not None:
                 audio_array = AudioCollator.resample_audio(
                     row,
                     target_sampling_rate=self.target_sampling_rate,
@@ -422,3 +452,35 @@ class VideoCollator:
             "BatchedInput",
             {key: [row[key] for row in collated_inputs] for key in collated_inputs[0]},
         )
+
+
+def _sample_video(
+    video: VideoDecoder | None, collator: FramesCollator | VideoCollator
+) -> tuple[torch.Tensor | None, VideoMetadata | None]:
+    """Sample a video with a collator's settings; (None, None) when there is none."""
+    if video is None:
+        return None, None
+    return FramesCollator.resample_video(
+        video,
+        fps=collator.fps,
+        max_frames=collator.max_frames,
+        num_frames=collator.num_frames,
+        min_frames=collator.min_frames,
+    )
+
+
+def sampled_frame_rate(metadata: VideoMetadata) -> float:
+    """Frame rate at which sampled frames play back at their real spacing.
+
+    For writing sampled frames to a video file (OmniVinci), so the file lasts as
+    long as the source clip.
+    """
+    from fractions import Fraction
+
+    # 24 fps, a common video rate, when the source rate is unknown
+    fps = metadata["fps"] or 24.0
+    idx = metadata["frames_indices"]
+    span = (idx[-1] - idx[0]) / fps
+    rate = (len(idx) - 1) / span if len(idx) > 1 and span > 0 else fps
+    # a simple fraction: video encoders drop frames at rates like 0.96704408...
+    return float(Fraction(rate).limit_denominator(1000))

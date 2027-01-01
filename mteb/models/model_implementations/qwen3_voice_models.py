@@ -130,14 +130,20 @@ qwen3_voice_embedding_1_7b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},
   year={2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )
 
 
@@ -163,12 +169,18 @@ qwen3_voice_embedding_0_6b = ModelMeta(
     training_datasets=None,
     modalities=["audio"],
     citation="""
-@article{Qwen3-TTS,
+@article{hu_qwen3-tts_2026,
   title={Qwen3-TTS Technical Report},
   author={Hangrui Hu and Xinfa Zhu and Ting He and Dake Guo and Bin Zhang and Xiong Wang and Zhifang Guo and Ziyue Jiang and Hongkun Hao and Zishan Guo and Xinyu Zhang and Pei Zhang and Baosong Yang and Jin Xu and Jingren Zhou and Junyang Lin},
   journal={arXiv preprint arXiv:2601.15621},
   year={2026}
 }
 """,
-    extra_requirements_groups=["fusion-embedding"],
+    extra_requirements_groups=[
+        "librosa>=0.10.0",
+        "soundfile>=0.13.1",
+        "torchvision>=0.22.1",
+        "pillow>=10.0.1",
+        "accelerate>=0.26.0",
+    ],
 )

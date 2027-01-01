@@ -7,7 +7,6 @@ from tqdm.auto import tqdm
 
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     import torch
@@ -254,7 +253,7 @@ class UMER1Wrapper(AbsEncoder):
         return torch.nn.functional.normalize(embeddings, p=2, dim=-1)
 
 
-_UME_R1_CITATION = """@article{lan2025ume,
+_UME_R1_CITATION = """@article{lan_ume-r1_2025,
   title={UME-R1: Exploring Reasoning-Driven Generative Multimodal Embeddings},
   author={Lan, Zhibin and Niu, Liqiang and Meng, Fandong and Zhou, Jie and Su, Jinsong},
   journal={arXiv preprint arXiv:2511.00405},
@@ -322,11 +321,11 @@ _UME_R1_BASE_KWARGS = dict(
     modalities=["image", "text", "video"],
     license="apache-2.0",
     open_weights=True,
-    public_training_code="https://github.com/DeepLearnXMU/UME-R1",
+    public_training_code="https://github.com/XMUDeepLIT/UME-R1",
     public_training_data="https://huggingface.co/datasets/zhibinlan/UME-sft-train",
     framework=["PyTorch", "Transformers", "safetensors"],
     similarity_fn_name=ScoringFunction.COSINE,
-    extra_requirements_groups=["qwen-vl"],
+    extra_requirements_groups=["transformers>=4.57.0"],
     use_instructions=True,
     training_datasets=_UME_R1_TRAINING,
     citation=_UME_R1_CITATION,
@@ -342,7 +341,6 @@ ume_r1_2b = ModelMeta(
     embed_dim=1536,
     reference="https://huggingface.co/zhibinlan/UME-R1-2B",
     **_UME_R1_BASE_KWARGS,
-    output_dtypes=OutputDType.BF16,
 )
 
 ume_r1_7b = ModelMeta(
@@ -355,5 +353,4 @@ ume_r1_7b = ModelMeta(
     embed_dim=3584,
     reference="https://huggingface.co/zhibinlan/UME-R1-7B",
     **_UME_R1_BASE_KWARGS,
-    output_dtypes=OutputDType.BF16,
 )

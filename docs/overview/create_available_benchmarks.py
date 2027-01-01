@@ -1,5 +1,6 @@
 """Updates the available benchmarks markdown file."""
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -23,6 +24,9 @@ benchmark_entry = """
 {task_table}
 """
 learn_more = "[Learn more →]({reference})"
+leaderboard_link = (
+    "[{benchmark_name} leaderboard →](https://leaderboard.mteb.org/benchmark/{slug})"
+)
 
 citation_admonition = """
 
@@ -62,6 +66,11 @@ def create_table(benchmark: mteb.Benchmark) -> str:
     return tasks_md
 
 
+def leaderboard_slug(name: str) -> str:
+    """Same rule as `slug()` in the leaderboard-frontend repository (src/lib/format.ts)."""
+    return re.sub(r"[^A-Za-z0-9._~-]+", "-", name).strip("-")
+
+
 def format_benchmark_entry(benchmark: mteb.Benchmark) -> str:
     description = benchmark.description or "No description available."
     if benchmark.reference:
@@ -69,6 +78,10 @@ def format_benchmark_entry(benchmark: mteb.Benchmark) -> str:
         description += (
             "\n\n" + learn_more.format(reference=benchmark.reference) + "\n\n"
         )
+
+    description += "\n\n" + leaderboard_link.format(
+        benchmark_name=benchmark.name, slug=leaderboard_slug(benchmark.name)
+    )
 
     tasks_md = create_table(benchmark)
     task_md_indented = "\n".join([f"    {line}" for line in tasks_md.split("\n")])

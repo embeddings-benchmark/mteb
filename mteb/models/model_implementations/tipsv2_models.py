@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
-TIPSV2_CITATION = """@article{cao2026tipsv2,
+TIPSV2_CITATION = """@article{cao_tipsv2_2026,
   title={TIPSv2: Advancing Vision-Language Pretraining with Enhanced Patch-Text Alignment},
   author={Cao, Bingyi and Chen, Koert and Maninis, Kevis-Kokitsi and Chen, Kaifeng and Karpur, Arjun and Xia, Ye and Dua, Sahil and Dabral, Tanmaya and Han, Guangxing and Han, Bohyung and Ainslie, Joshua and Bewley, Alex and Jacob, Mithun and Wagner, René and Ramos, Washington and Choromanski, Krzysztof and Seyedhosseini, Mojtaba and Zhou, Howard and Araujo, André},
   journal={arXiv preprint arXiv:2604.12012},
@@ -163,7 +163,7 @@ tipsv2_b14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 tipsv2_l14 = ModelMeta(
@@ -191,7 +191,7 @@ tipsv2_l14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 tipsv2_so400m14 = ModelMeta(
@@ -219,7 +219,7 @@ tipsv2_so400m14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )
 
 tipsv2_g14 = ModelMeta(
@@ -247,5 +247,5 @@ tipsv2_g14 = ModelMeta(
     public_training_code="https://github.com/google-deepmind/tips",
     public_training_data=None,
     citation=TIPSV2_CITATION,
-    extra_requirements_groups=["tipsv2"],
+    extra_requirements_groups=["sentencepiece>=0.2.0", "protobuf>=3.0.0"],
 )

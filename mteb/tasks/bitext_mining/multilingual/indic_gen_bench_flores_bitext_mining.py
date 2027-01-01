@@ -27,7 +27,7 @@ _LANGUAGES = [
     "hne_Deva",
     "raj_Deva",
     "mai_Deva",
-    "mni_Mtei",
+    "mni_Beng",
     "mup_Deva",
     "mwr_Deva",
     "sat_Olck",
@@ -88,6 +88,11 @@ def get_lang_pairs() -> dict[str, list[str]]:
 
 
 _LANGUAGES_MAPPING = get_lang_pairs()
+# The subsets are named "boy" (Bodo of the Central African Republic), but the
+# data is Bodo of India: "brx" in IndicGenBench and in the dataset's `lang`
+# column. The subset names stay as they are, so existing results still match.
+_LANGUAGES_MAPPING["boy-eng"] = ["brx-Deva", "eng-Latn"]
+_LANGUAGES_MAPPING["eng-boy"] = ["eng-Latn", "brx-Deva"]
 
 
 class IndicGenBenchFloresBitextMining(AbsTaskBitextMining):
@@ -113,7 +118,7 @@ class IndicGenBenchFloresBitextMining(AbsTaskBitextMining):
         dialect=[],
         sample_creation="human-translated and localized",
         bibtex_citation=r"""
-@inproceedings{singh2024indicgenbench,
+@inproceedings{singh_indicgenbench_2024,
   address = {Bangkok, Thailand},
   author = {Singh, Harman and Gupta, Nitish and Bharadwaj, Shikhar and Tewari, Dinesh and Talukdar, Partha},
   booktitle = {Proceedings of the 62nd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},

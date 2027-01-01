@@ -5,7 +5,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 class TweetSentimentExtractionClassification(AbsTaskClassification):
     metadata = TaskMetadata(
         name="TweetSentimentExtractionClassification",
-        description="",
+        description="Classify the sentiment of English tweets as positive, negative or neutral. Based on the data of the Kaggle competition Tweet Sentiment Extraction.",
         reference="https://www.kaggle.com/competitions/tweet-sentiment-extraction/overview",
         dataset={
             "path": "mteb/tweet_sentiment_extraction",
@@ -28,7 +28,7 @@ class TweetSentimentExtractionClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{tweet-sentiment-extraction,
+@misc{maggie_tweet_2020,
   author = {Maggie, Phil Culliton, Wei Chen},
   publisher = {Kaggle},
   title = {Tweet Sentiment Extraction},
@@ -69,7 +69,7 @@ class TweetSentimentExtractionClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{tweet-sentiment-extraction,
+@misc{maggie_tweet_2020,
   author = {Maggie, Phil Culliton, Wei Chen},
   publisher = {Kaggle},
   title = {Tweet Sentiment Extraction},

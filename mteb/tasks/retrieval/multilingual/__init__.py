@@ -1,8 +1,14 @@
+from .afri_mcqa_answer_retrieval import (
+    AfriMCQAIA2TEngRetrieval,
+    AfriMCQAIA2TRetrieval,
+    AfriMCQAIT2TRetrieval,
+)
 from .afri_mcqa_retrieval import AfriMCQAA2IRetrieval, AfriMCQAI2ARetrieval
 from .audio_caps import AudioCapsA2TRetrieval, AudioCapsT2ARetrieval
 from .belebele_retrieval import BelebeleRetrieval
 from .chinaopen_retrieval import ChinaOpenT2VRetrieval, ChinaOpenV2TRetrieval
 from .common_voice import (
+    CommonVoiceMicro21T2ARetrieval,
     CommonVoiceMini17A2TRetrieval,
     CommonVoiceMini17T2ARetrieval,
     CommonVoiceMini21A2TRetrieval,
@@ -16,6 +22,7 @@ from .cross_lingual_semantic_discrimination_wmt21 import (
 )
 from .cur_ev1_retrieval import CUREv1Retrieval
 from .euro_pirq_retrieval import EuroPIRQRetrieval
+from .finnish_swedish_long_doc_retrieval import FinnishSwedishLongDocRetrieval
 from .fleurs import (
     FleursA2TRetrieval,
     FleursA2TRetrievalV2,
@@ -23,7 +30,12 @@ from .fleurs import (
     FleursT2ARetrievalV2,
 )
 from .glami_1m_retrieval import GLAMI1MI2TRetrieval, GLAMI1MT2IRetrieval
-from .google_svq import GoogleSVQA2TRetrieval, GoogleSVQT2ARetrieval
+from .google_svq import (
+    GoogleSVQA2TRetrieval,
+    GoogleSVQA2TRetrievalV2,
+    GoogleSVQT2ARetrieval,
+    GoogleSVQT2ARetrievalV2,
+)
 from .indic_qa_retrieval import IndicQARetrieval
 from .jam_alt import (
     JamAltArtistA2ARetrieval,
@@ -88,6 +100,10 @@ from .mmarco_retrieval import MMarcoRetrievalMultilingual
 from .mr_tidy_retrieval import MrTidyRetrieval
 from .multi30k_retrieval import Multi30kI2TRetrieval, Multi30kT2IRetrieval
 from .multi_long_doc_retrieval import MultiLongDocRetrieval
+from .multivent2_retrieval import (
+    MultiVENT2MiniT2VARetrieval,
+    MultiVENT2MiniT2VRetrieval,
+)
 from .mupler_retrieval import MuPLeRRetrieval
 from .nanobeir_multilingual import (
     MultilingualNanoArguAnaRetrieval,
@@ -166,7 +182,12 @@ from .vidore3_bench_retrieval import (
 )
 from .web_faq_retrieval import WebFAQRetrieval
 from .wikipedia_retrieval_multilingual import WikipediaRetrievalMultilingual
-from .wit_t2i_retrieval import WITI2TRetrieval, WITT2IRetrieval
+from .wit_t2i_retrieval import (
+    WITI2TRetrieval,
+    WITI2TRetrievalV2,
+    WITT2IRetrieval,
+    WITT2IRetrievalV2,
+)
 from .x_flickr30k_co_t2i_retrieval import (
     XFlickr30kCoI2TRetrieval,
     XFlickr30kCoT2IRetrieval,
@@ -179,12 +200,16 @@ from .xpqa_retrieval import XPQARetrieval
 __all__ = [
     "AfriMCQAA2IRetrieval",
     "AfriMCQAI2ARetrieval",
+    "AfriMCQAIA2TEngRetrieval",
+    "AfriMCQAIA2TRetrieval",
+    "AfriMCQAIT2TRetrieval",
     "AudioCapsA2TRetrieval",
     "AudioCapsT2ARetrieval",
     "BelebeleRetrieval",
     "CUREv1Retrieval",
     "ChinaOpenT2VRetrieval",
     "ChinaOpenV2TRetrieval",
+    "CommonVoiceMicro21T2ARetrieval",
     "CommonVoiceMini17A2TRetrieval",
     "CommonVoiceMini17T2ARetrieval",
     "CommonVoiceMini21A2TRetrieval",
@@ -192,6 +217,7 @@ __all__ = [
     "CrossLingualSemanticDiscriminationWMT19",
     "CrossLingualSemanticDiscriminationWMT21",
     "EuroPIRQRetrieval",
+    "FinnishSwedishLongDocRetrieval",
     "FleursA2TRetrieval",
     "FleursA2TRetrievalV2",
     "FleursT2ARetrieval",
@@ -200,7 +226,9 @@ __all__ = [
     "GLAMI1MT2IRetrieval",
     "GlobalNewsRetrieval",
     "GoogleSVQA2TRetrieval",
+    "GoogleSVQA2TRetrievalV2",
     "GoogleSVQT2ARetrieval",
+    "GoogleSVQT2ARetrievalV2",
     "IndicQARetrieval",
     "JamAltArtistA2ARetrieval",
     "JamAltLyricA2TRetrieval",
@@ -261,6 +289,8 @@ __all__ = [
     "Multi30kI2TRetrieval",
     "Multi30kT2IRetrieval",
     "MultiLongDocRetrieval",
+    "MultiVENT2MiniT2VARetrieval",
+    "MultiVENT2MiniT2VRetrieval",
     "MultilingualNanoArguAnaRetrieval",
     "MultilingualNanoClimateFeverRetrieval",
     "MultilingualNanoDBPediaRetrieval",
@@ -323,7 +353,9 @@ __all__ = [
     "Vidore3TelecomRetrieval",
     "Vidore3TelecomRetrievalv2",
     "WITI2TRetrieval",
+    "WITI2TRetrievalV2",
     "WITT2IRetrieval",
+    "WITT2IRetrievalV2",
     "WebFAQRetrieval",
     "WikipediaRetrievalMultilingual",
     "XFlickr30kCoI2TRetrieval",

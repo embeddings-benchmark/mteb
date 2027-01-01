@@ -58,7 +58,7 @@ def _loader(
 
 
 PROMPTRIEVER_CITATION = """
-@inproceedings{weller2024promptriever,
+@inproceedings{weller_promptriever_2025,
   archiveprefix = {arXiv},
   author = {Orion Weller and Benjamin Van Durme and Dawn Lawrie and Ashwin Paranjape and Yuhao Zhang and Jack Hessel},
   booktitle = {The Thirteenth International Conference on Learning Representations},
@@ -91,6 +91,7 @@ promptriever_llama2 = ModelMeta(
     max_tokens=4096,
     embed_dim=4096,
     license="apache-2.0",
+    adapted_from="meta-llama/Llama-2-7b-hf",
     training_datasets=set(
         # "samaya-ai/msmarco-w-instructions"
     ),
@@ -101,7 +102,6 @@ promptriever_llama2 = ModelMeta(
     citation=PROMPTRIEVER_CITATION,
     public_training_code=None,
     public_training_data=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 promptriever_llama3 = ModelMeta(
@@ -136,7 +136,6 @@ promptriever_llama3 = ModelMeta(
     citation=PROMPTRIEVER_CITATION,
     public_training_code=None,
     public_training_data=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 promptriever_llama3_instruct = ModelMeta(
@@ -171,7 +170,6 @@ promptriever_llama3_instruct = ModelMeta(
     citation=PROMPTRIEVER_CITATION,
     public_training_code=None,
     public_training_data=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 promptriever_mistral_v1 = ModelMeta(
@@ -206,5 +204,4 @@ promptriever_mistral_v1 = ModelMeta(
     citation=PROMPTRIEVER_CITATION,
     public_training_code=None,
     public_training_data=None,
-    output_dtypes=OutputDType.BF16,
 )

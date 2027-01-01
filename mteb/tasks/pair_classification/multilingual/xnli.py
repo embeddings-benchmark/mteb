@@ -26,7 +26,7 @@ class XNLI(AbsTaskPairClassification):
             "path": "mteb/xnli",
             "revision": "09698e0180d87dc247ca447d3a1248b931ac0cdb",
         },
-        description="",
+        description="Natural language inference in 14 languages as pair classification: given a premise and a hypothesis, decide whether the premise entails the hypothesis (positive) or contradicts it (negative). Neutral pairs are left out.",
         reference="https://aclanthology.org/D18-1269/",
         category="t2t",
         modalities=["text"],
@@ -37,12 +37,12 @@ class XNLI(AbsTaskPairClassification):
         date=("2018-01-01", "2018-11-04"),
         domains=["Non-fiction", "Fiction", "Government", "Written"],
         task_subtypes=[],
-        license="not specified",
+        license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{conneau2018xnli,
+@inproceedings{conneau_xnli_2018,
   author = {Conneau, Alexis
 and Rinott, Ruty
 and Lample, Guillaume
@@ -133,7 +133,7 @@ class XNLIV2(AbsTaskPairClassification):
         dialect=[],
         sample_creation="machine-translated and verified",
         bibtex_citation=r"""
-@inproceedings{upadhyay2023xnli,
+@inproceedings{upadhyay_xnli_2023,
   author = {Upadhyay, Ankit Kumar and Upadhya, Harsit Kumar},
   booktitle = {2023 IEEE 8th International Conference for Convergence in Technology (I2CT)},
   organization = {IEEE},

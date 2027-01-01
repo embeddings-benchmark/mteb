@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 _CITATION = """
-@misc{weller2025theoreticallimit,
+@misc{weller_theoretical_2025,
   archiveprefix = {arXiv},
   author = {Orion Weller and Michael Boratko and Iftekhar Naim and Jinhyuk Lee},
   eprint = {2508.21038},
@@ -39,7 +39,7 @@ class LIMITRetrieval(AbsTaskRetrieval):
         date=("2025-08-28", "2025-08-28"),
         domains=["Fiction"],
         task_subtypes=["Question answering"],
-        license="apache-2.0",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",
@@ -66,7 +66,7 @@ class LIMITSmallRetrieval(AbsTaskRetrieval):
         date=("2025-08-28", "2025-08-28"),
         domains=["Fiction"],
         task_subtypes=["Question answering"],
-        license="apache-2.0",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="created",

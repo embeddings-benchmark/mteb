@@ -150,10 +150,12 @@ boom_4b_instructions = {
     "Touche2020": "Given a question, retrieve detailed and persuasive arguments that answer the question.",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question.",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query.",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query.",
     "T2Retrieval": "Given a Chinese search query, retrieve web passages that answer the question.",
     "MMarcoRetrieval": "Given a web search query, retrieve relevant passages that answer the query.",
     "DuRetrieval": "Given a Chinese search query, retrieve web passages that answer the question.",
     "CovidRetrieval": "Given a question on COVID-19, retrieve news articles that answer the question.",
+    "CovidRetrievalHardNegatives": "Given a question on COVID-19, retrieve news articles that answer the question.",
     "CmedqaRetrieval": "Given a Chinese community medical question, retrieve replies that best answer the question.",
     "EcomRetrieval": "Given a user query from an e-commerce website, retrieve description sentences of relevant products.",
     "MedicalRetrieval": "Given a medical question, retrieve user replies that best answer the question.",
@@ -347,7 +349,7 @@ boom_4b_instructions = {
 # How the template actually renders each one at inference time:
 #   instruction_template(boom_4b_instructions["Banking77Classification"], PromptType.query)
 #   -> "Instruct: Given a online banking query, find the corresponding intents.\nQuery:"
-BOOM_CITATION = """@article{zhang2026bagging,
+BOOM_CITATION = """@article{zhang_bagging-based_2026,
   title={Bagging-Based Model Merging for Robust General Text Embeddings},
   author={Zhang, Hengran and Bi, Keping and Guo, Jiafeng and Zhang, Jiaming and Yang, Wenbo and Shi, Daiting and Cheng, Xueqi},
   journal={arXiv preprint arXiv:2602.05787},

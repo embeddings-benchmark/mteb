@@ -1,8 +1,9 @@
 from .bible_nlp_bitext_mining import BibleNLPBitextMining
 from .bucc_bitext_mining import BUCCBitextMining
 from .bucc_bitext_mining_fast import BUCCBitextMiningFast
+from .dakshina_bitext_mining import DakshinaBitextMining
 from .danish_medicines_agency_bitext_mining import DanishMedicinesAgencyBitextMining
-from .diabla_bitext_mining import DiaBLaBitextMining
+from .diabla_bitext_mining import DiaBLaBitextMining, DiaBLaBitextMiningV2
 from .flores_bitext_mining import FloresBitextMining
 from .in22_conv_bitext_mining import IN22ConvBitextMining
 from .in22_gen_bitext_mining import IN22GenBitextMining
@@ -24,8 +25,10 @@ __all__ = [
     "BUCCBitextMining",
     "BUCCBitextMiningFast",
     "BibleNLPBitextMining",
+    "DakshinaBitextMining",
     "DanishMedicinesAgencyBitextMining",
     "DiaBLaBitextMining",
+    "DiaBLaBitextMiningV2",
     "FloresBitextMining",
     "IN22ConvBitextMining",
     "IN22GenBitextMining",

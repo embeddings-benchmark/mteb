@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from mteb.types import Array, BatchedInput, PromptType
 
 
-DASHENG_CITATION = """@inproceedings{dinkel2023scaling,
+DASHENG_CITATION = """@inproceedings{dinkel_scaling_2024,
     title={Scaling up masked audio encoder learning for general audio classification},
     author={Dinkel, Heinrich and Yan, Zhiyong and Wang, Yongqing and Zhang, Junbo and Wang, Yujun and Wang, Bin},
     booktitle={Interspeech 2024},
@@ -164,7 +164,7 @@ dasheng_base = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 dasheng_0_6b = ModelMeta(
@@ -196,7 +196,7 @@ dasheng_0_6b = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops>=0.8.0"],
 )
 
 dasheng_1_2b = ModelMeta(
@@ -228,5 +228,5 @@ dasheng_1_2b = ModelMeta(
     },
     modalities=["audio"],
     citation=DASHENG_CITATION,
-    extra_requirements_groups=["dasheng"],
+    extra_requirements_groups=["einops>=0.8.0"],
 )

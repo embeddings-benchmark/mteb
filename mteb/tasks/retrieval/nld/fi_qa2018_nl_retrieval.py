@@ -22,12 +22,12 @@ class FiQA2018NL(AbsTaskRetrieval):
         date=("2018-04-01", "2018-04-01"),  # best guess: based on publication date
         domains=["Written", "Non-fiction"],
         task_subtypes=["Question answering"],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset
         bibtex_citation=r"""
-@inproceedings{banar2024beirnlzeroshotinformationretrieval,
+@inproceedings{lotfi_beir-nl_2025,
   address = {Abu Dhabi, UAE},
   archiveprefix = {arXiv},
   author = {Lotfi, Ehsan and Banar, Nikolay and Daelemans, Walter},

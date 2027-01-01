@@ -1,5 +1,6 @@
 """tests for the MTEB CLI"""
 
+import io
 import os
 import subprocess
 import sys
@@ -11,16 +12,19 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+import mteb
 from mteb.cli.build_cli import (
     _available_benchmarks,
     _available_tasks,
     _create_meta,
     _leaderboard,
-    _load_endpoint_model,
     _mock_run,
     build_cli,
-    run,
+    evaluate,
+    main,
 )
+from mteb.cli.generate_model_card import generate_model_card
+from mteb.mocks.mock_run import MockRunResults
 from mteb.models import OpenAIAPIEncodeWrapper
 
 
@@ -47,6 +51,17 @@ def test_available_benchmarks(capsys: pytest.CaptureFixture[str]):
     assert "MTEB(eng, v1)" in captured.out, (
         "Sample benchmark MTEB(eng, v1) task not found in available benchmarks"
     )
+
+
+def test_available_benchmarks_preserves_task_order(capsys: pytest.CaptureFixture[str]):
+    benchmark = mteb.get_benchmark("BEIR")
+    tasks = benchmark.tasks
+
+    _available_benchmarks(Namespace(benchmarks=["BEIR"]))
+
+    output = capsys.readouterr().out
+    assert output.index("ArguAna") < output.index("TRECCOVID")
+    assert benchmark.tasks is tasks
 
 
 run_task_fixures = [
@@ -89,7 +104,7 @@ def test_run_task(
         openai_compatible_endpoint=None,
     )
 
-    run(args)
+    evaluate(args)
 
     model_name_as_path = model_name.replace("/", "__").replace(" ", "_")
     results_path = tmp_path / "results" / model_name_as_path / model_revision
@@ -102,23 +117,23 @@ def test_run_task(
     )
 
 
-def test_run_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_evaluate_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """`--openai-compatible-endpoint` evaluates the served model through OpenAIAPIEncodeWrapper."""
     # `--api-key` takes precedence over the environment variable
     monkeypatch.setenv("OPENAI_API_KEY", "env-secret")
     args = build_cli().parse_args(
         [
-            "run",
+            "evaluate",
             "-m",
             "org/served-model",
             "--model-revision",
-            "v1",
+            "r1",
             "-t",
             "BornholmBitextMining",
             "--output-folder",
             tmp_path.as_posix(),
             "--openai-compatible-endpoint",
-            "http://localhost:8000/",
+            "http://localhost:8000/v1/",
             "--api-key",
             "secret",
             "--timeout",
@@ -142,7 +157,7 @@ def test_run_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     model = mock_evaluate.call_args.args[0]
     assert isinstance(model, OpenAIAPIEncodeWrapper)
-    assert model.endpoint_url == "http://localhost:8000"
+    assert model.endpoint_url == "http://localhost:8000/v1"
     assert model.api_key == "secret"
     assert model.timeout == 10
     assert model.max_retries == 5
@@ -150,16 +165,7 @@ def test_run_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert model.max_length == 128
     assert model.use_chat_template is False
     assert model.mteb_model_meta.name == "org/served-model"
-    assert model.mteb_model_meta.revision == "v1"
-
-
-def test_run_endpoint_requires_model():
-    args = build_cli().parse_args(
-        ["run", "--openai-compatible-endpoint", "http://localhost:8000"]
-    )
-
-    with pytest.raises(ValueError, match="--model"):
-        _load_endpoint_model(args)
+    assert model.mteb_model_meta.revision == "r1"
 
 
 @pytest.mark.parametrize(
@@ -167,16 +173,24 @@ def test_run_endpoint_requires_model():
     [
         (
             [],
-            {"models": None, "tasks": None, "create_pr": False, "message": None},
+            {
+                "models": None,
+                "tasks": None,
+                "create_pr": False,
+                "message": None,
+                "load_experiments": "no_experiments",
+            },
         ),
         (
             ["-m", "org/model1", "org/model2", "-t", "ArguAna", "--create-pr"]
-            + ["--message", "Add ArguAna results"],
+            + ["--message", "Add ArguAna results"]
+            + ["--load-experiments", "match_kwargs"],
             {
                 "models": ["org/model1", "org/model2"],
                 "tasks": ["ArguAna"],
                 "create_pr": True,
                 "message": "Add ArguAna results",
+                "load_experiments": "match_kwargs",
             },
         ),
     ],
@@ -194,6 +208,17 @@ def test_submit_results_cli(argv: list[str], expected: dict[str, Any], tmp_path:
         tasks=expected["tasks"],
         create_pr=expected["create_pr"],
         message=expected["message"],
+        load_experiments=expected["load_experiments"],
+    )
+
+
+def test_create_meta_requires_model_name(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args(["create-model-results", "--results-folder", "results"])
+
+    assert exc.value.code == 2
+    assert (
+        "the following arguments are required: --model-name" in capsys.readouterr().err
     )
 
 
@@ -237,10 +262,20 @@ def test_create_meta(tmp_path: Path):
         )
 
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 
@@ -261,6 +296,28 @@ def test_create_meta_uses_selected_benchmarks(tmp_path: Path):
 
     benchmarks = mock_generate.call_args.kwargs["benchmarks"]
     assert [b.name for b in benchmarks] == ["MTEB(eng, v2)"]
+    assert mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+    args.benchmarks = None
+    with patch("mteb.cli.build_cli.generate_model_card") as mock_generate:
+        _create_meta(args)
+
+    assert not mock_generate.call_args.kwargs["add_table_to_model_card"]
+
+
+def test_create_meta_does_not_repeat_the_mteb_tag(tmp_path: Path):
+    """Regenerating a model card should not add the mteb tag a second time"""
+    model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+
+    generate_model_card(model_name, output_path=first)
+    generate_model_card(
+        model_name, existing_model_card_id_or_path=first, output_path=second
+    )
+
+    # read the raw front matter, as ModelCard.load drops duplicates itself
+    front_matter = yaml.safe_load(second.read_text().split("---")[1])
+    assert front_matter["tags"] == ["mteb"]
 
 
 @pytest.mark.parametrize(
@@ -322,10 +379,22 @@ def test_create_meta_from_existing(  # noqa: PLR0914
         )
     assert readme_output == gold_readme
     # ensure that the command line interface works as well
-    command = f"{sys.executable} -m mteb create-model-results --model-name {model_name} --results-folder {output_folder.as_posix()} --output-path {output_path.as_posix()} --from-existing {existing_readme.as_posix()} --overwrite"
-    result = subprocess.run(
-        command, check=False, shell=True, capture_output=True, text=True
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "mteb",
+        "create-model-results",
+        "--model-name",
+        model_name,
+        "--results-folder",
+        output_folder.as_posix(),
+        "--output-path",
+        output_path.as_posix(),
+        "--from-existing",
+        existing_readme.as_posix(),
+        "--overwrite",
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True)
     assert result.returncode == 0, "Command failed"
 
 
@@ -379,22 +448,10 @@ def test_leaderboard_cache_paths(
         mock_get_app_func.called_with_rebuild = rebuild
         return mock_app
 
-    # Mock gradio themes
-    mock_theme = MagicMock()
-    mock_font = MagicMock()
-
     # Patch the local import inside _leaderboard function
     with patch.dict(
         "sys.modules",
-        {
-            "mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func),
-            "gradio": MagicMock(
-                themes=MagicMock(
-                    Soft=MagicMock(return_value=mock_theme),
-                    GoogleFont=MagicMock(return_value=mock_font),
-                )
-            ),
-        },
+        {"mteb.leaderboard": MagicMock(get_leaderboard_app=mock_get_app_func)},
     ):
         args = Namespace(
             cache_path=cache_path,
@@ -420,7 +477,6 @@ def test_leaderboard_cache_paths(
             server_name=host,
             server_port=port,
             share=share,
-            theme=mock_theme,
             head='\n    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">\n    ',
         )
 
@@ -433,6 +489,53 @@ def test_leaderboard_cli_integration():
 
     assert result.returncode == 0
     assert "leaderboard" in result.stdout, "Leaderboard command not found in main help"
+
+
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("cpu", "cpu"),
+        ("cuda", "cuda"),
+        ("cuda:1", "cuda:1"),
+        ("0", "cuda:0"),
+        ("1", "cuda:1"),
+    ],
+)
+def test_evaluate_cli(command: str, raw: str, expected: str):
+    """``mteb evaluate`` and its alias ``mteb run`` parse the same way and call ``evaluate``.
+
+    ``--device`` must accept the same device strings as model loaders. The flag
+    used to be ``type=int``, so ``--device cpu`` was rejected and ``--device 0``
+    was passed through as an int. Loaders such as Ops-MM then crash on
+    ``device.startswith("cuda")``.
+    """
+    args = build_cli().parse_args([command, "-m", "dummy", "--device", raw])
+
+    assert args.func is evaluate
+    assert args.model == "dummy"
+    assert args.device == expected
+    assert isinstance(args.device, str)
+
+
+@pytest.mark.parametrize("command", ["evaluate", "run"])
+def test_evaluate_cli_requires_a_model(
+    command: str, capsys: pytest.CaptureFixture[str]
+):
+    """``mteb evaluate`` without ``--model`` exits with usage, not a ``TypeError`` from the model loader."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([command, "-t", "STS12"])
+
+    assert exc.value.code == 2
+    assert "the following arguments are required: -m/--model" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("cpu", "cpu"), ("1", "cuda:1")])
+def test_mock_run_cli_device(raw: str, expected: str):
+    """``mteb mock-run --device`` reads a bare GPU index like ``evaluate`` does."""
+    args = build_cli().parse_args(["mock-run", "-m", "dummy", "--device", raw])
+
+    assert args.device == expected
 
 
 def test_mock_run_cli(tmp_path: Path):
@@ -454,3 +557,48 @@ def test_mock_run_cli(tmp_path: Path):
         )
     finally:
         os.chdir(orig_cwd)
+
+
+@pytest.mark.parametrize(
+    ("encoding", "errors"), [("cp1252", "strict"), ("utf-8", "surrogateescape")]
+)
+def test_mock_run_with_redirected_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, encoding: str, errors: str
+):
+    """Redirected summaries use UTF-8 and preserve the stream's error handler."""
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding=encoding, errors=errors)
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(
+        sys, "argv", ["mteb", "mock-run", "-m", "mteb/baseline-random-encoder"]
+    )
+    monkeypatch.chdir(tmp_path)
+
+    results = MockRunResults(model_name="my-model", task_results={})
+    with patch("mteb.cli.build_cli.mock_run", return_value=results):
+        main()
+    sys.stdout.flush()
+
+    assert stream.errors == errors
+    assert "✓ `my-model` passed" in output.getvalue().decode("utf-8")
+
+
+def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
+    """`mteb` with no subcommand should exit with usage, not AttributeError."""
+    with pytest.raises(SystemExit) as exc:
+        build_cli().parse_args([])
+
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert "the following arguments are required: command" in captured.err
+    for subcommand in (
+        "evaluate",
+        "run",
+        "available-tasks",
+        "available-benchmarks",
+        "create-model-results",
+        "submit-results",
+        "leaderboard",
+        "mock-run",
+    ):
+        assert subcommand in captured.err

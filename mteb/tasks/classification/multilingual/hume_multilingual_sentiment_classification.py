@@ -22,7 +22,7 @@ class HUMEMultilingualSentimentClassification(AbsTaskClassification):
         ),
         reference="https://huggingface.co/datasets/mteb/multilingual-sentiment-classification",
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=_LANGUAGES,
@@ -35,7 +35,7 @@ class HUMEMultilingualSentimentClassification(AbsTaskClassification):
         dialect=["ar-dz"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{mollanorozy-etal-2023-cross,
+@inproceedings{mollanorozy_cross-lingual_2023,
   address = {Dubrovnik, Croatia},
   author = {Mollanorozy, Sepideh  and
 Tanti, Marc  and

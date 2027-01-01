@@ -216,6 +216,7 @@ from .legal_bench_classification import (
     UnfairTOSLegalBenchClassification,
 )
 from .meld_classification import MELDAudioVideoClassification, MELDVideoClassification
+from .miao import MIAOImageAudioClassification
 from .mnist_classification import MNISTClassification
 from .music_avqa_classification import (
     MusicAVQACLSAudioVideoClassification,
@@ -248,10 +249,12 @@ from .sds_gloves_classification import (
     SDSGlovesClassification,
     SDSGlovesClassificationV2,
 )
+from .skin_lesion_classification import SkinLesionImageTextClassification
 from .something_something_v2_classification import SomethingSomethingV2Classification
 from .stanford_cars_classification import StanfordCarsClassification
 from .stl10_classification import STL10Classification
 from .sun397_classification import SUN397Classification
+from .taxabench import TaxaBenchImageAudioClassification
 from .toxic_chat_classification import (
     ToxicChatClassification,
     ToxicChatClassificationV2,
@@ -324,7 +327,9 @@ from .wikipedia_theoretical_applied_classification import (
 )
 from .worldsense_classification import (
     WorldSenseAudioVideoClassification,
+    WorldSenseAudioVideoClassificationV2,
     WorldSenseVideoClassification,
+    WorldSenseVideoClassificationV2,
 )
 from .yahoo_answers_topics_classification import (
     YahooAnswersTopicsClassification,
@@ -334,6 +339,7 @@ from .yelp_review_full_classification import (
     YelpReviewFullClassification,
     YelpReviewFullClassificationV2,
 )
+from .yli_med_av_classification import YLIMEDAVClassification
 
 __all__ = [
     "CREMAD",
@@ -487,6 +493,7 @@ __all__ = [
     "MAUDLegalBenchClassificationV2",
     "MELDAudioVideoClassification",
     "MELDVideoClassification",
+    "MIAOImageAudioClassification",
     "MNISTClassification",
     "MusicAVQACLSAudioVideoClassification",
     "MusicAVQACLSVideoClassification",
@@ -540,11 +547,13 @@ __all__ = [
     "SciRepEvalBiomimicryClassification",
     "SciRepEvalDRSMClassification",
     "SciRepEvalMeSHDescriptorsClassification",
+    "SkinLesionImageTextClassification",
     "SomethingSomethingV2Classification",
     "SpeechCommandsClassification",
     "SpokeNEnglishClassification",
     "SpokenQAForIC",
     "StanfordCarsClassification",
+    "TaxaBenchImageAudioClassification",
     "TelemarketingSalesRuleLegalBenchClassification",
     "TextualismToolDictionariesLegalBenchClassification",
     "TextualismToolPlainLegalBenchClassification",
@@ -588,7 +597,10 @@ __all__ = [
     "WikipediaTheoreticalAppliedClassification",
     "WikipediaTheoreticalAppliedClassificationV2",
     "WorldSenseAudioVideoClassification",
+    "WorldSenseAudioVideoClassificationV2",
     "WorldSenseVideoClassification",
+    "WorldSenseVideoClassificationV2",
+    "YLIMEDAVClassification",
     "YahooAnswersTopicsClassification",
     "YahooAnswersTopicsClassificationV2",
     "YelpReviewFullClassification",

@@ -10,7 +10,7 @@ class STS14STS(AbsTaskSTS):
             "revision": "6031580fec1f6af667f0bd2da0a551cf4f0b2375",
         },
         description="SemEval STS 2014 dataset. Currently only the English dataset",
-        reference="https://www.aclweb.org/anthology/S14-1002",
+        reference="https://aclanthology.org/S14-2010",
         type="STS",
         category="t2t",
         modalities=["text"],
@@ -25,22 +25,27 @@ class STS14STS(AbsTaskSTS):
         dialect=[],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{bandhakavi-etal-2014-generating,
+@inproceedings{agirre_semeval-2014_2014,
   address = {Dublin, Ireland},
-  author = {Bandhakavi, Anil  and
-Wiratunga, Nirmalie  and
-P, Deepak  and
-Massie, Stewart},
-  booktitle = {Proceedings of the Third Joint Conference on Lexical and Computational Semantics (*{SEM} 2014)},
-  doi = {10.3115/v1/S14-1002},
-  editor = {Bos, Johan  and
-Frank, Anette  and
-Navigli, Roberto},
+  author = {Agirre, Eneko  and
+Banea, Carmen  and
+Cardie, Claire  and
+Cer, Daniel  and
+Diab, Mona  and
+Gonzalez-Agirre, Aitor  and
+Guo, Weiwei  and
+Mihalcea, Rada  and
+Rigau, German  and
+Wiebe, Janyce},
+  booktitle = {Proceedings of the 8th {I}nternational {W}orkshop on {S}emantic {E}valuation ({S}em{E}val 2014)},
+  doi = {10.3115/v1/S14-2010},
+  editor = {Nakov, Preslav  and
+Zesch, Torsten},
   month = aug,
-  pages = {12--21},
-  publisher = {Association for Computational Linguistics and Dublin City University},
-  title = {Generating a Word-Emotion Lexicon from {\#}Emotional Tweets},
-  url = {https://aclanthology.org/S14-1002},
+  pages = {81--91},
+  publisher = {Association for Computational Linguistics},
+  title = {{S}em{E}val-2014 Task 10: Multilingual Semantic Textual Similarity},
+  url = {https://aclanthology.org/S14-2010/},
   year = {2014},
 }
 """,

@@ -26,13 +26,13 @@ class DTDClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Textures recognition"],
-        license="not specified",
+        license="https://www.robots.ox.ac.uk/~vgg/data/dtd/",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],
         sample_creation="created",
         bibtex_citation=r"""
-@inproceedings{cimpoi14describing,
+@inproceedings{cimpoi_describing_2014,
   author = {M. Cimpoi and S. Maji and I. Kokkinos and S. Mohamed and and A. Vedaldi},
   booktitle = {Proceedings of the {IEEE} Conf. on Computer Vision and Pattern Recognition ({CVPR})},
   title = {Describing Textures in the Wild},

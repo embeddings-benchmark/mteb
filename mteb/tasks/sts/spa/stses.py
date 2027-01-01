@@ -27,19 +27,56 @@ class STSES(AbsTaskSTS):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{agirre2014semeval,
-  author = {Agirre, Eneko and Banea, Carmen and Cardie, Claire and Cer, Daniel M and Diab, Mona T and Gonzalez-Agirre, Aitor and Guo, Weiwei and Mihalcea, Rada and Rigau, German and Wiebe, Janyce},
-  booktitle = {SemEval@ COLING},
+@inproceedings{agirre_semeval-2014_2014,
+  address = {Dublin, Ireland},
+  author = {Agirre, Eneko  and
+Banea, Carmen  and
+Cardie, Claire  and
+Cer, Daniel  and
+Diab, Mona  and
+Gonzalez-Agirre, Aitor  and
+Guo, Weiwei  and
+Mihalcea, Rada  and
+Rigau, German  and
+Wiebe, Janyce},
+  booktitle = {Proceedings of the 8th {I}nternational {W}orkshop on {S}emantic {E}valuation ({S}em{E}val 2014)},
+  doi = {10.3115/v1/S14-2010},
+  editor = {Nakov, Preslav  and
+Zesch, Torsten},
+  month = aug,
   pages = {81--91},
-  title = {SemEval-2014 Task 10: Multilingual Semantic Textual Similarity.},
+  publisher = {Association for Computational Linguistics},
+  title = {{S}em{E}val-2014 Task 10: Multilingual Semantic Textual Similarity},
+  url = {https://aclanthology.org/S14-2010/},
   year = {2014},
 }
 
-@inproceedings{agirre2015semeval,
-  author = {Agirre, Eneko and Banea, Carmen and Cardie, Claire and Cer, Daniel and Diab, Mona and Gonzalez-Agirre, Aitor and Guo, Weiwei and Lopez-Gazpio, Inigo and Maritxalar, Montse and Mihalcea, Rada and others},
-  booktitle = {Proceedings of the 9th international workshop on semantic evaluation (SemEval 2015)},
+@inproceedings{agirre_semeval-2015_2015,
+  address = {Denver, Colorado},
+  author = {Agirre, Eneko  and
+Banea, Carmen  and
+Cardie, Claire  and
+Cer, Daniel  and
+Diab, Mona  and
+Gonzalez-Agirre, Aitor  and
+Guo, Weiwei  and
+Lopez-Gazpio, I{\~n}igo  and
+Maritxalar, Montse  and
+Mihalcea, Rada  and
+Rigau, German  and
+Uria, Larraitz  and
+Wiebe, Janyce},
+  booktitle = {Proceedings of the 9th {I}nternational {W}orkshop on {S}emantic {E}valuation ({S}em{E}val 2015)},
+  doi = {10.18653/v1/S15-2045},
+  editor = {Nakov, Preslav  and
+Zesch, Torsten  and
+Cer, Daniel  and
+Jurgens, David},
+  month = jun,
   pages = {252--263},
-  title = {Semeval-2015 task 2: Semantic textual similarity, english, spanish and pilot on interpretability},
+  publisher = {Association for Computational Linguistics},
+  title = {{S}em{E}val-2015 Task 2: Semantic Textual Similarity, {E}nglish, {S}panish and Pilot on Interpretability},
+  url = {https://aclanthology.org/S15-2045/},
   year = {2015},
 }
 """,

@@ -145,10 +145,12 @@ PROMPTS_DICT = {
     "Touche2020": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query",
     "T2Retrieval": "Given a Chinese search query, retrieve web passages that answer the question",
     "MMarcoRetrieval": "Given a web search query, retrieve relevant passages that answer the query",
     "DuRetrieval": "Given a Chinese search query, retrieve web passages that answer the question",
     "CovidRetrieval": "Given a question on COVID-19, retrieve news articles that answer the question",
+    "CovidRetrievalHardNegatives": "Given a question on COVID-19, retrieve news articles that answer the question",
     "CmedqaRetrieval": "Given a Chinese community medical question, retrieve replies that best answer the question",
     "EcomRetrieval": "Given a user query from an e-commerce website, retrieve description sentences of relevant products",
     "MedicalRetrieval": "Given a medical question, retrieve user replies that best answer the question",
@@ -701,7 +703,7 @@ geevec_embeddings_1_0_lite = ModelMeta(
     training_datasets=None,
     adapted_from=None,
     citation=None,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["transformers<5"],
 )
 
 geevec_embeddings_1_0 = ModelMeta(

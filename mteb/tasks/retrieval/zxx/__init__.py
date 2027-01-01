@@ -1,5 +1,10 @@
-from .abo_i2v_retrieval import ABOI2VRetrieval
+from .abo_i2v_retrieval import ABOI2VRetrieval, ABOV2IRetrieval
 from .bridge_retrieval import BridgeV2VRetrieval
+from .commons_species_retrieval import (
+    CommonsSpeciesI2VRetrieval,
+    CommonsSpeciesV2IRetrieval,
+)
+from .epic_kitchens_action_va2va_retrieval import EPICKitchensActionVA2VARetrieval
 from .evve_retrieval import EVVERetrieval
 from .libero_retrieval import LIBEROI2VRetrieval, LIBEROV2IRetrieval
 from .lp_music_caps import LPMusicCapsMTTA2TRetrieval, LPMusicCapsMTTT2ARetrieval
@@ -16,13 +21,21 @@ from .stanford_i2v_retrieval import (
     StanfordI2VVisualRetrieval,
 )
 from .urban_sound8k_retrieval import UrbanSound8KA2TRetrieval, UrbanSound8KT2ARetrieval
-from .vcdb_core_retrieval import VCDBCoreAudioVideoRetrieval, VCDBCoreRetrieval
+from .vcdb_core_retrieval import (
+    VCDBCoreAudioVideoRetrieval,
+    VCDBCoreMiniAudioVideoRetrieval,
+    VCDBCoreRetrieval,
+)
 from .vim_sketch_retrieval import VimSketchA2ARetrieval
-from .vsc2022_retrieval import VSC2022Retrieval
+from .vsc2022_retrieval import VSC2022MiniRetrieval, VSC2022Retrieval
 
 __all__ = [
     "ABOI2VRetrieval",
+    "ABOV2IRetrieval",
     "BridgeV2VRetrieval",
+    "CommonsSpeciesI2VRetrieval",
+    "CommonsSpeciesV2IRetrieval",
+    "EPICKitchensActionVA2VARetrieval",
     "EVVERetrieval",
     "LIBEROI2VRetrieval",
     "LIBEROV2IRetrieval",
@@ -43,7 +56,9 @@ __all__ = [
     "UrbanSound8KA2TRetrieval",
     "UrbanSound8KT2ARetrieval",
     "VCDBCoreAudioVideoRetrieval",
+    "VCDBCoreMiniAudioVideoRetrieval",
     "VCDBCoreRetrieval",
+    "VSC2022MiniRetrieval",
     "VSC2022Retrieval",
     "VimSketchA2ARetrieval",
 ]

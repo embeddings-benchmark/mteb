@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections import defaultdict
+from hashlib import sha256
+from typing import Any
 
-from datasets import Dataset, DatasetDict, load_dataset
+from datasets import Dataset, load_dataset
 
+from mteb._content_hashes import hash_image
+from mteb.abstasks._statistics_calculation import is_black_or_white_image
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.retrieval_dataset_loaders import RetrievalSplitData
 from mteb.abstasks.task_metadata import TaskMetadata
-
-if TYPE_CHECKING:
-    from mteb.types import RelevantDocumentsType
 
 _LANGUAGES = {
     "ar": ["ara-Arab"],
@@ -24,76 +25,6 @@ _LANGUAGES = {
     "vi": ["vie-Latn"],
     "en": ["eng-Latn"],
 }
-
-
-def _load_wit_data(
-    path: str, langs: list, splits: str, revision: str | None = None
-) -> tuple[
-    dict[str, dict[str, Dataset]],
-    dict[str, dict[str, Dataset]],
-    dict[str, dict[str, RelevantDocumentsType]],
-]:
-    corpus = {lang: dict.fromkeys(splits) for lang in langs}
-    queries = {lang: dict.fromkeys(splits) for lang in langs}
-    relevant_docs = {lang: dict.fromkeys(splits) for lang in langs}
-
-    split = "test"
-
-    for lang in langs:
-        lang_data = load_dataset(
-            path,
-            split=lang,
-            revision=revision,
-        )
-        lang_corpus = lang_data.map(
-            lambda x: {
-                "id": "corpus-" + x["image_id"],
-                "modality": "image",
-                "image": x["image"],
-            },
-            remove_columns=[
-                "captions",
-                "image_id",
-            ],
-        )
-
-        corpus[lang][split] = lang_corpus
-
-        lang_data = lang_data.remove_columns(["image"])
-
-        queries[lang][split] = []
-        relevant_docs[lang][split] = {}
-
-        for row in lang_data:
-            image_id = "corpus-" + row["image_id"]
-            for idx, caption in enumerate(row["captions"]):
-                query_id = f"query-{row['image_id']}-{idx}"
-                queries[lang][split].append(
-                    {
-                        "id": query_id,
-                        "text": caption,
-                        "modality": "text",
-                    }
-                )
-                if query_id not in relevant_docs[lang][split]:
-                    relevant_docs[lang][split][query_id] = {}
-                relevant_docs[lang][split][query_id][image_id] = 1
-
-        queries[lang][split] = Dataset.from_dict(
-            {
-                "id": [query["id"] for query in queries[lang][split]],
-                "text": [query["text"] for query in queries[lang][split]],
-                "modality": [query["modality"] for query in queries[lang][split]],
-                "image": [None for _ in queries[lang][split]],
-            }
-        )
-    corpus = DatasetDict({lang: DatasetDict(splits) for lang, splits in corpus.items()})
-    queries = DatasetDict(
-        {lang: DatasetDict(splits) for lang, splits in queries.items()}
-    )
-    relevant_docs = DatasetDict(relevant_docs)
-
-    return corpus, queries, relevant_docs
 
 
 def _load_wit_i2t_data(
@@ -149,11 +80,12 @@ def _load_wit_i2t_data(
 class WITT2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WITT2IRetrieval",
+        superseded_by="WITT2IRetrieval.v2",
         description="Retrieve images based on multilingual descriptions.",
         reference="https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf",
         dataset={
-            "path": "mteb/wit",
-            "revision": "91ac153f1371a98b209ed763205e25e115ecd06e",
+            "path": "mteb/WITT2IRetrieval",
+            "revision": "2efdca4d8cbe9c815102f0f06eae6e7ed799c011",
         },
         type="Any2AnyMultilingualRetrieval",
         category="t2i",
@@ -169,34 +101,28 @@ class WITT2IRetrieval(AbsTaskRetrieval):
         modalities=["text", "image"],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{bugliarello2022iglue,
+@inproceedings{bugliarello_iglue_2022,
+  title = {{IGLUE}: A Benchmark for Transfer Learning across Modalities, Tasks, and Languages},
   author = {Bugliarello, Emanuele and Liu, Fangyu and Pfeiffer, Jonas and Reddy, Siva and Elliott, Desmond and Ponti, Edoardo Maria and Vuli{\'c}, Ivan},
-  booktitle = {International Conference on Machine Learning},
-  organization = {PMLR},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
   pages = {2370--2392},
-  title = {IGLUE: A benchmark for transfer learning across modalities, tasks, and languages},
   year = {2022},
+  editor = {Chaudhuri, Kamalika and Jegelka, Stefanie and Song, Le and Szepesvari, Csaba and Niu, Gang and Sabato, Sivan},
+  volume = {162},
+  series = {Proceedings of Machine Learning Research},
+  month = {17--23 Jul},
+  publisher = {PMLR},
+  pdf = {https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf},
+  url = {https://proceedings.mlr.press/v162/bugliarello22a.html},
 }
 """,
     )
-
-    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
-        if self.data_loaded:
-            return
-
-        self.corpus, self.queries, self.relevant_docs = _load_wit_data(
-            path=self.metadata.dataset["path"],
-            langs=self.hf_subsets,
-            splits=self.metadata.eval_splits,
-            revision=self.metadata.dataset["revision"],
-        )
-
-        self.data_loaded = True
 
 
 class WITI2TRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
         name="WITI2TRetrieval",
+        superseded_by="WITI2TRetrieval.v2",
         description="Retrieve multilingual captions based on images.",
         reference="https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf",
         dataset={
@@ -218,13 +144,19 @@ class WITI2TRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         adapted_from=["WITT2IRetrieval"],
         bibtex_citation=r"""
-@inproceedings{bugliarello2022iglue,
+@inproceedings{bugliarello_iglue_2022,
+  title = {{IGLUE}: A Benchmark for Transfer Learning across Modalities, Tasks, and Languages},
   author = {Bugliarello, Emanuele and Liu, Fangyu and Pfeiffer, Jonas and Reddy, Siva and Elliott, Desmond and Ponti, Edoardo Maria and Vuli{\'c}, Ivan},
-  booktitle = {International Conference on Machine Learning},
-  organization = {PMLR},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
   pages = {2370--2392},
-  title = {IGLUE: A benchmark for transfer learning across modalities, tasks, and languages},
   year = {2022},
+  editor = {Chaudhuri, Kamalika and Jegelka, Stefanie and Song, Le and Szepesvari, Csaba and Niu, Gang and Sabato, Sivan},
+  volume = {162},
+  series = {Proceedings of Machine Learning Research},
+  month = {17--23 Jul},
+  publisher = {PMLR},
+  pdf = {https://proceedings.mlr.press/v162/bugliarello22a/bugliarello22a.pdf},
+  url = {https://proceedings.mlr.press/v162/bugliarello22a.html},
 }
 """,
         prompt={"query": "Find a caption describing the following image."},
@@ -241,3 +173,141 @@ class WITI2TRetrieval(AbsTaskRetrieval):
             revision=self.metadata.dataset["revision"],
         )
         self.data_loaded = True
+
+
+def _select_wit_images(
+    sources: dict[str, Dataset],
+) -> dict[str, dict[str, tuple[int, list[str]]]]:
+    owners: dict[tuple[str, str], set[str]] = defaultdict(set)
+    candidates: dict[str, dict[str, tuple[int, list[str]]]] = defaultdict(dict)
+    for lang in _LANGUAGES:
+        source = sources[lang]
+        for index, (image_id, captions) in enumerate(
+            zip(source["image_id"], source["captions"], strict=True)
+        ):
+            if lang in candidates[image_id]:
+                raise ValueError(f"Repeated WIT image ID {image_id} in {lang}")
+            texts = sorted({c.strip() for c in captions if len(c.strip()) >= 4})
+            for text in texts:
+                owners[lang, text].add(image_id)
+            candidates[image_id][lang] = index, texts
+
+    # Retrieval is evaluated within each language. Remove ambiguous captions
+    # before deciding which language keeps a shared image.
+    eligible = {}
+    for image_id, options in candidates.items():
+        choices = {}
+        for lang, (index, texts) in options.items():
+            unique = [text for text in texts if len(owners[lang, text]) == 1]
+            if unique:
+                choices[lang] = (index, unique)
+        if choices:
+            eligible[image_id] = choices
+
+    selected: dict[str, dict[str, tuple[int, list[str]]]] = {
+        lang: {} for lang in _LANGUAGES
+    }
+    seen: set[str] = set()
+    # Place the least flexible images first. Keep the most captions possible,
+    # then favour the smaller pool. Resolve ties independently of source order.
+    for image_id, choices in sorted(eligible.items(), key=lambda x: (len(x[1]), x[0])):
+        lang = min(
+            choices,
+            key=lambda key: (
+                -len(choices[key][1]),
+                len(selected[key]),
+                sha256(f"{image_id}:{key}".encode()).digest(),
+            ),
+        )
+        index, texts = choices[lang]
+        image = sources[lang][index]["image"]
+        digest = hash_image(image)
+        if digest in seen or is_black_or_white_image(image):
+            continue
+        seen.add(digest)
+        selected[lang][image_id] = index, texts
+    return selected
+
+
+def _load_wit_v2(
+    path: str, revision: str, langs: list[str], *, image_queries: bool
+) -> dict[str, dict[str, RetrievalSplitData]]:
+    # Use the same source images and relevance edges in both directions. Compute
+    # the assignment over all languages even when only one subset is requested.
+    sources = load_dataset(path, revision=revision)
+    selected = _select_wit_images(sources)
+    dataset = {}
+    for lang in langs:
+        indices = []
+        text_ids = []
+        captions = []
+        qrels: dict[str, dict[str, int]] = {}
+        for image_id, (index, texts) in selected[lang].items():
+            indices.append(index)
+            for position, text in enumerate(texts):
+                text_id = f"{image_id}-{position}"
+                text_ids.append(text_id)
+                captions.append(text)
+                qid, did = (image_id, text_id) if image_queries else (text_id, image_id)
+                qrels.setdefault(qid, {})[did] = 1
+        images = (
+            sources[lang]
+            .select(indices)
+            .select_columns(["image_id", "image"])
+            .rename_column("image_id", "id")
+        )
+        descriptions = Dataset.from_dict({"id": text_ids, "text": captions})
+        dataset[lang] = {
+            "test": RetrievalSplitData(
+                queries=images if image_queries else descriptions,
+                corpus=descriptions if image_queries else images,
+                relevant_docs=qrels,
+                top_ranked=None,
+            )
+        }
+    return dataset
+
+
+_V2_CHANGE = (
+    " Version 2 uses image-disjoint language subsets. It drops blank and duplicate "
+    "images, captions shorter than four characters and captions shared by distinct "
+    "image IDs within a language. "
+    "A shared image goes to the language with the most distinct remaining captions, "
+    "preferring smaller subsets in ties."
+)
+
+
+class _WITRetrievalV2(AbsTaskRetrieval):
+    def load_data(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+        self.dataset = _load_wit_v2(
+            self.metadata.dataset["path"],
+            self.metadata.dataset["revision"],
+            self.hf_subsets,
+            image_queries=self.metadata.category == "i2t",
+        )
+        self.data_loaded = True
+
+
+class WITT2IRetrievalV2(_WITRetrievalV2):
+    metadata = WITT2IRetrieval.metadata.model_copy(
+        update={
+            "name": "WITT2IRetrieval.v2",
+            "description": WITT2IRetrieval.metadata.description + _V2_CHANGE,
+            "dataset": WITI2TRetrieval.metadata.dataset.copy(),
+            "adapted_from": ["WITT2IRetrieval", "WITI2TRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+
+class WITI2TRetrievalV2(_WITRetrievalV2):
+    metadata = WITI2TRetrieval.metadata.model_copy(
+        update={
+            "name": "WITI2TRetrieval.v2",
+            "description": WITI2TRetrieval.metadata.description + _V2_CHANGE,
+            "adapted_from": ["WITI2TRetrieval"],
+            "superseded_by": None,
+        }
+    )

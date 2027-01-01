@@ -6,7 +6,7 @@ from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
 _BIBTEX = r"""
-@inproceedings{christop2025cameo,
+@inproceedings{christop_cameo_2026,
   author = {Christop, Iwona and Czajka, Maciej},
   booktitle = {ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)},
   doi = {10.1109/icassp55912.2026.11461331},
@@ -39,12 +39,14 @@ class CAMEOEmotionClassification(AbsTaskClassification):
             "timbre instead. German, Russian and Spanish are excluded for having one "
             "speaker or none identified, and CREMA-D and RAVDESS are excluded because mteb "
             "already evaluates both separately. Construction script: "
-            "scripts/data/cameo_emotion/create_data.py."
+            "scripts/data/cameo_emotion/create_data.py. The Italian splits each contain "
+            "1,500 clips sampled in proportion to each emotion's frequency within "
+            "the corresponding speaker partition."
         ),
         reference="https://doi.org/10.1109/icassp55912.2026.11461331",
         dataset={
-            "path": "vnahata/CAMEO-emotion-classification",
-            "revision": "a8abf264b656456c255e2435ef5103f6a04525e0",
+            "path": "mteb/CAMEOEmotionClassification",
+            "revision": "85def9984d6a44985a39a44998741ae7b9452c76",
         },
         type="AudioClassification",
         category="a2c",

@@ -11,7 +11,7 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _DATASET_PATH = "mteb/YouCook2_val"
 _DATASET_REVISION = "be654b591daef1382364d563f6d3d66f61f79b35"
 _BIBTEX = r"""
-@inproceedings{zhou2018towards,
+@inproceedings{zhou_automatic_2018,
   author = {Zhou, Luowei and Xu, Chenliang and Corso, Jason J.},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
   title = {Towards Automatic Learning of Procedures from Web Instructional Videos},
@@ -184,6 +184,34 @@ class YouCook2T2VARetrieval(AbsTaskRetrieval):
         _load_youcook2(
             self, query_columns=["sentence"], corpus_columns=["video", "audio"]
         )
+
+
+class YouCook2MiniT2VARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="YouCook2MiniT2VARetrieval",
+        description="Retrieve the cooking clip that matches a caption, using 1,000 random YouCook2 clips.",
+        reference="https://arxiv.org/abs/1703.09788",
+        dataset={
+            "path": "mteb/YouCook2MiniT2VARetrieval",
+            "revision": "ec28e5326d4f3e21c72663df75de577bf68d3294",
+        },
+        type="Any2AnyRetrieval",
+        category="t2va",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["text", "audio", "video"],
+        date=("2018-01-01", "2018-12-31"),
+        domains=["Instructional", "Spoken", "Web"],
+        task_subtypes=["Caption Pairing"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the video clip that matches the given caption."},
+        adapted_from=["YouCook2T2VARetrieval"],
+    )
 
 
 class YouCook2V2ARetrieval(AbsTaskRetrieval):

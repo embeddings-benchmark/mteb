@@ -32,7 +32,7 @@ class IndicXnliPairClassification(AbsTaskPairClassification):
             "dataset (Ramesh et al., 2021), which is the largest parallel multi- lingual corpus "
             "over eleven Indic languages."
         ),
-        reference="https://gem-benchmark.com/data_cards/opusparcus",
+        reference="https://aclanthology.org/2022.emnlp-main.755/",
         category="t2t",
         modalities=["text"],
         type="PairClassification",
@@ -47,7 +47,7 @@ class IndicXnliPairClassification(AbsTaskPairClassification):
         dialect=[],
         sample_creation="machine-translated",
         bibtex_citation=r"""
-@inproceedings{aggarwal_gupta_kunch_22,
+@inproceedings{aggarwal_indicxnli_2022,
   address = {Abu Dhabi, United Arab Emirates},
   author = {Aggarwal, Divyanshu and Gupta, Vivek and Kunchukuttan, Anoop},
   booktitle = {Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing},

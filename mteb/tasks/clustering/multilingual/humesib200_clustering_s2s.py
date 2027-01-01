@@ -21,7 +21,7 @@ class HUMESIB200ClusteringS2S(AbsTaskClusteringLegacy):
             "revision": "d41717b1b94c0155f5ae7f84034e01af61be455e",
         },
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=_LANGUAGES,
@@ -34,7 +34,7 @@ class HUMESIB200ClusteringS2S(AbsTaskClusteringLegacy):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{adelani-etal-2024-sib,
+@inproceedings{adelani_sib-200_2024,
   address = {St. Julian{'}s, Malta},
   author = {Adelani, David Ifeoluwa  and
 Liu, Hannah  and

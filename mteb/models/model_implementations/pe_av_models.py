@@ -8,7 +8,7 @@ from tqdm.auto import tqdm
 from mteb.models import ModelMeta
 from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.modality_collators import VideoCollator
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
 if TYPE_CHECKING:
     import torch
@@ -52,6 +52,9 @@ class PEAudioVisualWrapper(AbsEncoder):
         # https://huggingface.co/facebook/pe-av-large/blob/main/video_preprocessor_config.json
         fps: float | None = 2.0,
         max_frames: int | None = 64,
+        # 2 fps leaves 2 frames of a 1 s clip, and the embeddings of such clips are
+        # almost identical; 16 is the frame count of the pe-av-*-16-frame checkpoints
+        min_frames: int = 16,
         num_frames: int | None = None,
         # full clips, as in Meta's eval, up to the rotary table: 10000 positions
         # (max_position_embeddings) minus CLS, at one per 1920 samples (~400 s);
@@ -65,16 +68,25 @@ class PEAudioVisualWrapper(AbsEncoder):
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
 
-        from transformers import PeAudioVideoModel, PeAudioVideoProcessor
+        from transformers import (
+            PeAudioVideoConfig,
+            PeAudioVideoModel,
+            PeAudioVideoProcessor,
+        )
 
         self.model_name = model_name
         self.device = device
         self.fps = fps
         self.max_frames = max_frames
+        self.min_frames = min_frames
         self.num_frames = num_frames
         self.max_samples = max_samples
+        config = PeAudioVideoConfig.from_pretrained(model_name, revision=revision)
+        # Recent transformers leave num_labels at its default of 2 instead of the checkpoint's num_classes
+        vision_config = config.audio_video_config.video_config.vision_config
+        vision_config.num_labels = vision_config.num_classes
         self.model = PeAudioVideoModel.from_pretrained(
-            model_name, revision=revision
+            model_name, revision=revision, config=config
         ).to(self.device)
         self.model.eval()
         # Meta's code pools the CLS token before ModernBERT's final norm
@@ -313,6 +325,7 @@ class PEAudioVisualWrapper(AbsEncoder):
             target_sampling_rate=self.sampling_rate,
             fps=self.fps,
             max_frames=self.max_frames,
+            min_frames=self.min_frames,
             num_frames=self.num_frames,
             max_samples=self.max_samples,
         )
@@ -378,7 +391,7 @@ class PEAudioVisualWrapper(AbsEncoder):
 # --- Model Metadata ---
 
 _PE_AV_CITATION = r"""
-@misc{vyas2025pushingfrontieraudiovisualperception,
+@misc{vyas_pushing_2025,
       title={Pushing the Frontier of Audiovisual Perception with Large-Scale Multimodal Correspondence Learning},
       author={Apoorv Vyas and Heng-Jui Chang and Cheng-Fu Yang and Po-Yao Huang and Luya Gao and Julius Richter and Sanyuan Chen and Matt Le and Piotr Dollár and Christoph Feichtenhofer and Ann Lee and Wei-Ning Hsu},
       year={2025},
@@ -467,7 +480,7 @@ _PE_AV_COMMON = dict(
     training_datasets=_PE_AV_TRAINING,
     citation=_PE_AV_CITATION,
     # PeAudioVideoModel ships with transformers 5
-    extra_requirements_groups=["transformers-v5"],
+    extra_requirements_groups=["transformers>=5"],
 )
 
 
@@ -483,7 +496,6 @@ pe_av_small_16_frame = ModelMeta(
     reference="https://huggingface.co/facebook/pe-av-small-16-frame",
     loader_kwargs=dict(fps=None, num_frames=16),
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 pe_av_base_16_frame = ModelMeta(
@@ -498,7 +510,6 @@ pe_av_base_16_frame = ModelMeta(
     reference="https://huggingface.co/facebook/pe-av-base-16-frame",
     loader_kwargs=dict(fps=None, num_frames=16),
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 pe_av_large_16_frame = ModelMeta(
@@ -513,7 +524,6 @@ pe_av_large_16_frame = ModelMeta(
     reference="https://huggingface.co/facebook/pe-av-large-16-frame",
     loader_kwargs=dict(fps=None, num_frames=16),
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 pe_av_small = ModelMeta(
@@ -527,7 +537,6 @@ pe_av_small = ModelMeta(
     embed_dim=1024,
     reference="https://huggingface.co/facebook/pe-av-small",
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 pe_av_base = ModelMeta(
@@ -541,7 +550,6 @@ pe_av_base = ModelMeta(
     embed_dim=1024,
     reference="https://huggingface.co/facebook/pe-av-base",
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )
 
 pe_av_large = ModelMeta(
@@ -555,5 +563,4 @@ pe_av_large = ModelMeta(
     embed_dim=1024,
     reference="https://huggingface.co/facebook/pe-av-large",
     **_PE_AV_COMMON,
-    output_dtypes=OutputDType.BF16,
 )

@@ -6,9 +6,9 @@ from mteb.models.model_implementations.bge_models import (
 )
 from mteb.models.model_implementations.e5_instruct import E5_MISTRAL_TRAINING_DATA
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType, PromptType
+from mteb.types import PromptType
 
-QZHOU_EMBEDDING_CITATION = """@misc{yu2025qzhouembeddingtechnicalreport,
+QZHOU_EMBEDDING_CITATION = """@misc{yu_qzhou-embedding_2025,
       title={QZhou-Embedding Technical Report},
       author={Peng Yu and En Xu and Bin Chen and Haibiao Chen and Yinfei Xu},
       year={2025},
@@ -61,7 +61,7 @@ QZhou_Embedding = ModelMeta(
     model_type=["dense"],
     languages=["eng-Latn", "zho-Hans"],
     open_weights=True,
-    revision="f1e6c03ee3882e7b9fa5cec91217715272e433b8",
+    revision="9b2eccf023325e047ffd3fe4aa34f135ab48a3d2",
     release_date="2025-08-24",
     n_parameters=7_070_619_136,
     n_embedding_parameters=544997376,
@@ -84,7 +84,6 @@ QZhou_Embedding = ModelMeta(
     # "FreedomIntelligence/Huatuo26M-Lite",
     # "infgrad/retrieval_data_llm",
     citation=QZHOU_EMBEDDING_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 QZhou_Embedding_Zh = ModelMeta(
@@ -113,5 +112,4 @@ QZhou_Embedding_Zh = ModelMeta(
     public_training_data=None,
     training_datasets=qzhou_zh_training_data,
     citation=QZHOU_EMBEDDING_CITATION,
-    output_dtypes=OutputDType.BF16,
 )

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import logging
 import os
+import sys
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
@@ -12,7 +14,7 @@ from rich.logging import RichHandler
 
 import mteb
 from mteb._requires_package import _requires_full_installation
-from mteb.cache import ResultCache
+from mteb.cache import LoadExperimentEnum, ResultCache
 from mteb.cli._display_tasks import _display_benchmarks, _display_tasks
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.evaluate import OverwriteStrategy
@@ -32,8 +34,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def run(args: argparse.Namespace) -> None:
-    """Run a model on a set of tasks."""
+def _parse_run_device(value: str) -> str:
+    """Parse ``mteb evaluate --device``.
+
+    Loaders expect a device string such as ``cpu`` or ``cuda:1``. A bare GPU
+    index is the historical form of this flag and selects ``cuda:<index>``.
+    """
+    if value.isdigit():
+        return f"cuda:{int(value)}"
+    return value
+
+
+def evaluate(args: argparse.Namespace) -> None:
+    """Evaluate a model on a set of tasks."""
     # set logging based on verbosity level
     _requires_full_installation("torch", "Running a model")
     import torch
@@ -106,7 +119,8 @@ def run(args: argparse.Namespace) -> None:
             DeprecationWarning,
             stacklevel=2,
         )
-        prediction_folder = args.output_folder
+        if prediction_folder is None:
+            prediction_folder = args.output_folder
 
     mteb.evaluate(
         model,
@@ -122,11 +136,6 @@ def run(args: argparse.Namespace) -> None:
 
 def _load_endpoint_model(args: argparse.Namespace) -> EncoderProtocol:
     """Create a wrapper for a model served by an OpenAI-compatible `/v1/embeddings` endpoint."""
-    if args.model is None:
-        raise ValueError(
-            "`--model` must be set to the name of the model served at `--openai-compatible-endpoint`."
-        )
-
     api_key = args.api_key or os.environ.get("OPENAI_API_KEY")
     if api_key is None:
         logger.info(
@@ -192,7 +201,7 @@ def _add_task_selection_args(parser: argparse.ArgumentParser) -> None:
         nargs="+",
         type=str,
         default=None,
-        help="List of task categories (s2s, p2p..) to be evaluated. If None the filter is not applied",
+        help="List of task categories (t2t, i2t..) to be evaluated. If None the filter is not applied",
     )
     parser.add_argument(
         "-t",
@@ -262,7 +271,7 @@ def _add_endpoint_args(parser: argparse.ArgumentParser) -> None:
         "--max-retries",
         type=int,
         default=3,
-        help="Maximum number of attempts for a failed request.",
+        help="Maximum number of retries for a failed request.",
     )
     group.add_argument(
         "--no-verify-ssl",
@@ -286,13 +295,18 @@ def _add_endpoint_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
-    parser = subparsers.add_parser("run", help="Run a model on a set of tasks")
+def _add_evaluate_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
+    parser = subparsers.add_parser(
+        "evaluate",
+        aliases=["run"],  # `run` is kept for backward compatibility
+        help="Evaluate a model on a set of tasks",
+    )
 
     parser.add_argument(
         "-m",
         "--model",
         type=str,
+        required=True,
         help="Model to use. Will prioritize model implementation in MTEB's model registry, but default to loading the model using sentence-transformers. "
         "With `--openai-compatible-endpoint`, the name of the served model.",
     )
@@ -301,7 +315,13 @@ def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     _add_benchmark_selection_args(parser)
 
     parser.add_argument(
-        "--device", type=int, default=None, help="Device to use for computation."
+        "--device",
+        type=_parse_run_device,
+        default=None,
+        help=(
+            "Device to use for computation, for example 'cpu', 'cuda', or 'cuda:1'. "
+            "A bare GPU index such as '0' is read as 'cuda:0'."
+        ),
     )
     parser.add_argument(
         "--output-folder",
@@ -388,7 +408,7 @@ def _add_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
     )
     _add_endpoint_args(parser)
 
-    parser.set_defaults(func=run)
+    parser.set_defaults(func=evaluate)
 
 
 def _submit_results(args: argparse.Namespace) -> None:
@@ -399,6 +419,7 @@ def _submit_results(args: argparse.Namespace) -> None:
         tasks=args.tasks,
         create_pr=args.create_pr,
         message=args.message,
+        load_experiments=args.load_experiments,
     )
 
 
@@ -428,8 +449,8 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
     parser.add_argument(
         "--output-folder",
         type=str,
-        default="results",  # same default as `mteb run`
-        help="Folder containing the results, i.e. the `--output-folder` used with `mteb run`.",
+        default="results",  # same default as `mteb evaluate`
+        help="Folder containing the results, i.e. the `--output-folder` used with `mteb evaluate`.",
     )
     parser.add_argument(
         "--create-pr",
@@ -443,6 +464,14 @@ def _add_submit_results_parser(subparsers: argparse._SubParsersAction[Any]) -> N
         type=str,
         default=None,
         help="Title of the commit and PR, e.g. 'Add ArguAna results for my-org/my-model'. If not set, a title listing the submitted models is used.",
+    )
+    parser.add_argument(
+        "--load-experiments",
+        type=str,
+        choices=[e.value for e in LoadExperimentEnum],
+        default=LoadExperimentEnum.NO_EXPERIMENTS.value,
+        help="Whether to also submit the results of experiments (runs with non-default model keyword arguments). "
+        "By default, only the results with default keyword arguments are submitted. Use `match_name` to submit all experiments of the models.",
     )
 
     parser.set_defaults(func=_submit_results)
@@ -481,6 +510,7 @@ def _create_meta(args: argparse.Namespace) -> None:
         existing_model_card_id_or_path=from_existing,
         results_cache=ResultCache(results_folder),
         output_path=output_path,
+        add_table_to_model_card=benchmarks is not None,
     )
 
 
@@ -490,6 +520,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
     parser.add_argument(
         "--model-name",
         type=str,
+        required=True,
         help="Name of the model",
     )
     parser.add_argument(
@@ -504,7 +535,7 @@ def _add_create_meta_parser(subparsers: argparse._SubParsersAction[Any]) -> None
         "--benchmarks",
         type=str,
         nargs="+",
-        help="Name of the benchmarks to use",
+        help="Benchmarks to add to the model card as a results table",
         required=False,
         default=None,
     )
@@ -581,8 +612,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
     # Import leaderboard module only when needed to avoid requiring leaderboard dependencies
     # for other CLI commands
     try:
-        import gradio as gr
-
         from mteb.leaderboard import get_leaderboard_app
     except ImportError as e:
         raise ImportError(
@@ -626,9 +655,6 @@ def _leaderboard(args: argparse.Namespace) -> None:
         server_name=args.host,
         server_port=args.port,
         share=args.share,
-        theme=gr.themes.Soft(
-            font=[gr.themes.GoogleFont("Roboto Mono"), "Arial", "sans-serif"],
-        ),
         head=head,
     )
 
@@ -738,7 +764,13 @@ def _add_mock_run_parser(subparsers: argparse._SubParsersAction[Any]) -> None:
         help="Revision of the model to be loaded.",
     )
     parser.add_argument(
-        "--device", type=str, default=None, help="Device to use for computation."
+        "--device",
+        type=_parse_run_device,
+        default=None,
+        help=(
+            "Device to use for computation, for example 'cpu', 'cuda', or 'cuda:1'. "
+            "A bare GPU index such as '0' is read as 'cuda:0'."
+        ),
     )
     parser.add_argument(
         "-v", "--verbosity", type=int, default=2, help="Verbosity level"
@@ -758,10 +790,15 @@ def build_cli() -> argparse.ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(
-        title="subcommands", description="valid subcommands", help="additional help"
+        title="subcommands",
+        description="valid subcommands",
+        help="additional help",
+        dest="command",
     )
+    # Without this, `mteb` with no subcommand parses and then crashes on args.func.
+    subparsers.required = True
 
-    _add_run_parser(subparsers)
+    _add_evaluate_parser(subparsers)
     _add_available_tasks_parser(subparsers)
     _add_available_benchmarks_parser(subparsers)
     _add_create_meta_parser(subparsers)
@@ -774,6 +811,10 @@ def build_cli() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Main entry point for the MTEB CLI."""
+    # On Windows, redirected output defaults to a legacy code page without e.g. the ✓ of `mock-run`.
+    if isinstance(sys.stdout, io.TextIOWrapper) and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors=sys.stdout.errors)
+
     logging.basicConfig(
         level=logging.WARNING,
         format="%(message)s",

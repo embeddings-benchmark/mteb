@@ -30,12 +30,12 @@ class AmazonCounterfactualClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of Amazon reviews
         domains=["Reviews", "Written"],
         task_subtypes=["Counterfactual Detection"],
-        license="cc-by-4.0",
+        license="cc-by-nc-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{oneill-etal-2021-wish,
+@inproceedings{oneill_wish_2021,
   address = {Online and Punta Cana, Dominican Republic},
   author = {O{'}Neill, James  and
 Rozenshtein, Polina  and

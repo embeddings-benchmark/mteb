@@ -30,10 +30,9 @@ logger = logging.getLogger(__name__)
 class AbsTaskAggregate(AbsTask):
     """Abstract class for aggregate tasks."""
 
-    metadata: AggregateTaskMetadata
+    metadata: AggregateTaskMetadata  # ty: ignore[incompatible-mutable-override]
     superseded_by: None | str = None
     hf_subset = "default"  # since there is no subset we use the "default" naming scheme
-    _eval_splits: list[str] | None = None
 
     def __init__(self, **kwargs: Any):
         super().__init__(**kwargs)
@@ -109,7 +108,9 @@ class AbsTaskAggregate(AbsTask):
         Returns:
             A TaskResult object for the aggregate task.
         """
-        eval_times = [tr.evaluation_time for tr in task_results if tr.evaluation_time]
+        eval_times = [
+            tr.evaluation_time for tr in task_results if tr.evaluation_time is not None
+        ]
         if len(eval_times) != len(task_results):
             logger.info(
                 f"Loaded results does not include runtime. Therefore evaluation of {self.metadata.name} "
@@ -120,7 +121,9 @@ class AbsTaskAggregate(AbsTask):
             eval_time = sum(eval_times)
 
         kg_co2_emissions_ = [
-            tr.kg_co2_emissions for tr in task_results if tr.kg_co2_emissions
+            tr.kg_co2_emissions
+            for tr in task_results
+            if tr.kg_co2_emissions is not None
         ]
         if len(kg_co2_emissions_) != len(task_results):
             logger.info(

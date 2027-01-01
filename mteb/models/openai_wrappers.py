@@ -5,21 +5,21 @@ OpenAI-compatible APIs (such as vLLM servers, OpenAI, or other compatible server
 
 Classes:
     OpenAIBaseWrapper: Base class with shared HTTP connection logic
-    OpenAIAPIEncodeWrapper: Wrapper for embedding models using /v1/embeddings endpoint
-    OpenAIAPIRerankWrapper: Wrapper for reranking models using /v1/rerank endpoint
+    OpenAIAPIEncodeWrapper: Wrapper for embedding models using the /embeddings endpoint
+    OpenAIAPIRerankWrapper: Wrapper for reranking models using the /rerank endpoint
     OpenAIAPITokenEmbedWrapper: Wrapper for ColBERT-style multi-vector (late interaction) retrieval models using the /pooling endpoint
 
 Examples:
     Embeddings with vLLM:
         >>> from mteb.models import OpenAIAPIEncodeWrapper
         >>> wrapper = OpenAIAPIEncodeWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="BAAI/bge-small-en-v1.5"
         ... )
 
     Multimodal embeddings with vLLM:
         >>> wrapper = OpenAIAPIEncodeWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="Qwen/Qwen3-VL-Embedding-2B",
         ...     modalities=["text", "image"],
         ... )
@@ -27,14 +27,14 @@ Examples:
     Reranking with vLLM:
         >>> from mteb.models import OpenAIAPIRerankWrapper
         >>> wrapper = OpenAIAPIRerankWrapper(
-        ...     endpoint_url="http://localhost:8001",
+        ...     endpoint_url="http://localhost:8001/v1",
         ...     model_name="BAAI/bge-reranker-v2-m3"
         ... )
 
     ColBERT-style multi-vector (late interaction) retrieval with vLLM:
         >>> from mteb.models import OpenAIAPITokenEmbedWrapper
         >>> wrapper = OpenAIAPITokenEmbedWrapper(
-        ...     endpoint_url="http://localhost:8000",
+        ...     endpoint_url="http://localhost:8000/v1",
         ...     model_name="BAAI/bge-m3",
         ... )
 
@@ -49,9 +49,9 @@ Examples:
 from __future__ import annotations
 
 import base64
-import heapq
 import io
 import logging
+import time
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -59,12 +59,14 @@ import requests
 from tqdm.auto import tqdm
 
 from mteb._create_dataloaders import create_dataloader
-from mteb.models.abs_encoder import AbsEncoder, get_prompt
+from mteb._ranking import rank_documents
+from mteb.models.abs_encoder import AbsEncoder, _get_prompt_prefix, get_prompt
 from mteb.models.model_meta import ModelMeta, ScoringFunction
+from mteb.models.sentence_transformer_wrapper import _setup_modality_collator
 from mteb.types import PromptType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     import torch
     from numpy.typing import NDArray
@@ -239,33 +241,53 @@ def _build_content_parts(
 
 def _collect_multimodal_items(
     inputs: DataLoader[BatchedInput],
+    supported_modalities: Sequence[Modalities] | None = None,
 ) -> list[MultimodalItem]:
     """Collect (text, image, audio, video) tuples from a batch, preserving order.
 
     `inputs`' collate function must already resolve raw "audio"/"video"
     dataset columns into usable arrays/tensors (see
-    `OpenAIBaseWrapper._configure_collate_fn`) before this is called.
+    `OpenAIBaseWrapper._configure_collate_fn`) before this is called. When
+    `supported_modalities` is provided, columns outside it are omitted.
     """
+    allowed = set(supported_modalities) if supported_modalities is not None else None
     items: list[MultimodalItem] = []
     for batch in inputs:
-        batch_texts = batch.get("text")
-        batch_images = batch.get("image")
-        batch_audios = batch.get("audio")
-        batch_videos = batch.get("video")
-        n = next(
-            len(values)
+        batch_texts = (
+            batch.get("text") if allowed is None or "text" in allowed else None
+        )
+        batch_images = (
+            batch.get("image") if allowed is None or "image" in allowed else None
+        )
+        batch_audios = (
+            batch.get("audio") if allowed is None or "audio" in allowed else None
+        )
+        batch_videos = (
+            batch.get("video") if allowed is None or "video" in allowed else None
+        )
+        present = [
+            values
             for values in (batch_videos, batch_audios, batch_images, batch_texts)
             if values is not None
-        )
-        for i in range(n):
-            items.append(
-                (
-                    batch_texts[i] if batch_texts is not None else None,
-                    batch_images[i] if batch_images is not None else None,
-                    batch_audios[i] if batch_audios is not None else None,
-                    batch_videos[i] if batch_videos is not None else None,
-                )
+        ]
+        if not present:
+            raise ValueError(
+                f"Batch has none of the supported modalities {supported_modalities!r}; "
+                f"got columns {list(batch.keys())!r}."
             )
+        n = len(present[0])
+        for i in range(n):
+            item: MultimodalItem = (
+                batch_texts[i] if batch_texts is not None else None,
+                batch_images[i] if batch_images is not None else None,
+                batch_audios[i] if batch_audios is not None else None,
+                batch_videos[i] if batch_videos is not None else None,
+            )
+            if all(value is None for value in item):
+                raise ValueError(
+                    f"Row {len(items)} has none of the supported modalities {supported_modalities!r}."
+                )
+            items.append(item)
     return items
 
 
@@ -293,14 +315,14 @@ class OpenAIBaseWrapper:
     Provides shared HTTP connection, retry logic, and error handling.
 
     Args:
-        endpoint_url: Base URL of the OpenAI-compatible server, e.g.
-            `http://localhost:8000`. A trailing `/v1` (as in
-            `https://api.openai.com/v1`) is stripped, since the wrapper adds it
-            to each request.
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
         timeout: Request timeout in seconds
-        max_retries: Maximum number of retries for failed requests
+        max_retries: Maximum number of retries for failed requests.
+            Connection errors, timeouts, 429 and 5xx responses are retried with
+            exponential backoff.
         verify_ssl: Whether to verify SSL certificates
         modalities: Modalities supported by the served model; pass a subset
             (e.g. `["text"]`) if the served model is text-only, so
@@ -336,9 +358,11 @@ class OpenAIBaseWrapper:
         target_sampling_rate: int | None = None,
         max_samples: int | None = None,
     ):
-        self.endpoint_url = endpoint_url.rstrip("/").removesuffix("/v1")
+        if max_retries < 0:
+            raise ValueError(f"max_retries must be >= 0, got {max_retries}")
+        self.endpoint_url = endpoint_url.rstrip("/")
         self.model_name = model_name
-        self.api_key = api_key
+        self.api_key = api_key.strip() if api_key else None
         self.timeout = timeout
         self.max_retries = max_retries
         self.verify_ssl = verify_ssl
@@ -357,8 +381,16 @@ class OpenAIBaseWrapper:
             }
         )
 
+    @property
+    def _supported_modalities(self) -> list[Modalities] | None:
+        return (
+            self.mteb_model_meta.modalities
+            if self.mteb_model_meta is not None
+            else None
+        )
+
     def _configure_collate_fn(self, inputs: DataLoader[BatchedInput]) -> None:
-        """Attach VideoCollator/AudioCollator to `inputs` if applicable.
+        """Attach VideoCollator/AudioCollator to `inputs` for supported modalities.
 
         Raw "video"/"audio" dataset columns need decoding/resampling into
         usable tensors/arrays before batching (`create_dataloader` does not
@@ -371,40 +403,50 @@ class OpenAIBaseWrapper:
         features = getattr(getattr(inputs, "dataset", None), "features", None)
         if features is None:
             return
-        has_video = "video" in features
-        has_audio = "audio" in features
+        _setup_modality_collator(
+            inputs,
+            supported_modalities=self._supported_modalities,
+            fps=self.fps,
+            max_frames=self.max_frames,
+            num_frames=self.num_frames,
+            target_sampling_rate=self.target_sampling_rate,
+            max_samples=self.max_samples,
+        )
 
-        if has_video:
-            from mteb.models.modality_collators import VideoCollator
-
-            inputs.collate_fn = VideoCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                fps=self.fps,
-                max_frames=self.max_frames,
-                num_frames=self.num_frames,
-                max_samples=self.max_samples,
-            )
-        elif has_audio:
-            from mteb.models.modality_collators import AudioCollator
-
-            inputs.collate_fn = AudioCollator(
-                target_sampling_rate=self.target_sampling_rate or 16000,
-                max_samples=self.max_samples,
-            )
-
-    def _headers(self) -> dict[str, str]:
-        """Headers sent with every request, including the API key if set."""
-        headers = {"Content-Type": "application/json"}
+    def _get_auth_headers(self) -> dict[str, str]:
+        """Return Authorization headers when an API key is configured."""
         if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-        return headers
+            return {"Authorization": f"Bearer {self.api_key}"}
+        return {}
 
-    def _make_request(self, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
+    @staticmethod
+    def _retry_delay(attempt: int, response: requests.Response | None) -> float:
+        """Seconds to wait before the next attempt.
+
+        Exponential backoff, extended to the server's `Retry-After` (in seconds)
+        if that is longer. Never more than 60 seconds.
+        """
+        delay = min(2.0**attempt, 60.0)
+        if response is not None and response.status_code == 429:
+            try:
+                retry_after = float(response.headers.get("Retry-After", 0))
+            except ValueError:  # the HTTP-date form is not supported
+                return delay
+            delay = max(delay, min(retry_after, 60.0))
+        return delay
+
+    def _make_request(
+        self,
+        endpoint: str,
+        payload: dict[str, Any],
+        base_url: str | None = None,
+    ) -> dict[str, Any]:
         """Make an HTTP POST request with retry logic.
 
         Args:
-            endpoint: API endpoint path (e.g., "/v1/embeddings")
+            endpoint: API endpoint path (e.g., "/embeddings")
             payload: JSON payload to send
+            base_url: URL to prepend to `endpoint`. Defaults to `endpoint_url`.
 
         Returns:
             JSON response from the server
@@ -412,12 +454,14 @@ class OpenAIBaseWrapper:
         Raises:
             RuntimeError: If all retries fail
         """
-        for attempt in range(self.max_retries):
+        headers = {"Content-Type": "application/json", **self._get_auth_headers()}
+
+        for attempt in range(self.max_retries + 1):
             try:
                 response = requests.post(
-                    f"{self.endpoint_url}{endpoint}",
+                    f"{base_url or self.endpoint_url}{endpoint}",
                     json=payload,
-                    headers=self._headers(),
+                    headers=headers,
                     timeout=self.timeout,
                     verify=self.verify_ssl,
                 )
@@ -426,8 +470,9 @@ class OpenAIBaseWrapper:
                 # malformed payload, or `messages` sent to a model with no
                 # chat template) - retrying an identical request won't
                 # help, so fail immediately with the server's error body,
-                # which usually explains why.
-                if 400 <= response.status_code < 500:
+                # which usually explains why. The exception is 429 (rate
+                # limiting), which is retried.
+                if 400 <= response.status_code < 500 and response.status_code != 429:
                     raise RuntimeError(
                         f"Server rejected request to {endpoint} "
                         f"({response.status_code}): {response.text[:2000]}"
@@ -437,20 +482,14 @@ class OpenAIBaseWrapper:
                 json_response: dict[str, Any] = response.json()
                 return json_response
 
-            except requests.exceptions.Timeout:
-                if attempt < self.max_retries - 1:
-                    logger.warning(
-                        f"Request timeout (attempt {attempt + 1}/{self.max_retries}). "
-                        f"Retrying..."
-                    )
-                    continue
-                raise
             except requests.exceptions.RequestException as e:
-                if attempt < self.max_retries - 1:
+                if attempt < self.max_retries:
+                    delay = self._retry_delay(attempt, e.response)
                     logger.warning(
-                        f"Request failed (attempt {attempt + 1}/{self.max_retries}): "
-                        f"{e}. Retrying..."
+                        f"Request failed (attempt {attempt + 1}/{self.max_retries + 1}): "
+                        f"{e}. Retrying in {delay:g}s..."
                     )
+                    time.sleep(delay)
                     continue
                 raise RuntimeError(f"Failed to get response from server: {e}") from e
 
@@ -461,8 +500,8 @@ class OpenAIBaseWrapper:
         """Verify that the server is reachable and get model info."""
         try:
             response = requests.get(
-                f"{self.endpoint_url}/v1/models",
-                headers=self._headers(),
+                f"{self.endpoint_url}/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
@@ -482,8 +521,14 @@ class OpenAIBaseWrapper:
             logger.info(f"Successfully connected to server. Model: {self.model_name}")
 
         except Exception as e:
+            hint = ""
+            if not self.endpoint_url.endswith("/v1"):
+                hint = (
+                    ". endpoint_url must include the API version prefix, "
+                    f"e.g. '{self.endpoint_url}/v1'."
+                )
             raise ConnectionError(
-                f"Failed to connect to server at {self.endpoint_url}: {e}"
+                f"Failed to connect to server at {self.endpoint_url}: {e}{hint}"
             ) from e
 
 
@@ -491,7 +536,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
     """OpenAI-compatible API wrapper for MTEB embedding benchmarks.
 
     This wrapper communicates with embedding models served via OpenAI-compatible
-    HTTP APIs using the /v1/embeddings endpoint. When a batch contains image,
+    HTTP APIs using the /embeddings endpoint. When a batch contains image,
     audio, or video content, it switches to vLLM's Chat Embeddings API (a
     `messages` field on the same endpoint) to embed that content together with
     text, following https://docs.vllm.ai/en/latest/examples/pooling/embed/.
@@ -515,11 +560,18 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
     content still requires `messages` and a chat-capable model).
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        prompt_dict: A dictionary mapping task names to prompt strings
-        use_instructions: Whether to use instructions from the prompt_dict
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is
+            a task name, a task type, a prompt type, or
+            `"{task_name_or_type}-{prompt_type}"` (see
+            `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
+            `KeyError`.
+        use_instructions: Whether to format the prompts with
+            `instruction_template`. Tasks without a matching key in
+            `prompt_dict` then use their own prompt.
         instruction_template: A template or callable to format instructions
         apply_instruction_to_documents: Whether to apply instructions to
             documents (passages).
@@ -587,7 +639,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         )
 
         # Embedding-specific attributes
-        self.prompts_dict = prompt_dict
+        self.prompts_dict = self.validate_task_to_prompt_name(prompt_dict)
         self.use_instructions = use_instructions
         self.instruction_template = instruction_template
         self.apply_instruction_to_passages = apply_instruction_to_documents
@@ -619,8 +671,8 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
 
         try:
             response = requests.get(
-                f"{self.endpoint_url}/v1/models",
-                headers=self._headers(),
+                f"{self.endpoint_url}/models",
+                headers=self._get_auth_headers(),
                 timeout=10,
                 verify=self.verify_ssl,
             )
@@ -663,7 +715,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         if self.max_length:
             payload["truncate_prompt_tokens"] = self.max_length
 
-        result = self._make_request("/v1/embeddings", payload)
+        result = self._make_request("/embeddings", payload)
 
         # Extract embeddings, keyed by index since the server may return
         # them out of order.
@@ -720,7 +772,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         if self.max_length:
             payload["truncate_prompt_tokens"] = self.max_length
 
-        result = self._make_request("/v1/embeddings", payload)
+        result = self._make_request("/embeddings", payload)
 
         embeddings_by_index = {
             item["index"]: item["embedding"] for item in result["data"]
@@ -788,38 +840,33 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         Returns:
             The encoded sentences as embeddings
         """
-        # Determine prompt to use
-        prompt = ""
-        if self.use_instructions and self.prompts_dict is not None:
-            prompt = self.get_task_instruction(task_metadata, prompt_type)
-        elif self.prompts_dict is not None:
-            prompt_name = self.get_prompt_name(task_metadata, prompt_type)
-            if prompt_name is not None:
-                prompt = self.prompts_dict.get(prompt_name, "")
-
-        # Skip instruction for documents if configured
-        if (
-            self.use_instructions
-            and self.apply_instruction_to_passages is False
-            and prompt_type == PromptType.document
-        ):
-            logger.info(f"No instruction used, because prompt type = {prompt_type}")
-            prompt = ""
-        elif prompt:
+        prompt = _get_prompt_prefix(
+            self,
+            task_metadata,
+            prompt_type,
+            use_instructions=self.use_instructions,
+            apply_instruction_to_documents=self.apply_instruction_to_passages,
+        )
+        if prompt:
             logger.info(
-                f"Using instruction: '{prompt}' for task: '{task_metadata.name}' "
-                f"prompt type: '{prompt_type}'"
+                f"Using prompt '{prompt}' for task '{task_metadata.name}', "
+                f"prompt type '{prompt_type}'"
             )
 
         # Resolve raw "video"/"audio" dataset columns, then collect
         # (text, image, audio, video) tuples from batches, preserving order.
         self._configure_collate_fn(inputs)
-        items = _collect_multimodal_items(inputs)
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
+        )
 
         use_chat_template = self.use_chat_template
         if use_chat_template is None:
+            # only count the modalities that are sent, see `_collect_multimodal_items`
+            supported_modalities = self._supported_modalities or []
             use_chat_template = any(
-                modality != "text" for modality in task_metadata.modalities
+                modality != "text" and modality in supported_modalities
+                for modality in task_metadata.modalities
             )
 
         if use_chat_template or any(
@@ -860,7 +907,7 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
     """OpenAI-compatible API wrapper for MTEB reranking benchmarks.
 
     This wrapper communicates with reranking models served via OpenAI-compatible
-    HTTP APIs using the /v1/rerank endpoint. Queries or documents that carry
+    HTTP APIs using the /rerank endpoint. Queries or documents that carry
     an image or video are sent as `{"content": [...]}` blocks containing
     `image_url`/`video_url`/`text` parts, matching the multimodal rerank
     request shape documented in
@@ -872,7 +919,8 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
     `OpenAIAPIEncodeWrapper`/`OpenAIAPITokenEmbedWrapper`.
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the reranking model to use
         api_key: Optional API key for authentication
         timeout: Request timeout in seconds
@@ -937,7 +985,11 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
             top_k: Optional number of top results to return
 
         Returns:
-            Array of relevance scores in the same order as input documents
+            Array of relevance scores in the same order as input documents.
+            Documents outside `top_k` get a score of 0.
+
+        Raises:
+            RuntimeError: If the server returns fewer scores than requested
         """
         payload: dict[str, Any] = {
             "model": self.model_name,
@@ -948,15 +1000,23 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
         if top_k is not None:
             payload["top_n"] = top_k
 
-        result = self._make_request("/v1/rerank", payload)
+        result = self._make_request("/rerank", payload)
 
-        # Extract scores in original document order
-        # The API returns documents sorted by relevance, so we need to reorder
-        scores = [0.0] * len(documents)
-        for item in result["results"]:
-            original_index = item["index"]
-            scores[original_index] = item["relevance_score"]
+        # The API returns documents sorted by relevance, so key them by index
+        scores_by_index = {
+            item["index"]: item["relevance_score"] for item in result["results"]
+        }
 
+        expected = len(documents) if top_k is None else min(top_k, len(documents))
+        received = sum(i in scores_by_index for i in range(len(documents)))
+        if received < expected:
+            raise RuntimeError(
+                f"Incomplete rerank output from server: expected {expected} "
+                f"scores, got {received}."
+            )
+
+        # Restore the original document order
+        scores = [scores_by_index.get(i, 0.0) for i in range(len(documents))]
         return np.array(scores, dtype=np.float32)
 
     @staticmethod
@@ -1013,8 +1073,12 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
         # images/video); resolve raw "video" columns first.
         self._configure_collate_fn(inputs1)
         self._configure_collate_fn(inputs2)
-        query_items = _collect_multimodal_items(inputs1)
-        document_items = _collect_multimodal_items(inputs2)
+        query_items = _collect_multimodal_items(
+            inputs1, supported_modalities=self._supported_modalities
+        )
+        document_items = _collect_multimodal_items(
+            inputs2, supported_modalities=self._supported_modalities
+        )
 
         # Handle empty input
         if not query_items and not document_items:
@@ -1111,7 +1175,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
 
     Image, audio, and video items are sent one request at a time via the Chat
     Pooling API (a `messages` field on `/pooling`), following
-    `colqwen3_token_embed_online.py`; unlike `/v1/embeddings`, vLLM's
+    `colqwen3_token_embed_online.py`; unlike `/embeddings`, vLLM's
     `/pooling` endpoint does not support batching multiple chat conversations
     into a single request. `messages` is rendered through the model's chat
     template, so it only works with chat-template-capable (typically
@@ -1126,10 +1190,15 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
     `av` package).
 
     Args:
-        endpoint_url: URL of the OpenAI-compatible server
+        endpoint_url: Base URL of the OpenAI-compatible API, including the
+            version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        prompt_dict: A dictionary mapping task names to prompt strings
+        prompt_dict: A dictionary mapping prompt keys to prompt strings. A key is
+            a task name, a task type, a prompt type, or
+            `"{task_name_or_type}-{prompt_type}"` (see
+            `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
+            `KeyError`.
         timeout: Request timeout in seconds
         max_retries: Maximum number of retries for failed requests
         verify_ssl: Whether to verify SSL certificates
@@ -1184,11 +1253,11 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             target_sampling_rate=target_sampling_rate,
             max_samples=max_samples,
         )
-        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]
+        self.mteb_model_meta = self.mteb_model_meta.model_copy(  # type: ignore[union-attr]  # ty: ignore[missing-union-attribute]
             update={"similarity_fn_name": ScoringFunction.MAX_SIM}
         )
 
-        self.prompt_dict = prompt_dict
+        self.prompt_dict = AbsEncoder.validate_task_to_prompt_name(prompt_dict)
         self.use_chat_template = use_chat_template
         self._corpus_ids: list[str] | None = None
         self._corpus_embeddings: list[NDArray[np.floating]] | None = None
@@ -1201,7 +1270,9 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
 
         Returns per-item multi-vector (token-level) embeddings.
         """
-        result = self._make_request("/pooling", payload)
+        # vLLM serves /pooling on the server root, not under /v1
+        server_root = self.endpoint_url.removesuffix("/v1")
+        result = self._make_request("/pooling", payload, base_url=server_root)
 
         embeddings_by_index = {
             item["index"]: np.array(item["data"], dtype=np.float32)
@@ -1292,7 +1363,9 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             )
 
         self._configure_collate_fn(inputs)
-        items = _collect_multimodal_items(inputs)
+        items = _collect_multimodal_items(
+            inputs, supported_modalities=self._supported_modalities
+        )
 
         if self.use_chat_template:
             embeddings = []
@@ -1349,6 +1422,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         hf_subset: str,
         encode_kwargs: EncodeKwargs,
         num_proc: int | None,
+        document_prompt_type: PromptType | None = PromptType.document,
         **kwargs: Any,
     ) -> None:
         """Encode the corpus into multi-vector embeddings and keep them in memory.
@@ -1360,6 +1434,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             hf_subset: Subset of current task.
             encode_kwargs: Additional arguments to pass to `_encode`.
             num_proc: Number of processes to use for dataloading.
+            document_prompt_type: Prompt type passed to the model when encoding the documents.
             **kwargs: Additional arguments. Currently unused.
         """
         documents_loader = create_dataloader(
@@ -1375,7 +1450,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.document,
+            prompt_type=document_prompt_type,
             **encode_kwargs,
         )
 
@@ -1390,6 +1465,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
         encode_kwargs: EncodeKwargs,
         top_ranked: TopRankedDocumentsType | None = None,
         num_proc: int | None,
+        query_prompt_type: PromptType | None = PromptType.query,
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Score queries against the indexed corpus using brute-force MaxSim.
@@ -1405,6 +1481,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
                 these candidate document IDs per query instead of the full
                 indexed corpus.
             num_proc: Number of processes to use for dataloading.
+            query_prompt_type: Prompt type passed to the model when encoding the queries.
             **kwargs: Additional arguments. Currently unused.
 
         Returns:
@@ -1425,10 +1502,10 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             task_metadata=task_metadata,
             hf_split=hf_split,
             hf_subset=hf_subset,
-            prompt_type=PromptType.query,
+            prompt_type=query_prompt_type,
             **encode_kwargs,
         )
-        query_ids = [row["id"] for row in queries]
+        query_ids = list(queries["id"])
 
         doc_id_to_idx = {doc_id: idx for idx, doc_id in enumerate(self._corpus_ids)}
 
@@ -1449,9 +1526,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             ]
             scores = _max_sim_scores(query_embedding, candidate_embeddings)
 
-            top_items = heapq.nlargest(
-                top_k, zip(candidate_ids, scores, strict=True), key=lambda item: item[1]
-            )
+            top_items = rank_documents(zip(candidate_ids, scores, strict=True), top_k)
             results[query_id] = dict(top_items)
 
         return results

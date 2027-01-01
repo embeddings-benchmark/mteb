@@ -12,7 +12,7 @@ class HUMEWikiCitiesClustering(AbsTaskClusteringLegacy):
             "revision": "5c46af681d2dfa6d3ee373b7ccb4f153e1b72792",
         },
         type="Clustering",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
@@ -24,6 +24,6 @@ class HUMEWikiCitiesClustering(AbsTaskClusteringLegacy):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         adapted_from=["WikiCitiesClustering"],
+        bibtex_citation=None,
     )

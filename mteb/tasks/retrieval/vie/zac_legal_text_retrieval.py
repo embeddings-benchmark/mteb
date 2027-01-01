@@ -20,12 +20,12 @@ class ZacLegalTextRetrieval(AbsTaskRetrieval):
         date=("2025-03-16", "2025-03-16"),
         domains=["Legal"],
         task_subtypes=["Article retrieval"],
-        license="mit",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{10.1007/978-981-95-1746-6_17,
+@inproceedings{pham_gn-trvn_2026,
   address = {Singapore},
   author = {Pham, Bao Loc
 and Hoang, Quoc Viet

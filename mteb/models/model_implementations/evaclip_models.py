@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
-EVA_CLIP_CITATION = """@article{EVA-CLIP,
+EVA_CLIP_CITATION = """@article{sun_eva-clip_2023,
       title={EVA-CLIP: Improved Training Techniques for CLIP at Scale},
       author={Sun, Quan and Fang, Yuxin and Wu, Ledell and Wang, Xinlong and Cao, Yue},
       journal={arXiv preprint arXiv:2303.15389},
@@ -56,11 +56,13 @@ def evaclip_loader(model_name: str, **kwargs: Any) -> EncoderProtocol:
             self.model_name = model_name
             self.device = device
             pretrained = "eva_clip"  # or "/path/to/EVA02_CLIP_B_psz16_s8B.pt"
+            # eva_clip names its configs without the organization
+            eva_name = model_name.rsplit("/", maxsplit=1)[-1]
             self.model, _, self.img_preprocess = create_model_and_transforms(
-                model_name, pretrained, force_custom_clip=True, device=device
+                eva_name, pretrained, force_custom_clip=True, device=device
             )
             self.model.eval()
-            self.tokenizer = get_tokenizer(model_name)
+            self.tokenizer = get_tokenizer(eva_name)
 
         def get_text_embeddings(
             self,

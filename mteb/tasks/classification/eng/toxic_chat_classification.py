@@ -23,12 +23,12 @@ class ToxicChatClassification(AbsTaskClassification):
         date=("2023-10-26", "2024-01-31"),
         domains=["Constructed", "Written"],
         task_subtypes=["Sentiment/Hate speech"],
-        license="cc-by-4.0",
+        license="cc-by-nc-4.0",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{lin2023toxicchat,
+@inproceedings{lin_toxicchat_2023,
   address = {Singapore},
   author = {Lin, Zi and Wang, Zihan and Tong, Yongqi and Wang, Yangkun and Guo, Yuxin and Wang, Yujia and Shang, Jingbo},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2023},
@@ -89,7 +89,7 @@ class ToxicChatClassificationV2(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{lin2023toxicchat,
+@inproceedings{lin_toxicchat_2023,
   address = {Singapore},
   author = {Lin, Zi and Wang, Zihan and Tong, Yongqi and Wang, Yangkun and Guo, Yuxin and Wang, Yujia and Shang, Jingbo},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2023},

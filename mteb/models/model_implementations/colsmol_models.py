@@ -60,7 +60,7 @@ colsmol_256m = ModelMeta(
     memory_usage_mb=800,
     max_tokens=8192,
     embed_dim=128,
-    license="apache-2.0",
+    license="mit",
     open_weights=True,
     public_training_code="https://github.com/illuin-tech/colpali",
     public_training_data="https://huggingface.co/datasets/vidore/colpali_train_set",
@@ -70,8 +70,8 @@ colsmol_256m = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.FLOAT16,
+    # colpali_engine needs torch<2.14, which has no Python 3.15 wheels
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )
 
 colsmol_500m = ModelMeta(
@@ -90,7 +90,7 @@ colsmol_500m = ModelMeta(
     memory_usage_mb=1200,
     max_tokens=8192,
     embed_dim=128,
-    license="apache-2.0",
+    license="mit",
     open_weights=True,
     public_training_code="https://github.com/illuin-tech/colpali",
     public_training_data="https://huggingface.co/datasets/vidore/colpali_train_set",
@@ -100,6 +100,5 @@ colsmol_500m = ModelMeta(
     use_instructions=True,
     training_datasets=COLPALI_TRAINING_DATA,
     citation=COLPALI_CITATION,
-    extra_requirements_groups=["colpali_engine"],
-    output_dtypes=OutputDType.FLOAT16,
+    extra_requirements_groups=["colpali_engine>=0.3.12; python_version < '3.15'"],
 )

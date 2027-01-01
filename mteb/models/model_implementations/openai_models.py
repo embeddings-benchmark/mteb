@@ -68,7 +68,7 @@ class OpenAIModel(AbsEncoder):
         Returns:
             The truncated string.
         """
-        truncated_sentence = self._encoding.encode(text)[: self._max_tokens]
+        truncated_sentence = self._encoding.encode_ordinary(text)[: self._max_tokens]
         return self._encoding.decode(truncated_sentence)
 
     def encode(
@@ -91,7 +91,7 @@ class OpenAIModel(AbsEncoder):
         )
         trimmed_sentences = []
         for sentence in no_empty_sent:
-            encoded_sentence = self._encoding.encode(sentence)
+            encoded_sentence = self._encoding.encode_ordinary(sentence)
             if len(encoded_sentence) > self._max_tokens:
                 truncated_sentence = self.truncate_text_tokens(sentence)
                 trimmed_sentences.append(truncated_sentence)
@@ -186,7 +186,7 @@ text_embedding_3_small = ModelMeta(
     public_training_code=None,
     public_training_data=None,  # assumed
     training_datasets=None,
-    extra_requirements_groups=["openai"],
+    extra_requirements_groups=["openai>=1.41.0", "tiktoken>=0.8.0"],
 )
 text_embedding_3_large = ModelMeta(
     name="openai/text-embedding-3-large",
@@ -213,7 +213,7 @@ text_embedding_3_large = ModelMeta(
     training_datasets=None,
     license=None,
     similarity_fn_name=None,
-    extra_requirements_groups=["openai"],
+    extra_requirements_groups=["openai>=1.41.0", "tiktoken>=0.8.0"],
 )
 text_embedding_ada_002 = ModelMeta(
     name="openai/text-embedding-ada-002",
@@ -240,7 +240,7 @@ text_embedding_ada_002 = ModelMeta(
     training_datasets=None,
     license=None,
     similarity_fn_name=None,
-    extra_requirements_groups=["openai"],
+    extra_requirements_groups=["openai>=1.41.0", "tiktoken>=0.8.0"],
 )
 
 text_embedding_3_small_512 = ModelMeta(
@@ -269,7 +269,7 @@ text_embedding_3_small_512 = ModelMeta(
     public_training_code=None,
     public_training_data=None,  # assumed
     training_datasets=None,
-    extra_requirements_groups=["openai"],
+    extra_requirements_groups=["openai>=1.41.0", "tiktoken>=0.8.0"],
 )
 
 text_embedding_3_large_512 = ModelMeta(
@@ -298,5 +298,5 @@ text_embedding_3_large_512 = ModelMeta(
     training_datasets=None,
     license=None,
     similarity_fn_name=None,
-    extra_requirements_groups=["openai"],
+    extra_requirements_groups=["openai>=1.41.0", "tiktoken>=0.8.0"],
 )

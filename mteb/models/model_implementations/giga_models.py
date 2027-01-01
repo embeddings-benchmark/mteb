@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
-from mteb.types import OutputDType
 
 GIGA_task_prompts = {
     "TERRa": "Given a premise, retrieve a hypothesis that is entailed by the premise",
@@ -202,6 +201,10 @@ GIGA_task_prompts = {
         "query": "Given a medical query, retrieve documents that answer the query",
         "document": "",
     },
+    "TRECCOVIDHardNegatives": {
+        "query": "Given a medical query, retrieve documents that answer the query",
+        "document": "",
+    },
     "Touche2020": {
         "query": "Given a question, retrieve detailed and persuasive arguments that answer the question",
         "document": "",
@@ -374,6 +377,10 @@ GIGA_task_prompts = {
         "query": "Given a question on COVID-19, retrieve news articles that answer the question",
         "document": "",
     },
+    "CovidRetrievalHardNegatives": {
+        "query": "Given a question on COVID-19, retrieve news articles that answer the question",
+        "document": "",
+    },
     "Core17InstructionRetrieval": {
         "query": "Retrieval the relevant passage for the given query with conditions",
         "document": "",
@@ -464,7 +471,6 @@ giga_embeddings_480m = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 giga_embeddings_3b = ModelMeta(
@@ -499,7 +505,6 @@ giga_embeddings_3b = ModelMeta(
     model_type=["dense"],
     citation=None,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 giga_embeddings_10b_a1_8b = ModelMeta(
@@ -530,10 +535,10 @@ giga_embeddings_10b_a1_8b = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=True,
     training_datasets=None,
-    adapted_from="https://huggingface.co/ai-sage/GigaChat3-10B-A1.8B-base",
+    adapted_from="ai-sage/GigaChat3-10B-A1.8B-base",
     modalities=["text"],
     model_type=["dense"],
     citation=None,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["transformers>=5.13,<5.20"],
 )

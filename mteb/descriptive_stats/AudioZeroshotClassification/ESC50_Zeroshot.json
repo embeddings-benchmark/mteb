@@ -1,10 +1,22 @@
 {
     "train": {
-        "num_samples": 2000,
-        "number_of_characters": null,
-        "text_statistics": null,
-        "image_statistics": null,
-        "audio_statistics": {
+        "num_samples": 2050,
+        "num_queries": 2000,
+        "num_documents": 50,
+        "number_of_characters": 1402,
+        "documents_text_statistics": {
+            "total_text_length": 1402,
+            "min_text_length": 22,
+            "average_text_length": 28.04,
+            "max_text_length": 35,
+            "unique_texts": 50
+        },
+        "documents_image_statistics": null,
+        "documents_audio_statistics": null,
+        "documents_video_statistics": null,
+        "queries_text_statistics": null,
+        "queries_image_statistics": null,
+        "queries_audio_statistics": {
             "total_duration_seconds": 10000.0,
             "min_duration_seconds": 5.0,
             "average_duration_seconds": 5.0,
@@ -15,170 +27,17 @@
                 "44100": 2000
             }
         },
-        "label_statistics": {
-            "min_labels_per_text": 1,
-            "average_label_per_text": 1.0,
-            "max_labels_per_text": 1,
-            "unique_labels": 50,
-            "labels": {
-                "0": {
-                    "count": 40
-                },
-                "14": {
-                    "count": 40
-                },
-                "36": {
-                    "count": 40
-                },
-                "19": {
-                    "count": 40
-                },
-                "30": {
-                    "count": 40
-                },
-                "34": {
-                    "count": 40
-                },
-                "9": {
-                    "count": 40
-                },
-                "22": {
-                    "count": 40
-                },
-                "48": {
-                    "count": 40
-                },
-                "41": {
-                    "count": 40
-                },
-                "47": {
-                    "count": 40
-                },
-                "31": {
-                    "count": 40
-                },
-                "17": {
-                    "count": 40
-                },
-                "45": {
-                    "count": 40
-                },
-                "8": {
-                    "count": 40
-                },
-                "15": {
-                    "count": 40
-                },
-                "46": {
-                    "count": 40
-                },
-                "37": {
-                    "count": 40
-                },
-                "32": {
-                    "count": 40
-                },
-                "16": {
-                    "count": 40
-                },
-                "25": {
-                    "count": 40
-                },
-                "4": {
-                    "count": 40
-                },
-                "3": {
-                    "count": 40
-                },
-                "27": {
-                    "count": 40
-                },
-                "43": {
-                    "count": 40
-                },
-                "12": {
-                    "count": 40
-                },
-                "40": {
-                    "count": 40
-                },
-                "29": {
-                    "count": 40
-                },
-                "10": {
-                    "count": 40
-                },
-                "7": {
-                    "count": 40
-                },
-                "26": {
-                    "count": 40
-                },
-                "6": {
-                    "count": 40
-                },
-                "44": {
-                    "count": 40
-                },
-                "23": {
-                    "count": 40
-                },
-                "20": {
-                    "count": 40
-                },
-                "49": {
-                    "count": 40
-                },
-                "24": {
-                    "count": 40
-                },
-                "39": {
-                    "count": 40
-                },
-                "28": {
-                    "count": 40
-                },
-                "18": {
-                    "count": 40
-                },
-                "2": {
-                    "count": 40
-                },
-                "35": {
-                    "count": 40
-                },
-                "38": {
-                    "count": 40
-                },
-                "21": {
-                    "count": 40
-                },
-                "1": {
-                    "count": 40
-                },
-                "11": {
-                    "count": 40
-                },
-                "42": {
-                    "count": 40
-                },
-                "5": {
-                    "count": 40
-                },
-                "33": {
-                    "count": 40
-                },
-                "13": {
-                    "count": 40
-                }
-            }
+        "queries_video_statistics": null,
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 2000,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 50,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
         },
-        "candidates_labels_text_statistics": {
-            "total_text_length": 1402,
-            "min_text_length": 22,
-            "average_text_length": 28.04,
-            "max_text_length": 35,
-            "unique_texts": 50
-        }
+        "top_ranked_statistics": null
     }
 }

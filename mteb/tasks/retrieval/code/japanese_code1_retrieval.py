@@ -20,11 +20,11 @@ class JapaneseCode1Retrieval(AbsTaskRetrieval):
         date=("2024-01-01", "2024-01-01"),
         domains=["Programming", "Written"],
         task_subtypes=["Code retrieval"],
-        license="not specified",
+        license="cc-by-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         is_public=False,
         contributed_by="Voyage AI",
+        bibtex_citation=None,
     )

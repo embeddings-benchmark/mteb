@@ -12,7 +12,7 @@ class HUMEToxicConversationsClassification(AbsTaskClassification):
             "revision": "4c128c30566ffc7b01c7c3a367da20f36fc08ef8",
         },
         type="Classification",
-        category="t2t",
+        category="t2c",
         modalities=["text"],
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
@@ -28,7 +28,7 @@ class HUMEToxicConversationsClassification(AbsTaskClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@misc{jigsaw-unintended-bias-in-toxicity-classification,
+@misc{cjadams_jigsaw_2019,
   author = {cjadams and Daniel Borkan and inversion and Jeffrey Sorensen and Lucas Dixon and Lucy Vasserman and nithum},
   publisher = {Kaggle},
   title = {Jigsaw Unintended Bias in Toxicity Classification},

@@ -10,7 +10,6 @@ from mteb.models.model_implementations.qwen3_vl_embedding_models import (
 )
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import CrossEncoderWrapper
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -223,8 +222,11 @@ qwen3_vl_reranker_2b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )
 
 qwen3_vl_reranker_8b = ModelMeta(
@@ -252,6 +254,9 @@ qwen3_vl_reranker_8b = ModelMeta(
     public_training_data=None,
     training_datasets=None,
     citation=QWEN3_VL_EMBEDDING_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=[
+        "qwen-vl-utils>=0.0.14",
+        "sentence-transformers>=5.4.0",
+        "transformers>=5.3.0",
+    ],
 )

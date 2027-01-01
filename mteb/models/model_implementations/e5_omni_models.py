@@ -9,7 +9,6 @@ from mteb.models.model_meta import (
 from mteb.models.sentence_transformer_wrapper import (
     SentenceTransformerEncoderWrapper,
 )
-from mteb.types import OutputDType
 
 if TYPE_CHECKING:
     from torch.utils.data import DataLoader
@@ -90,7 +89,7 @@ class E5OmniWrapper(SentenceTransformerEncoderWrapper):
 
 
 _E5_OMNI_CITATION = r"""
-@inproceedings{chen2026e5omni,
+@inproceedings{chen_e5-omni_2026,
   address = {San Diego, California, United States},
   author = {Chen, Haonan and Gao, Sicheng and Timofte, Radu and Sakai, Tetsuya and Dou, Zhicheng},
   booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL} 2026},
@@ -142,8 +141,7 @@ e5_omni_3b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )
 
 e5_omni_7b = ModelMeta(
@@ -182,6 +180,5 @@ e5_omni_7b = ModelMeta(
     modalities=["text", "image", "audio", "video"],
     model_type=["dense"],
     citation=_E5_OMNI_CITATION,
-    extra_requirements_groups=["multimodal-sbert"],
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["sentence-transformers>=5.4.0", "transformers>=5.3.0"],
 )

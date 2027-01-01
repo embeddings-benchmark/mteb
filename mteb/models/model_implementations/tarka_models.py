@@ -1,9 +1,8 @@
 from mteb.models import SentenceTransformerEncoderWrapper
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ModelMeta
-from mteb.types import OutputDType
 
-Tarka_Embedding_150M_V1_CITATION = """@misc{tarka_ai_research_2025,
+Tarka_Embedding_150M_V1_CITATION = """@misc{research_tarka-embedding-150m-v1_2025,
 	author       = { Tarka AI Research },
 	title        = { Tarka-Embedding-150M-V1 (Revision c5f4f43) },
 	year         = 2025,
@@ -11,7 +10,7 @@ Tarka_Embedding_150M_V1_CITATION = """@misc{tarka_ai_research_2025,
 	doi          = { 10.57967/hf/6875 },
 	publisher    = { Hugging Face }
 }"""
-Tarka_Embedding_350M_V1_CITATION = """@misc{tarka_ai_research_2025,
+Tarka_Embedding_350M_V1_CITATION = """@misc{research_tarka-embedding-350m-v1_2025,
 	author       = { Tarka AI Research },
 	title        = { Tarka-Embedding-350M-V1 (Revision f4b5de8) },
 	year         = 2025,
@@ -97,10 +96,12 @@ tarka_embedding_350_v1_instruction_prompts = {
     "Touche2020": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query",
     "T2Retrieval": "Given a Chinese search query, retrieve web passages that answer the question",
     "MMarcoRetrieval": "Given a web search query, retrieve relevant passages that answer the query",
     "DuRetrieval": "Given a Chinese search query, retrieve web passages that answer the question",
     "CovidRetrieval": "Given a question on COVID-19, retrieve news articles that answer the question",
+    "CovidRetrievalHardNegatives": "Given a question on COVID-19, retrieve news articles that answer the question",
     "CmedqaRetrieval": "Given a Chinese community medical question, retrieve replies that best answer the question",
     "EcomRetrieval": "Given a user query from an e-commerce website, retrieve description sentences of relevant products",
     "MedicalRetrieval": "Given a medical question, retrieve user replies that best answer the question",
@@ -341,7 +342,7 @@ tarka_embedding_150m_v1 = ModelMeta(
     similarity_fn_name="cosine",
     memory_usage_mb=576,
     citation=Tarka_Embedding_150M_V1_CITATION,
-    extra_requirements_groups=["embeddinggemma"],
+    extra_requirements_groups=["transformers>=4.56.0"],
 )
 
 tark_embedding_350_v1_kwargs = dict(
@@ -368,7 +369,7 @@ tarka_embedding_350m_v1 = ModelMeta(
     memory_usage_mb=676,
     embed_dim=1024,
     max_tokens=128000,
-    license=None,
+    license="https://huggingface.co/Tarka-AIR/Tarka-Embedding-350M-V1/blob/a850d6a329145474727424fed6b12b62096b8ba3/LICENSE.md",
     reference="https://huggingface.co/Tarka-AIR/Tarka-Embedding-350M-V1",
     similarity_fn_name="cosine",
     framework=["Sentence Transformers", "PyTorch", "safetensors"],
@@ -377,5 +378,5 @@ tarka_embedding_350m_v1 = ModelMeta(
     public_training_data=None,
     training_datasets=training_data,
     citation=Tarka_Embedding_350M_V1_CITATION,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["transformers<5.2"],
 )

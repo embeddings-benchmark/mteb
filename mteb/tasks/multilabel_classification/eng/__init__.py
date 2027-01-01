@@ -13,6 +13,7 @@ from .fsd2019_kaggle import (
 from .pascal_voc2007 import (
     VOC2007Classification,
     VOC2007ClassificationV2,
+    VOC2007ClassificationV3,
 )
 from .scirepeval_fos_classification import SciRepEvalFoSClassification
 
@@ -26,4 +27,5 @@ __all__ = [
     "SciRepEvalFoSClassification",
     "VOC2007Classification",
     "VOC2007ClassificationV2",
+    "VOC2007ClassificationV3",
 ]

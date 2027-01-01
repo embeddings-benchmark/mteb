@@ -3,7 +3,7 @@ from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.models.model_meta import ScoringFunction
 from mteb.types import OutputDType, PromptType
 
-F2LLM_CITATION = """@article{2025F2LLM,
+F2LLM_CITATION = """@article{zhang_f2llm_2025,
     title={F2LLM Technical Report: Matching SOTA Embedding Performance with 6 Million Open-Source Data},
     author={Ziyin Zhang and Zihan Liao and Hang Yu and Peng Di and Rui Wang},
     journal={CoRR},
@@ -16,7 +16,7 @@ F2LLM_CITATION = """@article{2025F2LLM,
 }"""
 
 F2LLMV2_CITATION = """
-@misc{f2llm-v2,
+@misc{zhang_f2llm-v2_2026,
     title={F2LLM-v2: Inclusive, Performant, and Efficient Embeddings for a Multilingual World},
     author={Ziyin Zhang and Zihan Liao and Hang Yu and Peng Di and Rui Wang},
     year={2026},
@@ -27,7 +27,7 @@ F2LLMV2_CITATION = """
 }"""
 
 C2LLM_CITATION = """
-@misc{qin2025c2llmtechnicalreportnew,
+@misc{qin_c2llm_2025,
     title={C2LLM Technical Report: A New Frontier in Code Retrieval via Adaptive Cross-Attention Pooling},
     author={Jin Qin and Zihan Liao and Ziyin Zhang and Hang Yu and Peng Di and Rui Wang},
     year={2025},
@@ -121,7 +121,7 @@ f2llmv2_training_datasets = training_datasets.union(
         "MURI",
         "UNPC",
         "XNLI",
-        "PawsX",
+        "PAWSX",
         "CodeSearchNet",
         "CodeSearchNetCCR",
         "CosQA",
@@ -159,11 +159,11 @@ f2llmv2_training_datasets = training_datasets.union(
         "MultiCPRMedical",
         "MultiCPRECom",
         "HealthCareMagic",
-        "OCNLI",
+        "Ocnli",
         "ESCI",
         "CORD19",
         "CMCQA",
-        "CMNLI",
+        "Cmnli",
         "DBPedia",
         "FEVERNL",
         "HotpotQANL",
@@ -244,6 +244,7 @@ prompts_dict = {
     "HotpotQAHardNegatives": "Given a multi-hop question, retrieve passages that answer the question.",
     "SCIDOCS": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper.",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query.",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query.",
     "Touche2020Retrieval.v3": "Given a question, retrieve passages that answer the question.",
     "BIOSSES": "Retrieve semantically similar text.",
     "SICK-R": "Retrieve semantically similar text.",
@@ -316,6 +317,7 @@ f2llmv2_prompts_dict.update(
         "AILAStatutes": "Identify the most relevant statutes for the given situation.",
         "LegalBenchCorporateLobbying": "Given a bill title, retrieve the corresponding bill summary.",
         "CovidRetrieval": "Given a query on COVID-19, retrieve documents that answer the query.",
+        "CovidRetrievalHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query.",
         "WebLINXCandidatesReranking": "Given a web navigation step, retrieve relevant elements.",
         "NFCorpus": "Given a question, retrieve passages that answer the question.",
         "TRECCOVID-PL": "Given a query on COVID-19, retrieve documents that answer the query.",
@@ -827,7 +829,6 @@ F2LLM_0B6 = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_1B7 = ModelMeta(
@@ -859,7 +860,6 @@ F2LLM_1B7 = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_4B = ModelMeta(
@@ -891,7 +891,6 @@ F2LLM_4B = ModelMeta(
     public_training_data="https://huggingface.co/datasets/codefuse-ai/F2LLM",
     training_datasets=training_datasets,
     citation=F2LLM_CITATION,
-    output_dtypes=OutputDType.BF16,
 )
 
 C2LLM_0B5 = ModelMeta(
@@ -920,7 +919,7 @@ C2LLM_0B5 = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 C2LLM_7B = ModelMeta(
@@ -949,7 +948,7 @@ C2LLM_7B = ModelMeta(
     modalities=["text"],
     citation=C2LLM_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["peft>=0.11.0", "deepspeed>=0.9.0", "transformers<5"],
 )
 
 F2LLM_v2_80M = ModelMeta(
@@ -989,7 +988,6 @@ F2LLM_v2_80M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_160M = ModelMeta(
@@ -1029,7 +1027,6 @@ F2LLM_v2_160M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_330M = ModelMeta(
@@ -1069,7 +1066,6 @@ F2LLM_v2_330M = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_0B6 = ModelMeta(
@@ -1109,7 +1105,6 @@ F2LLM_v2_0B6 = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_1B7 = ModelMeta(
@@ -1149,7 +1144,6 @@ F2LLM_v2_1B7 = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_4B = ModelMeta(
@@ -1189,7 +1183,6 @@ F2LLM_v2_4B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_8B = ModelMeta(
@@ -1229,7 +1222,6 @@ F2LLM_v2_8B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )
 
 F2LLM_v2_14B = ModelMeta(
@@ -1269,5 +1261,4 @@ F2LLM_v2_14B = ModelMeta(
     model_type=["dense"],
     citation=F2LLMV2_CITATION,
     contacts=None,
-    output_dtypes=OutputDType.BF16,
 )

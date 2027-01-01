@@ -33,8 +33,8 @@ class PravdaSKTagClustering(AbsTaskClustering):
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Identify the topic or theme of the given text.",
+        bibtex_citation=None,
     )
 
     def dataset_transform(self, **kwargs: Any) -> None:
@@ -78,12 +78,12 @@ class PravdaSKURLClustering(AbsTaskClustering):
         date=("2014-01-01", "2024-12-31"),
         domains=["News", "Written"],
         task_subtypes=["Thematic clustering", "Topic classification"],
-        license="not specified",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
-        bibtex_citation="",
         prompt="Identify the topic or theme of the given text.",
+        bibtex_citation=None,
     )
 
     def dataset_transform(self, **kwargs: Any) -> None:

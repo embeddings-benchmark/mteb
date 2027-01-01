@@ -24,12 +24,12 @@ class TRECCOVIDNL(AbsTaskRetrieval):
         ),  # approximate date of covid pandemic start and end (best guess)
         domains=["Medical", "Academic", "Written"],
         task_subtypes=[],
-        license="cc-by-4.0",
+        license="cc-by-nc-sa-4.0",
         annotations_creators="derived",
         dialect=[],
         sample_creation="machine-translated and verified",  # manually checked a small subset
         bibtex_citation=r"""
-@inproceedings{banar2024beirnlzeroshotinformationretrieval,
+@inproceedings{lotfi_beir-nl_2025,
   address = {Abu Dhabi, UAE},
   archiveprefix = {arXiv},
   author = {Lotfi, Ehsan and Banar, Nikolay and Daelemans, Walter},

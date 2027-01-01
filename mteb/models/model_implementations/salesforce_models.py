@@ -80,7 +80,7 @@ SFR_Embedding_Code_2B_R = ModelMeta(
     name="Salesforce/SFR-Embedding-Code-2B_R",
     model_type=["dense"],
     # its remote code imports transformers.cache_utils.HybridCache, removed in v5
-    extra_requirements_groups=["transformers-v4"],
+    extra_requirements_groups=["transformers<5"],
     languages=["eng-Latn"],
     open_weights=True,
     revision="c73d8631a005876ed5abde34db514b1fb6566973",
@@ -99,14 +99,13 @@ SFR_Embedding_Code_2B_R = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    citation="""@article{liu2024codexembed,
+    citation="""@article{liu_codexembed_2024,
   title={CodeXEmbed: A Generalist Embedding Model Family for Multiligual and Multi-task Code Retrieval},
   author={Liu, Ye and Meng, Rui and Jot, Shafiq and Savarese, Silvio and Xiong, Caiming and Zhou, Yingbo and Yavuz, Semih},
   journal={arXiv preprint arXiv:2411.12644},
   year={2024}
 }
 """,
-    output_dtypes=OutputDType.BF16,
 )
 
 SFR_Embedding_Mistral = ModelMeta(

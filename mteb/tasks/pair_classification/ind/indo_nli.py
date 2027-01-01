@@ -10,7 +10,7 @@ class IndoNLI(AbsTaskPairClassification):
             "revision": "cb76e5ca05b56d4f1e0ecaee4d03c1167f162ea6",
         },
         description="IndoNLI is the first human-elicited Natural Language Inference (NLI) dataset for Indonesian. IndoNLI is annotated by both crowd workers and experts.",
-        reference="https://link.springer.com/chapter/10.1007/978-3-030-41505-1_39",
+        reference="https://aclanthology.org/2021.emnlp-main.821",
         type="PairClassification",
         category="t2t",
         modalities=["text"],
@@ -25,7 +25,7 @@ class IndoNLI(AbsTaskPairClassification):
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
-@inproceedings{mahendra-etal-2021-indonli,
+@inproceedings{mahendra_indonli_2021,
   address = {Online and Punta Cana, Dominican Republic},
   author = {Mahendra, Rahmad and Aji, Alham Fikri and Louvan, Samuel and Rahman, Fahrurrozi and Vania, Clara},
   booktitle = {Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing},

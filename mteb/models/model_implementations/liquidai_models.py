@@ -3,13 +3,15 @@ from __future__ import annotations
 from mteb.models.model_implementations.pylate_models import MultiVectorModel
 from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
-from mteb.types import OutputDType
 
-LFM2_CITATION = """@article{liquidai2025lfm2,
-  title={LFM2 Technical Report},
-  author={Liquid AI},
-  journal={arXiv preprint arXiv:2511.23404},
-  year={2025}
+LFM2_CITATION = """@misc{amini_lfm2_2025,
+      title={LFM2 Technical Report},
+      author={Alexander Amini and Anna Banaszak and Harold Benoit and Arthur Böök and Tarek Dakhran and Song Duong and Alfred Eng and Fernando Fernandes and Marc Härkönen and Anne Harrington and Ramin Hasani and Saniya Karwa and Yuri Khrustalev and Maxime Labonne and Mathias Lechner and Valentine Lechner and Simon Lee and Zetian Li and Noel Loo and Jacob Marks and Edoardo Mosca and Samuel J. Paech and Paul Pak and Rom N. Parnichkun and Alex Quach and Ryan Rogers and Daniela Rus and Nayan Saxena and Bettina Schlager and Tim Seyde and Jimmy T. H. Smith and Aditya Tadimeti and Neehal Tumma},
+      year={2025},
+      eprint={2511.23404},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2511.23404},
 }"""
 
 lfm2_5_embedding_350m = ModelMeta(
@@ -40,7 +42,7 @@ lfm2_5_embedding_350m = ModelMeta(
     memory_usage_mb=676.0,
     max_tokens=128000.0,
     embed_dim=1024,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2.5-Embedding-350M/blob/650bb3b73b340c6752956e2335c66c981557cc17/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2.5-Embedding-350M",
     similarity_fn_name=ScoringFunction.COSINE,
     framework=[
@@ -55,7 +57,7 @@ lfm2_5_embedding_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    output_dtypes=OutputDType.BF16,
+    extra_requirements_groups=["transformers<5.12"],
 )
 
 lfm2_5_colbert_350m = ModelMeta(
@@ -86,7 +88,7 @@ lfm2_5_colbert_350m = ModelMeta(
     memory_usage_mb=674.0,
     max_tokens=512.0,
     embed_dim=None,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2.5-ColBERT-350M/blob/d6d91b3d9468d373abdec3679538017d16c75d0f/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2.5-ColBERT-350M",
     similarity_fn_name=ScoringFunction.MAX_SIM,
     framework=[
@@ -102,7 +104,8 @@ lfm2_5_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    # fast-plaid pins torch<2.15, which has no Python 3.15 wheels
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
 )
 
 lfm2_colbert_350m = ModelMeta(
@@ -130,7 +133,7 @@ lfm2_colbert_350m = ModelMeta(
     memory_usage_mb=1348.0,
     max_tokens=512.0,
     embed_dim=None,
-    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/main/LICENSE",
+    license="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M/blob/370cc1088cb5722499830bab3ff37a39c963fcd7/LICENSE",
     reference="https://huggingface.co/LiquidAI/LFM2-ColBERT-350M",
     similarity_fn_name=ScoringFunction.MAX_SIM,
     framework=[
@@ -146,6 +149,6 @@ lfm2_colbert_350m = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    extra_requirements_groups=["pylate"],
+    extra_requirements_groups=["pylate>=1.3.1; python_version < '3.15'"],
     citation=LFM2_CITATION,
 )
