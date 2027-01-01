@@ -171,7 +171,7 @@ _EVAL_LANGS_CV21 = {
     "ur": ["urd-Arab"],
     "uz": ["uzn-Latn"],
     "vi": ["vie-Latn"],
-    "yi": ["yid-Hebr"],
+    "yi": ["ydd-Hebr"],
     "yo": ["yor-Latn"],
     "yue": ["yue-Hant"],
     "zgh": ["zgh-Tfng"],
