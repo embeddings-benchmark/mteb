@@ -42,12 +42,13 @@ class ACMComposedAudioRetrieval(AbsTaskRetrieval):
         sample_creation="found",
         bibtex_citation=r"""
 @article{huynh_efficient_2026,
-  author = {Huynh, Chuong and Luong, Manh and Shrivastava},
+  author = {Huynh, Chuong and Luong, Manh and Shrivastava, Abhinav},
   journal = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
   title = {Efficient and High-Fidelity Omni Modality Retrieval},
   year = {2026},
 }
 """,
+        superseded_by="ACMComposedAudioRetrieval.v2",
     )
 
     def load_data(self, **kwargs: Any) -> None:
@@ -99,3 +100,28 @@ class ACMComposedAudioRetrieval(AbsTaskRetrieval):
             top_ranked=None,
         )
         self.data_loaded = True
+
+
+class ACMComposedAudioRetrievalV2(ACMComposedAudioRetrieval):
+    metadata = ACMComposedAudioRetrieval.metadata.model_copy(
+        update={
+            "name": "ACMComposedAudioRetrieval.v2",
+            "description": ACMComposedAudioRetrieval.metadata.description
+            + " Version 2 only has the target clips in the corpus, as in the authors' evaluation.",
+            "adapted_from": ["ACMComposedAudioRetrieval"],
+            "superseded_by": None,
+        }
+    )
+
+    def load_data(self, **kwargs: Any) -> None:
+        if self.data_loaded:
+            return
+
+        super().load_data(**kwargs)
+        for data in self.dataset["default"].values():
+            # https://github.com/hmchuong/OmniRet/blob/202e399fc8e8a6f1b1ddb169e860e8a8a6dc7440/omniret/evaluate.py#L155-L164
+            targets = {doc for docs in data["relevant_docs"].values() for doc in docs}
+            corpus = data["corpus"]
+            data["corpus"] = corpus.select(
+                [i for i, doc_id in enumerate(corpus["id"]) if doc_id in targets]
+            )

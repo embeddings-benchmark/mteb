@@ -37,3 +37,37 @@ class WikiVideoCaptionIT2VRetrieval(AbsTaskRetrieval):
             "query": "Given a photo of a subject and a caption, retrieve the video of that subject that the caption describes."
         },
     )
+
+
+class WikiVideoCaptionMiniIT2VRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="WikiVideoCaptionMiniIT2VRetrieval",
+        description=(
+            "Retrieve the video of a subject from a photo of it and a caption, using 1,000 random "
+            "queries and their 985 Wikimedia Commons videos."
+        ),
+        reference="https://huggingface.co/datasets/mteb/WikiVideoCaptionMiniIT2VRetrieval",
+        dataset={
+            "path": "mteb/WikiVideoCaptionMiniIT2VRetrieval",
+            "revision": "f45929afbbd5b83e1abb2e933e5163abc71b8529",
+        },
+        type="Any2AnyRetrieval",
+        category="it2v",
+        modalities=["image", "text", "video"],
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        date=("1880-01-01", "2026-12-13"),
+        domains=["Encyclopaedic", "Scene"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        # The license of each file is in attribution.csv on the Hub.
+        license="multiple",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=None,
+        prompt={
+            "query": "Given a photo of a subject and a caption, retrieve the video of that subject that the caption describes."
+        },
+        adapted_from=["WikiVideoCaptionIT2VRetrieval"],
+    )

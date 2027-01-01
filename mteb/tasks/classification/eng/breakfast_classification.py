@@ -24,7 +24,7 @@ class BreakfastClassification(AbsTaskClassification):
         ),
         domains=["Activity", "Instructional"],
         task_subtypes=["Activity recognition"],
-        license="not specified",
+        license="cc-by-4.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["video"],

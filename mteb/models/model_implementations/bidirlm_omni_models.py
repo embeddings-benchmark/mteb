@@ -73,6 +73,7 @@ TASK_PROMPTS: dict[str, str | dict[str, str]] = {
     # MAEB tasks
     "CommonLanguageAgeDetection": "Age Classification. This is a stratified subsampled version of the original CommonLanguage dataset.",
     "CommonVoiceMini21T2ARetrieval": "Speech recordings with corresponding text transcriptions from CommonVoice dataset.",
+    "CommonVoiceMicro21T2ARetrieval": "Speech recordings with corresponding text transcriptions from CommonVoice dataset.",
     "FSD2019Kaggle": "Multilabel Audio Classification.",
     "JamAltArtistA2ARetrieval": "Given audio clip of a song (query), retrieve all songs from the same artist in the Jam-Alt-Lines dataset.",
     "JamAltLyricA2TRetrieval": "From audio clips of songs (query), retrieve corresponding textual lyric from the Jam-Alt-Lines dataset.",
