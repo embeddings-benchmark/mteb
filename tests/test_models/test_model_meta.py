@@ -523,7 +523,7 @@ def test_model_to_python():
     superseded_by=None,
     modalities=['text'],
     model_type=['dense'],
-    citation='@misc{reimers_sentence-bert_2019,\\n  archiveprefix = {arXiv},\\n  author = {Nils Reimers and Iryna Gurevych},\\n  eprint = {1908.10084},\\n  primaryclass = {cs.CL},\\n  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},\\n  url = {https://arxiv.org/abs/1908.10084},\\n  year = {2019},\\n}\\n',
+    citation='@inproceedings{reimers_sentence-bert_2019,\\n  address = {Hong Kong, China},\\n  author = {Reimers, Nils and Gurevych, Iryna},\\n  booktitle = {Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing ({EMNLP}-{IJCNLP})},\\n  doi = {10.18653/v1/D19-1410},\\n  editor = {Inui, Kentaro and Jiang, Jing and Ng, Vincent and Wan, Xiaojun},\\n  month = {nov},\\n  pages = {3982--3992},\\n  publisher = {Association for Computational Linguistics},\\n  title = {Sentence-{BERT}: Sentence Embeddings using {S}iamese {BERT}-Networks},\\n  url = {https://aclanthology.org/D19-1410/},\\n  year = {2019},\\n}\\n',
     contacts=None,
     output_dtypes=OutputDType.FLOAT32,
     extra_requirements_groups=None,
