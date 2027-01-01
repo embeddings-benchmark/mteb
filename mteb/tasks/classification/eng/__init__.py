@@ -53,7 +53,11 @@ from .avmeme_exam_classification import (
     AVMemeAudioVideoClassification,
     AVMemeVideoClassification,
 )
-from .banking77_classification import Banking77Classification, Banking77ClassificationV2
+from .banking77_classification import (
+    Banking77Classification,
+    Banking77ClassificationV2,
+    Banking77ClassificationV3,
+)
 from .birdsnap_classification import BirdsnapClassification
 from .breakfast_classification import BreakfastClassification
 from .caltech101_classification import Caltech101Classification
@@ -89,7 +93,11 @@ from .hume_tweet_sentiment_extraction_classification import (
     HUMETweetSentimentExtractionClassification,
 )
 from .imagenet1k import Imagenet1kClassification
-from .imdb_classification import ImdbClassification, ImdbClassificationV2
+from .imdb_classification import (
+    ImdbClassification,
+    ImdbClassificationV2,
+    ImdbClassificationV3,
+)
 from .kinetics400 import Kinetics400VAClassification, Kinetics400VClassification
 from .kinetics600 import Kinetics600VAClassification, Kinetics600VClassification
 from .kinetics700 import Kinetics700VAClassification, Kinetics700VClassification
@@ -261,10 +269,12 @@ from .toxic_chat_classification import (
 from .toxic_conversations_classification import (
     ToxicConversationsClassification,
     ToxicConversationsClassificationV2,
+    ToxicConversationsClassificationV3,
 )
 from .tweet_sentiment_extraction_classification import (
     TweetSentimentExtractionClassification,
     TweetSentimentExtractionClassificationV2,
+    TweetSentimentExtractionClassificationV3,
 )
 from .tweet_topic_single_classification import (
     TweetTopicSingleClassification,
@@ -353,6 +363,7 @@ __all__ = [
     "ArxivClassificationV2",
     "Banking77Classification",
     "Banking77ClassificationV2",
+    "Banking77ClassificationV3",
     "BirdsnapClassification",
     "BreakfastClassification",
     "CIFAR10Classification",
@@ -459,6 +470,7 @@ __all__ = [
     "Imagenet1kClassification",
     "ImdbClassification",
     "ImdbClassificationV2",
+    "ImdbClassificationV3",
     "InsurancePolicyInterpretationLegalBenchClassification",
     "InternationalCitizenshipQuestionsLegalBenchClassification",
     "JCrewBlockerLegalBenchClassification",
@@ -559,8 +571,10 @@ __all__ = [
     "ToxicChatClassificationV2",
     "ToxicConversationsClassification",
     "ToxicConversationsClassificationV2",
+    "ToxicConversationsClassificationV3",
     "TweetSentimentExtractionClassification",
     "TweetSentimentExtractionClassificationV2",
+    "TweetSentimentExtractionClassificationV3",
     "TweetTopicSingleClassification",
     "TweetTopicSingleClassificationV2",
     "UCCVCommonLawLegalBenchClassification",
