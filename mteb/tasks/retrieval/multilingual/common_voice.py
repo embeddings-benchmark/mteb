@@ -132,7 +132,7 @@ _EVAL_LANGS_CV21 = {
     "mt": ["mlt-Latn"],
     "myv": ["myv-Cyrl"],
     "nan-tw": ["nan-Latn"],
-    "ne-NP": ["nep-Deva"],
+    "ne-NP": ["npi-Deva"],
     "nl": ["nld-Latn"],
     "nn-NO": ["nno-Latn"],
     "oc": ["oci-Latn"],
