@@ -1361,6 +1361,16 @@
                 "note": ""
             }
         },
+        "chowdhury_fscoco_2022|10.1007/978-3-031-20074-8_15||fs-coco: towards understanding of freehand sketches of common objects in context|2022": {
+            "stored_at": 1798814664.0658329,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FS-COCO: Towards Understanding of\u00a0Freehand Sketches of\u00a0Common Objects in\u00a0Context",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "christop_cameo_2026|10.1109/icassp55912.2026.11461331||cameo: collection of multilingual emotional speech corpora|2026": {
             "stored_at": 1796920712.5090597,
             "value": {
