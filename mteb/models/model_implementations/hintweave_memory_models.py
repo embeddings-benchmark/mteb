@@ -3,13 +3,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-import torch
-import torch.nn.functional as F
-
 from mteb.models.model_meta import ModelMeta
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    import torch
 
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import (
@@ -56,6 +55,7 @@ class HintWeaveMemory:
         device: str | None = None,
         **kwargs: Any,
     ) -> None:
+        import torch
         from huggingface_hub import hf_hub_download
         from safetensors.torch import load_file
         from transformers import (
@@ -119,6 +119,8 @@ class HintWeaveMemory:
         **kwargs: Any,
     ) -> RetrievalOutputType:
         """Rank each question's candidates, or the whole corpus if there are none given."""
+        import torch
+
         everything = tuple(self.texts)
         questions = {row["id"]: _question(row["text"]) for row in queries}
         candidates = {
@@ -128,10 +130,11 @@ class HintWeaveMemory:
             for qid in questions
         }
         # Questions about the same chat follow each other, so that its vectors are still cached
-        return {
-            qid: self._rank(questions[qid], candidates[qid], top_k)
-            for qid in sorted(questions, key=lambda qid: candidates[qid])
-        }
+        order = sorted(questions, key=lambda qid: candidates[qid])
+        with torch.inference_mode():
+            return {
+                qid: self._rank(questions[qid], candidates[qid], top_k) for qid in order
+            }
 
     def _rank(self, question: str, ids: Sequence[str], top_k: int) -> dict[str, float]:
         if not ids:
@@ -147,9 +150,10 @@ class HintWeaveMemory:
         ranking += [(row, floor - place) for place, row in enumerate(rest, start=1)]
         return {ids[row]: score for row, score in ranking[:top_k]}
 
-    @torch.inference_mode()
     def _encode(self, texts: Sequence[str], *, is_query: bool) -> list[torch.Tensor]:
         """One unit-length vector for each token of each text."""
+        import torch
+
         limit = self._QUERY_TOKENS if is_query else self._DOCUMENT_TOKENS
         marker = self.encoder_tokenizer.convert_tokens_to_ids(
             "[unused0]" if is_query else "[unused1]"
@@ -170,13 +174,14 @@ class HintWeaveMemory:
             )
             mask = torch.cat([mask[:, :1], mask], dim=1)
             states = self.encoder(input_ids=ids, attention_mask=mask).last_hidden_state
-            states = F.normalize(states @ self.projection.T, dim=-1)
+            states = torch.nn.functional.normalize(states @ self.projection.T, dim=-1)
             for row, vector, keep in zip(rows, states, mask.bool(), strict=True):
                 vectors[row] = vector[keep]
         return [vectors[row] for row in range(len(texts))]
 
-    @torch.inference_mode()
     def _first_stage(self, question: str, ids: Sequence[str]) -> list[float]:
+        import torch
+
         missing = [doc_id for doc_id in ids if doc_id not in self.vectors]
         if missing and self.cached > self._CACHED_FLOATS:
             self._forget()
@@ -197,7 +202,6 @@ class HintWeaveMemory:
             scores += pairs.amax(-1).mean(-1).tolist()
         return scores
 
-    @torch.inference_mode()
     def _second_stage(self, question: str, texts: Sequence[str]) -> list[float]:
         scores = [0.0] * len(texts)
         for rows in _batches(texts, self._BATCH):
