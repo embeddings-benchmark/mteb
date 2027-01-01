@@ -21,7 +21,7 @@ class ESC50Classification(AbsTaskClassification):
             "Spoken"
         ],  # Replace with appropriate domain from allowed list?? No appropriate domain name is available
         task_subtypes=["Environment Sound Classification"],
-        license="cc-by-nc-sa-3.0",  # Replace with appropriate license from allowed list
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["audio"],

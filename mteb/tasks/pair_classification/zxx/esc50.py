@@ -19,7 +19,7 @@ class ESC50PairClassification(AbsTaskPairClassification):
         date=("2023-01-07", "2023-01-07"),
         domains=["Encyclopaedic"],
         task_subtypes=["Environment Sound Classification"],
-        license="cc-by-nc-sa-3.0",
+        license="cc-by-nc-3.0",
         annotations_creators="human-annotated",
         dialect=[],
         modalities=["audio"],
