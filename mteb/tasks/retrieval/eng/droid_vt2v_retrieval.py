@@ -25,7 +25,7 @@ class DROIDVT2VRetrieval(AbsTaskRetrieval):
         domains=["Robotics", "Scene"],
         task_subtypes=[],
         license="cc-by-4.0",
-        annotations_creators="human-annotated",
+        annotations_creators="derived",
         dialect=[],
         sample_creation="found",
         bibtex_citation=r"""
