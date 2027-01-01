@@ -11,7 +11,7 @@ class MedicalLessonWikiQAVAT2TRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org/wiki/Category:Videos_from_Osmosis",
         dataset={
             "path": "mteb/MedicalLessonWikiQAVAT2TRetrieval",
-            "revision": "696f57c2d185a8296ac9b40e5631a052698428bb",
+            "revision": "2a2c9d03912280c3ece3c944762ac7cd43f69510",
         },
         type="Any2AnyRetrieval",
         category="vat2t",

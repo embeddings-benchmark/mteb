@@ -12,7 +12,7 @@ class DutchNewsreelI2VARetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/DutchNewsreelI2VARetrieval",
-            "revision": "4da471b136d2c308051fb213fc6c29070ddcf678",
+            "revision": "9d61799027a518dee4164b048779bb27c3fded42",
         },
         category="i2va",
         modalities=["image", "video", "audio"],
