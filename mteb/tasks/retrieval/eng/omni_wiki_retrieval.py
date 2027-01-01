@@ -19,6 +19,19 @@ _BIBTEX = r"""
 }
 """
 
+_BIBTEX_VT2I = (
+    r"""
+@article{morini_wikivideoqa_2026,
+  author = {Morini, Marco and Poppi, Tobia and Sarto, Sara and Schiffers, Florian and Cucchiara, Rita and Cornia, Marcella and Baraldi, Lorenzo},
+  journal = {arXiv preprint arXiv:2612.04507},
+  title = {WikiVideoQA: Linking Videos to Encyclopedic Knowledge},
+  url = {https://arxiv.org/abs/2612.04507},
+  year = {2026},
+}
+"""
+    + _BIBTEX
+)
+
 
 class OmniWikiV2IRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
@@ -102,3 +115,38 @@ class OmniWikiV2TRetrieval(AbsTaskRetrieval):
                 corpus = split_data["corpus"]
                 keep = [c for c in ("id", "text") if c in corpus.column_names]
                 split_data["corpus"] = corpus.select_columns(keep)
+
+
+class OmniWikiVT2IRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="OmniWikiVT2IRetrieval",
+        description=(
+            "Retrieve the Wikipedia page that answers a question about an entity in a video. The "
+            "289 questions and Wikimedia Commons videos are from WikiVideoQA, and the 5,315 page "
+            "screenshots are from Wiki-SS. The questions were written by Claude Sonnet 4.5 and "
+            "checked by Claude."
+        ),
+        reference="https://arxiv.org/abs/2612.04507",
+        dataset={
+            "path": "mteb/OmniWikiVT2IRetrieval",
+            "revision": "48c3afe0abfa4d16504430bb0199bc86d532c316",
+        },
+        type="Any2AnyRetrieval",
+        category="vt2i",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["video", "text", "image"],
+        date=("2001-01-15", "2026-12-09"),
+        domains=["Encyclopaedic", "Web"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        # Screenshots CC BY-SA 4.0, questions CC BY 4.0, videos: see attribution.csv on the Hub.
+        license="multiple",
+        annotations_creators="LM-generated",
+        dialect=[],
+        sample_creation="LM-generated and verified",
+        bibtex_citation=_BIBTEX_VT2I,
+        prompt={
+            "query": "Find the Wikipedia page screenshot that answers the question about the relevant entity shown in this video."
+        },
+    )
