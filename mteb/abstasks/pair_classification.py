@@ -39,6 +39,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _unpack_v1_single_row(dataset: Dataset) -> Dataset:
+    """Expand a legacy v1 single-row dataset whose columns hold lists of samples."""
+    if len(dataset) == 1:
+        row = dataset[0]
+        if row and all(isinstance(v, list) for v in row.values()):
+            return Dataset.from_dict(row)
+    return dataset
+
+
 class AbsTaskPairClassification(AbsTask):
     """Abstract class for PairClassificationTasks
 
@@ -85,9 +94,7 @@ class AbsTaskPairClassification(AbsTask):
 
         if self.metadata.modalities == ["text"]:
             # for compatibility with v1 version where datasets were stored in a single row
-            data_split = (
-                Dataset.from_dict(data_split[0]) if len(data_split) == 1 else data_split
-            )
+            data_split = _unpack_v1_single_row(data_split)
         evaluator = PairClassificationEvaluator(
             data_split,
             input1_column_name=self.input1_column_name,
@@ -166,15 +173,21 @@ class AbsTaskPairClassification(AbsTask):
             for hf_subset in self.metadata.eval_langs:  # noqa: PLR1704
                 cur_dataset = self.dataset[hf_subset][split]
                 # for compatibility with v1 version where datasets were stored in a single row
-                if isinstance(cur_dataset, list) or len(cur_dataset) == 1:
+                if isinstance(cur_dataset, list):
                     cur_dataset = cur_dataset[0]
+                elif isinstance(cur_dataset, Dataset):
+                    cur_dataset = _unpack_v1_single_row(cur_dataset)
                 if isinstance(cur_dataset, Dataset):
                     for row in cur_dataset:
                         for k, v in row.items():
                             dataset[k].append(v)
                 else:
                     for key, value in cur_dataset.items():
-                        dataset[key].extend(value[0] if len(value) == 1 else value)
+                        dataset[key].extend(
+                            value[0]
+                            if len(value) == 1 and isinstance(value[0], list)
+                            else value
+                        )
         else:
             dataset = self.dataset[split]
 
@@ -183,7 +196,7 @@ class AbsTaskPairClassification(AbsTask):
 
         def _get_col_data(col: str) -> list[Any]:
             raw: list[Any] = dataset[col]  # ty: ignore[invalid-assignment]
-            return raw[0] if len(raw) == 1 else raw
+            return raw[0] if len(raw) == 1 and isinstance(raw[0], list) else raw
 
         labels = _get_col_data(self.label_column_name)
         n = len(labels)
@@ -249,9 +262,7 @@ class AbsTaskPairClassification(AbsTask):
         )
         for splits in subsets:
             for split, data in splits.items():
-                if len(data) == 1:
-                    # the single row holds each column as a list
-                    splits[split] = Dataset.from_dict(data[0])
+                splits[split] = _unpack_v1_single_row(data)
         if isinstance(self.input1_column_name, str):
             cols1 = [self.input1_column_name]
         else:
