@@ -14,6 +14,7 @@ from .moving_fashion_retrieval import (
     MovingFashionV2IRetrieval,
 )
 from .music_caps import MusicCapsA2TRetrieval, MusicCapsT2ARetrieval
+from .open_music_artist_retrieval import OpenMusicArtistA2ARetrieval
 from .song_describer import SongDescriberA2TRetrieval, SongDescriberT2ARetrieval
 from .sound_descs import SoundDescsA2TRetrieval, SoundDescsT2ARetrieval
 from .stanford_i2v_retrieval import (
@@ -21,9 +22,13 @@ from .stanford_i2v_retrieval import (
     StanfordI2VVisualRetrieval,
 )
 from .urban_sound8k_retrieval import UrbanSound8KA2TRetrieval, UrbanSound8KT2ARetrieval
-from .vcdb_core_retrieval import VCDBCoreAudioVideoRetrieval, VCDBCoreRetrieval
+from .vcdb_core_retrieval import (
+    VCDBCoreAudioVideoRetrieval,
+    VCDBCoreMiniAudioVideoRetrieval,
+    VCDBCoreRetrieval,
+)
 from .vim_sketch_retrieval import VimSketchA2ARetrieval
-from .vsc2022_retrieval import VSC2022Retrieval
+from .vsc2022_retrieval import VSC2022MiniRetrieval, VSC2022Retrieval
 
 __all__ = [
     "ABOI2VRetrieval",
@@ -43,6 +48,7 @@ __all__ = [
     "MovingFashionV2IRetrieval",
     "MusicCapsA2TRetrieval",
     "MusicCapsT2ARetrieval",
+    "OpenMusicArtistA2ARetrieval",
     "SongDescriberA2TRetrieval",
     "SongDescriberT2ARetrieval",
     "SoundDescsA2TRetrieval",
@@ -52,7 +58,9 @@ __all__ = [
     "UrbanSound8KA2TRetrieval",
     "UrbanSound8KT2ARetrieval",
     "VCDBCoreAudioVideoRetrieval",
+    "VCDBCoreMiniAudioVideoRetrieval",
     "VCDBCoreRetrieval",
+    "VSC2022MiniRetrieval",
     "VSC2022Retrieval",
     "VimSketchA2ARetrieval",
 ]

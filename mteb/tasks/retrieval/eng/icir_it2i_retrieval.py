@@ -12,6 +12,16 @@ from mteb.abstasks.task_metadata import TaskMetadata
 _INSTANCE_SEPARATOR = "::"
 
 
+_CITATION = r"""
+@inproceedings{psomas_instance-level_2025,
+  author = {Psomas, Bill and Retsinas, George and Efthymiadis, Nikos and Filntisis, Panagiotis and Avrithis, Yannis and Maragos, Petros and Chum, Ondrej and Tolias, Giorgos},
+  booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
+  title = {Instance-Level Composed Image Retrieval},
+  year = {2025},
+}
+"""
+
+
 def _icir_average_precision(positive_ranks: list[int], num_positives: int) -> float:
     """Average precision as computed by the official i-CIR code (trapezoidal rule over the precision-recall curve).
 
@@ -60,14 +70,7 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
         annotations_creators="human-annotated",
         dialect=[],
         sample_creation="found",
-        bibtex_citation=r"""
-@inproceedings{psomas_instance-level_2025,
-  author = {Psomas, Bill and Retsinas, George and Efthymiadis, Nikos and Filntisis, Panagiotis and Avrithis, Yannis and Maragos, Petros and Chum, Ondrej and Tolias, Giorgos},
-  booktitle = {The Thirty-ninth Annual Conference on Neural Information Processing Systems},
-  title = {Instance-Level Composed Image Retrieval},
-  year = {2025},
-}
-""",
+        bibtex_citation=_CITATION,
         prompt={
             "query": "Retrieve images of the same object instance as the given image, modified as the text describes.",
         },
@@ -106,3 +109,38 @@ class ICIRIT2IRetrieval(AbsTaskRetrieval):
                 np.mean([np.min(aps) for aps in per_instance.values()])
             ),
         }
+
+
+class ICIRMiniIT2IRetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="ICIRMiniIT2IRetrieval",
+        description=(
+            "Given a photo of a specific object (e.g. a landmark, product or character) and a text (e.g. 'at night'), "
+            "retrieve images that show the same object as the text describes. A smaller version of ICIRIT2IRetrieval "
+            "with all 202 objects. Each query is ranked against 50 random negatives from the database of its object "
+            "and the positives of all objects. Images are at most 512 pixels wide or high."
+        ),
+        reference="https://arxiv.org/abs/2510.25387",
+        dataset={
+            "path": "mteb/ICIRMiniIT2IRetrieval",
+            "revision": "3a613404c0e07fa812a01a8cf5ecacc1f936aa7c",
+        },
+        type="Any2AnyRetrieval",
+        category="it2i",
+        modalities=["image", "text"],
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="map_at_1000",
+        date=("2024-01-01", "2025-11-05"),
+        domains=["Web", "Scene"],
+        task_subtypes=["Image Text Retrieval"],
+        license="cc-by-nc-sa-4.0",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_CITATION,
+        prompt={
+            "query": "Retrieve images of the same object instance as the given image, modified as the text describes.",
+        },
+        adapted_from=["ICIRIT2IRetrieval"],
+    )

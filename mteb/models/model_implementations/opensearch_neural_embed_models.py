@@ -93,6 +93,7 @@ opensearch_task_prompts = {
     "Touche2020Retrieval.v3": "Instruct: Given a question, retrieve detailed and persuasive arguments that answer the question\nQuery: ",
     "ToxicConversationsClassification": "Instruct: Classify the given comments as either toxic or not toxic\nQuery:",
     "TRECCOVID": "Instruct: Given a COVID-19 question, retrieve relevant scientific literature\nQuery: ",
+    "TRECCOVIDHardNegatives": "Instruct: Given a COVID-19 question, retrieve relevant scientific literature\nQuery: ",
     "TweetSentimentExtractionClassification": "Instruct: Classify the sentiment of a given tweet as either positive, negative, or neutral\nQuery:",
     "TwentyNewsgroupsClustering.v2": "Instruct: Identify the topic or theme of the given news articles\nQuery:",
     "TwitterSemEval2015": "Instruct: Retrieve tweets that are semantically similar to the given tweet\nQuery:",
