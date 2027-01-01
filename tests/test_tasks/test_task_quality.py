@@ -475,9 +475,11 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "SkinLesionImageTextClassification",  # short notes about different photos can be the same
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
+        "CRAGMMIT2TRetrieval",  # the same question is asked about different photos; every photo is unique
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "HatefulMemesT2IRetrieval.v2",  # memes that share a caption are separate queries with the same answer
@@ -573,6 +575,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "HumanConceptsClustering",  # small, fixed vocabulary of concept words repeats across categories
         "HumanConceptsClustering.v2",
         "ICIRIT2IRetrieval",  # one modification text is applied to many instances; every (image, text) query is unique
+        "ICIRMiniIT2IRetrieval",  # same as ICIRIT2IRetrieval
         "IFIRNFCorpus",
         "IFIRScifact",
         "IFlyTek",
@@ -988,12 +991,14 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "GLAMI1MI2TRetrieval",
         "GLAMI1MT2IRetrieval",  # images recur across language subsets
         "ICIRIT2IRetrieval",  # a query image is paired with several texts, and the release shares identical hard negatives between instances
+        "ICIRMiniIT2IRetrieval",  # a query image is paired with several texts, as in ICIRIT2IRetrieval
         "ImageCoDeT2IRetrieval",
         "ImageCoDeT2IRetrieval.v2",
         "InfoSeekIT2ITRetrieval",
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
         "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
+        "MIPRMiniIT2ITRetrieval",  # several questions are asked about the same photo, as in MIPRIT2ITRetrieval
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VEventLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions
@@ -1098,6 +1103,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
     "duplicate_audio": [
         "AfriMCQAIA2TRetrieval",  # one Sesotho recording asks the same question about two different photographs
         "ACMComposedAudioRetrieval",  # composed audio retrieval naturally reuses source audios with different query instructions
+        "ACMComposedAudioRetrieval.v2",  # same queries as v1
         "AmbientAcousticContext",
         "AmbientAcousticContextClustering",
         "BioVITAA2IReranking",  # the species and genus subsets share one audio index, so the cross-subset aggregate counts each clip twice
@@ -1126,6 +1132,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "SpeechCommandsZeroshotv0.02",
         "StanfordI2VRetrieval",  # official manifest contains repeated video+audio clips
         "VCDBCoreAudioVideoRetrieval",  # distinct copied videos can have identical soundtracks
+        "VCDBCoreMiniAudioVideoRetrieval",  # distinct copied videos can have identical soundtracks
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
         "WorldSenseAudioVideoZeroShot",
         "XModBenchAT2IReranking",
@@ -1150,6 +1157,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OmniCVRVT2VRetrieval",  # multiple rows reuse the same source video with different modification instructions
         "StanfordI2VRetrieval",  # official 3,401-ID manifest contains 3,325 unique video contents
         "StanfordI2VVisualRetrieval",  # same official manifest as StanfordI2VRetrieval
+        "VCDBCoreMiniAudioVideoRetrieval",  # copy detection: some copies have the same frames
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
         "WorldSenseAudioVideoZeroShot",
         "WorldSenseVideoClassification",  # multiple QA rows share the same underlying video/audio

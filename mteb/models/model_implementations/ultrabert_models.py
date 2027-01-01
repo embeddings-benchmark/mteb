@@ -45,6 +45,7 @@ ULTRABERT_EMBED_PROMPTS = {
     "HotpotQAHardNegatives": "Given a multi-hop question, retrieve documents that can help answer the question",
     "SCIDOCS": "Given a scientific paper title, retrieve paper abstracts that are cited by the given paper",
     "TRECCOVID": "Given a query on COVID-19, retrieve documents that answer the query",
+    "TRECCOVIDHardNegatives": "Given a query on COVID-19, retrieve documents that answer the query",
     "Touche2020Retrieval.v3": "Given a question, retrieve detailed and persuasive arguments that answer the question",
     "BIOSSES": "Retrieve semantically similar text.",
     "SICK-R": "Retrieve semantically similar text.",

@@ -138,6 +138,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "CEDRClassification": "classification",
     "CIFAR100ZeroShot": "sentence similarity",
     "CIRRIT2IRetrieval": "search result",  # originally submitted as "clustering"
+    "CIRRIT2IHardNegatives": "search result",
     "ClimateFEVERHardNegatives": "question answering",
     "ClothoT2ARetrieval": "search result",
     "CLSClusteringP2P.v2": "clustering",  # originally submitted as "code retrieval"
@@ -151,11 +152,13 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "COIRCodeSearchNetRetrieval": "code retrieval",
     "CommonLanguageAgeDetection": "clustering",
     "CommonVoiceMini21T2ARetrieval": "sentence similarity",
+    "CommonVoiceMicro21T2ARetrieval": "sentence similarity",
     "Core17InstructionRetrieval": "question answering",
     "CosQA": "code retrieval",
     "Country211": "clustering",
     "Country211ZeroShot": "classification",  # originally submitted as "code retrieval"
     "CovidRetrieval": "search result",
+    "CovidRetrievalHardNegatives": "search result",
     "CQADupstackGamingRetrieval": "search result",
     "CQADupstackUnixRetrieval": "question answering",
     "CREMA_D": "clustering",
@@ -316,6 +319,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "Touche2020Retrieval.v3": "question answering",
     "ToxicConversationsClassification": "classification",
     "TRECCOVID": "search result",
+    "TRECCOVIDHardNegatives": "search result",
     "TswanaNewsClassification": "classification",  # originally submitted as "search result"
     "TweetSentimentExtractionClassification": "classification",
     "TweetTopicSingleClassification": "clustering",
@@ -355,6 +359,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
 
 # MIEB tasks encoded asymmetrically (query template vs. "title: ... | text: ..." template).
 _MIEB_ASYMMETRIC_TASKS = {
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CUB200I2IRetrieval",
     "Fashion200kI2TRetrieval",
@@ -380,6 +385,7 @@ _MIEB_ASYMMETRIC_TASKS = {
 # (image-only inputs -> image only; image+text inputs -> image + raw text).
 _MIEB_NO_PROMPT_ON_IMAGE_INPUTS = {
     "AROFlickrOrder",
+    "CIRRIT2IHardNegatives",
     "CIRRIT2IRetrieval",
     "CUB200I2IRetrieval",
     "CVBenchCount",
@@ -614,8 +620,9 @@ class EmbeddingGemma2Wrapper(SentenceTransformerEncoderWrapper):
 
         max_seq_length = self.model.max_seq_length
         features = inputs.dataset.features
-        if "video" in features:
-            # one video is longer than the MIEB / MAEB lengths: use the full context
+        if "video" in features or {"image", "audio"} <= set(features):
+            # one video, or an image with 30 s of audio, is longer than the MIEB / MAEB
+            # lengths: use the full context
             self.model.max_seq_length = 8192
         elif not {"image", "audio"} & set(features):
             # text only: the shorter MIEB / MAEB lengths would truncate text

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import inspect
 import logging
-from collections import defaultdict
+from collections import UserString, defaultdict
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import numpy as np
@@ -992,6 +992,15 @@ class JinaV5OmniWrapper(SentenceTransformerEncoderWrapper):
                     for key in modality_keys
                     if key in batch and batch[key][i] is not None
                 ]
+                if len(parts) > 1:
+                    # custom_st downloads any str that starts with http(s)://; it reads
+                    # other types with str(), so a UserString stays text
+                    parts = [
+                        UserString(p)
+                        if isinstance(p, str) and p.startswith(("http://", "https://"))
+                        else p
+                        for p in parts
+                    ]
                 batch_inputs.append(parts[0] if len(parts) == 1 else tuple(parts))
 
             if prompt and all(isinstance(x, str) for x in batch_inputs):

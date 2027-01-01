@@ -7,11 +7,13 @@ import numpy as np
 import pytest
 import torch
 from datasets import Dataset
+from PIL import Image
 from torch.utils.data import DataLoader
 
 import mteb
 from mteb.abstasks import AbsTask
 from mteb.mocks.mock_tasks import (
+    MockAny2AnyRetrievalI2TTask,
     MockAny2AnyRetrievalT2ITask,
     MockBitextMiningTask,
     MockPairClassificationTask,
@@ -189,3 +191,78 @@ def test_repeated_queries_with_variable_length_embeddings(task, use_encoder, tmp
         "test"
     ]
     assert predictions["duplicate"] == predictions[first["id"]]
+
+
+def test_repeated_query_images_encoded_once():
+    encoded_queries = []
+
+    class CountingEncoder(AbsEncoder):
+        def encode(self, inputs: DataLoader, **kwargs: Any):
+            if kwargs["prompt_type"] == PromptType.document:
+                texts = [text for batch in inputs for text in batch["text"]]
+                return np.asarray([[text == "red", text == "blue"] for text in texts])
+            images = [image for batch in inputs for image in batch["image"]]
+            encoded_queries.append(len(images))
+            return np.asarray([image.getpixel((0, 0)) for image in images])[:, [0, 2]]
+
+    red, blue = (Image.new("RGB", (4, 4), color) for color in ("red", "blue"))
+    task_metadata = MockAny2AnyRetrievalI2TTask().metadata
+    model = SearchEncoderWrapper(CountingEncoder())
+    split = {"task_metadata": task_metadata, "hf_split": "test", "hf_subset": "default"}
+    encode_kwargs = {"batch_size": 2}
+    corpus = Dataset.from_dict({"id": ["r", "b"], "text": ["red", "blue"]})
+    queries = Dataset.from_dict(
+        {
+            "id": ["q0", "q1", "q2", "q3"],
+            "image": [red, blue, red, blue],
+            # Dropped by _prepare_dataset for an i2t query; must not prevent deduplication.
+            "text": ["unused0", "unused1", "unused2", "unused3"],
+        }
+    )
+
+    model.index(corpus, encode_kwargs=encode_kwargs, **split)
+    results = model.search(queries, top_k=1, encode_kwargs=encode_kwargs, **split)
+
+    assert encoded_queries == [2]
+    assert [list(results[q]) for q in queries["id"]] == [["r"], ["b"], ["r"], ["b"]]
+
+
+def test_unique_rows_edge_cases():
+    from datasets import Features
+    from datasets import Image as ImageFeature
+
+    from mteb._create_dataloaders import _unique_rows
+
+    red = Image.new("RGB", (4, 4), "red")
+
+    # Identical images with different texts stay distinct; identical pairs collapse.
+    mixed = Dataset.from_dict(
+        {"image": [red, red, red], "text": ["first", "second", "first"]}
+    )
+    assert _unique_rows(mixed) == ([0, 1], [0, 1, 0])
+
+    # Path-only media, nulls, and raw bytes matching repr(None) stay distinct;
+    # identical embedded media bytes collapse even when paths differ.
+    media = Dataset.from_dict(
+        {
+            "media": [
+                {"bytes": None, "path": "a.png"},
+                {"bytes": None, "path": "b.png"},
+                {"bytes": None, "path": "a.png"},
+                None,
+                {"bytes": b"None", "path": "x.png"},
+                {"bytes": b"None", "path": "y.png"},
+            ]
+        },
+        features=Features({"media": ImageFeature()}),
+    )
+    assert _unique_rows(media) == ([0, 1, 3, 4], [0, 1, 0, 2, 3, 3])
+
+    # Non-media structs with `bytes` and `path` fields are not collapsed on `bytes` alone.
+    structs = Dataset.from_dict(
+        {"item": [{"bytes": b"a", "path": 1}, {"bytes": b"a", "path": 2}]}
+    )
+    assert _unique_rows(structs) == ([0, 1], [0, 1])
+
+    empty = Dataset.from_dict({"text": []})
+    assert _unique_rows(empty) == ([], [])

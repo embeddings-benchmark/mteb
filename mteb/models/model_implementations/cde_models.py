@@ -168,7 +168,7 @@ class CDEWrapper(SentenceTransformerEncoderWrapper):
             cur_ds = task.dataset[hf_subset][hf_split]["corpus"]
             from mteb._create_dataloaders import _corpus_to_dict
 
-            sentences = cur_ds.map(_corpus_to_dict)["text"]
+            sentences = cur_ds.map(_corpus_to_dict, batched=True)["text"]
         elif task_metadata.type in self.classification_task_types:
             task: AbsTaskClassification = mteb.get_task(task_metadata.name)
             task.load_data()

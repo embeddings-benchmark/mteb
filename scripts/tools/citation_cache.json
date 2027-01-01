@@ -51,24 +51,24 @@
                 "note": ""
             }
         },
-        "agerri_give_2020|||give your text representation models some love: the case for basque|2020": {
-            "stored_at": 1798686817.710042,
+        "agerri_give_2020||2004.00033|give your text representation models some love: the case for basque|2020": {
+            "stored_at": 1798716715.88534,
             "value": {
                 "verdict": "OK",
                 "found_title": "Give your Text Representation Models some Love: the Case for Basque",
-                "source": "openalex",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }
         },
-        "agerri_give_2020|||give your text representation models some love: the case for {b}asque|2020": {
-            "stored_at": 1798677599.9034057,
+        "agerri_give_2020||2004.00033|give your text representation models some love: the case for {b}asque|2020": {
+            "stored_at": 1798716787.569864,
             "value": {
-                "verdict": "NOT_FOUND",
-                "found_title": "Give Me Your Love",
-                "source": "crossref:title",
-                "similarity": 0.3373493975903614,
-                "note": "no close title match found"
+                "verdict": "OK",
+                "found_title": "Give your Text Representation Models some Love: the Case for Basque",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
             }
         },
         "aggarwal_indicxnli_2022|10.18653/v1/2022.emnlp-main.755||{i}ndic{xnli}: evaluating multilingual inference for {i}ndian languages|2022": {
@@ -736,6 +736,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "A question-entailment approach to question answering",
+                "source": "crossref:title",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "benitez_ipn_2021|||ipn hand: a video dataset and benchmark for real-time continuous hand gesture recognition|2021": {
+            "stored_at": 1798808285.794163,
+            "value": {
+                "verdict": "OK",
+                "found_title": "IPN Hand: A Video Dataset and Benchmark for Real-Time Continuous Hand Gesture Recognition",
                 "source": "crossref:title",
                 "similarity": 1.0,
                 "note": ""
@@ -2997,6 +3007,16 @@
                 "verdict": "OK",
                 "found_title": "Piccolo2: General Text Embedding with Multi-task Hybrid Loss Training",
                 "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "huh_epic-sounds_2025|10.1109/TPAMI.2025.3590390||{epic-sounds}: {a} {l}arge-{s}cale {d}ataset of {a}ctions {t}hat {s}ound|2025": {
+            "stored_at": 1797616688.4264379,
+            "value": {
+                "verdict": "OK",
+                "found_title": "EPIC-SOUNDS: A Large-Scale Dataset of Actions That Sound",
+                "source": "crossref:doi",
                 "similarity": 1.0,
                 "note": ""
             }
@@ -5391,6 +5411,16 @@
                 "note": ""
             }
         },
+        "pacheco_padufes20_2020|10.1016/j.dib.2020.106221||pad-ufes-20: a skin lesion dataset composed of patient data and clinical images collected from smartphones|2020": {
+            "stored_at": 1798808284.4374816,
+            "value": {
+                "verdict": "OK",
+                "found_title": "PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "pajupuu_estonian_2023|10.6084/m9.figshare.24517054.v1||{estonian valence corpus / eesti valentsikorpus}|2023": {
             "stored_at": 1796920700.1769395,
             "value": {
@@ -7322,7 +7352,7 @@
             }
         },
         "urbizu_basqueglue_2022|||basqueglue: a natural language understanding benchmark for basque|2022": {
-            "stored_at": 1798686819.2765372,
+            "stored_at": 1798716716.1566348,
             "value": {
                 "verdict": "OK",
                 "found_title": "BasqueGLUE: A Natural Language Understanding Benchmark for Basque",
@@ -7332,7 +7362,7 @@
             }
         },
         "urbizu_basqueglue_2022|||{b}asque{glue}: a natural language understanding benchmark for {b}asque|2022": {
-            "stored_at": 1798677599.006395,
+            "stored_at": 1798716792.091039,
             "value": {
                 "verdict": "NOT_FOUND",
                 "found_title": "Investigations of potential roles of hypoxic response genes in Drosophila primordial germ cell development",
@@ -7557,6 +7587,16 @@
                 "verdict": "OK",
                 "found_title": "CodeRAG-Bench: Can Retrieval Augment Code Generation?",
                 "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "wang_cragmm_2025||2510.26160|crag-mm: multi-modal multi-turn comprehensive rag benchmark|2025": {
+            "stored_at": 1798808284.609467,
+            "value": {
+                "verdict": "OK",
+                "found_title": "CRAG-MM: Multi-modal Multi-turn Comprehensive RAG Benchmark",
+                "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
             }

@@ -31,6 +31,7 @@ class BasqueHeadlinesTopicClassification(AbsTaskClassification):
         bibtex_citation=r"""
 @inproceedings{agerri_give_2020,
   address = {Marseille, France},
+  archiveprefix = {arXiv},
   author = {Agerri, Rodrigo  and
 San Vicente, I{\~n}aki  and
 Campos, Jon Ander  and
@@ -39,6 +40,7 @@ Saralegi, Xabier  and
 Soroa, Aitor  and
 Agirre, Eneko},
   booktitle = {Proceedings of the Twelfth Language Resources and Evaluation Conference},
+  eprint = {2004.00033},
   month = may,
   pages = {4781--4788},
   publisher = {European Language Resources Association},
