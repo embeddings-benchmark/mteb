@@ -62,7 +62,7 @@ class EncyclopediaVQAIT2ITHardNegatives(AbsTaskRetrieval):
         date=("2023-01-01", "2023-07-20"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="not specified",
+        license="cc-by-4.0",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],

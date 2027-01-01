@@ -46,12 +46,12 @@ class SSW60A2IRetrieval(AbsTaskRetrieval):
         category="a2i",
         modalities=["audio", "image"],
         eval_splits=["test"],
-        eval_langs=["eng-Latn"],
+        eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
         date=("2022-01-01", "2022-12-31"),
         domains=["AudioScene", "Scene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        license="mit",
+        license="https://github.com/visipedia/ssw60#download-link",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
@@ -122,12 +122,12 @@ class SSW60I2ARetrieval(AbsTaskRetrieval):
         category="i2a",
         modalities=["image", "audio"],
         eval_splits=["test"],
-        eval_langs=["eng-Latn"],
+        eval_langs=["zxx-Zxxx"],
         main_score="ndcg_at_10",
         date=("2022-01-01", "2022-12-31"),
         domains=["Scene", "AudioScene"],
         task_subtypes=["Cross-Modal Retrieval"],
-        license="mit",
+        license="https://github.com/visipedia/ssw60#download-link",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
@@ -181,10 +181,6 @@ class SSW60I2ARetrieval(AbsTaskRetrieval):
         self.data_loaded = True
 
 
-_MINI_UPDATE = {
-    "eval_langs": ["zxx-Zxxx"],
-    "license": "https://github.com/visipedia/ssw60#download-link",
-}
 _MINI_DESCRIPTION = (
     " Uses 1,200 of the 8,171 images: 10 random iNaturalist and 10 random NABirds "
     "images for each species."
@@ -209,7 +205,6 @@ def _sample_image_ids(dataset: dict[str, Any], split: str) -> set[str]:
 class SSW60MiniI2ARetrieval(SSW60I2ARetrieval):
     metadata = SSW60I2ARetrieval.metadata.model_copy(
         update={
-            **_MINI_UPDATE,
             "name": "SSW60MiniI2ARetrieval",
             "description": SSW60I2ARetrieval.metadata.description + _MINI_DESCRIPTION,
             "adapted_from": ["SSW60I2ARetrieval"],
@@ -235,7 +230,6 @@ class SSW60MiniI2ARetrieval(SSW60I2ARetrieval):
 class SSW60MiniA2IRetrieval(SSW60A2IRetrieval):
     metadata = SSW60A2IRetrieval.metadata.model_copy(
         update={
-            **_MINI_UPDATE,
             "name": "SSW60MiniA2IRetrieval",
             "description": SSW60A2IRetrieval.metadata.description + _MINI_DESCRIPTION,
             "adapted_from": ["SSW60A2IRetrieval"],

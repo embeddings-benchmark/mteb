@@ -31,7 +31,7 @@ class VisualNewsI2TRetrieval(AbsTaskRetrieval):
         date=("2020-01-01", "2020-12-31"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-sa-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],
