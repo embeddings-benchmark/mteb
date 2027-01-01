@@ -620,8 +620,9 @@ class EmbeddingGemma2Wrapper(SentenceTransformerEncoderWrapper):
 
         max_seq_length = self.model.max_seq_length
         features = inputs.dataset.features
-        if "video" in features:
-            # one video is longer than the MIEB / MAEB lengths: use the full context
+        if "video" in features or {"image", "audio"} <= set(features):
+            # one video, or an image with 30 s of audio, is longer than the MIEB / MAEB
+            # lengths: use the full context
             self.model.max_seq_length = 8192
         elif not {"image", "audio"} & set(features):
             # text only: the shorter MIEB / MAEB lengths would truncate text
