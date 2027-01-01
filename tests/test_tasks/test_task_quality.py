@@ -997,6 +997,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "InfoSeekIT2TRetrieval",
         "LLaVAIT2TRetrieval",
         "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
+        "MIPRMiniIT2ITRetrieval",  # several questions are asked about the same photo, as in MIPRIT2ITRetrieval
         "MVLSIBSent2Img",  # all languages share the same 70 images
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VEventLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions

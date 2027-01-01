@@ -10,7 +10,7 @@ from .cmteb_retrieval import (
     VideoRetrieval,
 )
 from .le_ca_r_dv2_retrieval import LeCaRDv2
-from .mipr_it2it_retrieval import MIPRIT2ITRetrieval
+from .mipr_it2it_retrieval import MIPRIT2ITRetrieval, MIPRMiniIT2ITRetrieval
 
 __all__ = [
     "CmedqaRetrieval",
@@ -20,6 +20,7 @@ __all__ = [
     "EcomRetrieval",
     "LeCaRDv2",
     "MIPRIT2ITRetrieval",
+    "MIPRMiniIT2ITRetrieval",
     "MMarcoRetrieval",
     "MedicalRetrieval",
     "T2Retrieval",
