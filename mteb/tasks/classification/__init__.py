@@ -7,6 +7,7 @@ from .deu import *
 from .ell import *
 from .eng import *
 from .est import *
+from .eus import *
 from .fas import *
 from .fil import *
 from .fin import *
