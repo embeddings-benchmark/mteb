@@ -15,6 +15,7 @@ from torch import Tensor
 from torch.utils.data import DataLoader
 
 from mteb.abstasks.task_metadata import TaskMetadata
+from mteb.models.abs_encoder import AbsEncoder
 from mteb.models.model_meta import ModelMeta
 from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderWrapper
 from mteb.types import PromptType
@@ -43,6 +44,17 @@ class FixedResultsSearch:
 
     def search(self, queries: QueryDatasetType, **kwargs: Any) -> RetrievalOutputType:
         return self.output
+
+
+class RandomMultiVectorEncoder(AbsEncoder):
+    """Expose the random ColBERT search baseline as an encoder for wrapper tests."""
+
+    def __init__(self, baseline):
+        self.baseline = baseline
+        self.mteb_model_meta = baseline.mteb_model_meta
+
+    def encode(self, inputs: DataLoader[BatchedInput], **kwargs: Any):
+        return self.baseline._encode(inputs)
 
 
 class MockSentenceTransformer(SentenceTransformer):

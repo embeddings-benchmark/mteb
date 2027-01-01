@@ -83,6 +83,10 @@ jasper_token_compression_600m_prompts_dict = {
         "query": "Given a question on COVID-19, retrieve news articles that answer the question",
         "document": "",
     },
+    "CovidRetrievalHardNegatives": {
+        "query": "Given a question on COVID-19, retrieve news articles that answer the question",
+        "document": "",
+    },
     "DuRetrieval": {
         "query": "Given a Chinese search query, retrieve web passages that answer the question",
         "document": "",
@@ -184,6 +188,10 @@ jasper_token_compression_600m_prompts_dict = {
     },
     "TNews": "Classify the fine-grained category of the given news title",
     "TRECCOVID": {
+        "query": "Given a query on COVID-19, retrieve documents that answer the query",
+        "document": "",
+    },
+    "TRECCOVIDHardNegatives": {
         "query": "Given a query on COVID-19, retrieve documents that answer the query",
         "document": "",
     },

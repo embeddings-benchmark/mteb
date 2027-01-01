@@ -93,6 +93,9 @@ _LANGUAGES_MAPPING = get_lang_pairs()
 # column. The subset names stay as they are, so existing results still match.
 _LANGUAGES_MAPPING["boy-eng"] = ["brx-Deva", "eng-Latn"]
 _LANGUAGES_MAPPING["eng-boy"] = ["eng-Latn", "brx-Deva"]
+# "nep" is the Nepali macrolanguage; other tasks label Nepali as "npi".
+_LANGUAGES_MAPPING["nep-eng"] = ["npi-Deva", "eng-Latn"]
+_LANGUAGES_MAPPING["eng-nep"] = ["eng-Latn", "npi-Deva"]
 
 
 class IndicGenBenchFloresBitextMining(AbsTaskBitextMining):

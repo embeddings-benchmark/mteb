@@ -128,23 +128,24 @@ class ImageTextPairClassificationEvaluator(Evaluator):
             tensor = _convert_to_tensor(embeddings)
             return F.normalize(tensor, dim=-1).view(len(self.dataset), count, -1)
 
-        images = []
-        if isinstance(self.images_column_names, str):
-            images = self.dataset[self.images_column_names]
-        else:
-            for row in self.dataset:
-                for col in self.images_column_names:
-                    images.append(row[col])
+        image_cols = (
+            [self.images_column_names]
+            if isinstance(self.images_column_names, str)
+            else list(self.images_column_names)
+        )
+        text_cols = (
+            [self.texts_column_names]
+            if isinstance(self.texts_column_names, str)
+            else list(self.texts_column_names)
+        )
+
+        images: list[Image] = []
+        texts: list[str] = []
+        for row in self.dataset:
+            images.extend(row[col] for col in image_cols)
+            texts.extend(row[col] for col in text_cols)
 
         images = [_transform_image_to_rgb(img) for img in images]
-
-        texts = []
-        if isinstance(self.texts_column_names, str):
-            texts = self.dataset[self.texts_column_names]
-        else:
-            for row in self.dataset:
-                for col in self.texts_column_names:
-                    texts.append(row[col])
 
         with self.timer("Encoding texts", split=self.hf_split, subset=self.hf_subset):
             text_embeddings = model.encode(

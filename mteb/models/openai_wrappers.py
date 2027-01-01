@@ -1478,7 +1478,7 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             prompt_type=query_prompt_type,
             **encode_kwargs,
         )
-        query_ids = [row["id"] for row in queries]
+        query_ids = list(queries["id"])
 
         doc_id_to_idx = {doc_id: idx for idx, doc_id in enumerate(self._corpus_ids)}
 
