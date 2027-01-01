@@ -127,7 +127,7 @@ class TestPairClassificationEvaluator:
                 calls.append((kwargs["prompt_type"], texts))
                 return make_array([vectors[text] for text in texts])
 
-        def evaluate(input1_column_name, input2_column_name):
+        def evaluate(input1_column_name, input2_column_name, dataset=dataset):
             evaluator = PairClassificationEvaluator(
                 dataset,
                 input1_column_name=input1_column_name,
@@ -147,8 +147,12 @@ class TestPairClassificationEvaluator:
             (PromptType.document, ["b", "a", "d"]),
         ]
 
-        # Column mappings are encoded row by row.
+        expected_calls = calls.copy()
         calls.clear()
-        expected = evaluate({"sentence1": "text"}, {"sentence2": "text"})
-        assert [len(texts) for _, texts in calls] == [5, 5]
-        assert distances == expected
+        assert evaluate({"sentence1": "text"}, {"sentence2": "text"}) == distances
+        assert calls == expected_calls
+
+        # One pair at a time, so that no text repeats
+        for row in range(len(dataset)):
+            expected = evaluate("sentence1", "sentence2", dataset.select([row]))
+            assert expected == {name: [v[row]] for name, v in distances.items()}
