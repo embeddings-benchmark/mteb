@@ -10,8 +10,8 @@ from mteb.abstasks.task_metadata import TaskMetadata
 from .afri_mcqa_retrieval import _BIBTEX
 
 _DATASET = {
-    "path": "vnahata/AfriMCQA-multiple-choice",
-    "revision": "eb657c1310f8d2abd22ff19cd73926bb83b695bb",
+    "path": "mteb/AfriMCQA-multiple-choice",
+    "revision": "eb5e5e51b01cfe5f59962b955a095f50f6367015",
 }
 
 _LANGUAGES = {
@@ -59,7 +59,7 @@ _COMMON: dict[str, Any] = {
     "dataset": _DATASET,
     "type": "Any2AnyMultilingualRetrieval",
     "eval_splits": ["dev"],
-    "main_score": "ndcg_at_10",
+    "main_score": "hit_rate_at_1",
     "date": ("2025-01-01", "2026-01-15"),
     "task_subtypes": ["Question answering"],
     "license": "cc-by-nc-4.0",
