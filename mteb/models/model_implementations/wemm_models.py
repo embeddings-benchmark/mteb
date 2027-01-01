@@ -205,6 +205,24 @@ class WeMMOmniEncoderWrapper(SentenceTransformerEncoderWrapper):
                     row["text"] = instruction
                 elif instruction:
                     row["instruction"] = instruction
+                if "image" in row and {"audio", "video"} & row.keys():
+                    # the processor takes an image together with audio or video only as a media list
+                    # https://github.com/Tencent/WeMM-Embedding#transformers
+                    row["media"] = [{"type": "image", "image": row.pop("image")}]
+                    if "video" not in row:
+                        row["media"].append(
+                            {"type": "audio", "array": row.pop("audio")[0]}
+                        )
+                    elif "audio" not in row:
+                        row["media"].append({"type": "video", **row.pop("video")})
+                    else:
+                        row["media"].append(
+                            {
+                                "type": "video_audio",
+                                "audio": row.pop("audio"),
+                                **row.pop("video"),
+                            }
+                        )
                 rows.append(row)
             all_embeddings.append(self.model.encode(rows, **batch_kwargs))
 
