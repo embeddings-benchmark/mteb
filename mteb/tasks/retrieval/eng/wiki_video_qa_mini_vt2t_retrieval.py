@@ -10,7 +10,7 @@ class WikiVideoQAMiniVT2TRetrieval(AbsTaskRetrieval):
             "silent video. The question does not name the subject, for example 'What is the "
             "wingspan range of this bird?', and passages about other subjects answer the same kind "
             "of question. A small, filtered version of WikiVideoQA (validation and test splits) with "
-            "passages instead of whole articles."
+            "passages instead of whole articles, and only source videos up to 60 seconds (clipped to 30 seconds)."
         ),
         reference="https://arxiv.org/abs/2612.04507",
         dataset={
