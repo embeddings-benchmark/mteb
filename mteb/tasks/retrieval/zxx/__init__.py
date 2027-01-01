@@ -14,6 +14,7 @@ from .moving_fashion_retrieval import (
     MovingFashionV2IRetrieval,
 )
 from .music_caps import MusicCapsA2TRetrieval, MusicCapsT2ARetrieval
+from .open_music_artist_retrieval import OpenMusicArtistA2ARetrieval
 from .song_describer import SongDescriberA2TRetrieval, SongDescriberT2ARetrieval
 from .sound_descs import SoundDescsA2TRetrieval, SoundDescsT2ARetrieval
 from .stanford_i2v_retrieval import (
@@ -47,6 +48,7 @@ __all__ = [
     "MovingFashionV2IRetrieval",
     "MusicCapsA2TRetrieval",
     "MusicCapsT2ARetrieval",
+    "OpenMusicArtistA2ARetrieval",
     "SongDescriberA2TRetrieval",
     "SongDescriberT2ARetrieval",
     "SoundDescsA2TRetrieval",
