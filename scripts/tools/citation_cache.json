@@ -1691,6 +1691,16 @@
                 "note": ""
             }
         },
+        "defferrard_fma_2017||1612.01840|{fma}: a dataset for music analysis|2017": {
+            "stored_at": 1798810609.7867954,
+            "value": {
+                "verdict": "OK",
+                "found_title": "FMA: A Dataset For Music Analysis",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "dementieva_toxicity_2024|10.18653/v1/2024.woah-1.19||toxicity classification in {u}krainian|2024": {
             "stored_at": 1796920741.6049495,
             "value": {
