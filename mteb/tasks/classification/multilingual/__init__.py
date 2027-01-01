@@ -10,7 +10,10 @@ from .hin_dialect_classification import HinDialectClassification
 from .hume_multilingual_sentiment_classification import (
     HUMEMultilingualSentimentClassification,
 )
-from .indic_lang_classification import IndicLangClassification
+from .indic_lang_classification import (
+    IndicLangClassification,
+    IndicLangClassificationV2,
+)
 from .indic_nlp_news_classification import (
     IndicNLPNewsClassification,
     IndicNLPNewsClassificationV2,
@@ -66,6 +69,7 @@ __all__ = [
     "HUMEMultilingualSentimentClassification",
     "HinDialectClassification",
     "IndicLangClassification",
+    "IndicLangClassificationV2",
     "IndicNLPNewsClassification",
     "IndicNLPNewsClassificationV2",
     "IndicSentimentClassification",
