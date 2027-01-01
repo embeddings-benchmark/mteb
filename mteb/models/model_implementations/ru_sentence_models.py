@@ -169,6 +169,10 @@ GIGA_task_prompts = {
         "query": "Given a search query, retrieve passages that answer the question",
         "document": "",
     },
+    "TRECCOVIDHardNegatives": {
+        "query": "Given a search query, retrieve passages that answer the question",
+        "document": "",
+    },
     "Touche2020": {
         "query": "Given a question, retrieve detailed and persuasive arguments that answer the question",
         "document": "",

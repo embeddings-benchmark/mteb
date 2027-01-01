@@ -217,7 +217,12 @@ _N = 1997
 # The dataset's column names give the wrong script for these two languages: the Oromo
 # text is in Latin script and the Mongolian text in Cyrillic. The column (and subset)
 # names stay as they are; only the declared languages are corrected.
-_ISO_LANG_OVERRIDES = {"orm_Ethi": "orm-Latn", "mon_Mong": "mon-Cyrl"}
+# "nep" is the Nepali macrolanguage; other tasks label Nepali as "npi".
+_ISO_LANG_OVERRIDES = {
+    "orm_Ethi": "orm-Latn",
+    "mon_Mong": "mon-Cyrl",
+    "nep_Deva": "npi-Deva",
+}
 
 
 def _iso_lang(column: str) -> str:

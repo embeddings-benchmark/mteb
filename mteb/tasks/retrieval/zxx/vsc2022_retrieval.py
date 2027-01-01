@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import random
+from typing import Any
+
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -32,7 +35,7 @@ class VSC2022Retrieval(AbsTaskRetrieval):
         date=("2022-01-01", "2023-06-15"),
         domains=["Web"],
         task_subtypes=["Duplicate Detection"],
-        license="cc-by-4.0",
+        license="https://www.drivendata.org/competitions/101/meta-video-similarity-descriptor/page/634/",
         annotations_creators="derived",
         dialect=[],
         sample_creation="found",
@@ -53,3 +56,34 @@ class VSC2022Retrieval(AbsTaskRetrieval):
 """,
         prompt={"query": "Retrieve the video that this query is a copy of."},
     )
+
+
+class VSC2022MiniRetrieval(AbsTaskRetrieval):
+    metadata = VSC2022Retrieval.metadata.model_copy(
+        update={
+            "name": "VSC2022MiniRetrieval",
+            "description": (
+                "A smaller version of VSC2022Retrieval: find the source video that a query "
+                "video has copied a segment from. It has 900 random queries, all their "
+                "source videos and random other videos, 1,400 in total."
+            ),
+            "adapted_from": ["VSC2022Retrieval"],
+        }
+    )
+
+    def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
+        data = self.dataset["default"]["test"]
+        rng = random.Random(42)
+        query_ids = set(rng.sample(sorted(data["relevant_docs"]), 900))
+        data["relevant_docs"] = {
+            query_id: docs
+            for query_id, docs in data["relevant_docs"].items()
+            if query_id in query_ids
+        }
+        sources = {doc for docs in data["relevant_docs"].values() for doc in docs}
+        others = sorted(set(data["corpus"]["id"]) - sources)
+        doc_ids = sources | set(rng.sample(others, 1400 - len(sources)))
+        for name, ids in (("queries", query_ids), ("corpus", doc_ids)):
+            data[name] = data[name].select(
+                [i for i, row_id in enumerate(data[name]["id"]) if row_id in ids]
+            )

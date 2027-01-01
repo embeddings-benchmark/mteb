@@ -185,6 +185,7 @@ GEMINI_EMBEDDING_2_PROMPTS = {
     "SwissJudgementClassification": "RETRIEVAL_DOCUMENT",
     "T2Reranking": "CLASSIFICATION",
     "TRECCOVID": "FACT_VERIFICATION",
+    "TRECCOVIDHardNegatives": "FACT_VERIFICATION",
     "TempReasonL1": "SEMANTIC_SIMILARITY",
     "TswanaNewsClassification": "CLUSTERING",
     "TweetTopicSingleClassification": "CLUSTERING",
