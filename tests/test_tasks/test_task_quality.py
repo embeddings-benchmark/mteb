@@ -475,6 +475,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "BrightProSustainableLivingRetrieval",
     ],
     "duplicate_text": [
+        "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
         "ABOListingIT2ITRetrieval",  # different products share a short title, the photo and title pairs are unique
         "SkinLesionImageTextClassification",  # short notes about different photos can be the same
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
