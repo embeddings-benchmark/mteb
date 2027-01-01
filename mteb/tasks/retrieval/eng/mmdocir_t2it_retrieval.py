@@ -57,12 +57,13 @@ class MMDocIRMiniT2ITRetrieval(AbsTaskRetrieval):
         update={
             "name": "MMDocIRMiniT2ITRetrieval",
             "description": (
-                "Retrieve relevant pages within a document. The subset has 816 questions and "
-                "5,531 pages, from random whole documents of all ten MMDocIR domains."
+                "Retrieve relevant pages within a document. The subset has 843 questions about random documents of "
+                "all ten MMDocIR domains. Of these documents it keeps 6,414 pages: the relevant ones and the 15 "
+                "that each of seven models ranks highest for a question."
             ),
             "dataset": {
                 "path": "mteb/MMDocIRMiniT2ITRetrieval",
-                "revision": "8d262ce7ad1d444302f51ccfeed45f724a517f5c",
+                "revision": "0ab1588daef90c6b4dfe206894f67071d0ebc4b5",
             },
             # The dataset card says Apache 2.0, the authors' repository CC BY-NC 4.0.
             "license": "cc-by-nc-4.0",
