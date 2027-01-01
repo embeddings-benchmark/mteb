@@ -28,7 +28,7 @@ class FGVCAircraftClassification(AbsTaskClassification):
         ),  # Estimated range for the collection of reviews
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        license="not specified",
+        license="https://www.robots.ox.ac.uk/~vgg/data/fgvc-aircraft/",
         annotations_creators="derived",
         dialect=[],
         modalities=["image"],

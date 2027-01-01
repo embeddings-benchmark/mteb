@@ -19,11 +19,11 @@
         },
         "queries_image_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 24675,
-            "min_relevant_docs_per_query": 631,
-            "average_relevant_docs_per_query": 493.5,
-            "max_relevant_docs_per_query": 1941,
-            "unique_relevant_docs": 35480
+            "num_relevant_docs": 24673,
+            "min_relevant_docs_per_query": 111,
+            "average_relevant_docs_per_query": 493.46,
+            "max_relevant_docs_per_query": 1266,
+            "unique_relevant_docs": 17537
         },
         "top_ranked_statistics": null,
         "num_documents": 171332,
