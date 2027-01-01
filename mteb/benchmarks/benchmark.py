@@ -744,7 +744,14 @@ class Benchmark:
         scores: dict[str, dict[str, float | None]] = {}
         per_task_rows: dict[str, dict[str, float | None]] = {}
 
-        for name, model_result in _join_model_parts(results.join_revisions()).items():
+        selected_cells = {
+            (task.metadata.name, subset, split)
+            for task in self.tasks
+            for subset in (["default"] if task.is_aggregate else task.hf_subsets)
+            for split in task.eval_splits
+        }
+        joined = results._join_revisions(selected_cells)
+        for name, model_result in _join_model_parts(joined).items():
             filtered = model_result.select_tasks(self.tasks).task_results
             try:
                 scores[name] = self._get_model_score(model_result)

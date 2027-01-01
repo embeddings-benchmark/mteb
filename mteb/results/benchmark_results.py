@@ -273,6 +273,12 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
         Returns:
             A new BenchmarkResults object with the revisions joined.
         """
+        return self._join_revisions()
+
+    def _join_revisions(
+        self, selected_cells: set[tuple[str, str, str]] | None = None
+    ) -> BenchmarkResults:
+        """Limit main-score priority to the benchmark without dropping unrelated models."""
         # Use an empty string for default runs and restore None after grouping.
         _experiment_sentinel = ""
 
@@ -292,8 +298,11 @@ class BenchmarkResults(BaseModel):  # noqa: PLR0904
                         has_scores=any(task_result.scores.values()),
                         has_main_score=any(
                             pd.notna(score.get("main_score"))
-                            for scores in task_result.scores.values()
+                            for split, scores in task_result.scores.items()
                             for score in scores
+                            if selected_cells is None
+                            or (task_result.task_name, score["hf_subset"], split)
+                            in selected_cells
                         ),
                     )
                 )

@@ -182,6 +182,49 @@ def test_benchmark_get_score_results_kept_from_two_revisions(
     assert scores[model_name]["Rank"] == 1
 
 
+@pytest.mark.parametrize(
+    ("split", "subset"), [("test", "spanish"), ("validation", "catalan")]
+)
+def test_benchmark_get_score_joins_revisions_for_selected_scores(
+    mock_mteb_cache: ResultCache, split: str, subset: str
+):
+    name = "mteb/baseline-random-encoder"
+    task = "CataloniaTweetClassification"
+    (model,) = mock_mteb_cache.load_results(models=[name], tasks=[task])
+    selected = mteb.get_task(task, eval_splits=["test"], hf_subsets=["catalan"])
+    other = mteb.get_task(task, eval_splits=[split], hf_subsets=[subset])
+    # The pinned revision has a score, but only outside the benchmark.
+    pinned = model.select_tasks([other])
+    fallback = model.select_tasks([selected])
+    fallback.model_meta = model.model_meta.model_copy(update={"revision": "other"})
+    results = BenchmarkResults(model_results=[pinned, fallback])
+
+    scores = Benchmark(name="catalan", tasks=[selected]).get_score(results)
+
+    assert scores[name]["Mean(Task)"] == pytest.approx(0.339453)
+    assert scores[name]["Rank"] == 1
+
+
+def test_benchmark_get_score_ignores_empty_splits_but_keeps_unrelated_models(
+    mock_mteb_cache: ResultCache,
+):
+    task = "Banking77Classification"
+    (empty,) = mock_mteb_cache.load_results(
+        models=["mteb/baseline-random-encoder"], tasks=[task]
+    )
+    empty.task_results[0].scores = {"test": []}
+    (unrelated,) = mock_mteb_cache.load_results(
+        models=["sentence-transformers/all-MiniLM-L6-v2"],
+        tasks=["NanoArguAnaRetrieval"],
+    )
+    benchmark = Benchmark(name="banking", tasks=mteb.get_tasks([task]))
+
+    scores = benchmark.get_score(BenchmarkResults(model_results=[empty, unrelated]))
+
+    assert set(scores) == {unrelated.model_name}
+    assert scores[unrelated.model_name]["Rank"] is None
+
+
 def _results_with_experiment(
     mock_mteb_cache: ResultCache, benchmark: Benchmark
 ) -> BenchmarkResults:
