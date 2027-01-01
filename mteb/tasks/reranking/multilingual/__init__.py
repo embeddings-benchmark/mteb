@@ -1,4 +1,5 @@
 from .esci_reranking import ESCIReranking
+from .globe_audio import GlobeAudioAT2TReranking
 from .hume_wikipedia_reranking_multilingual import HUMEWikipediaRerankingMultilingual
 from .miracl_reranking import MIRACLReranking
 from .mmar import MMARAT2TReranking
@@ -51,6 +52,7 @@ from .x_glue_wpr_reranking import XGlueWPRReranking
 
 __all__ = [
     "ESCIReranking",
+    "GlobeAudioAT2TReranking",
     "HUMEWikipediaRerankingMultilingual",
     "MIRACLReranking",
     "MMARAT2TReranking",
