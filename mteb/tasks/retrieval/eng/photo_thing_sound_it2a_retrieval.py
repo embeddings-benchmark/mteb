@@ -46,5 +46,5 @@ class PhotoThingSoundIT2ARetrieval(AbsTaskRetrieval):
         # from titles, tags and labels
         annotations_creators="derived",
         dialect=[],
-        sample_creation="found",
+        sample_creation="created",
     )
