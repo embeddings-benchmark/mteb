@@ -1,0 +1,266 @@
+{
+    "test": {
+        "num_samples": 2400,
+        "text_statistics": null,
+        "image_statistics": {
+            "min_image_width": 274,
+            "average_image_width": 644.1420833333333,
+            "max_image_width": 768,
+            "min_image_height": 320,
+            "average_image_height": 690.4741666666666,
+            "max_image_height": 768,
+            "unique_images": 2400,
+            "black_or_white_images": 0
+        },
+        "audio_statistics": null,
+        "video_statistics": null,
+        "labels_statistics": {
+            "min_labels_per_text": 1,
+            "average_label_per_text": 1.0,
+            "max_labels_per_text": 1,
+            "unique_labels": 80,
+            "labels": {
+                "Argiope aurantia": {
+                    "count": 30
+                },
+                "Vanessa cardui": {
+                    "count": 30
+                },
+                "Menemerus bivittatus": {
+                    "count": 30
+                },
+                "Limax cinereoniger": {
+                    "count": 30
+                },
+                "Impatiens glandulifera": {
+                    "count": 30
+                },
+                "Pieris napi": {
+                    "count": 30
+                },
+                "Acer negundo": {
+                    "count": 30
+                },
+                "Stereum complicatum": {
+                    "count": 30
+                },
+                "Fomitopsis betulina": {
+                    "count": 30
+                },
+                "Trifolium pratense": {
+                    "count": 30
+                },
+                "Anolis carolinensis": {
+                    "count": 30
+                },
+                "Steatoda triangulosa": {
+                    "count": 30
+                },
+                "Veronica chamaedrys": {
+                    "count": 30
+                },
+                "Argynnis cybele": {
+                    "count": 30
+                },
+                "Argynnis paphia": {
+                    "count": 30
+                },
+                "Sambucus nigra": {
+                    "count": 30
+                },
+                "Sceloporus undulatus": {
+                    "count": 30
+                },
+                "Argiope bruennichi": {
+                    "count": 30
+                },
+                "Menemerus semilimbatus": {
+                    "count": 30
+                },
+                "Ariolimax columbianus": {
+                    "count": 30
+                },
+                "Trifolium repens": {
+                    "count": 30
+                },
+                "Vanessa atalanta": {
+                    "count": 30
+                },
+                "Acer pseudoplatanus": {
+                    "count": 30
+                },
+                "Aglais io": {
+                    "count": 30
+                },
+                "Trichonephila clavata": {
+                    "count": 30
+                },
+                "Trichonephila clavipes": {
+                    "count": 30
+                },
+                "Plantago major": {
+                    "count": 30
+                },
+                "Pleurotus citrinopileatus": {
+                    "count": 30
+                },
+                "Hemidactylus frenatus": {
+                    "count": 30
+                },
+                "Coprinellus micaceus": {
+                    "count": 30
+                },
+                "Cirsium vulgare": {
+                    "count": 30
+                },
+                "Coprinellus disseminatus": {
+                    "count": 30
+                },
+                "Pleurotus ostreatus": {
+                    "count": 30
+                },
+                "Phaeolus schweinitzii": {
+                    "count": 30
+                },
+                "Cepaea nemoralis": {
+                    "count": 30
+                },
+                "Papilio machaon": {
+                    "count": 30
+                },
+                "Limax maximus": {
+                    "count": 30
+                },
+                "Vespula germanica": {
+                    "count": 30
+                },
+                "Steatoda nobilis": {
+                    "count": 30
+                },
+                "Calopteryx maculata": {
+                    "count": 30
+                },
+                "Lamium purpureum": {
+                    "count": 30
+                },
+                "Anolis sagrei": {
+                    "count": 30
+                },
+                "Bombus pascuorum": {
+                    "count": 30
+                },
+                "Podarcis muralis": {
+                    "count": 30
+                },
+                "Vicia cracca": {
+                    "count": 30
+                },
+                "Hippodamia variegata": {
+                    "count": 30
+                },
+                "Cirsium arvense": {
+                    "count": 30
+                },
+                "Stereum hirsutum": {
+                    "count": 30
+                },
+                "Cepaea hortensis": {
+                    "count": 30
+                },
+                "Silene dioica": {
+                    "count": 30
+                },
+                "Eristalis tenax": {
+                    "count": 30
+                },
+                "Bombus impatiens": {
+                    "count": 30
+                },
+                "Sambucus racemosa": {
+                    "count": 30
+                },
+                "Lamium album": {
+                    "count": 30
+                },
+                "Helix pomatia": {
+                    "count": 30
+                },
+                "Silene latifolia": {
+                    "count": 30
+                },
+                "Aglais urticae": {
+                    "count": 30
+                },
+                "Veronica persica": {
+                    "count": 30
+                },
+                "Hippodamia convergens": {
+                    "count": 30
+                },
+                "Mycena leana": {
+                    "count": 30
+                },
+                "Fomitopsis pinicola": {
+                    "count": 30
+                },
+                "Ariolimax buttoni": {
+                    "count": 30
+                },
+                "Hemidactylus turcicus": {
+                    "count": 30
+                },
+                "Helix lucorum": {
+                    "count": 30
+                },
+                "Vicia sativa": {
+                    "count": 30
+                },
+                "Vespula vulgaris": {
+                    "count": 30
+                },
+                "Papilio glaucus": {
+                    "count": 30
+                },
+                "Podarcis siculus": {
+                    "count": 30
+                },
+                "Pieris rapae": {
+                    "count": 30
+                },
+                "Amanita muscaria": {
+                    "count": 30
+                },
+                "Impatiens capensis": {
+                    "count": 30
+                },
+                "Phaeolus hispidoides": {
+                    "count": 30
+                },
+                "Mycena haematopus": {
+                    "count": 30
+                },
+                "Trametes gibbosa": {
+                    "count": 30
+                },
+                "Plantago lanceolata": {
+                    "count": 30
+                },
+                "Eristalis pertinax": {
+                    "count": 30
+                },
+                "Trametes versicolor": {
+                    "count": 30
+                },
+                "Calopteryx splendens": {
+                    "count": 30
+                },
+                "Amanita rubescens": {
+                    "count": 30
+                },
+                "Sceloporus occidentalis": {
+                    "count": 30
+                }
+            }
+        }
+    }
+}
