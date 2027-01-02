@@ -169,9 +169,9 @@ You can filter benchmarks to evaluate your model on specific subsets of tasks. U
     ]
 
     # Combine filters with set operations
-    retrieval_set = set(mteb.get_tasks(task_types=["Retrieval"]))
-    english_set = set(mteb.get_tasks(languages=["eng"]))
-    eng_retrieval = list(retrieval_set & english_set)
+    retrieval_names = {t.metadata.name for t in mteb.get_tasks(task_types=["Retrieval"])}
+    english_names = {t.metadata.name for t in mteb.get_tasks(languages=["eng"])}
+    eng_retrieval = mteb.get_tasks(tasks=sorted(retrieval_names & english_names))
     ```
 
 !!! note

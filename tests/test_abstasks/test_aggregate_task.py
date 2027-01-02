@@ -1,5 +1,6 @@
 """Tests for AbsTaskAggregate"""
 
+import json
 import logging
 import math
 
@@ -32,6 +33,15 @@ def test_modalities_are_computed_from_tasks():
     )
 
     assert metadata.modalities == ["image"]
+
+
+def test_aggregate_task_is_hashable():
+    task = MockAggregatedTask()
+
+    assert hash(task) == hash(MockAggregatedTask())
+    assert json.loads(task.metadata.model_dump_json())["tasks"] == [
+        sub_task.metadata.name for sub_task in task.tasks
+    ]
 
 
 def test_task_results_to_scores_isolates_splits():

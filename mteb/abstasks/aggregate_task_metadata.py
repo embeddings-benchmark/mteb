@@ -4,7 +4,7 @@ import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_serializer, model_validator
 
 from mteb.types import (
     Languages,
@@ -72,6 +72,12 @@ class AggregateTaskMetadata(TaskMetadata):
     modalities: list[Modalities] = Field(default_factory=list)
     prompt: None = None  # ty: ignore[incompatible-mutable-override]
     reference: str | None = None
+
+    @field_serializer("tasks", when_used="json")
+    @staticmethod
+    def _serialize_tasks(tasks: list[AbsTask]) -> list[str]:
+        # hashing the metadata dumps it to JSON
+        return [task.metadata.name for task in tasks]
 
     @model_validator(mode="after")
     def _compute_unfilled_cases(self) -> Self:
