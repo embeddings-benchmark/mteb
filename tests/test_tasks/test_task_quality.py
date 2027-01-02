@@ -478,6 +478,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OpenVideoSoundEffectVT2ARetrieval",  # the same request is made about different videos, every pair is unique
         "OpenVideoSameSubjectVT2VRetrieval",  # the same request is made about different videos, every pair is unique
         "SoundWikiQAAT2TRetrieval",  # the same question is asked about different recordings, every pair is unique
+        "PhotoThingSoundIT2ARetrieval",  # the same request is made about different photos, every pair is unique
         "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
         "ABOListingIT2ITRetrieval",  # different products share a short title, the photo and title pairs are unique
         "SkinLesionImageTextClassification",  # short notes about different photos can be the same
@@ -982,6 +983,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "YueOpenriceReviewClassification",
     ],
     "duplicate_image": [
+        "PhotoThingSoundIT2ARetrieval",  # up to seven different requests about one photo
         "AfriMCQAIA2TEngRetrieval",  # several questions are asked about one photograph by design
         "AfriMCQAIA2TRetrieval",  # several questions are asked about one photograph by design
         "AfriMCQAIT2TRetrieval",  # several questions are asked about one photograph by design
