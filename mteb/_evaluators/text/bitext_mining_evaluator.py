@@ -9,6 +9,7 @@ from tqdm.auto import tqdm
 from mteb._create_dataloaders import create_dataloader
 from mteb._evaluators.evaluator import Evaluator
 from mteb._ranking import check_scores
+from mteb.models.model_meta import ScoringFunction
 
 if TYPE_CHECKING:
     import torch
@@ -66,6 +67,11 @@ class _ReciprocalPairScorer:
             self.model.similarity(query_embeddings, corpus_embeddings)
         )
         if self._reuse_transpose is None:
+            # MaxSim sums over query tokens. A symmetric first pair does not
+            # imply that later pairs with different token counts are symmetric.
+            meta = getattr(self.model, "mteb_model_meta", None)
+            if getattr(meta, "similarity_fn_name", None) is ScoringFunction.MAX_SIM:
+                return _top1_from_matrix(matrix)
             self._reuse_transpose = self._check_transpose_safe(
                 matrix, query_embeddings, corpus_embeddings
             )
@@ -82,7 +88,11 @@ class _ReciprocalPairScorer:
         reverse_matrix = torch.as_tensor(
             self.model.similarity(corpus_embeddings, query_embeddings)
         )
-        safe = bool(torch.allclose(matrix, reverse_matrix.T, atol=1e-4, rtol=1e-4))
+        # Close scores can still select different translations near a tie.
+        safe = torch.equal(matrix, reverse_matrix.T) or (
+            torch.allclose(matrix, reverse_matrix.T, atol=1e-4, rtol=1e-4)
+            and torch.equal(matrix.argmax(dim=0), reverse_matrix.argmax(dim=1))
+        )
         logger.info(
             "BitextMiningEvaluator: reusing the transposed similarity matrix for "
             f"reverse-direction pairs is {'enabled' if safe else 'disabled (asymmetric similarity detected)'} "
