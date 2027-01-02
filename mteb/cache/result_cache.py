@@ -147,8 +147,10 @@ class CopyResultsAction:
                     self._overwritten_file_contents[dest_file] = dest_file.read_bytes()
                     existing_results = TaskResult.from_disk(dest_file)
                     new_results = TaskResult.from_disk(result_file)
-                    merged_results = existing_results.merge(new_results)
-                    merged_results.to_disk(dest_file)
+                    if _can_replace_revision(new_results, existing_results):
+                        shutil.copy2(result_file, dest_file)
+                    else:
+                        existing_results.merge(new_results).to_disk(dest_file)
                 else:
                     shutil.copy2(result_file, dest_file)
                 self.copied_files.append(dest_file)
@@ -1284,8 +1286,9 @@ class ResultCache:
         submitting the diff from the local result to the repository. Requires PyGithub
         to be installed if `create_pr=True`.
 
-        Only results with scores that the repository does not have yet are submitted. Results computed on a different
-        dataset revision than the results in the repository are skipped with a warning, as they cannot be merged.
+        For the same dataset revision, only results with new splits or subsets are submitted.
+        A rerun on the current dataset revision replaces a different revision only if it
+        preserves all existing splits, subsets and languages.
 
         Args:
             models: Model(s) whose results should be submitted. Can either a list of string or ModelMeta objects.
@@ -1753,20 +1756,48 @@ def _model_results_dir(results_path: Path, model_meta: ModelMeta) -> Path:
     return model_dir
 
 
-def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
-    """Whether the result file has scores (split and subset) that the results repository does not have yet.
+def _can_replace_revision(local: TaskResult, remote: TaskResult) -> bool:
+    """Whether a rerun can replace a different revision without losing coverage."""
+    if (
+        local.dataset_revision == remote.dataset_revision
+        or local.task_name != remote.task_name
+    ):
+        return False
+    try:
+        current_revision = local.task.metadata.revision
+    except KeyError:
+        return False
+    if local.dataset_revision != current_revision:
+        return False
 
-    Results computed on a different dataset revision than the results in the repository cannot be merged, so they are
-    skipped with a warning.
-    """
+    languages = {
+        (split, score["hf_subset"]): set(score["languages"])
+        for split, scores in local.scores.items()
+        for score in scores
+    }
+    return all(
+        (split, score["hf_subset"]) in languages
+        and languages[split, score["hf_subset"]].issuperset(score["languages"])
+        for split, scores in remote.scores.items()
+        for score in scores
+    )
+
+
+def _has_unsubmitted_scores(result_file: Path, remote_file: Path) -> bool:
+    """Whether the file adds scores or can replace a different dataset revision."""
     if not remote_file.exists():
         return True
     local_result = TaskResult.from_disk(result_file)
     remote_result = TaskResult.from_disk(remote_file)
-    if not remote_result.is_mergeable(local_result):
-        logger.warning(
-            f"Skipping {result_file}: it was computed on dataset revision {local_result.dataset_revision}, but the "
-            f"results repository has results for revision {remote_result.dataset_revision}. Rerun the task to submit it."
+    if remote_result.is_mergeable(local_result):
+        return not local_result._split_subsets().issubset(
+            remote_result._split_subsets()
         )
-        return False
-    return not local_result._split_subsets().issubset(remote_result._split_subsets())
+    if _can_replace_revision(local_result, remote_result):
+        return True
+    logger.warning(
+        f"Skipping {result_file} (dataset revision {local_result.dataset_revision}). "
+        f"Replacing repository revision {remote_result.dataset_revision} requires a run "
+        "on the current task revision covering all existing splits, subsets and languages."
+    )
+    return False
