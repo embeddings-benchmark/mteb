@@ -15,7 +15,7 @@ class WikimediaLandmarkVehicleVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaLandmarkVehicleVT2IRetrieval",
-            "revision": "dee59c98404e3d2bd1a9a5886f275e409cf1dc0e",
+            "revision": "585583e4e0a3fea737401f1c35cda67c359ee10d",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
@@ -41,7 +41,7 @@ class WikimediaLandmarkVehicleVT2IRetrieval(AbsTaskRetrieval):
         ],
         main_score="ndcg_at_10",
         # first upload of a used file to Wikimedia Commons; request texts read from Wikidata on the last day
-        date=("2004-12-15", "2026-12-31"),
+        date=("2004-12-11", "2027-01-02"),
         domains=["Encyclopaedic"],
         task_subtypes=[],
         # CC BY, CC BY-SA, CC0 or public domain, per file in attribution_videos.csv and attribution_images.csv
