@@ -8,7 +8,6 @@ import numpy as np
 import torch
 from sentence_transformers import (
     CrossEncoder,
-    CrossEncoderModelCardData,
     SentenceTransformer,
     SentenceTransformerModelCardData,
 )
@@ -100,6 +99,7 @@ class MockCrossEncoder(CrossEncoder):
     """Score input pairs deterministically without downloading weights."""
 
     def __init__(self, modalities: list[Modality] | None = None):
+        from sentence_transformers import CrossEncoderModelCardData
         from transformers import BertConfig, BertForSequenceClassification
 
         config = BertConfig(

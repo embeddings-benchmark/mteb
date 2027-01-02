@@ -94,6 +94,10 @@ def test_sanitize_model(
     assert meta.modalities == ["text", "image"]
 
 
+@pytest.mark.skipif(
+    not hasattr(sentence_transformers.CrossEncoder, "modalities"),
+    reason="CrossEncoder.modalities requires sentence-transformers>=5.4",
+)
 @pytest.mark.parametrize(
     ("reported", "expected"),
     [(["image"], ["image"]), (["message"], ["text"]), ([], ["text"])],
