@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import re
 import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -50,6 +51,23 @@ def _token_pattern() -> str:
         f"\\U{a:08x}" if a == b else f"\\U{a:08x}-\\U{b:08x}" for a, b in ranges
     )
     return rf"(?u)[\w{marks}]{{2,}}"
+
+
+# Start of a line that opens with neither whitespace nor a Chinese or Japanese character.
+_SPACED_LINE_START = re.compile(
+    r"^(?=[^\s\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef])",
+    re.MULTILINE,
+)
+
+
+def _mark_line_starts(text: str) -> str:
+    """Put a space before the first word of each line, as before every other word.
+
+    Subword tokenizers such as Qwen's encode the space before a word into its token, so
+    "Paris" at the start of a query never matched the "Paris" in "I love Paris". Chinese
+    and Japanese don't put spaces between words, so lines opening with them are unchanged.
+    """
+    return _SPACED_LINE_START.sub(" ", text)
 
 
 def _unicode_tokenize(text: str) -> list[str]:
@@ -453,7 +471,9 @@ class BM25Search:
         hf_tok = Tokenizer.from_pretrained(tokenizer)
 
         def _tok(text: str) -> list[str]:
-            raw = hf_tok.encode(text, add_special_tokens=False).tokens
+            raw = hf_tok.encode(
+                _mark_line_starts(text), add_special_tokens=False
+            ).tokens
             return [
                 t.replace(" ", "").replace("▁", "")
                 for t in raw
@@ -700,7 +720,7 @@ bm25_s_subword = ModelMeta(
     model_type=["sparse"],
     languages=qwen_languages,
     open_weights=True,
-    revision="0_2_0",
+    revision="0_3_0",
     release_date="2026-05-06",
     n_parameters=0,
     n_embedding_parameters=0,

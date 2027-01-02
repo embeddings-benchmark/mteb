@@ -89,3 +89,20 @@ def test_bm25_token_pattern_unchanged_without_combining_marks():
         token_pattern=_token_pattern(),
     )
     assert patched == default
+
+
+def test_bm25_subword_matches_words_at_line_starts():
+    pytest.importorskip("bm25s", reason="bm25s not installed")
+    from mteb.models.model_implementations.bm25 import BM25Search
+
+    tokenize = BM25Search._resolve_tokenizer("Qwen/Qwen3-0.6B")
+
+    # Same tokens whether a word opens the text, opens a line or follows a space.
+    word = tokenize("diabetes")
+    for text in ["causes of diabetes", "causes of\ndiabetes", "causes of\n diabetes"]:
+        assert tokenize(text)[-len(word) :] == word
+    assert tokenize("당뇨병") == tokenize("원인 당뇨병")[-len(tokenize("당뇨병")) :]
+
+    # Chinese and Japanese words don't follow a space, so they must not gain one.
+    for word in ["糖尿病", "ひらがな"]:
+        assert tokenize(word) == tokenize(f"「{word}」")[1 : 1 + len(tokenize(word))]
