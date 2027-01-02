@@ -112,7 +112,7 @@ class SoundWikiQAAT2TRetrieval(AbsTaskRetrieval):
         reference="https://zenodo.org/records/4060432",
         dataset={
             "path": "mteb/SoundWikiQAAT2TRetrieval",
-            "revision": "df3088db86796719e57cc74fcfe7573730c6f0cb",
+            "revision": "93a8c4ae05730736d47a5f2dbb6728f7373ffdc3",
         },
         type="Any2AnyRetrieval",
         category="at2t",

@@ -1,13 +1,13 @@
 {
     "test": {
-        "num_samples": 5110,
-        "num_queries": 799,
+        "num_samples": 5190,
+        "num_queries": 879,
         "num_documents": 4311,
-        "number_of_characters": 3407894,
+        "number_of_characters": 3417369,
         "documents_text_statistics": {
-            "total_text_length": 3368599,
+            "total_text_length": 3372101,
             "min_text_length": 244,
-            "average_text_length": 781.3961957782417,
+            "average_text_length": 782.208536302482,
             "max_text_length": 1391,
             "unique_texts": 4311
         },
@@ -15,31 +15,31 @@
         "documents_audio_statistics": null,
         "documents_video_statistics": null,
         "queries_text_statistics": {
-            "total_text_length": 39295,
-            "min_text_length": 17,
-            "average_text_length": 49.180225281602006,
+            "total_text_length": 45268,
+            "min_text_length": 18,
+            "average_text_length": 51.49943117178612,
             "max_text_length": 97,
-            "unique_texts": 76
+            "unique_texts": 70
         },
         "queries_image_statistics": null,
         "queries_audio_statistics": {
-            "total_duration_seconds": 8584.7339375,
-            "min_duration_seconds": 0.5004375,
-            "average_duration_seconds": 10.74434785669587,
-            "max_duration_seconds": 30.0,
-            "unique_audios": 766,
+            "total_duration_seconds": 9481.961625,
+            "min_duration_seconds": 0.5098125,
+            "average_duration_seconds": 10.787214590443686,
+            "max_duration_seconds": 28.7463125,
+            "unique_audios": 833,
             "average_sampling_rate": 16000.0,
             "sampling_rates": {
-                "16000": 799
+                "16000": 879
             }
         },
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 1148,
+            "num_relevant_docs": 1060,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 1.436795994993742,
-            "max_relevant_docs_per_query": 4,
-            "unique_relevant_docs": 871,
+            "average_relevant_docs_per_query": 1.205915813424346,
+            "max_relevant_docs_per_query": 3,
+            "unique_relevant_docs": 821,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0
