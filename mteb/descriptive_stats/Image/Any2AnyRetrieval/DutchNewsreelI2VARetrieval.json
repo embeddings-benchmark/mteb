@@ -1,79 +1,81 @@
 {
     "test": {
-        "num_samples": 898,
-        "num_queries": 298,
-        "num_documents": 600,
+        "num_samples": 1022,
+        "num_queries": 512,
+        "num_documents": 510,
         "number_of_characters": 0,
         "documents_text_statistics": null,
         "documents_image_statistics": null,
         "documents_audio_statistics": {
-            "total_duration_seconds": 17992.3425625,
-            "min_duration_seconds": 26.6100625,
-            "average_duration_seconds": 29.98723760416667,
+            "total_duration_seconds": 15295.7325,
+            "min_duration_seconds": 26.7261875,
+            "average_duration_seconds": 29.991632352941178,
             "max_duration_seconds": 30.0,
-            "unique_audios": 600,
+            "unique_audios": 510,
             "average_sampling_rate": 16000.0,
             "sampling_rates": {
-                "16000": 600
+                "16000": 510
             }
         },
         "documents_video_statistics": {
-            "total_duration_seconds": 17994.199999999997,
-            "total_frames": 269913,
+            "total_duration_seconds": 15297.533333333333,
+            "total_frames": 229463,
             "min_width": 320,
-            "average_width": 361.72333333333336,
-            "max_width": 638,
+            "average_width": 361.09019607843135,
+            "max_width": 512,
             "min_height": 240,
-            "average_height": 271.8,
+            "average_height": 271.38823529411764,
             "max_height": 360,
-            "min_duration_seconds": 26.666666666666668,
-            "average_duration_seconds": 29.99033333333333,
+            "min_duration_seconds": 27.533333333333335,
+            "average_duration_seconds": 29.99516339869281,
             "max_duration_seconds": 30,
-            "unique_videos": 600,
+            "unique_videos": 510,
             "average_fps": 15.0,
             "fps": {
-                "15": 600
+                "15": 510
             },
             "min_resolution": [
                 320,
                 240
             ],
             "average_resolution": [
-                361.72333333333336,
-                271.8
+                361.09019607843135,
+                271.38823529411764
             ],
             "max_resolution": [
-                638,
+                480,
                 360
             ],
             "resolutions": {
-                "360x288": 21,
-                "320x240": 267,
-                "384x288": 269,
-                "480x360": 40,
-                "638x360": 1,
+                "360x288": 18,
+                "320x240": 223,
+                "480x360": 29,
+                "384x288": 235,
+                "512x288": 1,
+                "352x288": 1,
+                "392x288": 1,
                 "450x360": 2
             }
         },
         "queries_text_statistics": null,
         "queries_image_statistics": {
-            "min_image_width": 203,
-            "average_image_width": 683.9496644295302,
+            "min_image_width": 250,
+            "average_image_width": 657.27734375,
             "max_image_width": 768,
-            "min_image_height": 198,
-            "average_image_height": 595.3255033557047,
+            "min_image_height": 176,
+            "average_image_height": 574.060546875,
             "max_image_height": 768,
-            "unique_images": 298,
+            "unique_images": 512,
             "black_or_white_images": 0
         },
         "queries_audio_statistics": null,
         "queries_video_statistics": null,
         "relevant_docs_statistics": {
-            "num_relevant_docs": 339,
+            "num_relevant_docs": 608,
             "min_relevant_docs_per_query": 1,
-            "average_relevant_docs_per_query": 1.1375838926174497,
-            "max_relevant_docs_per_query": 6,
-            "unique_relevant_docs": 283,
+            "average_relevant_docs_per_query": 1.1875,
+            "max_relevant_docs_per_query": 11,
+            "unique_relevant_docs": 416,
             "num_missing_query_ids": 0,
             "num_missing_corpus_ids": 0,
             "queries_with_all_gold_black_or_white": 0

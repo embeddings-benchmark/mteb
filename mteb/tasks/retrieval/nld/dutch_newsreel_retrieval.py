@@ -12,7 +12,7 @@ class DutchNewsreelI2VARetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/DutchNewsreelI2VARetrieval",
-            "revision": "9d61799027a518dee4164b048779bb27c3fded42",
+            "revision": "6faa167f68f66c7b624ab48b0f23965a2cf116ed",
         },
         category="i2va",
         modalities=["image", "video", "audio"],
@@ -23,12 +23,12 @@ class DutchNewsreelI2VARetrieval(AbsTaskRetrieval):
         eval_langs=["nld-Latn"],
         main_score="ndcg_at_10",
         # dates of the oldest and newest film in the corpus, from the archive; the pictures have no common range
-        date=("1931-05-16", "1984-01-01"),
+        date=("1931-10-31", "1980-01-01"),
         domains=["News", "Encyclopaedic", "Spoken"],
         task_subtypes=["Cross-Modal Retrieval"],
         # per file: films CC BY-SA 3.0 NL, CC0 or public domain; pictures see attribution.csv on the Hub
         license="multiple",
-        annotations_creators="derived",
+        annotations_creators="LM-generated",
         dialect=[],
         sample_creation="found",
         bibtex_citation=None,
