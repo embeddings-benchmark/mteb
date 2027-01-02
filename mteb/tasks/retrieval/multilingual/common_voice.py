@@ -25,7 +25,7 @@ _EVAL_LANGS_CV17 = {
     "fa": ["fas-Arab"],
     "fi": ["fin-Latn"],
     "fr": ["fra-Latn"],
-    "frold": ["fro-Latn"],
+    "frold": ["fra-Latn"],  # same rows as "fr", not Old French
     "gl": ["glg-Latn"],
     "ha": ["hau-Latn"],
     "hi": ["hin-Deva"],
