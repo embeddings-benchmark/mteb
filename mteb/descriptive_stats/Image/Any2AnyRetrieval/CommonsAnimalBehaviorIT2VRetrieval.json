@@ -3,7 +3,7 @@
         "num_samples": 978,
         "num_queries": 585,
         "num_documents": 393,
-        "number_of_characters": 13642,
+        "number_of_characters": 18186,
         "documents_text_statistics": null,
         "documents_image_statistics": null,
         "documents_audio_statistics": null,
@@ -70,11 +70,11 @@
             }
         },
         "queries_text_statistics": {
-            "total_text_length": 13642,
+            "total_text_length": 18186,
             "min_text_length": 6,
-            "average_text_length": 23.31965811965812,
+            "average_text_length": 31.087179487179487,
             "max_text_length": 59,
-            "unique_texts": 147
+            "unique_texts": 121
         },
         "queries_image_statistics": {
             "min_image_width": 355,
