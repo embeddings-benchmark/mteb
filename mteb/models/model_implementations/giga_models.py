@@ -365,6 +365,10 @@ GIGA_task_prompts = {
         "query": "Retrieval the relevant passage for the given query",
         "document": "",
     },
+    "MLQARetrieval.v2": {
+        "query": "Retrieval the relevant passage for the given query",
+        "document": "",
+    },
     "StatcanDialogueDatasetRetrieval": {
         "query": "Retrieval the relevant passage for the given query",
         "document": "",

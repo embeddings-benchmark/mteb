@@ -121,6 +121,7 @@ harrier_task_prompts = {
     "LegalBenchCorporateLobbying": "Given a query, retrieve relevant legal bill summaries",
     "MIRACLRetrievalHardNegatives": "Retrieve Wikipedia passages that answer the question",
     "MLQARetrieval": "Retrieval the relevant passage for the given query",
+    "MLQARetrieval.v2": "Retrieval the relevant passage for the given query",
     "MacedonianTweetSentimentClassification": "Given a Macedonian tweet, categorized by sentiment into positive, negative, or neutral",
     "MalteseNewsClassification": "Given a maltese new, classify its topic",
     "MasakhaNEWSClassification": "Classify the News in the given texts into one of the seven category: politics,sports,health,business,entertainment,technology,religion ",

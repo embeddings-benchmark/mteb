@@ -501,6 +501,7 @@ TASK_NAME_TO_INSTRUCTION = {
     "LEMBPasskeyRetrieval": "Retrieval the relevant passage for the given query\n{}",
     "BelebeleRetrieval": "Retrieval the relevant passage for the given query\n{}",
     "MLQARetrieval": "Retrieval the relevant passage for the given query\n{}",
+    "MLQARetrieval.v2": "Retrieval the relevant passage for the given query\n{}",
     "StatcanDialogueDatasetRetrieval": "Retrieval the relevant passage for the given query\n{}",
     "WikipediaRetrievalMultilingual": "Retrieval the relevant passage for the given query\n{}",
     "Core17InstructionRetrieval": "Retrieval the relevant passage for the given query\n{}",

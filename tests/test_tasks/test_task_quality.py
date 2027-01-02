@@ -613,6 +613,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MIRACLRetrievalHardNegatives.v2",
         "MKQARetrieval",
         "MLQARetrieval",
+        "MLQARetrieval.v2",  # the language pairs share questions and passages
         "MLSUMClusteringP2P",
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",

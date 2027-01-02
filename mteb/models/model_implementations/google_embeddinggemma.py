@@ -237,6 +237,7 @@ EMBEDDING_GEMMA_2_TASK_INSTRUCTIONS: dict[str, str] = {
     "MindSmallReranking": "search result",  # originally submitted as "clustering"
     "MIRACLRetrievalHardNegatives": "search result",  # originally submitted as "fact checking"
     "MLQARetrieval": "search result",
+    "MLQARetrieval.v2": "search result",
     "MridinghamTonic": "classification",  # originally submitted as "question answering"
     "MTOPDomainClassification": "classification",
     "MultiEURLEXMultilabelClassification": "classification",  # originally submitted as "question answering"

@@ -109,4 +109,21 @@ class MLQARetrieval(AbsTaskRetrieval):
   year = {2020},
 }
 """,
+        superseded_by="MLQARetrieval.v2",
+    )
+
+
+class MLQARetrievalV2(AbsTaskRetrieval):
+    metadata = MLQARetrieval.metadata.model_copy(
+        update={
+            "name": "MLQARetrieval.v2",
+            "description": MLQARetrieval.metadata.description
+            + " Version 2 corrects the relevance judgments of ara-deu.",
+            "dataset": {
+                "path": "mteb/MLQARetrieval",
+                "revision": "8c1ec53d7d8f5435d45bdecfa0454824c22ce187",
+            },
+            "adapted_from": ["MLQARetrieval"],
+            "superseded_by": None,
+        }
     )

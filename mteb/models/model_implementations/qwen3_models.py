@@ -258,6 +258,7 @@ QWEN3_TASK_PROMPTS = {
     "LegalBenchCorporateLobbying": "Retrieval the relevant passage for the given query",
     "MIRACLRetrievalHardNegatives": "Retrieval relevant passage for the given query",
     "MLQARetrieval": "Retrieval the relevant passage for the given query",
+    "MLQARetrieval.v2": "Retrieval the relevant passage for the given query",
     "MacedonianTweetSentimentClassification": "Given a Macedonian tweet, categorized by sentiment into positive, negative, or neutral",
     "MalteseNewsClassification": "Given a maltese new, classify its topic",
     "MasakhaNEWSClassification": "Classify the News in the given texts into one of the seven category: politics,sports,health,business,entertainment,technology,religion ",

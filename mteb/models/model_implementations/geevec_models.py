@@ -247,6 +247,7 @@ PROMPTS_DICT = {
     "LEMBPasskeyRetrieval": "Retrieval the relevant passage for the given query",
     "BelebeleRetrieval": "Retrieval the relevant passage for the given query",
     "MLQARetrieval": "Retrieval the relevant passage for the given query",
+    "MLQARetrieval.v2": "Retrieval the relevant passage for the given query",
     "StatcanDialogueDatasetRetrieval": "Retrieval the relevant passage for the given query",
     "WikipediaRetrievalMultilingual": "Retrieval the relevant passage for the given query",
     "Core17InstructionRetrieval": "Retrieval the relevant passage for the given query",

@@ -96,7 +96,7 @@ from .miracl_retrieval import (
 )
 from .miracl_vision_retrieval import MIRACLVisionRetrieval
 from .mkqa_retrieval import MKQARetrieval
-from .mlqa_retrieval import MLQARetrieval
+from .mlqa_retrieval import MLQARetrieval, MLQARetrievalV2
 from .mmarco_retrieval import MMarcoRetrievalMultilingual
 from .mr_tidy_retrieval import MrTidyRetrieval
 from .multi30k_retrieval import Multi30kI2TRetrieval, Multi30kT2IRetrieval
@@ -285,6 +285,7 @@ __all__ = [
     "MIRACLVisionRetrieval",
     "MKQARetrieval",
     "MLQARetrieval",
+    "MLQARetrievalV2",
     "MMarcoRetrievalMultilingual",
     "MintakaRetrieval",
     "MrTidyRetrieval",
