@@ -14,7 +14,7 @@ class WikimediaSpeciesVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaSpeciesVT2IRetrieval",
-            "revision": "11fb1a3933638f498c56f16ddc6e158a00d87221",
+            "revision": "fdb0b9df91111847785cb3e4dc7b77bdd1bde4f2",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
@@ -28,7 +28,7 @@ class WikimediaSpeciesVT2IRetrieval(AbsTaskRetrieval):
         license="multiple",
         annotations_creators="LM-generated",
         dialect=[],
-        sample_creation="multiple",
+        sample_creation="created",
         bibtex_citation=r"""
 @article{morini_wikivideoqa_2026,
   author = {Morini, Marco and Poppi, Tobia and Sarto, Sara and Schiffers, Florian and Cucchiara, Rita and Cornia, Marcella and Baraldi, Lorenzo},
