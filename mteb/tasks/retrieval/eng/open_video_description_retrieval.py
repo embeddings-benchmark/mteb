@@ -40,11 +40,11 @@ class OpenVideoDescriptionT2VRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
+            "revision": "e26736ba99d13eb09b5c250e88183c3cdb4a2c48",
         },
         category="t2v",
         modalities=["text", "video"],
-        date=("2002-03-01", "2014-04-24"),
+        date=("2002-03-01", "2014-04-18"),
         prompt={"query": "Find the video that matches this description."},
         **_VIDEO,
     )
@@ -59,11 +59,11 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
+            "revision": "e26736ba99d13eb09b5c250e88183c3cdb4a2c48",
         },
         category="v2t",
         modalities=["video", "text"],
-        date=("2002-03-01", "2014-04-24"),
+        date=("2002-03-01", "2014-04-18"),
         prompt={"query": "Find the description that matches this video."},
         **_VIDEO,
     )

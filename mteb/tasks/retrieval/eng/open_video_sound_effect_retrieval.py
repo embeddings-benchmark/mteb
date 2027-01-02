@@ -14,7 +14,7 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2010.00475",
         dataset={
             "path": "mteb/OpenVideoSoundEffectVT2ARetrieval",
-            "revision": "8b2cad4b3589bbdfa7cefba8415abd870b567f51",
+            "revision": "788a92f496f6f50698168bc619951835ed188ee5",
         },
         type="Any2AnyRetrieval",
         category="vt2a",

@@ -14,7 +14,7 @@ class CRAGMMIT2TRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2510.26160",
         dataset={
             "path": "mteb/CRAGMMIT2TRetrieval",
-            "revision": "f24bb199522aace7fc9b756b96fe70971699824b",
+            "revision": "1d8ff0021e800c6412e988a4a73a61e9885b766e",
         },
         type="Any2AnyRetrieval",
         category="it2t",

@@ -13,7 +13,7 @@ class ArchivePhotoCaptionI2TRetrieval(AbsTaskRetrieval):
         reference="https://www.loc.gov/collections/fsa-owi-black-and-white-negatives/",
         dataset={
             "path": "mteb/ArchivePhotoCaptionI2TRetrieval",
-            "revision": "2b8c9c223cdba585d5eb8a3f012ad9e60578f6a4",
+            "revision": "0e5b9f449056915265f7e1f4b8255d127e139308",
         },
         type="Any2AnyRetrieval",
         category="i2t",
@@ -22,7 +22,7 @@ class ArchivePhotoCaptionI2TRetrieval(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
         # from the first FSA photo to the last NASA photo
-        date=("1935-06-01", "2026-10-29"),
+        date=("1935-06-01", "2026-11-08"),
         domains=["News", "Government"],
         task_subtypes=["Image Text Retrieval"],
         license="multiple",

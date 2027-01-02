@@ -10,7 +10,7 @@ class PhotoWikiQAIT2TRetrieval(AbsTaskRetrieval):
         reference="https://github.com/google-research/google-research/tree/master/encyclopedic_vqa",
         dataset={
             "path": "mteb/PhotoWikiQAIT2TRetrieval",
-            "revision": "60753efec392104c563c8f5c16c82c14cc7b96b5",
+            "revision": "3c96ae89961b707e097dcbfd34cfa834257c3dda",
         },
         type="Any2AnyRetrieval",
         category="it2t",
@@ -19,7 +19,7 @@ class PhotoWikiQAIT2TRetrieval(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
         # start of Wikipedia to the newest article version used
-        date=("2001-01-15", "2025-08-31"),
+        date=("2001-01-15", "2025-08-20"),
         domains=["Encyclopaedic"],
         task_subtypes=["Question Answering Retrieval"],
         # questions CC BY 4.0; photos CC0, CC BY and CC BY-SA, per file; passages CC BY-SA 4.0
