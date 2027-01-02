@@ -347,7 +347,7 @@ vjepa2_vitg_fpc32_384_diving48 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=_VJEPA2_PRETRAIN
-    | {"Diving48ClassificationV1", "Diving48Classification.V2"},
+    | {"Diving48Classification.V1", "Diving48Classification.V2"},
     adapted_from="facebook/vjepa2-vitg-fpc64-384",
     superseded_by=None,
     modalities=["video"],
@@ -378,7 +378,7 @@ vjepa2_vitl_fpc32_256_diving48 = ModelMeta(
     similarity_fn_name=ScoringFunction.COSINE,
     use_instructions=False,
     training_datasets=_VJEPA2_PRETRAIN
-    | {"Diving48ClassificationV1", "Diving48Classification.V2"},
+    | {"Diving48Classification.V1", "Diving48Classification.V2"},
     adapted_from="facebook/vjepa2-vitl-fpc64-256",
     superseded_by=None,
     modalities=["video"],
