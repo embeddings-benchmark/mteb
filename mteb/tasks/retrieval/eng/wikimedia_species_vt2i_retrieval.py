@@ -14,7 +14,7 @@ class WikimediaSpeciesVT2IRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/WikimediaSpeciesVT2IRetrieval",
-            "revision": "1e840ba674c0120f2ba6140c25fa9e2fc7eb2e4f",
+            "revision": "11fb1a3933638f498c56f16ddc6e158a00d87221",
         },
         type="Any2AnyRetrieval",
         category="vt2i",
@@ -22,11 +22,11 @@ class WikimediaSpeciesVT2IRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2004-09-07", "2026-12-30"),
+        date=("2004-09-10", "2026-12-30"),
         domains=["Encyclopaedic"],
         task_subtypes=[],
         license="multiple",
-        annotations_creators="derived",
+        annotations_creators="LM-generated",
         dialect=[],
         sample_creation="multiple",
         bibtex_citation=r"""
