@@ -440,7 +440,7 @@ class LMEBSciFact(AbsTaskRetrieval):
         ),
         eval_langs={"LMEB_SciFact": ["eng-Latn"]},
         reference="https://huggingface.co/datasets/allenai/scifact",
-        license="cc-by-nc-3.0",
+        license="multiple",
         domains=["Academic", "Written"],
         task_subtypes=["Claim verification"],
         **_common_metadata,
