@@ -104,3 +104,57 @@ def test_image_text_pair_classification_rejects_nan_winner():
     task = MockImageTextPairClassificationTask()
     with pytest.raises(ValueError, match="NaN"):
         task._compute_metrics([torch.tensor([[torch.nan, 0.2], [0.1, 0.8]])], 2, 2)
+
+
+def test_single_row_v2_dataset_evaluate_and_statistics():
+    from datasets import Dataset, DatasetDict
+
+    import mteb
+
+    task = MockPairClassificationTask()
+    task.dataset = DatasetDict(
+        {
+            "test": Dataset.from_dict(
+                {
+                    "sentence1": ["hello world"],
+                    "sentence2": ["hello there"],
+                    "labels": [1],
+                }
+            )
+        }
+    )
+    task.data_loaded = True
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    scores = task.evaluate(model, split="test", encode_kwargs={"batch_size": 2})
+    assert scores["default"]["similarity_accuracy"] == 1.0
+
+    stats = task._calculate_descriptive_statistics_from_split("test")
+    assert stats["num_samples"] == 1
+
+
+def test_single_row_v1_nested_dataset_still_unpacks():
+    from datasets import Dataset, DatasetDict
+
+    import mteb
+
+    task = MockPairClassificationTask()
+    task.dataset = DatasetDict(
+        {
+            "test": Dataset.from_dict(
+                {
+                    "sentence1": [["hello world", "foo bar"]],
+                    "sentence2": [["hello world", "unrelated text"]],
+                    "labels": [[1, 0]],
+                }
+            )
+        }
+    )
+    task.data_loaded = True
+
+    model = mteb.get_model("mteb/baseline-random-encoder")
+    scores = task.evaluate(model, split="test", encode_kwargs={"batch_size": 2})
+    assert "max_accuracy" in scores["default"]
+
+    stats = task._calculate_descriptive_statistics_from_split("test")
+    assert stats["num_samples"] == 2
