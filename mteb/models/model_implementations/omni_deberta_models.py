@@ -111,6 +111,7 @@ _MIEB_MAEB_TASKS = [
     "ImageCoDe",
     "ImageNetDog15Clustering",
     "InfoSeekIT2TRetrieval",
+    "InfoSeekMiniIT2TRetrieval",
     "NIGHTSI2IRetrieval",
     "OVENIT2TRetrieval",
     "OxfordPets",
