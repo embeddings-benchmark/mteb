@@ -36,13 +36,21 @@ def _top_hits_per_query(
     }
 
 
+def _max_positive_k(k_values: Sequence[int]) -> int:
+    if not k_values:
+        raise ValueError("k_values must not be empty")
+    if any(k <= 0 for k in k_values):
+        raise ValueError("All values in k_values must be positive")
+    return max(k_values)
+
+
 def mrr(
     qrels: RelevantDocumentsType,
     results: Mapping[str, Mapping[str, float]],
     k_values: Sequence[int],
 ) -> dict[str, list[float]]:
     mrr_metrics: dict[str, list[float]] = defaultdict(list)
-    k_max = max(k_values)
+    k_max = _max_positive_k(k_values)
     cutoffs = [(k, f"MRR@{k}") for k in k_values]
 
     for query_id, doc_scores in results.items():
@@ -68,7 +76,7 @@ def recall_cap(
 ) -> dict[str, list[float | None]]:
     capped_recall: dict[str, list[float | None]] = defaultdict(list)
 
-    k_max = max(k_values)
+    k_max = _max_positive_k(k_values)
     top_hits_by_query = _top_hits_per_query(results, k_max)
 
     for query_id, top_hits in top_hits_by_query.items():
@@ -99,7 +107,7 @@ def hole(
         for doc_id in docs:
             annotated_corpus.add(doc_id)
 
-    k_max = max(k_values)
+    k_max = _max_positive_k(k_values)
     top_hits_by_query = _top_hits_per_query(results, k_max)
 
     for top_hits in top_hits_by_query.values():
@@ -118,7 +126,7 @@ def top_k_accuracy(
 ) -> dict[str, list[float]]:
     top_k_acc = defaultdict(list)
 
-    k_max = max(k_values)
+    k_max = _max_positive_k(k_values)
     top_hits = {
         query_id: [item[0] for item in hits]
         for query_id, hits in _top_hits_per_query(results, k_max).items()
