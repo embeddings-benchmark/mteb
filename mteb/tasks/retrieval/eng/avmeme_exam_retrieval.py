@@ -12,9 +12,15 @@ _DATASET_PATH = "mteb/AVMeme-Exam"
 _DATASET_REVISION = "7070d1979d9a4943dd49b2e72858eb1e54f6bd5b"
 _BIBTEX = r"""
 @inproceedings{jiang_avmeme_2026,
-  author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and He, Xiaomin and Xu, Zhongweiyang and Ma, Yinghao and Piao, Minshuo and Yang, Kaiyi and Zheng, Xiuwen and Shimizu, Riki and others},
-  journal = {arXiv preprint arXiv:2601.17645},
-  title = {AVMeme Exam: A Multimodal Multilingual Multicultural Benchmark for LLMs' Contextual and Cultural Knowledge and Thinking},
+  author = {Jiang, Xilin and Wang, Qiaolin and Wu, Junkai and He, Xiaomin and Xu, Zhongweiyang and Ma, Yinghao and Piao, Minshuo and Yang, Kaiyi and Zheng, Xiuwen and Shimizu, Riki and Chen, Yicong and Firoozi, Arsalan and Mischler, Gavin and Dindar, Sukru S and Antonello, Richard and He, Linyang and Hsieh, Tsun-An and Fan, Xulin and Wu, Yulun and Ma, Yuesheng and Amballa, Chaitanya and Chen, Weixiong and Hai, Jiarui and Li, Ruisi and Choudhari, Vishal and Han, Cong and Li, Yinghao A and Flinker, Adeen and Elhilali, Mounya and Benetos, Emmanouil and Hasegawa-Johnson, Mark and Roy Choudhury, Romit and Mesgarani, Nima},
+  booktitle = {Third Annual Conference on Language Modeling (COLM 2026)},
+  collection = {COLM 2026},
+  doi = {10.52202/087202-0544},
+  pages = {16420–16443},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2026},
+  title = {AVMeme Exam: A Multimodal Multilingual Multicultural Benchmark for LLMs’ Contextual and Cultural Knowledge and Thinking},
+  url = {https://doi.org/10.52202/087202-0544},
   year = {2026},
 }
 """

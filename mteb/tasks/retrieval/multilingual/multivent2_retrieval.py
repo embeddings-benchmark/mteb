@@ -10,11 +10,15 @@ _DATASET_REVISION = "6e13011b7f64d9f11179dc98dc89621694af1fbd"
 _REFERENCE = "https://arxiv.org/abs/2410.11619"
 _EVAL_LANGS = ["eng-Latn", "ara-Arab", "cmn-Hans", "kor-Hang", "rus-Cyrl", "spa-Latn"]
 _BIBTEX = r"""
-@misc{kriz_multivent_2025,
-  archiveprefix = {arXiv},
-  author = {Kriz, Reno and Sanders, Kate and Etter, David and Murray, Kenton and Carpenter, Cameron and Van Ochten, Kelly and Recknor, Hannah and Guallar-Blasco, Jimena and Martin, Alexander and Colaianni, Ronald and King, Nolan and Yang, Eugene and Van Durme, Benjamin},
-  eprint = {2410.11619},
+@inproceedings{kriz_multivent_2025,
+  author = {Kriz, Reno and Sanders, Kate and Etter, David and Murray, Kenton and Carpenter, Cameron and Recknor, Hannah and Guallar-Blasco, Jimena and Martin, Alexander and Yang, Eugene and Van Durme, Benjamin},
+  booktitle = {2025 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  doi = {10.1109/cvpr52734.2025.02249},
+  month = {June},
+  pages = {24149–24158},
+  publisher = {IEEE},
   title = {MultiVENT 2.0: A Massive Multilingual Benchmark for Event-Centric Video Retrieval},
+  url = {https://doi.org/10.1109/cvpr52734.2025.02249},
   year = {2025},
 }
 """

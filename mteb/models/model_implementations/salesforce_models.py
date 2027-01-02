@@ -99,11 +99,17 @@ SFR_Embedding_Code_2B_R = ModelMeta(
     public_training_code=None,
     public_training_data=None,
     training_datasets=None,
-    citation="""@article{liu_codexembed_2024,
-  title={CodeXEmbed: A Generalist Embedding Model Family for Multiligual and Multi-task Code Retrieval},
-  author={Liu, Ye and Meng, Rui and Jot, Shafiq and Savarese, Silvio and Xiong, Caiming and Zhou, Yingbo and Yavuz, Semih},
-  journal={arXiv preprint arXiv:2411.12644},
-  year={2024}
+    citation="""@inproceedings{liu_codexembed_2024,
+  author = {Liu, Ye and Meng, Rui and Joty, Shafiq and savarese, silvio and Xiong, Caiming and Zhou, Yingbo and Yavuz, Semih},
+  booktitle = {Second Annual Conference on Language Modeling (COLM 2025)},
+  collection = {COLM 2025},
+  doi = {10.52202/087201-0233},
+  pages = {6117–6134},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2025},
+  title = {CodeXEmbed: A Generalist Embedding Model Family for Multilingual and Multi-task Code Retrieval},
+  url = {https://doi.org/10.52202/087201-0233},
+  year = {2025},
 }
 """,
 )

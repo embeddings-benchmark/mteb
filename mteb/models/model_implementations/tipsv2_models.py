@@ -14,11 +14,16 @@ if TYPE_CHECKING:
     from mteb.abstasks.task_metadata import TaskMetadata
     from mteb.types import Array, BatchedInput, EncodeKwargs, PromptType
 
-TIPSV2_CITATION = """@article{cao_tipsv2_2026,
-  title={TIPSv2: Advancing Vision-Language Pretraining with Enhanced Patch-Text Alignment},
-  author={Cao, Bingyi and Chen, Koert and Maninis, Kevis-Kokitsi and Chen, Kaifeng and Karpur, Arjun and Xia, Ye and Dua, Sahil and Dabral, Tanmaya and Han, Guangxing and Han, Bohyung and Ainslie, Joshua and Bewley, Alex and Jacob, Mithun and Wagner, René and Ramos, Washington and Choromanski, Krzysztof and Seyedhosseini, Mojtaba and Zhou, Howard and Araujo, André},
-  journal={arXiv preprint arXiv:2604.12012},
-  year={2026}
+TIPSV2_CITATION = """@inproceedings{cao_tipsv2_2026,
+  author = {Cao, Bingyi and Chen, Koert and Maninis, Kevis-Kokitsi and Chen, Kaifeng and Karpur, Arjun and Xia, Ye and Dua, Sahil and Dabral, Tanmaya and Han, Guangxing and Han, Bohyung and Ainslie, Joshua and Bewley, Alex and Jacob, Mithun and Wagner, René and Ramos, Washington and Choromanski, Krzysztof and Seyedhosseini, Mojtaba and Zhou, Howard and Araujo, André},
+  booktitle = {2026 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  doi = {10.1109/cvpr54509.2026.02735},
+  month = {June},
+  pages = {29130–29140},
+  publisher = {IEEE},
+  title = {TIPSv2: Advancing Vision-Language Pretraining with Enhanced Patch-Text Alignment},
+  url = {https://doi.org/10.1109/cvpr54509.2026.02735},
+  year = {2026},
 }"""
 
 # TIPSv2 is trained on a filtered subset of WebLI, which is not an mteb task.

@@ -20,7 +20,7 @@ class MorisienMTBitextMining(AbsTaskBitextMining):
             "Human-aligned parallel text test set pairing Mauritian Creole (Kreol Morisien) with English and French, "
             "from the held-out test split of MorisienMT."
         ),
-        reference="https://arxiv.org/abs/2206.02421",
+        reference="https://aclanthology.org/2022.findings-aacl.3/",
         type="BitextMining",
         category="t2t",
         modalities=["text"],
@@ -46,10 +46,17 @@ class MorisienMTBitextMining(AbsTaskBitextMining):
   year = {2026},
 }
 
-@article{dabre_morisienmt_2022,
+@inproceedings{dabre_morisienmt_2022,
+  address = {Online only},
   author = {Dabre, Raj and Sukhoo, Aneerav},
-  journal = {arXiv preprint arXiv:2206.02421},
-  title = {MorisienMT: A Dataset for Mauritian Creole Machine Translation},
+  booktitle = {Findings of the {A}ssociation for {C}omputational {L}inguistics: {AACL}-{IJCNLP} 2022},
+  doi = {10.18653/v1/2022.findings-aacl.3},
+  editor = {He, Yulan and Ji, Heng and Li, Sujian and Liu, Yang and Chang, Chua-Hui},
+  month = {nov},
+  pages = {22--29},
+  publisher = {Association for Computational Linguistics},
+  title = {{K}reol{M}orisien{MT}: A Dataset for Mauritian Creole Machine Translation},
+  url = {https://aclanthology.org/2022.findings-aacl.3/},
   year = {2022},
 }
 """,

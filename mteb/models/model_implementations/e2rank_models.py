@@ -273,14 +273,15 @@ class E2RankWrapper:
         return np.asarray(scores)
 
 
-_E2RANK_CITATION = """@misc{liu_e2rank_2025,
-  archivePrefix = {arXiv},
+_E2RANK_CITATION = """@inproceedings{liu_e2rank_2025,
   author = {Liu, Qi and Zhang, Yanzhao and Li, Mingxin and Long, Dingkun and Xie, Pengjun and Mao, Jiaxin},
-  eprint = {2510.22733},
-  primaryClass = {cs.IR},
+  booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
+  doi = {10.18653/2026.emnlp-main.2171},
+  pages = {49363–49385},
+  publisher = {Association for Computational Linguistics},
   title = {E2Rank: Unifying Text Embedding and Listwise Reranking for Effective and Efficient Search},
-  url = {https://arxiv.org/abs/2510.22733},
-  year = {2025},
+  url = {https://doi.org/10.18653/2026.emnlp-main.2171},
+  year = {2026},
 }"""
 
 # Training data is listed in appendix A of arXiv:2510.22733

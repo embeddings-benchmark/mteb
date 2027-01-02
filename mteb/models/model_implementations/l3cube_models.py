@@ -27,11 +27,17 @@ INDIC_SBERT_CITATION = """@article{deode_l3cube-indicsbert_2023,
   year = {2023},
 }"""
 
-HIND_SBERT_CITATION = """@article{joshi_l3cube-mahasbert_2022,
+HIND_SBERT_CITATION = """@inbook{joshi_l3cube-mahasbert_2022,
   author = {Joshi, Ananya and Kajale, Aditi and Gadre, Janhavi and Deode, Samruddhi and Joshi, Raviraj},
-  journal = {arXiv preprint arXiv:2211.11187},
+  booktitle = {Intelligent Computing},
+  doi = {10.1007/978-3-031-37963-5_82},
+  isbn = {9783031379635},
+  issn = {2367-3389},
+  pages = {1184–1199},
+  publisher = {Springer Nature Switzerland},
   title = {L3Cube-MahaSBERT and HindSBERT: Sentence BERT Models and Benchmarking BERT Sentence Representations for Hindi and Marathi},
-  year = {2022},
+  url = {https://doi.org/10.1007/978-3-031-37963-5_82},
+  year = {2023},
 }"""
 
 indic_sentence_bert_nli = ModelMeta(

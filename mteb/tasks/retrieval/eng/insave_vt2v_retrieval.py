@@ -24,7 +24,7 @@ class InsAVE80KVT2VRetrieval(AbsTaskRetrieval):
             "generation quality on these pairs and defines no retrieval evaluation, so "
             "scores here are not comparable to any number reported in the paper."
         ),
-        reference="https://arxiv.org/abs/2605.18467",
+        reference="https://doi.org/10.1145/3829340.3842153",
         dataset={
             "path": "myang333/InsAVE80KVT2VRetrieval",
             "revision": "8bf85ebf9183bde4217688c3cc1ba0e8de4b95b7",
@@ -43,10 +43,17 @@ class InsAVE80KVT2VRetrieval(AbsTaskRetrieval):
         dialect=[],
         sample_creation="multiple",
         bibtex_citation=r"""
-@article{zheng_instructav2av_2026,
+@inproceedings{zheng_instructav2av_2026,
   author = {Zheng, Haojie and Yang, Yixin and Yang, Siqi and Weng, Shuchen and Shi, Boxin},
-  journal = {arXiv preprint arXiv:2605.18467},
+  booktitle = {Proceedings of the SIGGRAPH Asia 2026 Conference Papers},
+  collection = {SA Conference Papers ’26},
+  doi = {10.1145/3829340.3842153},
+  month = {Nov},
+  pages = {1–11},
+  publisher = {ACM},
+  series = {SA Conference Papers ’26},
   title = {InstructAV2AV: Instruction-Guided Audio-Video Joint Editing},
+  url = {https://doi.org/10.1145/3829340.3842153},
   year = {2026},
 }
 """,

@@ -9,11 +9,19 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 
 from .e5_instruct import E5_MISTRAL_TRAINING_DATA
 
-DRAMA_CITATION = """@article{ma_drama_2025,
-  title={DRAMA: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers},
-  author={Ma, Xueguang and Lin, Xi Victoria and Oguz, Barlas and Lin, Jimmy and Yih, Wen-tau and Chen, Xilun},
-  journal={arXiv preprint arXiv:2502.18460},
-  year={2025}
+DRAMA_CITATION = """@inproceedings{ma_drama_2025,
+  address = {Vienna, Austria},
+  author = {Ma, Xueguang and Lin, Xi Victoria and Oguz, Barlas and Lin, Jimmy and Yih, Wen-tau and Chen, Xilun},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  doi = {10.18653/v1/2025.acl-long.1457},
+  editor = {Che, Wanxiang and Nabende, Joyce and Shutova, Ekaterina and Pilehvar, Mohammad Taher},
+  isbn = {979-8-89176-251-0},
+  month = {jul},
+  pages = {30170--30186},
+  publisher = {Association for Computational Linguistics},
+  title = {{DRAMA}: Diverse Augmentation from Large Language Models to Smaller Dense Retrievers},
+  url = {https://aclanthology.org/2025.acl-long.1457/},
+  year = {2025},
 }"""
 
 # Languages covered by pruning and retriever training (model card and paper appendix A.4).

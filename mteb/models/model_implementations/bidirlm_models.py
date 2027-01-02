@@ -94,14 +94,17 @@ BIDIRLM_LANGUAGES = [
     "zul-Latn",
 ]
 
-BIDIRLM_CITATION = """@misc{boizard_bidirlm_2026,
-      title={BidirLM: From Text to Omnimodal Bidirectional Encoders by Adapting and Composing Causal LLMs},
-      author={Nicolas Boizard and Théo Deschamps-Berger and Hippolyte Gisserot-Boukhlef and Céline Hudelot and Pierre Colombo},
-      year={2026},
-      eprint={2604.02045},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2604.02045},
+BIDIRLM_CITATION = """@inproceedings{boizard_bidirlm_2026,
+  author = {Boizard, Nicolas and Deschamps-Berger, Théo and Gisserot-Boukhlef, Hippolyte and HUDELOT, CELINE and Colombo, Pierre},
+  booktitle = {Third Annual Conference on Language Modeling (COLM 2026)},
+  collection = {COLM 2026},
+  doi = {10.52202/087202-0825},
+  pages = {24343–24373},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2026},
+  title = {BidirLM: From Text to Omnimodal Bidirectional Encoders by Adapting and Composing Causal LLMs},
+  url = {https://doi.org/10.52202/087202-0825},
+  year = {2026},
 }"""
 
 bidirlm_training_data = {

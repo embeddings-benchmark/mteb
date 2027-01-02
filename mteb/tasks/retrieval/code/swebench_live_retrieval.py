@@ -28,13 +28,16 @@ class SWEBenchLiveRetrieval(AbsTaskRetrieval):
             "query": "Given a GitHub issue, retrieve the repository files that need to be modified to resolve the issue."
         },
         bibtex_citation=r"""
-@misc{zhang_swe-bench_2025,
-  archiveprefix = {arXiv},
-  author = {Linghao Zhang and Shilin He and Chaoyun Zhang and Yu Kang and Bowen Li and Chengxing Xie and Junhao Wang and Maoquan Wang and Yufan Huang and Shengyu Fu and Elsie Nallipogu and Qingwei Lin and Yingnong Dang and Saravan Rajmohan and Dongmei Zhang},
-  eprint = {2505.23419},
-  primaryclass = {cs.SE},
-  title = {{SWE}-bench Goes Live!},
-  url = {https://arxiv.org/abs/2505.23419},
+@inproceedings{zhang_swe-bench_2025,
+  author = {Zhang, Linghao and He, Shilin and Zhang, Chaoyun and Kang, Yu and Li, Bowen and Xie, Chengxing and Wang, Junhao and Wang, Maoquan and Huang, Yufan and Fu, Shengyu and Nallipogu, Elsie and Lin, Qingwei and Dang, Yingnong and Rajmohan, Saravan and Zhang, Dongmei},
+  booktitle = {Advances in Neural Information Processing Systems 38},
+  collection = {NeurIPS 2025},
+  doi = {10.52202/085713-4923},
+  pages = {163347–163372},
+  publisher = {Neural Information Processing Systems Foundation, Inc. (NeurIPS)},
+  series = {NeurIPS 2025},
+  title = {SWE-bench Goes Live!},
+  url = {https://doi.org/10.52202/085713-4923},
   year = {2025},
 }
 """,

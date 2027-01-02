@@ -3,11 +3,17 @@ from mteb.models.sentence_transformer_wrapper import SentenceTransformerEncoderW
 
 from .bge_models import bge_m3_training_data
 
-CADET_CITATION = """@article{tamber_conventional_2025,
-    title={Conventional Contrastive Learning Often Falls Short: Improving Dense Retrieval with Cross-Encoder Listwise Distillation and Synthetic Data},
-    author={Manveer Singh Tamber and Suleman Kazi and Vivek Sourabh and Jimmy Lin},
-    journal={arXiv:2505.19274},
-    year={2025}
+CADET_CITATION = """@inbook{tamber_conventional_2025,
+  author = {Tamber, Manveer Singh and Kazi, Suleman and Sourabh, Vivek and Lin, Jimmy},
+  booktitle = {Advances in Information Retrieval},
+  doi = {10.1007/978-3-032-21300-6_7},
+  isbn = {9783032213006},
+  issn = {1611-3349},
+  pages = {104–121},
+  publisher = {Springer Nature Switzerland},
+  title = {Contrastive Learning Falls Short: Improving Dense Retrieval with Cross-Encoder Listwise Distillation and Synthetic Data},
+  url = {https://doi.org/10.1007/978-3-032-21300-6_7},
+  year = {2026},
 }"""
 
 cadet_training_data = {

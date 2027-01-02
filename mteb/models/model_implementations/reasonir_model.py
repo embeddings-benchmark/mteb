@@ -2,12 +2,17 @@ from mteb.models import ModelMeta
 from mteb.models.instruct_wrapper import InstructSentenceTransformerModel
 from mteb.types import PromptType
 
-REASONIR_CITATION = """@article{shao_reasonir_2025,
-      title={ReasonIR: Training Retrievers for Reasoning Tasks},
-      author={Rulin Shao and Rui Qiao and Varsha Kishore and Niklas Muennighoff and Xi Victoria Lin and Daniela Rus and Bryan Kian Hsiang Low and Sewon Min and Wen-tau Yih and Pang Wei Koh and Luke Zettlemoyer},
-      year={2025},
-      journal={arXiv preprint arXiv:2504.20595},
-      url={https://arxiv.org/abs/2504.20595},
+REASONIR_CITATION = """@inproceedings{shao_reasonir_2025,
+  author = {Shao, Rulin and Qiao, Rui and Kishore, Varsha and Muennighoff, Niklas and Lin, Xi V and Rus, Daniela and Low, Bryan Kian Hsiang and Min, Sewon and Yih, Scott and Koh, Pang Wei and Zettlemoyer, Luke},
+  booktitle = {Second Annual Conference on Language Modeling (COLM 2025)},
+  collection = {COLM 2025},
+  doi = {10.52202/087201-0124},
+  pages = {3163–3201},
+  publisher = {COLM (Conference on Language Modeling)},
+  series = {COLM 2025},
+  title = {ReasonIR: Training Retrievers for Reasoning Tasks},
+  url = {https://doi.org/10.52202/087201-0124},
+  year = {2025},
 }"""
 
 
