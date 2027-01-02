@@ -14,6 +14,7 @@ from .alpha_nli_retrieval import AlphaNLI
 from .arc_challenge_retrieval import ARCChallenge
 from .archive_photo_caption_i2t_retrieval import ArchivePhotoCaptionI2TRetrieval
 from .argu_ana_retrieval import ArguAna
+from .attack_procedure_retrieval import ATTACKProcedureRetrieval
 from .audio_set_strong import (
     AudioSetStrongA2TRetrieval,
     AudioSetStrongA2TRetrievalV2,
@@ -652,6 +653,7 @@ __all__ = [
     "AILACasedocs",
     "AILAStatutes",
     "ARCChallenge",
+    "ATTACKProcedureRetrieval",
     "AVCapsA2TRetrieval",
     "AVCapsOpenAT2VRetrieval",
     "AVCapsT2ARetrieval",
