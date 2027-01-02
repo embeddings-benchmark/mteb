@@ -299,6 +299,15 @@ def nauc(
     Returns:
         abst_nauc: Normalized area under the abstention curve (upper-bounded by 1)
     """
+    return _naucs([conf_scores], metrics, abstention_rates)[0]
+
+
+def _naucs(
+    confidences: Sequence[NDArray[np.floating]],
+    metrics: NDArray[np.floating],
+    abstention_rates: NDArray[np.floating] = _DEFAULT_ABSTENTION_RATES,
+) -> list[float]:
+    """Share the oracle and flat AUCs across confidence functions for one metric."""
 
     def abstention_curve(
         conf_scores: NDArray[np.floating],
@@ -341,27 +350,27 @@ def nauc(
 
         return abst_curve
 
-    if (
-        metrics.size == 0
-        or np.isnan(conf_scores).any()
-        or np.isnan(metrics).any()
-        or np.all(metrics == metrics[0])
-    ):
-        return np.nan
+    if metrics.size == 0 or np.isnan(metrics).any() or np.all(metrics == metrics[0]):
+        return [np.nan] * len(confidences)
 
-    abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
     or_curve = abstention_curve(metrics, metrics, abstention_rates)
-    abst_auc = auc(abstention_rates, abst_curve)
     or_auc = auc(abstention_rates, or_curve)
     flat_auc = metrics.mean() * (abstention_rates[-1] - abstention_rates[0])
 
     # The two areas are summed in different orders, so equal values can differ by rounding.
     if np.isclose(or_auc, flat_auc, rtol=1e-12, atol=0):
-        abst_nauc = np.nan
-    else:
-        abst_nauc = (abst_auc - flat_auc) / (or_auc - flat_auc)
+        return [np.nan] * len(confidences)
 
-    return abst_nauc
+    scores = []
+    for conf_scores in confidences:
+        if np.isnan(conf_scores).any():
+            scores.append(np.nan)
+            continue
+        abst_curve = abstention_curve(conf_scores, metrics, abstention_rates)
+        abst_auc = auc(abstention_rates, abst_curve)
+        scores.append((abst_auc - flat_auc) / (or_auc - flat_auc))
+
+    return scores
 
 
 def paired_accuracy(
@@ -658,16 +667,14 @@ def evaluate_abstention(
     all_conf_scores = [
         confidence_scores(list(hits.values())) for hits in results.values()
     ]
-    conf_fcts = list(all_conf_scores[0].keys())
-    all_conf_scores_ = {
-        fct: np.array([x[fct] for x in all_conf_scores]) for fct in conf_fcts
-    }
-    metric_scores_ = {k: np.array(v) for k, v in metric_scores.items()}
+    conf_fcts = list(all_conf_scores[0])
+    confidences = [np.array([x[fct] for x in all_conf_scores]) for fct in conf_fcts]
     naucs = {}
 
-    for metric_name, scores in metric_scores_.items():
-        for fct, conf_scores in all_conf_scores_.items():
-            naucs[f"nAUC_{metric_name}_{fct}"] = nauc(conf_scores, scores)
+    for metric_name, scores in metric_scores.items():
+        values = _naucs(confidences, np.asarray(scores))
+        for fct, value in zip(conf_fcts, values, strict=True):
+            naucs[f"nAUC_{metric_name}_{fct}"] = value
 
     return naucs
 
