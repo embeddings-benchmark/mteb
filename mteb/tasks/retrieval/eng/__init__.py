@@ -12,7 +12,10 @@ from .aila_casedocs_retrieval import AILACasedocs
 from .aila_statutes_retrieval import AILAStatutes
 from .alpha_nli_retrieval import AlphaNLI
 from .arc_challenge_retrieval import ARCChallenge
-from .archive_photo_caption_i2t_retrieval import ArchivePhotoCaptionI2TRetrieval
+from .archive_photo_caption_i2t_retrieval import (
+    ArchivePhotoCaptionI2TRetrieval,
+    ArchivePhotoCaptionI2TRetrievalV2,
+)
 from .argu_ana_retrieval import ArguAna
 from .audio_set_strong import (
     AudioSetStrongA2TRetrieval,
@@ -143,7 +146,10 @@ from .cqa_dupstack_tex_retrieval import CQADupstackTexRetrieval
 from .cqa_dupstack_unix_retrieval import CQADupstackUnixRetrieval
 from .cqa_dupstack_webmasters_retrieval import CQADupstackWebmastersRetrieval
 from .cqa_dupstack_wordpress_retrieval import CQADupstackWordpressRetrieval
-from .crag_mm_it2t_retrieval import CRAGMMIT2TRetrieval
+from .crag_mm_it2t_retrieval import (
+    CRAGMMIT2TRetrieval,
+    CRAGMMIT2TRetrievalV2,
+)
 from .cub200_i2i_retrieval import CUB200I2I
 from .dapfam_patent_retrieval import (
     DAPFAMAllTitlAbsClmToFullTextRetrieval,
@@ -433,7 +439,9 @@ from .omni_cvr import (
 from .omni_wiki_retrieval import OmniWikiV2IRetrieval, OmniWikiV2TRetrieval
 from .open_video_description_retrieval import (
     OpenVideoDescriptionT2VRetrieval,
+    OpenVideoDescriptionT2VRetrievalV2,
     OpenVideoDescriptionV2TRetrieval,
+    OpenVideoDescriptionV2TRetrievalV2,
 )
 from .oven_it2it_retrieval import OVENIT2ITRetrieval
 from .oven_it2t_retrieval import OVENIT2TRetrieval
@@ -443,7 +451,10 @@ from .panda70m_retrieval import (
     Panda70MV2TRetrieval,
     Panda70MVA2TRetrieval,
 )
-from .photo_wiki_qa_retrieval import PhotoWikiQAIT2TRetrieval
+from .photo_wiki_qa_retrieval import (
+    PhotoWikiQAIT2TRetrieval,
+    PhotoWikiQAIT2TRetrievalV2,
+)
 from .piqa_retrieval import PIQA
 from .quail_retrieval import Quail
 from .quora_retrieval import (
@@ -672,6 +683,7 @@ __all__ = [
     "ActivityNetCaptionsV2TRetrieval",
     "AlphaNLI",
     "ArchivePhotoCaptionI2TRetrieval",
+    "ArchivePhotoCaptionI2TRetrievalV2",
     "ArguAna",
     "ArguAnaDecontaminated",
     "AudioCapsAVA2VRetrieval",
@@ -757,6 +769,7 @@ __all__ = [
     "CQADupstackWebmastersRetrieval",
     "CQADupstackWordpressRetrieval",
     "CRAGMMIT2TRetrieval",
+    "CRAGMMIT2TRetrievalV2",
     "CaReBenchT2VRetrieval",
     "CaReBenchV2TRetrieval",
     "ChatDoctorRetrieval",
@@ -1008,13 +1021,16 @@ __all__ = [
     "OmniWikiV2IRetrieval",
     "OmniWikiV2TRetrieval",
     "OpenVideoDescriptionT2VRetrieval",
+    "OpenVideoDescriptionT2VRetrievalV2",
     "OpenVideoDescriptionV2TRetrieval",
+    "OpenVideoDescriptionV2TRetrievalV2",
     "Panda70MT2VARetrieval",
     "Panda70MT2VRetrieval",
     "Panda70MV2TRetrieval",
     "Panda70MVA2TRetrieval",
     "PeerQA",
     "PhotoWikiQAIT2TRetrieval",
+    "PhotoWikiQAIT2TRetrievalV2",
     "ProceduralMemBench",
     "Quail",
     "QuoraRetrieval",

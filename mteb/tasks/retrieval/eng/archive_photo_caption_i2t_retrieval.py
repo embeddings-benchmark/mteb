@@ -33,4 +33,22 @@ class ArchivePhotoCaptionI2TRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Find the caption that was written for this news or documentary photo."
         },
+        superseded_by="ArchivePhotoCaptionI2TRetrieval.v2",
+    )
+
+
+class ArchivePhotoCaptionI2TRetrievalV2(ArchivePhotoCaptionI2TRetrieval):
+    metadata = ArchivePhotoCaptionI2TRetrieval.metadata.model_copy(
+        update={
+            "name": "ArchivePhotoCaptionI2TRetrieval.v2",
+            "description": ArchivePhotoCaptionI2TRetrieval.metadata.description
+            + " Version 2 uses the photos and captions that two models agree on.",
+            "dataset": {
+                "path": "mteb/ArchivePhotoCaptionI2TRetrieval",
+                "revision": "0e5b9f449056915265f7e1f4b8255d127e139308",
+            },
+            "date": ("1935-06-01", "2026-11-08"),
+            "adapted_from": ["ArchivePhotoCaptionI2TRetrieval"],
+            "superseded_by": None,
+        }
     )
