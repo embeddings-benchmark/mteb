@@ -56,10 +56,29 @@ def _unicode_tokenize(text: str) -> list[str]:
     return list(unicodedata.normalize("NFKC", text).lower().replace(" ", ""))
 
 
+_ZERO_WIDTH = str.maketrans(dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff")))
+
+
+def _trigram_tokenize(text: str) -> list[str]:
+    """Overlapping character trigrams within each whitespace-separated run.
+
+    Thai, Lao, Khmer and Myanmar write words without spaces in an alphabet of a
+    few dozen letters, so character unigrams have little discriminative power
+    and retrieve close to nothing. Zero-width characters, used as optional word
+    breaks (e.g. in Khmer), are removed first. A run shorter than three
+    characters is kept as is.
+    """
+    tokens: list[str] = []
+    text = unicodedata.normalize("NFKC", text).lower().translate(_ZERO_WIDTH)
+    for run in text.split():
+        tokens.extend([run[i : i + 3] for i in range(len(run) - 2)] or [run])
+    return tokens
+
+
 # ISO 639-3 → (bm25s stopwords key, PyStemmer language name, custom tokenizer name).
 # bm25s keys: en, de, nl, fr, es, pt, it, ru, sv, no, zh (or None = no stopwords).
 # PyStemmer names: full English name as returned by Stemmer.algorithms() (or None = no stemmer).
-# tokenizer: None = bm25s default, "char" = Unicode char split.
+# tokenizer: None = bm25s default, "char" = Unicode char split, "trigram" = char trigrams.
 _ISO3_TO_LANG: dict[str, tuple[str | None, str | None, str | None]] = {
     # Both bm25s stopwords and PyStemmer
     "eng": ("en", "english", None),
@@ -80,11 +99,12 @@ _ISO3_TO_LANG: dict[str, tuple[str | None, str | None, str | None]] = {
     # No-space scripts without a dedicated tokenizer: character-level split
     "jpn": (None, None, "char"),  # Japanese (could add MeCab later)
     "kor": (None, None, "char"),  # Korean (could add a morphological analyzer later)
-    "tha": (None, None, "char"),  # Thai (could add pythainlp later)
-    "khm": (None, None, "char"),  # Khmer
-    "mya": (None, None, "char"),  # Myanmar
-    "bod": (None, None, "char"),  # Tibetan
-    "lao": (None, None, "char"),  # Lao
+    # No-space alphabetic scripts: char unigrams retrieve close to nothing, use trigrams
+    "tha": (None, None, "trigram"),  # Thai
+    "khm": (None, None, "trigram"),  # Khmer
+    "mya": (None, None, "trigram"),  # Myanmar
+    "lao": (None, None, "trigram"),  # Lao
+    # Tibetan is left to the default tokenizer: the tsheg separates syllables.
     # PyStemmer only (no bm25s stopword list — pass None to skip stopword removal)
     "ara": (None, "arabic", None),
     "arb": (None, "arabic", None),
@@ -191,7 +211,7 @@ class BM25Tokenizer:
     Supports two backends selected via ``tokenizer``:
 
     * ``None`` — bm25s native whitespace tokeniser (+ optional Snowball stemmer).
-    * ``str`` — named custom tokeniser: ``"char"``.
+    * ``str`` — named custom tokeniser: ``"char"`` or ``"trigram"``.
     * ``callable`` — any ``text -> list[str]`` function (e.g. a subword tokeniser).
 
     For languages without a named stopword list, tokens appearing in ≥
@@ -369,6 +389,8 @@ class BM25Tokenizer:
     def _named_tok(name: str) -> Callable[[str], list[str]]:
         if name == "char":
             return _unicode_tokenize
+        if name == "trigram":
+            return _trigram_tokenize
         raise ValueError(f"Unknown tokenizer name: {name!r}")
 
     @staticmethod
@@ -395,8 +417,9 @@ class BM25Search:
 
     * **Stopwords** — bm25s built-in lists for EN/DE/NL/FR/ES/PT/IT/RU/SV/NO/ZH.
     * **Stemmer** — PyStemmer (Snowball) for 30+ languages.
-    * **Tokenizer** — character-level unigrams for logographic scripts (CJK,
-      Japanese, Thai, …); default whitespace tokenisation for everything else.
+    * **Tokenizer** — character-level unigrams for Chinese, Japanese and Korean,
+      character trigrams for Thai, Lao, Khmer and Myanmar; default
+      whitespace tokenisation for everything else.
     * **Freq-based stopwords** — for languages that have no named stopword list,
       tokens appearing in ≥ ``freq_threshold`` fraction of corpus documents are
       removed automatically (set ``freq_threshold=0`` to disable).
@@ -673,7 +696,7 @@ bm25_s = ModelMeta(
     model_type=["sparse"],
     languages=bm25_s_languages,
     open_weights=True,
-    revision="0_5_0",
+    revision="0_6_0",
     release_date="2026-05-06",
     n_parameters=0,
     n_embedding_parameters=0,
