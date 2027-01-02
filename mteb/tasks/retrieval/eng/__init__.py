@@ -206,7 +206,10 @@ from .emo_vdb import (
     EmoVDBT2ARetrieval,
     EmoVDBT2ARetrievalV2,
 )
-from .encyclopedia_vqa_it2it_retrieval import EncyclopediaVQAIT2ITRetrieval
+from .encyclopedia_vqa_it2it_retrieval import (
+    EncyclopediaVQAIT2ITHardNegatives,
+    EncyclopediaVQAIT2ITRetrieval,
+)
 from .english_finance1_retrieval import EnglishFinance1Retrieval
 from .english_finance2_retrieval import EnglishFinance2Retrieval
 from .english_finance3_retrieval import EnglishFinance3Retrieval
@@ -239,6 +242,7 @@ from .foleybench_retrieval import (
     FoleyBenchLongA2VRetrieval,
     FoleyBenchLongV2ARetrieval,
     FoleyBenchLongVT2ARetrieval,
+    FoleyBenchMiniVT2ARetrieval,
     FoleyBenchV2ARetrieval,
     FoleyBenchVT2ARetrieval,
 )
@@ -499,6 +503,7 @@ from .sea_vl_crawling_retrieval import (
 from .shot2story_retrieval import (
     Shot2Story20KA2VRetrieval,
     Shot2Story20KAT2VRetrieval,
+    Shot2Story20KMiniV2ARetrieval,
     Shot2Story20KT2VARetrieval,
     Shot2Story20KT2VRetrieval,
     Shot2Story20KV2ARetrieval,
@@ -522,7 +527,12 @@ from .speech_coco import SpeechCocoA2IRetrieval, SpeechCocoI2ARetrieval
 from .speech_edit_acoustic import SpeechEditAcousticRetrieval
 from .spoken_coco_retrieval import SpokenCOCOA2IRetrieval, SpokenCOCOI2ARetrieval
 from .spoken_s_qu_ad import SpokenSQuADT2ARetrieval
-from .ssw60 import SSW60A2IRetrieval, SSW60I2ARetrieval
+from .ssw60 import (
+    SSW60A2IRetrieval,
+    SSW60I2ARetrieval,
+    SSW60MiniA2IRetrieval,
+    SSW60MiniI2ARetrieval,
+)
 from .stanford_cars_i2i_retrieval import StanfordCarsI2I
 from .temp_reason_l1_retrieval import TempReasonL1
 from .temp_reason_l2_context_retrieval import TempReasonL2Context
@@ -595,7 +605,10 @@ from .visrag_ret_info_vqa_retrieval import VisRAGRetInfoVQA
 from .visrag_ret_mp_docvqa_retrieval import VisRAGRetMPDocVQA
 from .visrag_ret_plot_qa_retrieval import VisRAGRetPlotQA
 from .visrag_ret_slide_vqa_retrieval import VisRAGRetSlideVQA
-from .visual_news_i2t_retrieval import VisualNewsI2TRetrieval
+from .visual_news_i2t_retrieval import (
+    VisualNewsI2THardNegatives,
+    VisualNewsI2TRetrieval,
+)
 from .visual_news_t2i_retrieval import VisualNewsT2IRetrieval
 from .viz_wiz_it2t_retrieval import VizWizIT2TRetrieval
 from .vqa2_it2t_retrieval import VQA2IT2TRetrieval
@@ -827,6 +840,7 @@ __all__ = [
     "EmoVDBA2TRetrievalV2",
     "EmoVDBT2ARetrieval",
     "EmoVDBT2ARetrievalV2",
+    "EncyclopediaVQAIT2ITHardNegatives",
     "EncyclopediaVQAIT2ITRetrieval",
     "EnglishFinance1Retrieval",
     "EnglishFinance2Retrieval",
@@ -859,6 +873,7 @@ __all__ = [
     "FoleyBenchLongA2VRetrieval",
     "FoleyBenchLongV2ARetrieval",
     "FoleyBenchLongVT2ARetrieval",
+    "FoleyBenchMiniVT2ARetrieval",
     "FoleyBenchV2ARetrieval",
     "FoleyBenchVT2ARetrieval",
     "GLDv2I2IRetrieval",
@@ -1055,6 +1070,8 @@ __all__ = [
     "SOPI2IRetrieval",
     "SSW60A2IRetrieval",
     "SSW60I2ARetrieval",
+    "SSW60MiniA2IRetrieval",
+    "SSW60MiniI2ARetrieval",
     "SciDocsDecontaminated",
     "SciFact",
     "SciFactDecontaminated",
@@ -1064,6 +1081,7 @@ __all__ = [
     "SeaVLCrawlingT2IRetrieval",
     "Shot2Story20KA2VRetrieval",
     "Shot2Story20KAT2VRetrieval",
+    "Shot2Story20KMiniV2ARetrieval",
     "Shot2Story20KT2VARetrieval",
     "Shot2Story20KT2VRetrieval",
     "Shot2Story20KV2ARetrieval",
@@ -1154,6 +1172,7 @@ __all__ = [
     "VisRAGRetMPDocVQA",
     "VisRAGRetPlotQA",
     "VisRAGRetSlideVQA",
+    "VisualNewsI2THardNegatives",
     "VisualNewsI2TRetrieval",
     "VisualNewsT2IRetrieval",
     "VizWizIT2TRetrieval",

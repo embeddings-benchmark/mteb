@@ -1,0 +1,78 @@
+{
+    "test": {
+        "num_samples": 2000,
+        "num_queries": 1000,
+        "num_documents": 1000,
+        "number_of_characters": 0,
+        "documents_text_statistics": null,
+        "documents_image_statistics": null,
+        "documents_audio_statistics": {
+            "total_duration_seconds": 11107.81475,
+            "min_duration_seconds": 10.0266875,
+            "average_duration_seconds": 11.10781475,
+            "max_duration_seconds": 12.224,
+            "unique_audios": 1000,
+            "average_sampling_rate": 16000.0,
+            "sampling_rates": {
+                "16000": 1000
+            }
+        },
+        "documents_video_statistics": null,
+        "queries_text_statistics": null,
+        "queries_image_statistics": null,
+        "queries_audio_statistics": null,
+        "queries_video_statistics": {
+            "total_duration_seconds": 11113.245114704801,
+            "total_frames": 309710,
+            "min_width": 456,
+            "average_width": 639.704,
+            "max_width": 854,
+            "min_height": 320,
+            "average_height": 359.956,
+            "max_height": 360,
+            "min_duration_seconds": 10.043366666666667,
+            "average_duration_seconds": 11.113245114704801,
+            "max_duration_seconds": 12.2122,
+            "unique_videos": 1000,
+            "average_fps": 27.896,
+            "fps": {
+                "30": 621,
+                "25": 170,
+                "24": 209
+            },
+            "min_resolution": [
+                456,
+                360
+            ],
+            "average_resolution": [
+                639.704,
+                359.956
+            ],
+            "max_resolution": [
+                854,
+                356
+            ],
+            "resolutions": {
+                "640x360": 993,
+                "480x360": 1,
+                "640x320": 1,
+                "456x360": 1,
+                "540x360": 1,
+                "638x360": 1,
+                "854x356": 1,
+                "576x360": 1
+            }
+        },
+        "relevant_docs_statistics": {
+            "num_relevant_docs": 1000,
+            "min_relevant_docs_per_query": 1,
+            "average_relevant_docs_per_query": 1.0,
+            "max_relevant_docs_per_query": 1,
+            "unique_relevant_docs": 1000,
+            "num_missing_query_ids": 0,
+            "num_missing_corpus_ids": 0,
+            "queries_with_all_gold_black_or_white": 0
+        },
+        "top_ranked_statistics": null
+    }
+}

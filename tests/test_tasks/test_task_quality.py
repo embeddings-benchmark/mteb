@@ -558,6 +558,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "EmitClassification",
         "EmoVDBA2TRetrieval",
         "EmoVDBT2ARetrieval",
+        "EncyclopediaVQAIT2ITHardNegatives",  # several questions share a photo and several passages share an image; every (image, text) pair is unique
         "EncyclopediaVQAIT2ITRetrieval",
         "EuroPIRQRetrieval",
         "FEVER",
@@ -986,6 +987,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "CIRRIT2IRetrieval",
         "EDIRIT2IRetrieval",
         "EDIST2ITRetrieval",
+        "EncyclopediaVQAIT2ITHardNegatives",  # several questions share a photo and several passages share an image; every (image, text) pair is unique
         "EncyclopediaVQAIT2ITRetrieval",
         "FER2013",  # documented to contain duplicate/near-duplicate images
         "FER2013ZeroShot",  # documented to contain duplicate/near-duplicate images

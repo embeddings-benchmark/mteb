@@ -12,7 +12,7 @@ _DATASET_PATH = "mteb/Shot2Story20K_test"
 _DATASET_REVISION = "1957723c0ad97993f3807df271e2660b869c3ea2"
 _BIBTEX = r"""
 @article{han_shot2story_2023,
-  author = {Han, Mingfei and Zhang, Linjie and Du, Yali and Luo, Junbin and Wang, Xiaodan},
+  author = {Han, Mingfei and Yang, Linjie and Chang, Xiaojun and Yao, Lina and Wang, Heng},
   title = {Shot2Story: A New Benchmark for Comprehensive Understanding of Multi-shot Videos},
   journal = {arXiv preprint arXiv:2312.10300},
   year = {2023},
@@ -321,3 +321,35 @@ class Shot2Story20KAT2VRetrieval(AbsTaskRetrieval):
         _load_shot2story(
             self, query_columns=["audio", "caption"], corpus_columns=["video"]
         )
+
+
+class Shot2Story20KMiniV2ARetrieval(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="Shot2Story20KMiniV2ARetrieval",
+        description=(
+            "Match 1,000 video clips to their audio tracks. The clips last 10.0 to 12.2 "
+            "seconds, to reduce matching by length."
+        ),
+        reference="https://arxiv.org/abs/2312.10300",
+        dataset={
+            "path": "mteb/Shot2Story20KMini",
+            "revision": "834af758553ee1557c59dd884b6360d359fbb1ad",
+        },
+        type="Any2AnyRetrieval",
+        category="v2a",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        modalities=["video", "audio"],
+        date=("2023-12-01", "2023-12-31"),
+        domains=["Spoken", "Web"],
+        task_subtypes=["Cross-Modal Retrieval"],
+        license="not specified",
+        annotations_creators="human-annotated",
+        dialect=[],
+        sample_creation="found",
+        bibtex_citation=_BIBTEX,
+        prompt={"query": "Find the audio that corresponds to the following video."},
+        is_beta=True,
+        adapted_from=["Shot2Story20KV2ARetrieval"],
+    )

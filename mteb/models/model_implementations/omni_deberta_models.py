@@ -130,6 +130,7 @@ _MIEB_MAEB_TASKS = [
     "VidoreSyntheticDocQAAIRetrieval",
     "VidoreTabfquadRetrieval",
     "VidoreTatdqaRetrieval",
+    "VisualNewsI2THardNegatives",
     "VisualNewsI2TRetrieval",
     "VisualSTS-b-Multilingual",
     "VisualSTS17Multilingual",

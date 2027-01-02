@@ -3,6 +3,16 @@ from typing import Any
 from mteb.abstasks.retrieval import AbsTaskRetrieval
 from mteb.abstasks.task_metadata import TaskMetadata
 
+_CITATION = r"""
+@inproceedings{liu_visual_2021,
+  author = {Liu, Fuxiao and Wang, Yinghan and Wang, Tianlu and Ordonez, Vicente},
+  booktitle = {Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing},
+  pages = {6761--6771},
+  title = {Visual News: Benchmark and Challenges in News Image Captioning},
+  year = {2021},
+}
+"""
+
 
 class VisualNewsI2TRetrieval(AbsTaskRetrieval):
     metadata = TaskMetadata(
@@ -21,20 +31,12 @@ class VisualNewsI2TRetrieval(AbsTaskRetrieval):
         date=("2020-01-01", "2020-12-31"),
         domains=["Encyclopaedic"],
         task_subtypes=["Image Text Retrieval"],
-        license="cc-by-sa-4.0",
+        license="not specified",
         annotations_creators="derived",
         dialect=[],
         modalities=["image", "text"],
         sample_creation="created",
-        bibtex_citation=r"""
-@inproceedings{liu_visual_2021,
-  author = {Liu, Fuxiao and Wang, Yinghan and Wang, Tianlu and Ordonez, Vicente},
-  booktitle = {Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing},
-  pages = {6761--6771},
-  title = {Visual News: Benchmark and Challenges in News Image Captioning},
-  year = {2021},
-}
-""",
+        bibtex_citation=_CITATION,
         prompt={"query": "Find a caption for the news in the given photo."},
     )
 
@@ -46,3 +48,34 @@ class VisualNewsI2TRetrieval(AbsTaskRetrieval):
         self.dataset["default"]["test"]["queries"] = self.dataset["default"]["test"][
             "queries"
         ].remove_columns("text")
+
+
+class VisualNewsI2THardNegatives(AbsTaskRetrieval):
+    metadata = TaskMetadata(
+        name="VisualNewsI2THardNegatives",
+        description=(
+            "Retrieve the matching news caption for each of 1,500 random photographs. The 82,001 "
+            "candidates are the correct captions and the top 10 of ten embedding models for each photograph."
+        ),
+        reference="https://aclanthology.org/2021.emnlp-main.542/",
+        dataset={
+            "path": "mteb/VisualNewsI2THardNegatives",
+            "revision": "60f70144933ddf9f7e7782becdc42176320d4a25",
+        },
+        type="Any2AnyRetrieval",
+        category="i2t",
+        eval_splits=["test"],
+        eval_langs=["eng-Latn"],
+        main_score="ndcg_at_10",
+        date=("2020-01-01", "2020-12-31"),
+        domains=["News"],
+        task_subtypes=["Image Text Retrieval"],
+        license="not specified",
+        annotations_creators="derived",
+        dialect=[],
+        modalities=["image", "text"],
+        sample_creation="created",
+        bibtex_citation=_CITATION,
+        prompt={"query": "Find a caption for the news in the given photo."},
+        adapted_from=["VisualNewsI2TRetrieval"],
+    )
