@@ -3671,6 +3671,16 @@
                 "note": ""
             }
         },
+        "kuznetsova_open_2020|10.1007/s11263-020-01316-z||the open images dataset v4: unified image classification, object detection, and visual relationship detection at scale|2020": {
+            "stored_at": 1798663720.7536585,
+            "value": {
+                "verdict": "OK",
+                "found_title": "The Open Images Dataset V4",
+                "source": "crossref:doi",
+                "similarity": 0.95,
+                "note": ""
+            }
+        },
         "kwiatkowski_natural_2019|10.1162/tacl_a_00276||natural questions: a benchmark for question answering research|2019": {
             "stored_at": 1796920860.2602317,
             "value": {
