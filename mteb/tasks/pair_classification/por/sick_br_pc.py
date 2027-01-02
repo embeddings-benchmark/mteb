@@ -45,6 +45,7 @@ and de Paiva, Valeria},
   year = {2018},
 }
 """,
+        superseded_by="SICK-BR-PC.v2",
     )
 
     def dataset_transform(
@@ -80,3 +81,48 @@ and de Paiva, Valeria},
                 }
             ]
         self.dataset = _dataset
+
+
+class SickBrPCV2(AbsTaskPairClassification):
+    metadata = SickBrPC.metadata.model_copy(
+        update={
+            "name": "SICK-BR-PC.v2",
+            "description": SickBrPC.metadata.description
+            + ". Version 2 scores entailment (1) against contradiction (0); version 1 read the label ids in the wrong order and scored contradiction (1) against neutral (0). For details, see [issue](https://github.com/embeddings-benchmark/mteb/issues/6642).",
+            "adapted_from": ["SICK-BR-PC"],
+            "superseded_by": None,
+        }
+    )
+
+    def dataset_transform(
+        self,
+        num_proc: int | None = None,
+    ):
+        # Do not process the subsets we won't use
+        self.dataset.pop("train")
+        self.dataset.pop("validation")
+
+        self.dataset = self.stratified_subsampling(
+            self.dataset,
+            seed=self.seed,
+            splits=self.metadata.eval_splits,
+            label="entailment_label",
+        )
+        test = self.dataset["test"]
+
+        label_feature = test.features["entailment_label"]
+        entailment = label_feature.str2int("ENTAILMENT")
+        contradiction = label_feature.str2int("CONTRADICTION")
+
+        test = test.filter(
+            lambda x: x["entailment_label"] in {entailment, contradiction}
+        )
+        self.dataset = {
+            "test": [
+                {
+                    "sentence1": test["sentence_A"],
+                    "sentence2": test["sentence_B"],
+                    "labels": [int(x == entailment) for x in test["entailment_label"]],
+                }
+            ]
+        }
