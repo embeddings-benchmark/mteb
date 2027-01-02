@@ -436,6 +436,8 @@ from .open_video_description_retrieval import (
     OpenVideoDescriptionT2VRetrieval,
     OpenVideoDescriptionV2TRetrieval,
 )
+from .open_video_same_subject_retrieval import OpenVideoSameSubjectVT2VRetrieval
+from .open_video_sound_effect_retrieval import OpenVideoSoundEffectVT2ARetrieval
 from .oven_it2it_retrieval import OVENIT2ITRetrieval
 from .oven_it2t_retrieval import OVENIT2TRetrieval
 from .panda70m_retrieval import (
@@ -511,7 +513,7 @@ from .shs100k_retrieval import SHS100KA2ARetrieval
 from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
 from .skillret_retrieval import SkillRetRetrieval
-from .sop_i2i_retrieval import SOPI2IRetrieval
+from .sop_i2i_retrieval import SOPI2IRetrieval, SOPMiniI2IRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
     SoundingEarthA2IRetrievalV2,
@@ -607,6 +609,7 @@ from .wiki_video_caption_retrieval import (
     WikiVideoCaptionIT2VRetrieval,
     WikiVideoCaptionMiniIT2VRetrieval,
 )
+from .wiki_video_qa_mini_vt2t_retrieval import WikiVideoQAMiniVT2TRetrieval
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
@@ -1011,6 +1014,8 @@ __all__ = [
     "OmniWikiV2TRetrieval",
     "OpenVideoDescriptionT2VRetrieval",
     "OpenVideoDescriptionV2TRetrieval",
+    "OpenVideoSameSubjectVT2VRetrieval",
+    "OpenVideoSoundEffectVT2ARetrieval",
     "Panda70MT2VARetrieval",
     "Panda70MT2VRetrieval",
     "Panda70MV2TRetrieval",
@@ -1055,6 +1060,7 @@ __all__ = [
     "RealMMRAGTechSlidesRetrievalV2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
+    "SOPMiniI2IRetrieval",
     "SSW60A2IRetrieval",
     "SSW60I2ARetrieval",
     "SciDocsDecontaminated",
@@ -1164,6 +1170,7 @@ __all__ = [
     "WebVidCoVRIT2VRetrieval",
     "WikiVideoCaptionIT2VRetrieval",
     "WikiVideoCaptionMiniIT2VRetrieval",
+    "WikiVideoQAMiniVT2TRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",
