@@ -2255,3 +2255,36 @@ taylorai__bge_micro_v2 = ModelMeta(
     adapted_from="BAAI/bge-small-en-v1.5",
     superseded_by=None,
 )
+
+emrecan__bert_base_turkish_cased_mean_nli_stsb_tr = ModelMeta(
+    name="emrecan/bert-base-turkish-cased-mean-nli-stsb-tr",
+    model_type=["dense"],
+    revision="7e10e2fbd7627fd0228eb2dbdc9e9da264442bbe",
+    release_date="2022-01-24",
+    languages=["tur-Latn"],
+    loader=SentenceTransformerEncoderWrapper,
+    n_parameters=110_617_344,
+    n_embedding_parameters=24_576_000,
+    memory_usage_mb=422,
+    max_tokens=75,
+    embed_dim=768,
+    license="apache-2.0",
+    open_weights=True,
+    public_training_code="https://github.com/huggingface/sentence-transformers/tree/v2.1.0/examples/training",
+    public_training_data="https://huggingface.co/emrecan/bert-base-turkish-cased-mean-nli-stsb-tr",
+    framework=[
+        "Sentence Transformers",
+        "PyTorch",
+        "Transformers",
+        "safetensors",
+        "OpenVINO",
+    ],
+    reference="https://huggingface.co/emrecan/bert-base-turkish-cased-mean-nli-stsb-tr",
+    similarity_fn_name=ScoringFunction.COSINE,
+    use_instructions=False,
+    # Model card: trained on nli_tr and emrecan/stsb-mt-turkish, machine translations of
+    # SNLI, MultiNLI and STSb. The training scripts it names use the train splits.
+    training_datasets={"XNLI", "STSBenchmark"},
+    adapted_from="dbmdz/bert-base-turkish-cased",
+    superseded_by=None,
+)
