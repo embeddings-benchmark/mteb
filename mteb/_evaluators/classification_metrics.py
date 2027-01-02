@@ -45,17 +45,13 @@ def hamming_score(
     if y_true.ndim != 2:
         raise ValueError(f"Arrays must be 2D, got {y_true.ndim}D")
 
-    # Check for binary values
-    if not (np.all(np.isin(y_true, [0, 1])) and np.all(np.isin(y_pred, [0, 1]))):
-        raise ValueError("Arrays must contain only binary values (0 and 1)")
+    for labels in (y_true, y_pred):
+        if labels.dtype != np.bool_ and not np.all((labels == 0) | (labels == 1)):
+            raise ValueError("Arrays must contain only binary values (0 and 1)")
 
-    # Convert to boolean for bitwise operations
-    y_true_bool = y_true.astype(bool)
-    y_pred_bool = y_pred.astype(bool)
-
-    # Calculate intersection and union for each sample
-    intersection = (y_true_bool & y_pred_bool).sum(axis=1)
-    union = (y_true_bool | y_pred_bool).sum(axis=1)
+    # Logical operations accept binary values directly, including float predictions.
+    intersection = np.count_nonzero(np.logical_and(y_true, y_pred), axis=1)
+    union = np.count_nonzero(np.logical_or(y_true, y_pred), axis=1)
 
     # Handle division by zero: when union is 0, both are all zeros, so score is 1.0
     scores = np.divide(
