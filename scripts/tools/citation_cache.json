@@ -921,6 +921,16 @@
                 "note": ""
             }
         },
+        "brown_large_2019|10.1093/database/baz085||large expert-curated database for benchmarking document similarity detection in biomedical literature search|2019": {
+            "stored_at": 1798846401.723448,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Large expert-curated database for benchmarking document similarity detection in biomedical literature search",
+                "source": "crossref:doi",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "brunato_discotex_2023|||discotex at evalita 2023: overview of the assessing discourse coherence in italian texts task|2023": {
             "stored_at": 1794304658.484331,
             "value": {
