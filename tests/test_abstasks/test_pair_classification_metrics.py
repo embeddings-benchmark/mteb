@@ -1,7 +1,9 @@
 import numpy as np
 import pytest
 import torch
+from datasets import Dataset, DatasetDict
 
+import mteb
 from mteb.mocks.mock_tasks import (
     MockImageTextPairClassificationTask,
     MockPairClassificationTask,
@@ -98,6 +100,45 @@ def test_constant_scores_use_the_all_positive_threshold():
     )
     assert metrics["accuracy"] == pytest.approx(0.75)
     assert metrics["f1"] == pytest.approx(6 / 7)
+
+
+def test_one_row_v2_split_is_evaluated_as_a_single_pair():
+    task = MockPairClassificationTask()
+    task.load_data()
+    task.dataset = DatasetDict({"test": task.dataset["test"].select([0])})
+    model = mteb.get_model("mteb/baseline-random-encoder")
+
+    scores = task.evaluate(model, encode_kwargs={"show_progress_bar": False})
+    stats = task._calculate_descriptive_statistics_from_split("test")
+
+    assert "similarity_ap" in scores["default"]
+    assert stats["num_samples"] == 1
+
+
+def test_v1_single_row_layout_is_expanded_on_load():
+    task = MockPairClassificationTask()
+    task.load_data()
+    split = task.dataset["test"]
+    task.dataset = DatasetDict(
+        {
+            "test": Dataset.from_dict(
+                {
+                    "sentence1": [list(split["sentence1"])],
+                    "sentence2": [list(split["sentence2"])],
+                    "labels": [list(split["labels"])],
+                }
+            )
+        }
+    )
+    task._normalize_pair_datasets()
+    model = mteb.get_model("mteb/baseline-random-encoder")
+
+    scores = task.evaluate(model, encode_kwargs={"show_progress_bar": False})
+    stats = task._calculate_descriptive_statistics_from_split("test")
+
+    assert len(task.dataset["test"]) == 2
+    assert "similarity_ap" in scores["default"]
+    assert stats["num_samples"] == 2
 
 
 def test_image_text_pair_classification_rejects_nan_winner():

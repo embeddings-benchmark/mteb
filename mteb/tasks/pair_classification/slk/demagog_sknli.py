@@ -62,12 +62,10 @@ class DemagogSKNLI(AbsTaskPairClassification):
                 lambda example: {"label": 1 if example["verdict"] == "Pravda" else 0}
             )
 
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["analysis_text"],  # Evidence/reasoning
-                    "sentence2": hf_dataset["statement"],  # Claim to verify
-                    "labels": hf_dataset["label"],
-                }
-            ]
+            _dataset[split] = (
+                hf_dataset.rename_column("analysis_text", "sentence1")
+                .rename_column("statement", "sentence2")
+                .rename_column("label", "labels")
+            )
 
         self.dataset = DatasetDict(_dataset)

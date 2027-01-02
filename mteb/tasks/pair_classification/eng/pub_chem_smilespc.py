@@ -1,6 +1,7 @@
 from typing import Any
 
 import datasets
+from datasets import DatasetDict
 
 from mteb.abstasks.pair_classification import AbsTaskPairClassification
 from mteb.abstasks.task_metadata import TaskMetadata
@@ -109,6 +110,7 @@ class PubChemSMILESPC(AbsTaskPairClassification):
 
         self.dataset = _hf_dataset
         self.dataset_transform()
+        self._normalize_pair_datasets()
         self.data_loaded = True
 
     def dataset_transform(
@@ -122,14 +124,6 @@ class PubChemSMILESPC(AbsTaskPairClassification):
             label="labels",
         )
 
-        _dataset = {}
-        for split in self.metadata.eval_splits:
-            hf_dataset = self.dataset[split]
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["sentence1"],
-                    "sentence2": hf_dataset["sentence2"],
-                    "labels": hf_dataset["labels"],
-                }
-            ]
-        self.dataset = _dataset
+        self.dataset = DatasetDict(
+            {split: self.dataset[split] for split in self.metadata.eval_splits}
+        )

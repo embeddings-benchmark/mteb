@@ -67,6 +67,47 @@ class AbsTaskPairClassification(AbsTask):
             (self.input1_column_name, self.input2_column_name), self.modalities
         )
 
+    def load_data(
+        self,
+        num_proc: int | None = None,
+        *,
+        timer: TimingStack | None = None,
+        **kwargs: Any,
+    ) -> None:
+        """Load the dataset and expand any remaining single-row pair splits."""
+        super().load_data(num_proc=num_proc, timer=timer, **kwargs)
+        self._normalize_pair_datasets()
+
+    def _expand_legacy_pair_split(self, data_split: object) -> object:
+        if isinstance(data_split, list):
+            if len(data_split) != 1:
+                return data_split
+            row = data_split[0]
+        elif isinstance(data_split, Dataset) and len(data_split) == 1:
+            row = data_split[0]
+        else:
+            return data_split
+        if self.label_column_name not in row:
+            return data_split
+        labels = row[self.label_column_name]
+        if isinstance(labels, list):
+            return Dataset.from_dict(dict(row))
+        return data_split
+
+    def _normalize_pair_datasets(self) -> None:
+        if self.dataset is None:
+            return
+        if self.metadata.is_multilingual:
+            for splits in self.dataset.values():
+                for split, data in list(splits.items()):
+                    splits[split] = cast(
+                        "Dataset", self._expand_legacy_pair_split(data)
+                    )
+        else:
+            dataset = cast("DatasetDict", self.dataset)  # ty: ignore[disjoint-cast]
+            for split, data in list(dataset.items()):
+                dataset[split] = cast("Dataset", self._expand_legacy_pair_split(data))
+
     def _evaluate_subset(
         self,
         model: MTEBModels,
@@ -83,11 +124,6 @@ class AbsTaskPairClassification(AbsTask):
         if not isinstance(model, EncoderProtocol):
             raise TypeError("Expected model to be an instance of EncoderProtocol")
 
-        if self.metadata.modalities == ["text"]:
-            # for compatibility with v1 version where datasets were stored in a single row
-            data_split = (
-                Dataset.from_dict(data_split[0]) if len(data_split) == 1 else data_split
-            )
         evaluator = PairClassificationEvaluator(
             data_split,
             input1_column_name=self.input1_column_name,
@@ -164,26 +200,14 @@ class AbsTaskPairClassification(AbsTask):
         elif compute_overall:
             dataset = defaultdict(list)
             for hf_subset in self.metadata.eval_langs:  # noqa: PLR1704
-                cur_dataset = self.dataset[hf_subset][split]
-                # for compatibility with v1 version where datasets were stored in a single row
-                if isinstance(cur_dataset, list) or len(cur_dataset) == 1:
-                    cur_dataset = cur_dataset[0]
-                if isinstance(cur_dataset, Dataset):
-                    for row in cur_dataset:
-                        for k, v in row.items():
-                            dataset[k].append(v)
-                else:
-                    for key, value in cur_dataset.items():
-                        dataset[key].extend(value[0] if len(value) == 1 else value)
+                for row in self.dataset[hf_subset][split]:
+                    for k, v in row.items():
+                        dataset[k].append(v)
         else:
             dataset = self.dataset[split]
 
-        if isinstance(dataset, list):
-            dataset = dataset[0]
-
         def _get_col_data(col: str) -> list[Any]:
-            raw: list[Any] = dataset[col]  # ty: ignore[invalid-assignment]
-            return raw[0] if len(raw) == 1 else raw
+            return list(dataset[col])
 
         labels = _get_col_data(self.label_column_name)
         n = len(labels)
@@ -235,23 +259,12 @@ class AbsTaskPairClassification(AbsTask):
         num_proc: int | None = None,
         **kwargs: Any,
     ) -> None:
-        # previously pair classification datasets were stored in a single row
         if self.dataset is None:
             # overall this shouldn't happen as we check for dataset before pushing to hub
             # added here for type checking purposes
             raise RuntimeError(
                 "Dataset not loaded. To load dataset run `task.load_data()`."
             )
-        subsets = (
-            list(self.dataset.values())
-            if self.metadata.is_multilingual
-            else [cast("DatasetDict", self.dataset)]  # ty: ignore[disjoint-cast]
-        )
-        for splits in subsets:
-            for split, data in splits.items():
-                if len(data) == 1:
-                    # the single row holds each column as a list
-                    splits[split] = Dataset.from_dict(data[0])
         if isinstance(self.input1_column_name, str):
             cols1 = [self.input1_column_name]
         else:

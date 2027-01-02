@@ -49,11 +49,9 @@ class KlueNLI(AbsTaskPairClassification):
             hf_dataset = hf_dataset.map(
                 lambda example: {"label": 0 if example["label"] == 2 else 1}
             )
-            _dataset[split] = [
-                {
-                    "sentence1": hf_dataset["premise"],
-                    "sentence2": hf_dataset["hypothesis"],
-                    "labels": hf_dataset["label"],
-                }
-            ]
+            _dataset[split] = (
+                hf_dataset.rename_column("premise", "sentence1")
+                .rename_column("hypothesis", "sentence2")
+                .rename_column("label", "labels")
+            )
         self.dataset = _dataset
