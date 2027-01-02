@@ -15,10 +15,9 @@ from mteb.models.model_meta import ModelMeta
 if TYPE_CHECKING:
     from mteb.models.models_protocols import SearchProtocol
 
-_CARD = (
-    "https://github.com/YoungChow9/RivalSearch-R339/tree/"
-    "7eeb75a28c922a9591b679a94498d26ad0970e64"
-)
+_REVISION = "7eeb75a28c922a9591b679a94498d26ad0970e64"
+_PACKAGE_VERSION = "0.1.0rc1"
+_CARD = f"https://github.com/YoungChow9/RivalSearch-R339/tree/{_REVISION}"
 
 
 def load_rival_search(
@@ -29,7 +28,7 @@ def load_rival_search(
     **kwargs: Any,
 ) -> SearchProtocol:
     """Load the supervised search pipeline with an explicit GPU allocation."""
-    if model_name != "YoungChow9/RivalSearch-R339" or revision != "0.1.0rc1":
+    if model_name != "YoungChow9/RivalSearch-R339" or revision != _REVISION:
         raise ValueError("Unexpected RivalSearch revision")
     if device is not None and str(device) != "cuda":
         raise ValueError("Use CUDA_VISIBLE_DEVICES to assign the GPU list")
@@ -39,7 +38,7 @@ def load_rival_search(
         installed = version("youngchow9-rivalsearch")
     except PackageNotFoundError as exc:
         raise ImportError(f"Install the source release described at {_CARD}") from exc
-    if installed != revision:
+    if installed != _PACKAGE_VERSION:
         raise ValueError(f"Install the requested RivalSearch version from {_CARD}")
 
     from rival_search import load
@@ -50,7 +49,7 @@ def load_rival_search(
 rival_search_r339 = ModelMeta(
     loader=load_rival_search,
     name="YoungChow9/RivalSearch-R339",
-    revision="0.1.0rc1",
+    revision=_REVISION,
     extra_requirements_groups=[
         "numpy>=1.26,<2",
         "torch>=2.7.0a0,<2.8",
