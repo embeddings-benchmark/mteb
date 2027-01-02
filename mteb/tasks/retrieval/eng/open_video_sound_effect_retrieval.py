@@ -14,7 +14,7 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2010.00475",
         dataset={
             "path": "mteb/OpenVideoSoundEffectVT2ARetrieval",
-            "revision": "82868382d6be3fb9e7f0f24aaebdc02d274de861",
+            "revision": "8b2cad4b3589bbdfa7cefba8415abd870b567f51",
         },
         type="Any2AnyRetrieval",
         category="vt2a",
@@ -23,7 +23,7 @@ class OpenVideoSoundEffectVT2ARetrieval(AbsTaskRetrieval):
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
         # oldest video; the newest sound was uploaded no later than this, judging by its Freesound id
-        date=("2001-11-01", "2018-07-01"),
+        date=("2008-03-30", "2018-07-01"),
         domains=["Web"],
         task_subtypes=[],
         license="multiple",

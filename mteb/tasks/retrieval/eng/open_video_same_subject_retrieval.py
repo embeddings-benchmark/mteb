@@ -14,7 +14,7 @@ class OpenVideoSameSubjectVT2VRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/1503.01817",
         dataset={
             "path": "mteb/OpenVideoSameSubjectVT2VRetrieval",
-            "revision": "d0b1f15338383b6ef30710a688de6584d9ed7b31",
+            "revision": "832882a86f22412ba732b49c0128eeafa1393b24",
         },
         type="Any2AnyRetrieval",
         category="vt2v",
@@ -22,7 +22,7 @@ class OpenVideoSameSubjectVT2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("2000-12-01", "2014-04-21"),
+        date=("2000-12-01", "2014-04-19"),
         domains=["Web"],
         task_subtypes=[],
         license="multiple",
