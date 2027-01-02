@@ -611,6 +611,7 @@ from .wiki_video_caption_retrieval import (
     WikiVideoCaptionMiniIT2VRetrieval,
 )
 from .wiki_video_qa_mini_vt2t_retrieval import WikiVideoQAMiniVT2TRetrieval
+from .wikimedia_species_vt2i_retrieval import WikimediaSpeciesVT2IRetrieval
 from .wino_grande_retrieval import WinoGrande
 from .youcook2_retrieval import (
     YouCook2A2VRetrieval,
@@ -1173,6 +1174,7 @@ __all__ = [
     "WikiVideoCaptionIT2VRetrieval",
     "WikiVideoCaptionMiniIT2VRetrieval",
     "WikiVideoQAMiniVT2TRetrieval",
+    "WikimediaSpeciesVT2IRetrieval",
     "WinoGrande",
     "YouCook2A2VRetrieval",
     "YouCook2AT2VRetrieval",

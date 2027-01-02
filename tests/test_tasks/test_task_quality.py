@@ -478,6 +478,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OpenVideoSoundEffectVT2ARetrieval",  # the same request is made about different videos, every pair is unique
         "OpenVideoSameSubjectVT2VRetrieval",  # the same request is made about different videos, every pair is unique
         "SoundWikiQAAT2TRetrieval",  # the same question is asked about different recordings, every pair is unique
+        "WikimediaSpeciesVT2IRetrieval",  # the same request is made about different videos, every pair is unique
         "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
         "ABOListingIT2ITRetrieval",  # different products share a short title, the photo and title pairs are unique
         "SkinLesionImageTextClassification",  # short notes about different photos can be the same
@@ -1173,6 +1174,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OmniCVRVT2VRetrieval",  # multiple rows reuse the same source video with different modification instructions
         "StanfordI2VRetrieval",  # official 3,401-ID manifest contains 3,325 unique video contents
         "StanfordI2VVisualRetrieval",  # same official manifest as StanfordI2VRetrieval
+        "WikimediaSpeciesVT2IRetrieval",  # up to three different requests about one video
         "VCDBCoreMiniAudioVideoRetrieval",  # copy detection: some copies have the same frames
         "WorldSenseAudioVideoClassification",  # multiple QA rows share the same underlying video/audio
         "WorldSenseAudioVideoZeroShot",
