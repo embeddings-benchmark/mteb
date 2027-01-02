@@ -15,6 +15,7 @@ from .cqa_dupstack_webmasters_nl_retrieval import CQADupstackWebmastersNLRetriev
 from .cqa_dupstack_wordpress_nl_retrieval import CQADupstackWordpressNLRetrieval
 from .db_pedia_nl_retrieval import DBPediaNL
 from .dutch_news_articles_retrieval import DutchNewsArticlesRetrieval
+from .dutch_newsreel_retrieval import DutchNewsreelI2VARetrieval
 from .fevernl_retrieval import FEVERNL
 from .fi_qa2018_nl_retrieval import FiQA2018NL
 from .hotpot_qanl_retrieval import HotpotQANL
@@ -56,6 +57,7 @@ __all__ = [
     "ClimateFEVERNL",
     "DBPediaNL",
     "DutchNewsArticlesRetrieval",
+    "DutchNewsreelI2VARetrieval",
     "FiQA2018NL",
     "HotpotQANL",
     "LegalQANLRetrieval",

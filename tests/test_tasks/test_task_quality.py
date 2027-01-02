@@ -478,6 +478,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OpenVideoSoundEffectVT2ARetrieval",  # the same request is made about different videos, every pair is unique
         "OpenVideoSameSubjectVT2VRetrieval",  # the same request is made about different videos, every pair is unique
         "SoundWikiQAAT2TRetrieval",  # the same question is asked about different recordings, every pair is unique
+        "MedicalLessonWikiQAVAT2TRetrieval",  # the same question is asked about different clips, every pair is unique
         "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
         "ABOListingIT2ITRetrieval",  # different products share a short title, the photo and title pairs are unique
         "SkinLesionImageTextClassification",  # short notes about different photos can be the same
