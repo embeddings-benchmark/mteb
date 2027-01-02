@@ -36,6 +36,7 @@ REVISION_REPOS: dict[str, str | None] = {
     "QuanSun/EVA02-CLIP-bigE-14-plus": "QuanSun/EVA-CLIP",
     "microsoft/msclap-2022": "microsoft/msclap",
     "microsoft/msclap-2023": "microsoft/msclap",
+    "rohan21s/hintweave-cascade": "rohan21s/hintweave",
 }
 
 
