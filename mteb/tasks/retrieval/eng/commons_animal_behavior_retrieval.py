@@ -14,7 +14,7 @@ class CommonsAnimalBehaviorIT2VRetrieval(AbsTaskRetrieval):
         reference="https://commons.wikimedia.org",
         dataset={
             "path": "mteb/CommonsAnimalBehaviorIT2VRetrieval",
-            "revision": "c7a096469e0644877b08f91fe7c4012e365d270f",
+            "revision": "f2f91aa046077dca9337fef554b99d0c6cd8f332",
         },
         type="Any2AnyRetrieval",
         category="it2v",
@@ -22,7 +22,7 @@ class CommonsAnimalBehaviorIT2VRetrieval(AbsTaskRetrieval):
         eval_splits=["test"],
         eval_langs=["eng-Latn"],
         main_score="ndcg_at_10",
-        date=("1969-05-12", "2026-12-30"),
+        date=("1969-05-12", "2027-01-01"),
         domains=["Nature", "Web"],
         task_subtypes=["Cross-Modal Retrieval"],
         license="multiple",
