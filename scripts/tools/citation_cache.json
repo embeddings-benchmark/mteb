@@ -3622,7 +3622,7 @@
             }
         },
         "kumar_mmau-pro_2025||2508.13992|mmau-pro: a challenging and comprehensive benchmark for holistic evaluation of audio general intelligence|2025": {
-            "stored_at": 1796253535.643556,
+            "stored_at": 1798884611.073537,
             "value": {
                 "verdict": "OK",
                 "found_title": "MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence",
@@ -4532,7 +4532,7 @@
             }
         },
         "ma_mmar_2025|10.52202/085713-2252||mmar: a challenging benchmark for deep reasoning in speech, audio, music, and their mix|2025": {
-            "stored_at": 1796250489.158986,
+            "stored_at": 1798884611.0225508,
             "value": {
                 "verdict": "OK",
                 "found_title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
