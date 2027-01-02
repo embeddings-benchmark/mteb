@@ -7,12 +7,13 @@ class PhotoThingSoundIT2ARetrieval(AbsTaskRetrieval):
         name="PhotoThingSoundIT2ARetrieval",
         description=(
             "Find a sound of the thing in a photo. The query is a photo of a vehicle, animal, instrument or household "
-            "object and a short request such as 'its horn' or 'being opened'. The documents are Freesound recordings "
-            "from FSD50K, including other sounds of the same thing and the same kind of sound of other things."
+            "object and a short request such as 'its horn or whistle' or 'opening or being opened'. The documents "
+            "are Freesound recordings from FSD50K, including other sounds of the same thing and the same kind of sound "
+            "of other things."
         ),
         dataset={
             "path": "mteb/PhotoThingSoundIT2ARetrieval",
-            "revision": "a1a247f7c07e5823ee544f4932c1f59b69db5308",
+            "revision": "c6faf2fbdcd581a44ea659dd9eb032401ade20a1",
         },
         category="it2a",
         modalities=["audio", "image", "text"],
@@ -44,7 +45,7 @@ class PhotoThingSoundIT2ARetrieval(AbsTaskRetrieval):
         # CC0, CC BY 3.0 (recordings) and CC BY 2.0 (photos), per file in attribution.csv
         license="multiple",
         # from titles, tags and labels
-        annotations_creators="derived",
+        annotations_creators="LM-generated",
         dialect=[],
         sample_creation="created",
     )
