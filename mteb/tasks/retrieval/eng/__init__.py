@@ -510,7 +510,7 @@ from .shs100k_retrieval import SHS100KA2ARetrieval
 from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
 from .skillret_retrieval import SkillRetRetrieval
-from .sop_i2i_retrieval import SOPI2IRetrieval
+from .sop_i2i_retrieval import SOPI2IRetrieval, SOPMiniI2IRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
     SoundingEarthA2IRetrievalV2,
@@ -1053,6 +1053,7 @@ __all__ = [
     "RealMMRAGTechSlidesRetrievalV2",
     "SHS100KA2ARetrieval",
     "SOPI2IRetrieval",
+    "SOPMiniI2IRetrieval",
     "SSW60A2IRetrieval",
     "SSW60I2ARetrieval",
     "SciDocsDecontaminated",
