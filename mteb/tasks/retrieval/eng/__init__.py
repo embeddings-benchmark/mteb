@@ -279,6 +279,7 @@ from .hotpot_qa_retrieval import (
 )
 from .icir_it2i_retrieval import ICIRIT2IRetrieval, ICIRMiniIT2IRetrieval
 from .image_co_de_t2i_retrieval import ImageCoDeT2IRetrieval, ImageCoDeT2IRetrievalV2
+from .inat_calling_species_retrieval import INatCallingSpeciesIA2TRetrieval
 from .incompe_bench_retrieval import (
     IncompeBenchLenientRetrieval,
     IncompeBenchStrictRetrieval,
@@ -514,6 +515,7 @@ from .siqa_retrieval import SIQA
 from .sketchy_i2i_retrieval import SketchyI2IRetrieval, SketchyI2IRetrievalV2
 from .skillret_retrieval import SkillRetRetrieval
 from .sop_i2i_retrieval import SOPI2IRetrieval, SOPMiniI2IRetrieval
+from .sound_wiki_qa_retrieval import SoundWikiQAAT2TRetrieval
 from .sounding_earth import (
     SoundingEarthA2IRetrieval,
     SoundingEarthA2IRetrievalV2,
@@ -894,6 +896,7 @@ __all__ = [
     "ICIRIT2IRetrieval",
     "ICIRMiniIT2IRetrieval",
     "INSPIREExpressoAT2ARetrieval",
+    "INatCallingSpeciesIA2TRetrieval",
     "IRPapersT2IRetrieval",
     "IRPapersT2ITRetrieval",
     "ImageCoDeT2IRetrieval",
@@ -1081,6 +1084,7 @@ __all__ = [
     "SketchyI2IRetrieval",
     "SketchyI2IRetrievalV2",
     "SkillRetRetrieval",
+    "SoundWikiQAAT2TRetrieval",
     "SoundingEarthA2IRetrieval",
     "SoundingEarthA2IRetrievalV2",
     "SoundingEarthI2ARetrieval",

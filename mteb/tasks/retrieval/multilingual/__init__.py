@@ -41,6 +41,7 @@ from .image_name_it2a_retrieval import ImageNameIT2ARetrieval
 from .indic_qa_retrieval import IndicQARetrieval
 from .jam_alt import (
     JamAltArtistA2ARetrieval,
+    JamAltArtistA2ARetrievalV2,
     JamAltLyricA2TRetrieval,
     JamAltLyricT2ARetrieval,
 )
@@ -237,6 +238,7 @@ __all__ = [
     "ImageNameIT2ARetrieval",
     "IndicQARetrieval",
     "JamAltArtistA2ARetrieval",
+    "JamAltArtistA2ARetrievalV2",
     "JamAltLyricA2TRetrieval",
     "JamAltLyricT2ARetrieval",
     "JinaVDRAirbnbSyntheticRetrieval",
