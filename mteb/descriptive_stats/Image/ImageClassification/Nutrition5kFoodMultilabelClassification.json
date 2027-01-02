@@ -1,6 +1,6 @@
 {
     "test": {
-        "num_samples": 1339,
+        "num_samples": 1345,
         "samples_in_train": 0,
         "text_statistics": null,
         "image_statistics": {
@@ -10,14 +10,14 @@
             "min_image_height": 480,
             "average_image_height": 480.0,
             "max_image_height": 480,
-            "unique_images": 1339,
+            "unique_images": 1345,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.1321882001493653,
+            "average_label_per_text": 2.120446096654275,
             "max_labels_per_text": 8,
             "unique_labels": 32,
             "labels": {
@@ -34,25 +34,25 @@
                     "count": 87
                 },
                 "carrot": {
-                    "count": 102
+                    "count": 103
                 },
                 "lettuce or mixed greens": {
-                    "count": 88
+                    "count": 90
                 },
                 "corn": {
-                    "count": 32
+                    "count": 30
                 },
                 "egg whites": {
                     "count": 84
                 },
                 "scrambled eggs": {
-                    "count": 122
+                    "count": 129
                 },
                 "sweet potato": {
-                    "count": 130
+                    "count": 128
                 },
                 "arugula": {
-                    "count": 72
+                    "count": 73
                 },
                 "caesar salad": {
                     "count": 60
@@ -70,10 +70,10 @@
                     "count": 82
                 },
                 "spinach": {
-                    "count": 87
+                    "count": 76
                 },
                 "tomatoes": {
-                    "count": 116
+                    "count": 117
                 },
                 "pineapple": {
                     "count": 77
@@ -82,13 +82,13 @@
                     "count": 22
                 },
                 "pizza": {
-                    "count": 155
+                    "count": 153
                 },
                 "broccoli": {
-                    "count": 167
+                    "count": 166
                 },
                 "cauliflower": {
-                    "count": 98
+                    "count": 100
                 },
                 "sausage": {
                     "count": 95
@@ -102,11 +102,11 @@
                 "beef": {
                     "count": 52
                 },
-                "potatoes": {
-                    "count": 119
-                },
                 "chicken": {
                     "count": 116
+                },
+                "potatoes": {
+                    "count": 120
                 },
                 "brussels sprouts": {
                     "count": 61
@@ -121,7 +121,7 @@
         }
     },
     "train": {
-        "num_samples": 709,
+        "num_samples": 713,
         "samples_in_train": null,
         "text_statistics": null,
         "image_statistics": {
@@ -131,19 +131,19 @@
             "min_image_height": 480,
             "average_image_height": 480.0,
             "max_image_height": 480,
-            "unique_images": 709,
+            "unique_images": 713,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
         "video_statistics": null,
         "label_statistics": {
             "min_labels_per_text": 1,
-            "average_label_per_text": 2.152327221438646,
-            "max_labels_per_text": 7,
+            "average_label_per_text": 2.150070126227209,
+            "max_labels_per_text": 8,
             "unique_labels": 32,
             "labels": {
                 "cauliflower": {
-                    "count": 55
+                    "count": 56
                 },
                 "carrot": {
                     "count": 98
@@ -155,7 +155,7 @@
                     "count": 49
                 },
                 "tomatoes": {
-                    "count": 72
+                    "count": 70
                 },
                 "caesar salad": {
                     "count": 43
@@ -176,40 +176,40 @@
                     "count": 72
                 },
                 "berries": {
-                    "count": 72
+                    "count": 73
                 },
                 "grapes": {
                     "count": 35
                 },
                 "sweet potato": {
-                    "count": 87
+                    "count": 85
                 },
                 "sausage": {
                     "count": 23
                 },
                 "scrambled eggs": {
-                    "count": 56
+                    "count": 59
                 },
                 "pizza": {
                     "count": 64
                 },
                 "watermelon": {
-                    "count": 44
+                    "count": 45
                 },
                 "broccoli": {
-                    "count": 39
+                    "count": 40
                 },
                 "spinach": {
-                    "count": 33
+                    "count": 34
                 },
                 "beef": {
-                    "count": 29
+                    "count": 28
                 },
                 "pineapple": {
                     "count": 50
                 },
                 "bell peppers": {
-                    "count": 22
+                    "count": 23
                 },
                 "fish": {
                     "count": 23
@@ -224,13 +224,13 @@
                     "count": 18
                 },
                 "rice": {
-                    "count": 53
+                    "count": 54
                 },
                 "arugula": {
                     "count": 20
                 },
                 "potatoes": {
-                    "count": 38
+                    "count": 40
                 },
                 "cucumbers": {
                     "count": 23

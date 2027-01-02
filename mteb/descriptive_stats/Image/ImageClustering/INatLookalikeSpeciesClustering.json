@@ -1,15 +1,15 @@
 {
     "test": {
-        "num_samples": 2399,
+        "num_samples": 2400,
         "text_statistics": null,
         "image_statistics": {
             "min_image_width": 274,
-            "average_image_width": 642.8211754897874,
+            "average_image_width": 644.1420833333333,
             "max_image_width": 768,
             "min_image_height": 320,
-            "average_image_height": 690.6623593163819,
+            "average_image_height": 690.4741666666666,
             "max_image_height": 768,
-            "unique_images": 2399,
+            "unique_images": 2400,
             "black_or_white_images": 0
         },
         "audio_statistics": null,
@@ -89,6 +89,9 @@
                 "Acer pseudoplatanus": {
                     "count": 30
                 },
+                "Aglais io": {
+                    "count": 30
+                },
                 "Trichonephila clavata": {
                     "count": 30
                 },
@@ -137,9 +140,6 @@
                 "Calopteryx maculata": {
                     "count": 30
                 },
-                "Ariolimax buttoni": {
-                    "count": 30
-                },
                 "Lamium purpureum": {
                     "count": 30
                 },
@@ -179,7 +179,7 @@
                 "Sambucus racemosa": {
                     "count": 30
                 },
-                "Aglais io": {
+                "Lamium album": {
                     "count": 30
                 },
                 "Helix pomatia": {
@@ -203,6 +203,9 @@
                 "Fomitopsis pinicola": {
                     "count": 30
                 },
+                "Ariolimax buttoni": {
+                    "count": 30
+                },
                 "Hemidactylus turcicus": {
                     "count": 30
                 },
@@ -219,7 +222,7 @@
                     "count": 30
                 },
                 "Podarcis siculus": {
-                    "count": 29
+                    "count": 30
                 },
                 "Pieris rapae": {
                     "count": 30
@@ -230,13 +233,7 @@
                 "Impatiens capensis": {
                     "count": 30
                 },
-                "Sceloporus occidentalis": {
-                    "count": 30
-                },
                 "Phaeolus hispidoides": {
-                    "count": 30
-                },
-                "Lamium album": {
                     "count": 30
                 },
                 "Mycena haematopus": {
@@ -258,6 +255,9 @@
                     "count": 30
                 },
                 "Amanita rubescens": {
+                    "count": 30
+                },
+                "Sceloporus occidentalis": {
                     "count": 30
                 }
             }

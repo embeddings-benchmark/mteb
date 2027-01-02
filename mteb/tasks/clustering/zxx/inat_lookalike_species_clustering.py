@@ -9,7 +9,7 @@ class INatLookalikeSpeciesClustering(AbsTaskClustering):
         reference="https://github.com/inaturalist/inaturalist-open-data",
         dataset={
             "path": "mteb/INatLookalikeSpeciesClustering",
-            "revision": "ec1b00594e86a6fbce5531a3dadc4d05a1701984",
+            "revision": "9f439cc8e979caac1ab1ecb4d41ed0862c201d2a",
         },
         type="ImageClustering",
         category="i2c",
@@ -21,7 +21,7 @@ class INatLookalikeSpeciesClustering(AbsTaskClustering):
         date=("2026-01-02", "2026-12-26"),
         domains=["Encyclopaedic"],
         task_subtypes=["Object recognition"],
-        # 1,810 photos are CC BY 4.0 and 590 are CC0, listed in attribution.csv on the Hub
+        # 1,804 photos are CC BY 4.0 and 596 are CC0, listed in attribution.csv on the Hub
         license="multiple",
         annotations_creators="human-annotated",
         dialect=[],
