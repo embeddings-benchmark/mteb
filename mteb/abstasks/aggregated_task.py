@@ -56,16 +56,6 @@ class AbsTaskAggregate(AbsTask):
             A dictionary with the aggregated scores.
         """
         scores: dict[str, Mapping[HFSubset, ScoresDict]] = {}
-        subsets = (
-            self.metadata.eval_langs.keys()
-            if isinstance(self.metadata.eval_langs, dict)
-            else None
-        )
-        eval_langs = (
-            self.metadata.eval_langs.values()
-            if isinstance(self.metadata.eval_langs, dict)
-            else [self.metadata.eval_langs]
-        )
 
         valid_task_results = self._filter_subtask_results(task_results)
 
@@ -81,14 +71,14 @@ class AbsTaskAggregate(AbsTask):
             main_scores = []
             if not is_missing:
                 for task_res in valid_task_results:
-                    for langs in eval_langs:
-                        main_scores.append(
-                            task_res._get_score_fast(
-                                languages=[lang.split("-")[0] for lang in langs],
-                                splits=[split],
-                                subsets=subsets,
-                            )
+                    # Select by subset, as a language also matches the subsets that were left out,
+                    # e.g. "en-de" when a task keeps only "en-en"
+                    task = self.taskname_to_task[task_res.task_name]
+                    main_scores.append(
+                        task_res._get_score_fast(
+                            splits=[split], subsets=task.hf_subsets
                         )
+                    )
                 main_score = np.mean(main_scores)
             else:
                 main_score = None
