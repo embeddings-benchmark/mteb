@@ -4,7 +4,7 @@ from mteb.abstasks.text.bitext_mining import AbsTaskBitextMining
 _LANGUAGES = {
     "sqi-eng": ["sqi-Latn", "eng-Latn"],
     "fry-eng": ["fry-Latn", "eng-Latn"],
-    "kur-eng": ["kur-Latn", "eng-Latn"],
+    "kur-eng": ["kmr-Latn", "eng-Latn"],
     "tur-eng": ["tur-Latn", "eng-Latn"],
     "deu-eng": ["deu-Latn", "eng-Latn"],
     "nld-eng": ["nld-Latn", "eng-Latn"],
