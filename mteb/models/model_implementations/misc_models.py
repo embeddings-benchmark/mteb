@@ -9,6 +9,7 @@ from .bge_models import bge_training_data
 from .e5_models import E5_TRAINING_DATA
 from .e5_models import model_prompts as e5_prompts
 from .sentence_transformers_models import sent_trf_training_dataset
+from .udever_models import UdeverBloomWrapper
 
 # https://huggingface.co/sdadas/mmlw-roberta-base#usage-sentence-transformers
 mmlw_roberta_prompts = {
@@ -1379,7 +1380,7 @@ izhx__udever_bloom_1b1 = ModelMeta(
     revision="7bf1ee29878cb040b2708a691aa4b61f27eaa252",
     release_date="2023-10-24",
     languages=udever_languages,
-    loader=SentenceTransformerEncoderWrapper,
+    loader=UdeverBloomWrapper,
     n_parameters=1065314304,
     n_embedding_parameters=385_351_680,
     memory_usage_mb=None,
@@ -1417,7 +1418,7 @@ izhx__udever_bloom_3b = ModelMeta(
     revision="4edd8affe80ca89ba0f6b6ba4103fc7f25fc57b2",
     release_date="2023-10-24",
     languages=udever_languages,
-    loader=SentenceTransformerEncoderWrapper,
+    loader=UdeverBloomWrapper,
     n_parameters=3002557440,
     n_embedding_parameters=642_252_800,
     memory_usage_mb=None,
@@ -1455,7 +1456,7 @@ izhx__udever_bloom_560m = ModelMeta(
     revision="b2a723e355946ec5a5c5fbed3459766627ded2bb",
     release_date="2023-10-24",
     languages=udever_languages,
-    loader=SentenceTransformerEncoderWrapper,
+    loader=UdeverBloomWrapper,
     n_parameters=559214592,
     n_embedding_parameters=256_901_120,
     memory_usage_mb=None,
@@ -1493,7 +1494,7 @@ izhx__udever_bloom_7b1 = ModelMeta(
     revision="18e8d3e6dbd94868584877f2e72a105a17df22ef",
     release_date="2023-10-24",
     languages=udever_languages,
-    loader=SentenceTransformerEncoderWrapper,
+    loader=UdeverBloomWrapper,
     n_parameters=None,
     n_embedding_parameters=1_027_604_480,
     memory_usage_mb=None,
