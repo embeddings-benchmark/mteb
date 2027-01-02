@@ -109,6 +109,29 @@ def test_task_results_to_scores_isolates_splits():
     assert math.isclose(scores["dev"]["default"]["main_score"], 0.4)  # (0.5 + 0.3) / 2
 
 
+def test_task_results_to_scores_uses_selected_subsets():
+    # VisualSTS17Eng keeps only "en-en", but "en-de" contains English too
+    agg_task = mteb.get_task("VisualSTS17Eng")
+    subtask = agg_task.tasks[0]
+    langs = subtask.metadata.hf_subsets_to_langscripts
+    task_result = TaskResult(
+        dataset_revision=subtask.metadata.revision,
+        task_name=subtask.metadata.name,
+        mteb_version="1.0",
+        scores={
+            "test": [
+                {"hf_subset": subset, "languages": langs[subset], "main_score": score}
+                for subset, score in [("en-en", 0.8), ("en-de", 0.4)]
+            ]
+        },
+        evaluation_time=1.0,
+    )
+
+    scores = agg_task.task_results_to_scores([task_result])
+
+    assert math.isclose(scores["test"]["default"]["main_score"], 0.8)
+
+
 def test_aggregate_ignores_extra_tasks():
     agg_task = MockAggregatedTask()
 
