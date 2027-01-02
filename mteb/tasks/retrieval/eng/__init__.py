@@ -129,6 +129,7 @@ from .coco_modality_equivalence import (
     COCOModalEquivI2TRetrieval,
     COCOModalEquivT2IRetrieval,
 )
+from .commons_animal_behavior_retrieval import CommonsAnimalBehaviorIT2VRetrieval
 from .covers80_retrieval import Covers80A2ARetrieval
 from .covr_r_retrieval import CoVRRVT2VRetrieval
 from .cqa_dupstack_android_retrieval import CQADupstackAndroidRetrieval
@@ -778,6 +779,7 @@ __all__ = [
     "ClothoT2ARetrieval",
     "ClothoT2ARetrievalV2",
     "CoVRRVT2VRetrieval",
+    "CommonsAnimalBehaviorIT2VRetrieval",
     "ConvoMem",
     "Covers80A2ARetrieval",
     "CovidQA",
