@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from sklearn.linear_model import LogisticRegression
+
 from mteb.abstasks.classification import AbsTaskClassification
 from mteb.abstasks.task_metadata import TaskMetadata
 
@@ -47,6 +49,10 @@ class Kinetics700VAClassification(AbsTaskClassification):
     train_split: str = "test"
     is_cross_validation: bool = True
 
+    # 700 balanced classes with 4096-d unit-norm embeddings: the default tol=1e-4
+    # can stop L-BFGS at n_iter_=0 with all-zero weights (see #6511).
+    evaluator_model = LogisticRegression(max_iter=100, tol=1e-5)
+
 
 class Kinetics700VClassification(AbsTaskClassification):
     metadata = TaskMetadata(
@@ -81,3 +87,7 @@ class Kinetics700VClassification(AbsTaskClassification):
 
     train_split: str = "test"
     is_cross_validation: bool = True
+
+    # 700 balanced classes with 4096-d unit-norm embeddings: the default tol=1e-4
+    # can stop L-BFGS at n_iter_=0 with all-zero weights (see #6511).
+    evaluator_model = LogisticRegression(max_iter=100, tol=1e-5)
