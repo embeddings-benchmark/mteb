@@ -42,7 +42,7 @@ Examples:
         >>> wrapper = OpenAIAPIEncodeWrapper(
         ...     endpoint_url="https://api.openai.com/v1",
         ...     model_name="text-embedding-3-small",
-        ...     api_key="sk-..."
+        ...     api_key="sk-...",
         ... )
 """
 
@@ -291,6 +291,24 @@ def _collect_multimodal_items(
     return items
 
 
+def _registered_model_experiment_kwargs(model_name: str) -> dict[str, str] | None:
+    """Mark results of a model from the MTEB registry as an experiment when it is evaluated through an API.
+
+    The served model can differ from the registered implementation (e.g. in
+    prompts, precision or truncation), so its results are saved as an experiment
+    of the model instead of as the model's own results.
+    """
+    from mteb.models.model_implementations import MODEL_REGISTRY
+
+    if model_name not in MODEL_REGISTRY:
+        return None
+    logger.warning(
+        f"'{model_name}' is a registered MTEB model. Results obtained through an API endpoint can differ from the "
+        "registered implementation, so they are saved as an experiment of the model rather than as the model's own results."
+    )
+    return {"served_via": "openai_api"}
+
+
 class OpenAIBaseWrapper:
     """Base class for OpenAI-compatible API wrappers.
 
@@ -301,11 +319,11 @@ class OpenAIBaseWrapper:
             version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the model to use
         api_key: Optional API key for authentication
-        timeout: Request timeout in seconds (default: 300)
-        max_retries: Maximum number of retries for failed requests (default: 3).
+        timeout: Request timeout in seconds
+        max_retries: Maximum number of retries for failed requests.
             Connection errors, timeouts, 429 and 5xx responses are retried with
             exponential backoff.
-        verify_ssl: Whether to verify SSL certificates (default: True)
+        verify_ssl: Whether to verify SSL certificates
         modalities: Modalities supported by the served model; pass a subset
             (e.g. `["text"]`) if the served model is text-only, so
             `mteb.evaluate`'s model/task modality check reflects that.
@@ -359,6 +377,7 @@ class OpenAIBaseWrapper:
             overwrites={
                 "name": model_name,
                 "modalities": modalities or ["text"],
+                "experiment_kwargs": _registered_model_experiment_kwargs(model_name),
             }
         )
 
@@ -530,15 +549,15 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
     `messages` is rendered through the model's chat template, so — like
     `OpenAIAPITokenEmbedWrapper` — it only works with chat-template-capable
     (typically VLM-based) models; non-chat text encoders reject it with a 400
-    ("...default chat template is no longer allowed..."). By default
-    (`use_chat_template=True`), all batches, including pure text, are sent
-    through `messages`. Note that `messages` is a vLLM-only extension — the
-    real OpenAI API and other OpenAI-compatible servers don't support it for
-    embeddings at all — and non-chat text-encoder vLLM models (e.g.
-    `BAAI/bge-small-en-v1.5` without a chat template) will reject it; set
-    `use_chat_template=False` for those, which sends pure-text batches via
-    the plain `input` field instead (image/audio/video content still
-    requires `messages` and a chat-capable model regardless of this flag).
+    ("...default chat template is no longer allowed..."). `messages` is also a
+    vLLM-only extension: the real OpenAI API and other OpenAI-compatible servers
+    don't support it for embeddings at all. By default (`use_chat_template=None`)
+    text is therefore sent via the plain `input` field for text-only tasks, and
+    through `messages` for tasks with image/audio/video content, so that text
+    and non-text inputs of the same task are embedded the same way. Set
+    `use_chat_template=True` to also send text-only tasks through `messages`,
+    or False to always send pure-text batches via `input` (image/audio/video
+    content still requires `messages` and a chat-capable model).
 
     Args:
         endpoint_url: Base URL of the OpenAI-compatible API, including the
@@ -555,10 +574,10 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
             `prompt_dict` then use their own prompt.
         instruction_template: A template or callable to format instructions
         apply_instruction_to_documents: Whether to apply instructions to
-            documents (passages). Default True.
-        timeout: Request timeout in seconds (default: 300)
-        max_retries: Maximum number of retries for failed requests (default: 3)
-        verify_ssl: Whether to verify SSL certificates (default: True)
+            documents (passages).
+        timeout: Request timeout in seconds
+        max_retries: Maximum number of retries for failed requests
+        verify_ssl: Whether to verify SSL certificates
         max_length: Maximum sequence length for truncation. If None,
             auto-detected from model metadata.
         modalities: Modalities supported by the served model. Defaults to
@@ -566,9 +585,8 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
             `["text"]`) if the served model is text-only.
         use_chat_template: Whether to send text-only batches through the
             Chat Embeddings API (`messages`) like image/audio/video batches.
-            Default True (see class docstring); set False for the real
-            OpenAI API, other non-vLLM OpenAI-compatible servers, or vLLM
-            models with no chat template.
+            If None, this is done only for tasks with non-text
+            modalities (see class docstring).
         fps: Target frames per second for video downsampling (see
             `VideoCollator`).
         max_frames: Safety cap on the number of frames sampled per video.
@@ -596,7 +614,7 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
         verify_ssl: bool = True,
         max_length: int | None = None,
         modalities: list[Modalities] | None = None,
-        use_chat_template: bool = True,
+        use_chat_template: bool | None = None,
         fps: float | None = None,
         max_frames: int | None = None,
         num_frames: int | None = None,
@@ -815,8 +833,8 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
             hf_split: Split of current task
             hf_subset: Subset of current task
             prompt_type: The type of prompt (query or passage)
-            batch_size: Batch size for processing (default: 32)
-            show_progress_bar: Whether to show progress bar (default: True)
+            batch_size: Batch size for processing
+            show_progress_bar: Whether to show progress bar
             **kwargs: Additional arguments (precision, etc.)
 
         Returns:
@@ -842,7 +860,16 @@ class OpenAIAPIEncodeWrapper(OpenAIBaseWrapper, AbsEncoder):
             inputs, supported_modalities=self._supported_modalities
         )
 
-        if self.use_chat_template or any(
+        use_chat_template = self.use_chat_template
+        if use_chat_template is None:
+            # only count the modalities that are sent, see `_collect_multimodal_items`
+            supported_modalities = self._supported_modalities or []
+            use_chat_template = any(
+                modality != "text" and modality in supported_modalities
+                for modality in task_metadata.modalities
+            )
+
+        if use_chat_template or any(
             image is not None or audio is not None or video is not None
             for _, image, audio, video in items
         ):
@@ -896,9 +923,9 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
             version prefix (e.g. `http://localhost:8000/v1`)
         model_name: Name of the reranking model to use
         api_key: Optional API key for authentication
-        timeout: Request timeout in seconds (default: 300)
-        max_retries: Maximum number of retries for failed requests (default: 3)
-        verify_ssl: Whether to verify SSL certificates (default: True)
+        timeout: Request timeout in seconds
+        max_retries: Maximum number of retries for failed requests
+        verify_ssl: Whether to verify SSL certificates
         modalities: Modalities supported by the served model. Defaults to
             `["text", "image", "video"]` (no audio; see above); pass a
             subset (e.g. `["text"]`) if the served model is text-only.
@@ -1034,8 +1061,8 @@ class OpenAIAPIRerankWrapper(OpenAIBaseWrapper):
             hf_split: Split of current task
             hf_subset: Subset of current task
             prompt_type: The type of prompt
-            batch_size: Batch size for processing (default: 32)
-            show_progress_bar: Whether to show progress bar (default: True)
+            batch_size: Batch size for processing
+            show_progress_bar: Whether to show progress bar
             top_k: Optional number of top results to return per query
             **kwargs: Additional arguments
 
@@ -1172,15 +1199,15 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             `"{task_name_or_type}-{prompt_type}"` (see
             `AbsEncoder.validate_task_to_prompt_name`). Invalid keys raise a
             `KeyError`.
-        timeout: Request timeout in seconds (default: 300)
-        max_retries: Maximum number of retries for failed requests (default: 3)
-        verify_ssl: Whether to verify SSL certificates (default: True)
+        timeout: Request timeout in seconds
+        max_retries: Maximum number of retries for failed requests
+        verify_ssl: Whether to verify SSL certificates
         modalities: Modalities supported by the served model. Defaults to
             `["text", "image", "audio", "video"]`; pass a subset (e.g.
             `["text"]`) if the served model is text-only.
         use_chat_template: Whether to send text-only items through the Chat
-            Pooling API (`messages`) like image/audio/video items. Default
-            True. Set False for text-only pooling models that don't define a
+            Pooling API (`messages`) like image/audio/video items. Set
+            False for text-only pooling models that don't define a
             chat template (e.g. `BAAI/bge-m3`), so text is instead batched
             via the plain `input` field.
         fps: Target frames per second for video downsampling (see
@@ -1318,10 +1345,10 @@ class OpenAIAPITokenEmbedWrapper(OpenAIBaseWrapper):
             hf_subset: Subset of current task
             prompt_type: The type of prompt (query or document)
             batch_size: Batch size used for batching pure-text requests when
-                `use_chat_template=False` (default: 32). Image/audio/video
+                `use_chat_template=False`. Image/audio/video
                 items, and all items when `use_chat_template=True`, are
                 always sent one request at a time (see class docstring).
-            show_progress_bar: Whether to show progress bar (default: True)
+            show_progress_bar: Whether to show progress bar
             **kwargs: Additional arguments (unused)
 
         Returns:

@@ -25,6 +25,7 @@ from mteb.cli.build_cli import (
 )
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.mocks.mock_run import MockRunResults
+from mteb.models import OpenAIAPIEncodeWrapper
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -100,6 +101,7 @@ def test_run_task(
         overwrite=False,
         save_predictions=None,
         num_proc=None,
+        openai_compatible_endpoint=None,
     )
 
     evaluate(args)
@@ -113,6 +115,57 @@ def test_run_task(
     assert f"{task_name}.json" in [f.name for f in list(results_path.glob("*.json"))], (
         f"{task_name} not found in output folder"
     )
+
+
+def test_evaluate_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """`--openai-compatible-endpoint` evaluates the served model through OpenAIAPIEncodeWrapper."""
+    # `--api-key` takes precedence over the environment variable
+    monkeypatch.setenv("OPENAI_API_KEY", "env-secret")
+    args = build_cli().parse_args(
+        [
+            "evaluate",
+            "-m",
+            "org/served-model",
+            "--model-revision",
+            "r1",
+            "-t",
+            "BornholmBitextMining",
+            "--output-folder",
+            tmp_path.as_posix(),
+            "--openai-compatible-endpoint",
+            "http://localhost:8000/v1/",
+            "--api-key",
+            "secret",
+            "--timeout",
+            "10",
+            "--max-retries",
+            "5",
+            "--no-verify-ssl",
+            "--max-length",
+            "128",
+            "--no-chat-template",
+        ]
+    )
+    models_response = MagicMock()
+    models_response.json.return_value = {"data": [{"id": "org/served-model"}]}
+
+    with (
+        patch("mteb.models.openai_wrappers.requests.get", return_value=models_response),
+        patch("mteb.cli.build_cli.mteb.evaluate") as mock_evaluate,
+    ):
+        args.func(args)
+
+    model = mock_evaluate.call_args.args[0]
+    assert isinstance(model, OpenAIAPIEncodeWrapper)
+    assert model.endpoint_url == "http://localhost:8000/v1"
+    assert model.api_key == "secret"
+    assert model.timeout == 10
+    assert model.max_retries == 5
+    assert model.verify_ssl is False
+    assert model.max_length == 128
+    assert model.use_chat_template is False
+    assert model.mteb_model_meta.name == "org/served-model"
+    assert model.mteb_model_meta.revision == "r1"
 
 
 @pytest.mark.parametrize(
