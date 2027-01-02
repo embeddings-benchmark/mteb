@@ -151,6 +151,7 @@ Music Information Retrieval Conference},
         prompt={
             "query": "Retrieve all songs created by the same artist as the following audio clip: {query}"
         },
+        superseded_by="JamAltArtistA2ARetrieval.v2",
     )
 
     def load_data(self, **kwargs: Any):
@@ -167,6 +168,20 @@ Music Information Retrieval Conference},
         )
 
         self.data_loaded = True
+
+
+class JamAltArtistA2ARetrievalV2(JamAltArtistA2ARetrieval):
+    skip_first_result = True
+    metadata = JamAltArtistA2ARetrieval.metadata.model_copy(
+        update={
+            "name": "JamAltArtistA2ARetrieval.v2",
+            "description": JamAltArtistA2ARetrieval.metadata.description
+            + ". Version 2 skips the first result, which is the query's own clip. Most artists "
+            "have only one song per language, so most relevant clips are other lines of the same song.",
+            "adapted_from": ["JamAltArtistA2ARetrieval"],
+            "superseded_by": None,
+        }
+    )
 
 
 class JamAltLyricT2ARetrieval(AbsTaskRetrieval):

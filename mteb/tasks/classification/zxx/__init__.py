@@ -15,7 +15,10 @@ from .mridingham_stroke import MridinghamStroke
 from .mridingham_tonic import MridinghamTonic
 from .n_synth import NSynth
 from .tau_acoustic_scenes_2022_mobile import TAUAcousticScenes2022Mobile
-from .tut_acoustic_scenes import TUTAcousticScenesClassification
+from .tut_acoustic_scenes import (
+    TUTAcousticScenesClassification,
+    TUTAcousticScenesClassificationV2,
+)
 from .urban_sound8k import UrbanSound8kClassification
 
 __all__ = [
@@ -38,5 +41,6 @@ __all__ = [
     "NSynth",
     "TAUAcousticScenes2022Mobile",
     "TUTAcousticScenesClassification",
+    "TUTAcousticScenesClassificationV2",
     "UrbanSound8kClassification",
 ]
