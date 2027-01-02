@@ -3,11 +3,16 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 import pytest
 from datasets import Dataset, DatasetDict
 from sklearn.neighbors import KNeighborsClassifier
 
 import mteb
+from mteb.abstasks.multilabel_classification import (
+    SCALED_LOGISTIC_REGRESSION,
+    _evaluate_classifier,
+)
 from mteb.mocks.mock_tasks import MockMultilabelClassification
 
 if TYPE_CHECKING:
@@ -73,3 +78,17 @@ def test_evaluating_twice_gives_the_same_scores():
     model = mteb.get_model_meta("mteb/baseline-random-encoder")
     first, second = (mteb.evaluate(model, task, cache=None)[0] for _ in range(2))
     assert first.scores == second.scores
+
+
+def test_scaled_logistic_regression_ignores_the_embedding_length():
+    rng = np.random.default_rng(0)
+    embeddings = rng.normal(size=(40, 8))
+    labels = (embeddings[:, :3] > 0).astype(int)
+    long, short = (
+        _evaluate_classifier(
+            embeddings * length, labels, embeddings * length, SCALED_LOGISTIC_REGRESSION
+        )[0]
+        for length in (1, 0.01)
+    )
+    assert short.any()
+    np.testing.assert_array_equal(long, short)

@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING, Any, TypedDict
 import numpy as np
 from datasets import DatasetDict
 from sklearn.base import clone
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, label_ranking_average_precision_score
 from sklearn.multioutput import MultiOutputClassifier
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.preprocessing import MultiLabelBinarizer
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import MultiLabelBinarizer, StandardScaler
 from typing_extensions import override
 
 from mteb._create_dataloaders import create_dataloader
@@ -34,6 +36,12 @@ if TYPE_CHECKING:
     from mteb.types import Array, EncodeKwargs
 
 logger = logging.getLogger(__name__)
+
+# Set as `evaluator_model` for new tasks with a linear classifier. Without the scaling, the regularization depends on
+# the length of the embeddings, and normalized ones get almost no positive predictions.
+SCALED_LOGISTIC_REGRESSION = MultiOutputClassifier(
+    make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+)
 
 
 def _evaluate_classifier(
@@ -84,6 +92,7 @@ class AbsTaskMultilabelClassification(AbsTaskClassification):
         samples_per_label: Number of samples to use pr. label. These samples are embedded and a classifier is fit using the labels and samples.
         max_eval_samples: Evaluation splits with more rows than this are cut to this many rows with iterative stratification over the labels. `None` scores the whole split.
         evaluator_model: Classifier to use for evaluation. Must implement the SklearnModelProtocol.
+            Use `SCALED_LOGISTIC_REGRESSION` for a linear classifier.
     """
 
     evaluator_model: SklearnModelProtocol = KNeighborsClassifier(n_neighbors=5)
