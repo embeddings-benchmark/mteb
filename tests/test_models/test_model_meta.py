@@ -1,3 +1,4 @@
+import inspect
 import json
 import re
 from collections import Counter
@@ -397,6 +398,17 @@ def test_ensure_experiments_kwargs_passed():
     assert model1.mteb_model_meta.experiment_kwargs == experiment
     assert model2.mteb_model_meta.experiment_kwargs == experiment
     assert model3.mteb_model_meta.experiment_kwargs == experiment
+
+
+@pytest.mark.parametrize(
+    "model_meta", [meta for meta in mteb.get_model_metas() if meta.loader is not None]
+)
+def test_loader_accepts_load_model_arguments(model_meta: ModelMeta):
+    """Bind the arguments as `load_model` passes them, without loading the model."""
+    kwargs = {**model_meta.loader_kwargs, "device": "cpu"}
+    inspect.signature(model_meta.loader).bind(
+        model_meta.name, revision=model_meta.revision, **kwargs
+    )
 
 
 def test_loader_kwargs_persisted_in_metadata():

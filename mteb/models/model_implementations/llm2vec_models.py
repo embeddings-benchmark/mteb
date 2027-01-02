@@ -9,12 +9,9 @@ from mteb.models.model_meta import ModelMeta, ScoringFunction
 from mteb.types import OutputDType
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from torch.utils.data import DataLoader
 
     from mteb.abstasks.task_metadata import TaskMetadata
-    from mteb.models.models_protocols import EncoderProtocol
     from mteb.types import Array, BatchedInput, PromptType
 
 logger = logging.getLogger(__name__)
@@ -58,14 +55,13 @@ llm2vec_supervised_training_data = {
 class LLM2VecModel(AbsEncoder):
     def __init__(
         self,
-        model_prompts: dict[str, str] | None = None,
+        model_name: str,
+        revision: str | None = None,
         device: str | None = None,
-        *args: Any,
+        model_prompts: dict[str, str] | None = None,
         **kwargs: Any,
     ):
         import torch
-
-        model_name = kwargs.get("model_name", "LLM2Vec")
         from llm2vec import LLM2Vec
 
         extra_kwargs = {}
@@ -87,7 +83,11 @@ class LLM2VecModel(AbsEncoder):
             # bug fix for multi-gpu
             kwargs["device_map"] = None
 
-        self.model = LLM2Vec.from_pretrained(*args, **extra_kwargs, **kwargs)
+        # not passing on `revision`: it is the adapter's, but LLM2Vec loads the base model with it
+        # https://github.com/McGill-NLP/llm2vec/blob/6bbd52528bee4936786ff0e9eb8a569698b1c731/llm2vec/llm2vec.py#L105
+        self.model = LLM2Vec.from_pretrained(
+            peft_model_name_or_path=model_name, **extra_kwargs, **kwargs
+        )
 
     def encode(
         self,
@@ -108,17 +108,6 @@ class LLM2VecModel(AbsEncoder):
         return self.model.encode(sentences, **kwargs)
 
 
-def _loader(
-    wrapper: type[LLM2VecModel], **kwargs: Any
-) -> Callable[..., EncoderProtocol]:
-    _kwargs = kwargs
-
-    def loader_inner(**kwargs: Any) -> EncoderProtocol:
-        return wrapper(**_kwargs, **kwargs)
-
-    return loader_inner
-
-
 LLM2VEC_CITATION = """
 @misc{behnamghader_llm2vec_2024,
       title={LLM2Vec: Large Language Models Are Secretly Powerful Text Encoders},
@@ -132,10 +121,9 @@ LLM2VEC_CITATION = """
 
 
 llm2vec_llama3_8b_supervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -165,10 +153,9 @@ llm2vec_llama3_8b_supervised = ModelMeta(
 )
 
 llm2vec_llama3_8b_unsupervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-unsup-simcse",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -196,10 +183,9 @@ llm2vec_llama3_8b_unsupervised = ModelMeta(
 )
 
 llm2vec_mistral7b_supervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Mistral-7B-Instruct-v2-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Mistral-7B-Instruct-v2-mntp-supervised",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -227,10 +213,9 @@ llm2vec_mistral7b_supervised = ModelMeta(
 )
 
 llm2vec_mistral7b_unsupervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Mistral-7B-Instruct-v2-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Mistral-7B-Instruct-v2-mntp-unsup-simcse",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -258,10 +243,9 @@ llm2vec_mistral7b_unsupervised = ModelMeta(
 )
 
 llm2vec_llama2_7b_supervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Llama-2-7b-chat-hf-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Llama-2-7b-chat-hf-mntp-supervised",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -289,10 +273,9 @@ llm2vec_llama2_7b_supervised = ModelMeta(
 )
 
 llm2vec_llama2_7b_unsupervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Llama-2-7b-chat-hf-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Llama-2-7b-chat-hf-mntp-unsup-simcse",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -320,10 +303,9 @@ llm2vec_llama2_7b_unsupervised = ModelMeta(
 )
 
 llm2vec_sheared_llama_supervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Sheared-LLaMA-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Sheared-LLaMA-mntp-supervised",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
@@ -351,10 +333,9 @@ llm2vec_sheared_llama_supervised = ModelMeta(
 )
 
 llm2vec_sheared_llama_unsupervised = ModelMeta(
-    loader=_loader(
-        LLM2VecModel,
+    loader=LLM2VecModel,
+    loader_kwargs=dict(
         base_model_name_or_path="McGill-NLP/LLM2Vec-Sheared-LLaMA-mntp",
-        peft_model_name_or_path="McGill-NLP/LLM2Vec-Sheared-LLaMA-mntp-unsup-simcse",
         device_map="auto",
         torch_dtype=OutputDType.BF16,
     ),
