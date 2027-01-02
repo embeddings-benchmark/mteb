@@ -812,6 +812,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "WikiSQLRetrieval",
         "WITI2TRetrieval",  # distinct WIT records can share the same caption
         "WITT2IRetrieval",  # same WIT records, text on the query side
+        "WikiVideoQAMiniVT2TRetrieval",  # the same question is asked about different videos; every video is unique
         "XM3600I2TRetrieval",  # captions are intentionally preserved verbatim
         "XM3600T2IRetrieval",
         "XMarket",
