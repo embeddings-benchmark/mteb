@@ -12,7 +12,7 @@ class PhotoThingSoundIT2ARetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/PhotoThingSoundIT2ARetrieval",
-            "revision": "da9236b95f9b83b0e30c03fb640e5192161ad459",
+            "revision": "a1a247f7c07e5823ee544f4932c1f59b69db5308",
         },
         category="it2a",
         modalities=["audio", "image", "text"],
