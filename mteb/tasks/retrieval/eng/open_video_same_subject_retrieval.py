@@ -14,7 +14,7 @@ class OpenVideoSameSubjectVT2VRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/1503.01817",
         dataset={
             "path": "mteb/OpenVideoSameSubjectVT2VRetrieval",
-            "revision": "832882a86f22412ba732b49c0128eeafa1393b24",
+            "revision": "d103dca412f233556edd49a8bd34a77acbb4ec1c",
         },
         type="Any2AnyRetrieval",
         category="vt2v",
