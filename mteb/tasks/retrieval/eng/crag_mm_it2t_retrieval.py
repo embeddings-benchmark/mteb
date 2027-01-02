@@ -14,7 +14,7 @@ class CRAGMMIT2TRetrieval(AbsTaskRetrieval):
         reference="https://arxiv.org/abs/2510.26160",
         dataset={
             "path": "mteb/CRAGMMIT2TRetrieval",
-            "revision": "f24bb199522aace7fc9b756b96fe70971699824b",
+            "revision": "1d8ff0021e800c6412e988a4a73a61e9885b766e",
         },
         type="Any2AnyRetrieval",
         category="it2t",
@@ -44,21 +44,4 @@ class CRAGMMIT2TRetrieval(AbsTaskRetrieval):
         prompt={
             "query": "Given a photo and a question about it, retrieve the answer to the question."
         },
-        superseded_by="CRAGMMIT2TRetrieval.v2",
-    )
-
-
-class CRAGMMIT2TRetrievalV2(CRAGMMIT2TRetrieval):
-    metadata = CRAGMMIT2TRetrieval.metadata.model_copy(
-        update={
-            "name": "CRAGMMIT2TRetrieval.v2",
-            "description": CRAGMMIT2TRetrieval.metadata.description
-            + " Version 2 uses the questions and answers that two models agree on.",
-            "dataset": {
-                "path": "mteb/CRAGMMIT2TRetrieval",
-                "revision": "1d8ff0021e800c6412e988a4a73a61e9885b766e",
-            },
-            "adapted_from": ["CRAGMMIT2TRetrieval"],
-            "superseded_by": None,
-        }
     )

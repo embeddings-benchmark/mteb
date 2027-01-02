@@ -40,14 +40,13 @@ class OpenVideoDescriptionT2VRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
+            "revision": "e26736ba99d13eb09b5c250e88183c3cdb4a2c48",
         },
         category="t2v",
         modalities=["text", "video"],
-        date=("2002-03-01", "2014-04-24"),
+        date=("2002-03-01", "2014-04-18"),
         prompt={"query": "Find the video that matches this description."},
         **_VIDEO,
-        superseded_by="OpenVideoDescriptionT2VRetrieval.v2",
     )
 
 
@@ -60,14 +59,13 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
         ),
         dataset={
             "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-            "revision": "2f0c593be291651dd5cbe5dbe10b3748e72f1639",
+            "revision": "e26736ba99d13eb09b5c250e88183c3cdb4a2c48",
         },
         category="v2t",
         modalities=["video", "text"],
-        date=("2002-03-01", "2014-04-24"),
+        date=("2002-03-01", "2014-04-18"),
         prompt={"query": "Find the description that matches this video."},
         **_VIDEO,
-        superseded_by="OpenVideoDescriptionV2TRetrieval.v2",
     )
 
     def dataset_transform(self, num_proc: int | None = None, **kwargs: Any) -> None:
@@ -83,34 +81,3 @@ class OpenVideoDescriptionV2TRetrieval(AbsTaskRetrieval):
                     for doc_id, score in docs.items():
                         relevant_docs[doc_id][query_id] = score
                 split_data["relevant_docs"] = dict(relevant_docs)
-
-
-class OpenVideoDescriptionT2VRetrievalV2(OpenVideoDescriptionT2VRetrieval):
-    metadata = OpenVideoDescriptionT2VRetrieval.metadata.model_copy(
-        update={
-            "name": "OpenVideoDescriptionT2VRetrieval.v2",
-            "description": OpenVideoDescriptionT2VRetrieval.metadata.description
-            + " Version 2 uses the videos and descriptions that two models agree on.",
-            "dataset": {
-                "path": "mteb/OpenVideoDescriptionT2VRetrieval",
-                "revision": "e26736ba99d13eb09b5c250e88183c3cdb4a2c48",
-            },
-            "date": ("2002-03-01", "2014-04-18"),
-            "adapted_from": ["OpenVideoDescriptionT2VRetrieval"],
-            "superseded_by": None,
-        }
-    )
-
-
-class OpenVideoDescriptionV2TRetrievalV2(OpenVideoDescriptionV2TRetrieval):
-    metadata = OpenVideoDescriptionV2TRetrieval.metadata.model_copy(
-        update={
-            "name": "OpenVideoDescriptionV2TRetrieval.v2",
-            "description": OpenVideoDescriptionV2TRetrieval.metadata.description
-            + " Version 2 uses the videos and descriptions that two models agree on.",
-            "dataset": OpenVideoDescriptionT2VRetrievalV2.metadata.dataset,
-            "date": ("2002-03-01", "2014-04-18"),
-            "adapted_from": ["OpenVideoDescriptionV2TRetrieval"],
-            "superseded_by": None,
-        }
-    )

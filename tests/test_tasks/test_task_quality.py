@@ -479,14 +479,12 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "OpenVideoSameSubjectVT2VRetrieval",  # the same request is made about different videos, every pair is unique
         "SoundWikiQAAT2TRetrieval",  # the same question is asked about different recordings, every pair is unique
         "PhotoWikiQAIT2TRetrieval",  # the same question is asked about different photos
-        "PhotoWikiQAIT2TRetrieval.v2",  # the same question is asked about different photos
         "ABOListingIT2ITRetrieval",  # different products share a short title, the photo and title pairs are unique
         "SkinLesionImageTextClassification",  # short notes about different photos can be the same
         "AfriMCQAIA2TEngRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIA2TRetrieval",  # each corpus is unique per language; options such as numbers and names recur across languages
         "AfriMCQAIT2TRetrieval",  # options recur across languages, and the same written question is asked about different photographs
         "CRAGMMIT2TRetrieval",  # the same question is asked about different photos; every photo is unique
-        "CRAGMMIT2TRetrieval.v2",  # the same question is asked about different photos; every photo is unique
         "FSCOCOIT2IRetrieval",  # different sketches can have the same short description; every sketch is unique
         "GoogleSVQA2TRetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
         "GoogleSVQT2ARetrieval.v2",  # unique within a locale; the same sentences recur across locale subsets
