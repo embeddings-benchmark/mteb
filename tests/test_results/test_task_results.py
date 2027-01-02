@@ -552,41 +552,47 @@ def test_hf_export_omits_unverified_revision(mock_mteb_cache: ResultCache) -> No
 
 
 @pytest.mark.parametrize("complete", [False, True], ids=["partial", "complete"])
-def test_to_hf_result_requires_full_split_subset_coverage(
-    mock_mteb_cache: ResultCache, complete: bool
+def test_push_eval_results_hf_split_subset_coverage(
+    mock_mteb_cache: ResultCache, monkeypatch: pytest.MonkeyPatch, complete: bool
 ):
     task_name = "CataloniaTweetClassification"
     (model_result,) = mock_mteb_cache.load_results(
         models=["mteb/baseline-random-encoder"], tasks=[task_name], include_remote=False
     )
-    (task_result,) = model_result.task_results
+    spanish = mteb.get_task(
+        task_name, hf_subsets=["spanish"], eval_splits=None if complete else ["test"]
+    )
+    catalan = mteb.get_task(
+        task_name,
+        hf_subsets=["catalan"],
+        eval_splits=None if complete else ["validation"],
+    )
+    tasks = [spanish, catalan, spanish]
     expected = {
-        f"{task_name}_spanish_validation": 33.3102,
-        f"{task_name}_catalan_test": 33.9453,
+        f"{task_name}_spanish_test": 33.7946,
+        f"{task_name}_catalan_validation": 33.8905,
     }
     if complete:
         expected.update(
             {
-                f"{task_name}_catalan_validation": 33.8905,
-                f"{task_name}_spanish_test": 33.7946,
+                f"{task_name}_spanish_validation": 33.3102,
+                f"{task_name}_catalan_test": 33.9453,
                 task_name: 33.73515,
             }
         )
-    else:
-        subsets = {"validation": "spanish", "test": "catalan"}
-        task_result = task_result.model_copy(
-            update={
-                "scores": {
-                    split: [s for s in scores if s["hf_subset"] == subsets[split]]
-                    for split, scores in task_result.scores.items()
-                }
-            }
-        )
 
-    assert {
-        result.dataset.task_id: result.value
-        for result in task_result._to_hf_benchmark_result().root
-    } == pytest.approx(expected)
+    entries = []
+
+    def capture_upload(folder_path: Path, **kwargs: Any) -> None:
+        entries.extend(yaml.safe_load((folder_path / f"{task_name}.yaml").read_text()))
+
+    monkeypatch.setattr("huggingface_hub.upload_folder", capture_upload)
+    model_result.model_meta.push_eval_results(tasks=iter(tasks), cache=mock_mteb_cache)
+
+    assert len(entries) == len(expected)
+    assert {r["dataset"]["task_id"]: r["value"] for r in entries} == pytest.approx(
+        expected
+    )
 
 
 def test_task_result_timings():
