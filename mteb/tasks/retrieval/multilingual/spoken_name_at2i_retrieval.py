@@ -7,14 +7,14 @@ class SpokenNameAT2IRetrieval(AbsTaskRetrieval):
         name="SpokenNameAT2IRetrieval",
         description=(
             "Find the picture that is asked for. The query is a recording of a spoken name, mostly of a country, "
-            "region or city and sometimes of an animal or plant, with an English request such as 'Show me its flag.'. "
+            "region or city and rarely of an animal or plant, with an English request such as 'Show me its flag.'. "
             "The documents are flags, coats of arms, maps and photos from Wikimedia Commons, including the other "
             "pictures of the same place."
         ),
         reference="https://www.wikidata.org/wiki/Property:P443",
         dataset={
             "path": "mteb/SpokenNameAT2IRetrieval",
-            "revision": "0760b123245727ae659b68661e1352994b521754",
+            "revision": "1aeb57a2248ceb519ecd4c16caeeee8970e38ce8",
         },
         type="Any2AnyRetrieval",
         category="at2i",
@@ -38,7 +38,7 @@ class SpokenNameAT2IRetrieval(AbsTaskRetrieval):
         ],
         main_score="ndcg_at_10",
         # first and last upload of the used files on Wikimedia Commons; names read from Wikidata on the last day
-        date=("2004-09-24", "2026-12-30"),
+        date=("2004-11-01", "2027-01-02"),
         domains=["Encyclopaedic", "Spoken"],
         task_subtypes=["Speech Retrieval"],
         # CC BY, CC BY-SA, CC0 or public domain, per file in attribution.csv
