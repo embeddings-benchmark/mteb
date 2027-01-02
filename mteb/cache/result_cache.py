@@ -86,6 +86,11 @@ def _get_package_versions() -> dict[str, str | None]:
     return versions
 
 
+def _fetch_depth(repo: Path) -> list[str]:
+    shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
+    return ["--depth", "1"] if shallow else []
+
+
 def _checkout_revision(repo: Path, revision: str) -> None:
     """Check out a revision, fetching it by name if the clone does not have it."""
     try:
@@ -94,10 +99,44 @@ def _checkout_revision(repo: Path, revision: str) -> None:
         commit = f"{revision}^{{commit}}"
         if _git(repo, "rev-parse", "--verify", "--quiet", commit, check=False):
             raise  # the revision is there, but e.g. local edits conflict with it
-        shallow = _git(repo, "rev-parse", "--is-shallow-repository") == "true"
-        depth = ["--depth", "1"] if shallow else []
-        _git(repo, "fetch", *depth, "origin", revision)
+        _git(repo, "fetch", *_fetch_depth(repo), "origin", revision)
         _git(repo, "checkout", "FETCH_HEAD")
+
+
+def _fetch_default_branch(repo: Path) -> None:
+    """Restore the tracking refs omitted by git clone --revision."""
+    head = _git(repo, "ls-remote", "--symref", "origin", "HEAD")
+    target = head.partition("\t")[0]
+    if not target.startswith("ref: refs/heads/"):
+        raise RuntimeError("Set the remote HEAD to a default branch before refreshing.")
+    branch = target.removeprefix("ref: refs/heads/")
+    refspec = f"+refs/heads/{branch}:refs/remotes/origin/{branch}"
+    _git(repo, "fetch", *_fetch_depth(repo), "origin", refspec)
+    _git(repo, "config", "remote.origin.fetch", refspec)
+    _git(repo, "remote", "set-head", "origin", branch)
+
+
+def _check_local_commits(repo: Path, branch: str) -> None:
+    """Avoid resetting unpublished commits or leaving them on a detached HEAD."""
+    if _git(
+        repo,
+        "for-each-ref",
+        f"--no-merged=refs/remotes/origin/{branch}",
+        f"refs/heads/{branch}",
+    ):
+        raise RuntimeError(
+            f"Move local commits from '{branch}' to another branch before refreshing."
+        )
+
+    # A detached pin is either reachable from a ref or a shallow boundary.
+    # Commits made on top of it (including amendments) need a branch first.
+    detached = _git(repo, "rev-list", "-1", "HEAD", "--not", "--glob=refs/*")
+    if detached:
+        shallow = repo / _git(repo, "rev-parse", "--git-path", "shallow")
+        if not shallow.exists() or detached not in shallow.read_text().splitlines():
+            raise RuntimeError(
+                "Create a branch for detached commits before refreshing."
+            )
 
 
 class CopyResultsAction:
@@ -536,12 +575,16 @@ class ResultCache:
                 logger.info(
                     f"remote repository already exists in {results_directory}, fetching updates"
                 )
-                subprocess.run(
-                    ["git", "fetch", "--all", "--tags"],
-                    cwd=results_directory,
-                    check=True,
-                    text=True,
-                )
+                if not revision and not _git(
+                    results_directory,
+                    "config",
+                    "--get",
+                    "remote.origin.fetch",
+                    check=False,
+                ):
+                    _fetch_default_branch(results_directory)
+                else:
+                    _git(results_directory, "fetch", "--all", "--tags")
             else:
                 logger.debug(
                     f"Results repository already exists in {results_directory}, skipping update, "
@@ -566,6 +609,7 @@ class ResultCache:
                 # Update the local default branch, not the current one: that may be a
                 # submission branch whose commit has not been pushed yet.
                 local_branch = default_branch.removeprefix("origin/")
+                _check_local_commits(results_directory, local_branch)
                 subprocess.run(
                     ["git", "checkout", "-B", local_branch, default_branch],
                     cwd=results_directory,
