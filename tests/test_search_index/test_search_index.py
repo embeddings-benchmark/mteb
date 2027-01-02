@@ -78,6 +78,24 @@ def test_retrieval_backends(
         )
 
 
+def test_faiss_cutoff_ties_preserve_batched_scores() -> None:
+    faiss = pytest.importorskip("faiss")
+    # Near duplicates can round to exact ties in a batch but not for a single query.
+    rng = np.random.default_rng(35)
+    queries = rng.standard_normal((256, 768), dtype=np.float32)
+    docs = queries[:1].repeat(10, axis=0)
+    docs[2:] += rng.standard_normal((8, 768), dtype=np.float32) * 1e-5
+    index = faiss.IndexFlatIP(768)
+    index.add(docs)
+    scores, rows = index.search(queries, len(docs))
+
+    best, selected = FaissSearchIndex._search(index, queries, 1, list("abcdefghij"))
+
+    expected = np.where(scores == scores[:, :1], rows, -1).max(axis=1)
+    np.testing.assert_array_equal(selected[:, 0], expected)
+    np.testing.assert_array_equal(best, scores[:, :1])
+
+
 @pytest.mark.parametrize(
     "dtype_name",
     [
