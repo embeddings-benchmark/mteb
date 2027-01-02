@@ -3622,7 +3622,7 @@
             }
         },
         "kumar_mmau-pro_2025||2508.13992|mmau-pro: a challenging and comprehensive benchmark for holistic evaluation of audio general intelligence|2025": {
-            "stored_at": 1796253535.643556,
+            "stored_at": 1798884611.073537,
             "value": {
                 "verdict": "OK",
                 "found_title": "MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence",
@@ -4532,7 +4532,7 @@
             }
         },
         "ma_mmar_2025|10.52202/085713-2252||mmar: a challenging benchmark for deep reasoning in speech, audio, music, and their mix|2025": {
-            "stored_at": 1796250489.158986,
+            "stored_at": 1798884611.0225508,
             "value": {
                 "verdict": "OK",
                 "found_title": "MMAR: A Challenging Benchmark for Deep Reasoning in Speech, Audio, Music, and Their Mix",
@@ -4956,6 +4956,16 @@
             "value": {
                 "verdict": "OK",
                 "found_title": "Nemotron ColEmbed V2: Top-Performing Late Interaction Embedding Models for Visual Document Retrieval",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
+        "morini_wikivideoqa_2026||2612.04507|wikivideoqa: linking videos to encyclopedic knowledge|2026": {
+            "stored_at": 1798889123.2851973,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WikiVideoQA: Linking Videos to Encyclopedic Knowledge",
                 "source": "arxiv:id",
                 "similarity": 1.0,
                 "note": ""
@@ -7518,6 +7528,16 @@
                 "found_title": "DaLAJ - a dataset for linguistic acceptability judgments for Swedish: Format, baseline, sharing",
                 "source": "arxiv:id",
                 "similarity": 0.95,
+                "note": ""
+            }
+        },
+        "vrandecic_wikidata_2014|10.1145/2629489||wikidata|2014": {
+            "stored_at": 1798889123.1400013,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Wikidata",
+                "source": "crossref:doi",
+                "similarity": 1.0,
                 "note": ""
             }
         },

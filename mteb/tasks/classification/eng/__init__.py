@@ -14,6 +14,7 @@ from mteb.tasks.classification.eng.cstr_vctk_gender_classification import (
 )
 from mteb.tasks.classification.eng.expresso import (
     ExpressoConvEmotionClassification,
+    ExpressoConvEmotionClassificationV2,
     ExpressoReadEmotionClassification,
 )
 from mteb.tasks.classification.eng.fsdd import FSDD
@@ -435,6 +436,7 @@ __all__ = [
     "EmotionClassificationV2",
     "EuroSATClassification",
     "ExpressoConvEmotionClassification",
+    "ExpressoConvEmotionClassificationV2",
     "ExpressoReadEmotionClassification",
     "FER2013Classification",
     "FGVCAircraftClassification",
