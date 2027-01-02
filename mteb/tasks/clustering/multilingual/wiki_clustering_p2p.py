@@ -10,7 +10,7 @@ _LANGUAGES = {
     "eu": ["eus-Latn"],
     "gv": ["glv-Latn"],
     "ilo": ["ilo-Latn"],
-    "ku": ["kur-Latn"],
+    "ku": ["kmr-Latn"],
     "lv": ["lav-Latn"],
     "min": ["min-Latn"],
     "mt": ["mlt-Latn"],
