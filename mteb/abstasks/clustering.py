@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 MultilingualDataset = dict[HFSubset, DatasetDict]
 
 
-def _evaluate_clustering_bootstrapped(
+def _evaluate_clustering_bootstrapped(  # noqa: PLR0913
     embeddings: Array,
     labels: list[list[str]],
     *,
@@ -49,6 +49,7 @@ def _evaluate_clustering_bootstrapped(
     rng_state: random.Random,
     seed: int,
     cluster_all_documents: bool = False,
+    count_missing_levels_as_class: bool = False,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, list[list[int]]]]:
     """Bootstrapped evaluation of clustering performance.
 
@@ -77,18 +78,25 @@ def _evaluate_clustering_bootstrapped(
     embeddings = _to_numpy_compatible(embeddings)
     # Evaluate on each level til max depth
     for i_level in range(max_depth):
-        level_labels: list[str | int] = []
-        # Assign -1 to gold label if the level is not there
-        for label in labels:
-            if len(label) > i_level:
-                level_labels.append(label[i_level])
-            else:
-                level_labels.append(-1)
-        np_level_labels = np.array(level_labels)
-        valid_idx = np.array(
-            [level_label != -1 for level_label in np_level_labels]
-        )  # Could be level_labels != -1 but fails with FutureWarning: elementwise comparison failed
-        np_level_labels = np_level_labels[valid_idx]
+        if count_missing_levels_as_class:
+            level_labels: list[str | int] = []
+            # Assign -1 to gold label if the level is not there
+            for label in labels:
+                if len(label) > i_level:
+                    level_labels.append(label[i_level])
+                else:
+                    level_labels.append(-1)
+            np_level_labels = np.array(level_labels)
+            valid_idx = np.array(
+                [level_label != -1 for level_label in np_level_labels]
+            )  # Could be level_labels != -1 but fails with FutureWarning: elementwise comparison failed
+            np_level_labels = np_level_labels[valid_idx]
+        else:
+            # Documents without a label at this level are left out of it
+            valid_idx = np.array([len(label) > i_level for label in labels])
+            np_level_labels = np.array(
+                [label[i_level] for label in labels if len(label) > i_level]
+            )
         level_embeddings = embeddings[valid_idx]
         clustering_model = MiniBatchKMeans(
             n_clusters=np.unique(np_level_labels).size,
@@ -146,6 +154,7 @@ class AbsTaskClustering(AbsTask):
             is not used.
         k_mean_batch_size: Batch size to use for k-means clustering.
         max_depth: Maximum depth to evaluate clustering. If None, evaluates all levels.
+        count_missing_levels_as_class: Whether to score documents without a label at a level as an extra class. This is mostly here for backward compatibility, it is unlikely that you want to set this to True.
         input_column_name: Name of the column(s) containing the input sentences or data points. Default is "sentences".
             Can be a string for single-column tasks or a list of strings for multimodal tasks (e.g. ["video", "audio"]).
             When specified as a list, values must be the default column names as defined in the encoder I/O types
@@ -161,6 +170,7 @@ class AbsTaskClustering(AbsTask):
     cluster_all_documents: bool = False
     k_mean_batch_size: int = 512
     max_depth = None
+    count_missing_levels_as_class: bool = False
     abstask_prompt = "Identify categories in user passages."
     input_column_name: str | Sequence[Modalities] = "sentences"
     label_column_name: str = "labels"
@@ -277,6 +287,7 @@ class AbsTaskClustering(AbsTask):
                 rng_state=self.rng_state,
                 seed=self.seed,
                 cluster_all_documents=self.cluster_all_documents,
+                count_missing_levels_as_class=self.count_missing_levels_as_class,
             )
 
         if prediction_folder:
