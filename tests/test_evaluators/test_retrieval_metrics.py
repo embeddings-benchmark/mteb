@@ -1,7 +1,28 @@
 import numpy as np
 import pytest
 
-from mteb._evaluators.retrieval_metrics import calculate_retrieval_scores, nauc
+from mteb._evaluators.retrieval_metrics import (
+    calculate_retrieval_scores,
+    confidence_scores,
+    nauc,
+)
+
+
+@pytest.mark.parametrize(
+    ("scores", "maximum", "gap"),
+    [
+        ([], 0.0, 0.0),
+        ([-0.5], -0.5, 0.0),
+        ([-0.25, -0.75, -0.5], -0.25, 0.25),
+        ([0.75, 0.25, 0.75, 0.0], 0.75, 0.0),
+    ],
+)
+def test_confidence_scores(scores: list[float], maximum: float, gap: float) -> None:
+    assert confidence_scores(scores) == {
+        "max": maximum,
+        "std": float(np.std(scores)) if scores else 0.0,
+        "diff1": gap,
+    }
 
 
 def test_retrieval_keeps_mrr_naucs_separate() -> None:
