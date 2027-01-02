@@ -182,6 +182,7 @@ from .vidore3_bench_retrieval import (
     Vidore3TelecomRetrieval,
     Vidore3TelecomRetrievalv2,
 )
+from .waxal_retrieval import WaxalA2TRetrieval, WaxalT2ARetrieval
 from .web_faq_retrieval import WebFAQRetrieval
 from .wikipedia_retrieval_multilingual import WikipediaRetrievalMultilingual
 from .wit_t2i_retrieval import (
@@ -360,6 +361,8 @@ __all__ = [
     "WITI2TRetrievalV2",
     "WITT2IRetrieval",
     "WITT2IRetrievalV2",
+    "WaxalA2TRetrieval",
+    "WaxalT2ARetrieval",
     "WebFAQRetrieval",
     "WikipediaRetrievalMultilingual",
     "XFlickr30kCoI2TRetrieval",
