@@ -63,8 +63,11 @@ class SiglipModelWrapper(AbsEncoder):
             for batch in tqdm(
                 texts, disable=not show_progress_bar, desc="Text Encoding"
             ):
+                # SigLIP 2 is trained on lowercased text (section 2.1 of
+                # https://arxiv.org/abs/2502.14786), but the GemmaTokenizer of its checkpoints
+                # keeps the case. The SiglipTokenizer of SigLIP already lowercases.
                 inputs = self.processor(
-                    text=batch["text"],
+                    text=[text.lower() for text in batch["text"]],
                     return_tensors="pt",
                     padding="max_length",
                     truncation=True,
