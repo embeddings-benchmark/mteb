@@ -50,3 +50,23 @@ class MMDocIRT2ITRetrieval(AbsTaskRetrieval):
 }
 """,
     )
+
+
+class MMDocIRMiniT2ITRetrieval(AbsTaskRetrieval):
+    metadata = MMDocIRT2ITRetrieval.metadata.model_copy(
+        update={
+            "name": "MMDocIRMiniT2ITRetrieval",
+            "description": (
+                "Retrieve relevant pages within a document. The subset has 843 questions about random documents of "
+                "all ten MMDocIR domains. Of these documents it keeps 6,414 pages: the relevant ones and the 15 "
+                "that each of seven models ranks highest for a question."
+            ),
+            "dataset": {
+                "path": "mteb/MMDocIRMiniT2ITRetrieval",
+                "revision": "0ab1588daef90c6b4dfe206894f67071d0ebc4b5",
+            },
+            # The dataset card says Apache 2.0, the authors' repository CC BY-NC 4.0.
+            "license": "cc-by-nc-4.0",
+            "adapted_from": ["MMDocIRT2ITRetrieval"],
+        }
+    )

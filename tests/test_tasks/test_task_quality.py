@@ -213,6 +213,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MKQARetrieval",
         "MLQuestions",
         "MMDocIRT2ITRetrieval",
+        "MMDocIRMiniT2ITRetrieval",  # pages without text
         "MMARAT2TReranking",  # original answer options include valid short answers such as counts and "Yes"/"No"
         "MMVUVideoCentricQA",
         "MMarcoRetrieval",
@@ -617,6 +618,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MLSUMClusteringS2S",
         "MLSUMClusteringS2S.v2",
         "MMARAT2TReranking",  # generic questions such as "What is being done?" are asked about different clips
+        "MMDocIRMiniT2ITRetrieval",  # some pages repeat; five generic news questions are asked about several newspapers of one PDF
         "MMVUVideoCentricQA",
         "MMarcoReranking",
         "MSMARCOv2",
@@ -1004,6 +1006,7 @@ KNOWN_ISSUES: dict[str, list[str]] = {
         "MIPRIT2ITRetrieval",  # several questions are asked about the same photo; every (photo, question) pair is unique
         "MIPRMiniIT2ITRetrieval",  # several questions are asked about the same photo, as in MIPRIT2ITRetrieval
         "MVLSIBSent2Img",  # all languages share the same 70 images
+        "MMDocIRMiniT2ITRetrieval",  # some documents contain the same page
         "MMLongBenchDocRetrieval",  # official corpus contains repeated rendered pages; preserve IDs to match qrels
         "MomentSeekerTI2VEventLevelFullVideoRetrieval",  # MomentSeeker same reference image reused for different questions
         "MomentSeekerTI2VEventLevelReranking",  # MomentSeeker same reference image reused for different questions

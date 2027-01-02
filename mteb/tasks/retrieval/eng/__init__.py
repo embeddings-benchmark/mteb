@@ -365,7 +365,7 @@ from .miao_retrieval import MIAOA2IRetrieval, MIAOI2ARetrieval
 from .ml_questions import MLQuestionsRetrieval
 from .mm_long_bench_doc_retrieval import MMLongBenchDocRetrieval
 from .mmdocir_t2i_retrieval import MMDocIRT2IRetrieval
-from .mmdocir_t2it_retrieval import MMDocIRT2ITRetrieval
+from .mmdocir_t2it_retrieval import MMDocIRMiniT2ITRetrieval, MMDocIRT2ITRetrieval
 from .mmedit_retrieval import MMEditAT2ARetrieval
 from .moisesdb_stem_retrieval import (
     MoisesDBStemCategoryAT2ARetrieval,
@@ -944,6 +944,7 @@ __all__ = [
     "MIAOA2IRetrieval",
     "MIAOI2ARetrieval",
     "MLQuestionsRetrieval",
+    "MMDocIRMiniT2ITRetrieval",
     "MMDocIRT2IRetrieval",
     "MMDocIRT2ITRetrieval",
     "MMEditAT2ARetrieval",
