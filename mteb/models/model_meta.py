@@ -9,7 +9,7 @@ from dataclasses import field
 from enum import Enum
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast, get_args
 
 import numpy as np
 from huggingface_hub import (
@@ -914,6 +914,21 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
 
         return self.model_copy(update=merged_data)
 
+    @staticmethod
+    def _get_modalities_from_sentence_transformers(
+        model: SentenceTransformer | CrossEncoder | SparseEncoder | MultiVectorEncoder,
+    ) -> list[Modalities]:
+        """Return the modalities MTEB recognizes, defaulting to text."""
+        try:
+            supported = model.modalities
+        except (AttributeError, IndexError):
+            # sentence-transformers < 5.4, or a subclass without modules
+            return ["text"]
+        detected = [
+            modality for modality in get_args(Modalities) if modality in supported
+        ]
+        return detected or ["text"]
+
     @classmethod
     def _from_sentence_transformer_model(cls, model: SentenceTransformer) -> Self:
         """Generates a ModelMeta from only a SentenceTransformer model, without fetching any additional metadata from HuggingFace Hub."""
@@ -939,6 +954,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 n_embedding_parameters=n_embedding_parameters,
+                modalities=cls._get_modalities_from_sentence_transformers(model),
                 adapted_from=_get_source_model(model.model_card_data)
                 if hasattr(model, "model_card_data")
                 else None,
@@ -1002,6 +1018,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 revision=revision,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["cross-encoder"],
+                modalities=cls._get_modalities_from_sentence_transformers(model),
                 n_embedding_parameters=cls._get_n_embedding_parameters_from_sentence_transformers(
                     model
                 ),
@@ -1035,6 +1052,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 else None,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["sparse"],
+                modalities=cls._get_modalities_from_sentence_transformers(model),
                 adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
@@ -1061,6 +1079,7 @@ class ModelMeta(BaseModel):  # noqa: PLR0904
                 similarity_fn_name=ScoringFunction.MAX_SIM,
                 framework=["Sentence Transformers", "PyTorch"],
                 model_type=["late-interaction"],
+                modalities=cls._get_modalities_from_sentence_transformers(model),
                 adapted_from=_get_source_model(model.model_card_data)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
                 if hasattr(model, "model_card_data")
                 else None,
