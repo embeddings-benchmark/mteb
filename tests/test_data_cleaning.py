@@ -417,18 +417,23 @@ def test_remove_duplicates_keeps_top_ranked_consistent() -> None:
     subset, split = _retrieval_split(task)
     task.dataset[subset][split] = {
         "corpus": Dataset.from_dict(
-            {"id": ["d1", "d2", "d3"], "text": ["same doc", "same doc", "other doc"]}
+            {
+                "id": ["d1", "d2", "d3", "d4"],
+                "text": ["same doc", "same doc", "third", "fourth"],
+            }
         ),
-        "queries": Dataset.from_dict({"id": ["q1"], "text": ["a query"]}),
-        "relevant_docs": {"q1": {"d1": 1}},
-        "top_ranked": {"q1": ["d2", "d3", "d1"]},
+        "queries": Dataset.from_dict(
+            {"id": ["q1", "q2"], "text": ["a query", "a query"]}
+        ),
+        "relevant_docs": {"q1": {"d1": 1}, "q2": {"d4": 1}},
+        "top_ranked": {"q1": ["d3", "d2", "d1"], "q2": ["d2", "d4", "d3"]},
     }
 
     cleaned = remove_duplicates(task)
 
     data = cleaned.dataset[subset][split]
-    # d2 is remapped onto d1, which then already occurs in the list
-    assert data["top_ranked"] == {"q1": ["d1", "d3"]}
+    # d2 maps to d1. After merging q2 into q1, only d4 adds a new candidate.
+    assert data["top_ranked"] == {"q1": ["d3", "d1", "d4"]}
 
 
 def test_remove_duplicates_refuses_an_unsupported_modality(

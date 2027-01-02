@@ -226,8 +226,11 @@ def _filter_retrieval_split(  # noqa: PLR0914
             ranked = new_top_ranked.setdefault(query_id, [])
             for doc_id in doc_ids:
                 doc_id = doc_replacements.get(doc_id, doc_id)  # noqa: PLW2901
-                if doc_id in kept_doc_ids and doc_id not in ranked:
+                if doc_id in kept_doc_ids:
                     ranked.append(doc_id)
+        # Deduplicate after merging queries, preserving first rank without a linear scan per candidate.
+        for query_id, ranked in new_top_ranked.items():
+            new_top_ranked[query_id] = list(dict.fromkeys(ranked))
         top_ranked = new_top_ranked
 
     n_removed = len(old_corpus) + len(old_queries) - len(corpus) - len(queries)
