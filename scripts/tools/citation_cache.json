@@ -4961,6 +4961,16 @@
                 "note": ""
             }
         },
+        "morini_wikivideoqa_2026||2612.04507|wikivideoqa: linking videos to encyclopedic knowledge|2026": {
+            "stored_at": 1798889123.2851973,
+            "value": {
+                "verdict": "OK",
+                "found_title": "WikiVideoQA: Linking Videos to Encyclopedic Knowledge",
+                "source": "arxiv:id",
+                "similarity": 1.0,
+                "note": ""
+            }
+        },
         "morris_contextual_2025||2410.02525|contextual document embeddings|2025": {
             "stored_at": 1796921588.5158312,
             "value": {
@@ -7518,6 +7528,16 @@
                 "found_title": "DaLAJ - a dataset for linguistic acceptability judgments for Swedish: Format, baseline, sharing",
                 "source": "arxiv:id",
                 "similarity": 0.95,
+                "note": ""
+            }
+        },
+        "vrandecic_wikidata_2014|10.1145/2629489||wikidata|2014": {
+            "stored_at": 1798889123.1400013,
+            "value": {
+                "verdict": "OK",
+                "found_title": "Wikidata",
+                "source": "crossref:doi",
+                "similarity": 1.0,
                 "note": ""
             }
         },
