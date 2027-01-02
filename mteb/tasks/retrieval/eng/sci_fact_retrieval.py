@@ -20,7 +20,7 @@ class SciFact(AbsTaskRetrieval):
         date=("2020-01-01", "2020-12-31"),
         domains=["Academic", "Medical", "Written"],
         task_subtypes=["Claim verification"],
-        license="cc-by-nc-4.0",
+        license="multiple",
         annotations_creators="expert-annotated",
         dialect=[],
         sample_creation="found",
