@@ -355,13 +355,16 @@ def _required_splits_per_task(pl_df: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _incomplete_task_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
+def _incomplete_task_pairs(
+    pl_df: pl.DataFrame, selected: pl.DataFrame | None = None
+) -> pl.DataFrame:
     """``(model_name, _experiment_id, task_name)`` triples that skipped a (subset, split) combo.
 
     A triple is incomplete if it has a placeholder row without a score, or fewer
-    scored combos than the frame shows for the task. Placeholder rows (from
-    ``select_tasks`` or :func:`_pad_missing_scores`) keep the result the same
-    when other models are filtered out of the frame.
+    scored combos than ``selected`` requires for the task (or the product of
+    observed subsets and splits in ``pl_df`` when ``selected`` is ``None``).
+    Placeholder rows (from ``select_tasks`` or :func:`_pad_missing_scores`) keep
+    the result the same when other models are filtered out of the frame.
 
     Coverage is judged per variant, not pooled across a model's base run and
     its experiment variants — those can evaluate different (subset, split)
@@ -371,9 +374,14 @@ def _incomplete_task_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
     pl_df = _ensure_experiment_id(pl_df)
     keys = ["model_name", _EXPERIMENT_ID_COL, "task_name"]
     scored = _scored(pl_df)
-    required = scored.group_by("task_name").agg(
-        (pl.col("subset").n_unique() * pl.col("split").n_unique()).alias("_required")
-    )
+    if selected is None:
+        required = scored.group_by("task_name").agg(
+            (pl.col("subset").n_unique() * pl.col("split").n_unique()).alias(
+                "_required"
+            )
+        )
+    else:
+        required = selected.group_by("task_name").len("_required")
     have = scored.group_by(keys).agg(
         pl.struct("subset", "split").n_unique().alias("_have")
     )
@@ -385,7 +393,9 @@ def _incomplete_task_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
     return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
 
 
-def _incomplete_subset_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
+def _incomplete_subset_pairs(
+    pl_df: pl.DataFrame, selected: pl.DataFrame | None = None
+) -> pl.DataFrame:
     """``(model_name, _experiment_id, task_name, subset)`` missing an observed split.
 
     See :func:`_incomplete_task_pairs` for why coverage is judged per variant.
@@ -394,11 +404,14 @@ def _incomplete_subset_pairs(pl_df: pl.DataFrame) -> pl.DataFrame:
     keys = ["model_name", _EXPERIMENT_ID_COL, "task_name", "subset"]
     scored = _scored(pl_df)
     have = scored.group_by(keys).agg(pl.col("split").n_unique().alias("_have"))
-    too_few = (
-        have.join(_required_splits_per_task(scored), on="task_name", how="left")
-        .filter(pl.col("_have") < pl.col("_required_splits"))
-        .select(keys)
-    )
+    if selected is None:
+        coverage = have.join(
+            _required_splits_per_task(scored), on="task_name", how="left"
+        )
+    else:
+        required = selected.group_by("task_name", "subset").len("_required_splits")
+        coverage = have.join(required, on=["task_name", "subset"], how="left")
+    too_few = coverage.filter(pl.col("_have") < pl.col("_required_splits")).select(keys)
     return pl.concat([too_few, _unscored(pl_df).select(keys)]).unique()
 
 
@@ -481,6 +494,7 @@ def _null_incomplete_scores(
 
 def _build_per_task_pivot(
     pl_df: pl.DataFrame,
+    required_cells: pl.DataFrame | None = None,
 ) -> tuple[pl.DataFrame, list[str]] | None:
     """Pivot the long results frame to one row per (model, variant) × one col per task.
 
@@ -498,7 +512,7 @@ def _build_per_task_pivot(
     )
     per_task_long = _null_incomplete_scores(
         per_task_long,
-        _incomplete_task_pairs(pl_df),
+        _incomplete_task_pairs(pl_df, required_cells),
         keys=("model_name", _EXPERIMENT_ID_COL, "task_name"),
     )
     per_task = per_task_long.pivot(
@@ -1039,6 +1053,7 @@ def _create_summary_table(  # noqa: PLR0914
     *,
     aggregations: Sequence[BenchmarkAggregation | CustomGrouping] | None = None,
     selected_cells: set[tuple[str, str, str]] | None = None,
+    required_cells: pl.DataFrame | None = None,
     sort_by: str | Sequence[str] | None = None,
     rank_column_name: str | None = None,
 ) -> SummaryTable:
@@ -1088,6 +1103,7 @@ def _create_summary_table(  # noqa: PLR0914
             [_get_means_per_custom_group][mteb.benchmarks._create_table._get_means_per_custom_group]).
         selected_cells: Benchmark cells retained by explicit filters. Missing scores
             inside this selection still invalidate a custom group.
+        required_cells: Selected (task_name, subset, split) combinations for repeated tasks.
         sort_by: Column(s) to sort rows by. `None` sorts by the default
             (`Mean (Subset)` when `MEAN_SUBSET` is requested, else
             `Rank (Borda)`). A string or sequence of strings sorts by those
@@ -1132,12 +1148,17 @@ def _create_summary_table(  # noqa: PLR0914
     ).agg(*per_task_aggs)
     per_task_long = _null_incomplete_scores(
         per_task_long,
-        _incomplete_task_pairs(pl_df),
+        _incomplete_task_pairs(pl_df, required_cells),
         keys=("model_name", _EXPERIMENT_ID_COL, "task_name"),
     )
     per_task = per_task_long.pivot(
         on="task_name", index=["model_name", _EXPERIMENT_ID_COL], values="score"
     )
+    if required_cells is not None:
+        missing = set(required_cells["task_name"]) - set(per_task.columns)
+        per_task = per_task.with_columns(
+            pl.lit(None, dtype=pl.Float64).alias(name) for name in sorted(missing)
+        )
     task_cols = [
         c for c in per_task.columns if c not in {"model_name", _EXPERIMENT_ID_COL}
     ]
@@ -1230,12 +1251,13 @@ def _create_summary_table(  # noqa: PLR0914
         ).agg(pl.col("score").mean())
         per_subset_long = _null_incomplete_scores(
             per_subset_long,
-            _incomplete_subset_pairs(pl_df),
+            _incomplete_subset_pairs(pl_df, required_cells),
             keys=("model_name", _EXPERIMENT_ID_COL, "task_name", "subset"),
         )
         # A model has no row for a (task, subset) pair it never ran, so count the
         # pairs as well: one missing pair nulls the mean, like a null score does.
-        n_subsets = _scored(pl_df).select("task_name", "subset").n_unique()
+        expected = required_cells if required_cells is not None else _scored(pl_df)
+        n_subsets = expected.select("task_name", "subset").n_unique()
         subset_mean = per_subset_long.group_by(["model_name", _EXPERIMENT_ID_COL]).agg(
             pl.when(pl.col("score").is_null().any() | (pl.len() < n_subsets))
             .then(None)
@@ -1330,6 +1352,7 @@ def _create_per_task_table_from_benchmark_results(
 def _create_per_language_table_from_benchmark_results(
     pl_df: pl.DataFrame,
     language_view: list[str] | Literal["all"],
+    required_cells: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
     """Create per-language table from a long polars pre-aggregation frame.
 
@@ -1344,6 +1367,7 @@ def _create_per_language_table_from_benchmark_results(
             ``split``, ``subset``, ``language`` (list[str]) and ``score`` columns.
         language_view: List of languages to include, or ``"all"`` for every language
             present in the results.
+        required_cells: Selected (task_name, subset, split) combinations for repeated tasks.
 
     Returns:
         DataFrame with per-language scores, ready for styling in the leaderboard.
@@ -1362,7 +1386,7 @@ def _create_per_language_table_from_benchmark_results(
     keys = ["model_name", _EXPERIMENT_ID_COL]
     pl_df = _ensure_experiment_id(pl_df)
     pl_df = _null_incomplete_scores(
-        pl_df, _incomplete_task_pairs(pl_df), keys=(*keys, "task_name")
+        pl_df, _incomplete_task_pairs(pl_df, required_cells), keys=(*keys, "task_name")
     )
     lazy = pl_df.lazy().select(*keys, "task_name", "language", "score")
     if language_view != "all":

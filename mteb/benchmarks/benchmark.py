@@ -379,7 +379,7 @@ class Benchmark:
     def __getitem__(self, index: int) -> AbsTask:
         return self.tasks[index]
 
-    def _build_per_task_pivot(  # noqa: PLR6301
+    def _build_per_task_pivot(
         self, pl_df: pl.DataFrame
     ) -> tuple[pl.DataFrame, list[str]] | None:
         """Compute the standard (model × task) wide pivot once.
@@ -392,7 +392,10 @@ class Benchmark:
         """
         from mteb.benchmarks._create_table import _build_per_task_pivot
 
-        return _build_per_task_pivot(pl_df)
+        return _build_per_task_pivot(*self._select_table_cells(pl_df))
+
+    def _has_repeated_tasks(self) -> bool:
+        return len({task.metadata.name for task in self.tasks}) < len(self.tasks)
 
     def _custom_group_cells(
         self,
@@ -401,7 +404,9 @@ class Benchmark:
         language_matches: Callable[[str], bool] | None = None,
     ) -> set[tuple[str, str, str]]:
         """Selected benchmark cells, independent of which models have scores."""
-        if not any(isinstance(a, CustomGrouping) for a in self.aggregations):
+        if not self._has_repeated_tasks() and not any(
+            isinstance(a, CustomGrouping) for a in self.aggregations
+        ):
             return set()
         return {
             (task.metadata.name, subset, split)
@@ -416,6 +421,22 @@ class Benchmark:
             for split in task.eval_splits
         }
 
+    def _select_table_cells(
+        self,
+        pl_df: pl.DataFrame,
+        selected_cells: set[tuple[str, str, str]] | None = None,
+    ) -> tuple[pl.DataFrame, pl.DataFrame | None]:
+        if pl_df.is_empty() or not self._has_repeated_tasks():
+            return pl_df, None
+        if selected_cells is None:
+            selected_cells = self._custom_group_cells()
+        required = pl.DataFrame(
+            list(selected_cells),
+            schema={key: pl_df.schema[key] for key in ("task_name", "subset", "split")},
+            orient="row",
+        )
+        return pl_df.join(required, on=required.columns, how="semi"), required
+
     def _create_summary_table(
         self,
         pl_df: pl.DataFrame,
@@ -424,17 +445,19 @@ class Benchmark:
     ) -> SummaryTable:
         from mteb.benchmarks._create_table import _create_summary_table
 
+        if selected_cells is None:
+            selected_cells = self._custom_group_cells()
+        pl_df, required = self._select_table_cells(pl_df, selected_cells)
         return _create_summary_table(
             pl_df,
             aggregations=self.aggregations,
-            selected_cells=self._custom_group_cells()
-            if selected_cells is None
-            else selected_cells,
+            required_cells=required,
+            selected_cells=selected_cells,
             sort_by=self.summary_sort_column,
             rank_column_name=self.summary_rank_column,
         )
 
-    def _create_per_task_table(  # noqa: PLR6301
+    def _create_per_task_table(
         self,
         pl_df: pl.DataFrame,
         *,
@@ -443,8 +466,13 @@ class Benchmark:
         """Create per-task table from a long polars pre-agg frame. Called by the leaderboard app."""
         from mteb.benchmarks._create_table import (
             _create_per_task_table_from_benchmark_results,
+            _no_results_frame,
         )
 
+        if pivot is None:
+            pivot = self._build_per_task_pivot(pl_df)
+            if pivot is None:
+                return _no_results_frame()
         return _create_per_task_table_from_benchmark_results(pl_df, pivot=pivot)
 
     def _create_per_language_table(self, pl_df: pl.DataFrame) -> pl.DataFrame:
@@ -454,8 +482,9 @@ class Benchmark:
         )
 
         if self.language_view == "all" or len(self.language_view) > 0:
+            pl_df, required = self._select_table_cells(pl_df)
             return _create_per_language_table_from_benchmark_results(
-                pl_df, self.language_view
+                pl_df, self.language_view, required_cells=required
             )
         return pl.DataFrame(
             {
