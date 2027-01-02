@@ -38,7 +38,7 @@ from mteb.models.models_protocols import EncoderProtocol
 from mteb.results.task_result import TaskResult
 from mteb.timing import TimingStack
 from mteb.types import Array, BatchedInput, OutputDType
-from tests.mock_models import MockSentenceTransformer
+from tests.mock_models import MockCrossEncoder, MockSentenceTransformer
 
 mock_classification = (MockSentenceTransformer(), MockClassificationTask(), 1)
 mock_retrieval = (
@@ -80,6 +80,7 @@ def test_sanitize_model(
     # Keep both isinstance checks true even on versions with separate encoder classes.
     class MockEncoder(MockSentenceTransformer, encoder):
         truncate_dim = None
+        modalities = ["text", "image", ("image", "text"), "message"]
 
         def get_max_seq_length(self):
             return 10
@@ -90,6 +91,20 @@ def test_sanitize_model(
     assert isinstance(wrapped, wrapper)
     assert wrapped.model is model
     assert meta.model_type == [model_type]
+    assert meta.modalities == ["text", "image"]
+
+
+@pytest.mark.skipif(
+    not hasattr(sentence_transformers.CrossEncoder, "modalities"),
+    reason="CrossEncoder.modalities requires sentence-transformers>=5.4",
+)
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [(["image"], ["image"]), (["message"], ["text"]), ([], ["text"])],
+)
+def test_sanitize_cross_encoder_modalities(reported, expected):
+    _, meta = _sanitize_model(MockCrossEncoder(modalities=reported))
+    assert meta.modalities == expected
 
 
 @pytest.mark.parametrize(
