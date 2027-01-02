@@ -19,12 +19,14 @@ from mteb.cli.build_cli import (
     _create_meta,
     _leaderboard,
     _mock_run,
+    _report_mock_run_results,
     build_cli,
     evaluate,
     main,
 )
 from mteb.cli.generate_model_card import generate_model_card
 from mteb.mocks.mock_run import MockRunResults
+from mteb.results.task_result import TaskError
 
 
 def test_available_tasks(capsys: pytest.CaptureFixture[str]):
@@ -549,3 +551,26 @@ def test_cli_without_a_command_exits(capsys: pytest.CaptureFixture[str]):
         "mock-run",
     ):
         assert subcommand in captured.err
+
+
+@pytest.mark.parametrize(
+    ("exception", "expected_exit"),
+    [("ValueError: invalid input", 1), ("ImportError: missing dependency", None)],
+)
+def test_report_mock_run_results(
+    tmp_path: Path, exception: str, expected_exit: int | None
+):
+    output_path = tmp_path / "report.md"
+    error = TaskError(task_name="MockClassificationTask", exception=exception)
+    results = MockRunResults(
+        model_name="test-model", task_results={error.task_name: error}
+    )
+
+    if expected_exit is None:
+        _report_mock_run_results(results, output_path)
+    else:
+        with pytest.raises(SystemExit) as exc:
+            _report_mock_run_results(results, output_path)
+        assert exc.value.code == expected_exit
+
+    assert exception in output_path.read_text(encoding="utf-8")
