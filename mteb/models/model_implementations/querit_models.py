@@ -224,7 +224,7 @@ class QueritWrapper(RerankerWrapper):
 
 
 querit_reranker_training_data = {
-    "MIRACLRanking",  # https://huggingface.co/datasets/mteb/MIRACLReranking
+    "MIRACLReranking",  # https://huggingface.co/datasets/mteb/MIRACLReranking
     "MrTidyRetrieval",  # https://huggingface.co/datasets/mteb/mrtidy
     "ruri-v3-dataset-reranker",  # https://huggingface.co/datasets/cl-nagoya/ruri-v3-dataset-reranker
     "MultiLongDocReranking",  # https://huggingface.co/datasets/Shitao/MLDR
