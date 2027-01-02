@@ -64,6 +64,8 @@ class SummarizationMetrics(TypedDict):
 
 
 class SummarizationEvaluator(Evaluator):
+    _skip_if_any_prediction_constant = False
+
     def __init__(
         self,
         human_summaries: list[list[str]],
@@ -217,11 +219,12 @@ class SummarizationEvaluator(Evaluator):
                 check_scores(
                     np.asarray([cosine_pred_scores, dot_pred_scores, sim_scores])
                 )
-                if (
-                    (len(set(human_scores)) == 1)
-                    or (len(set(dot_pred_scores)) == 1)
-                    or (len(set(cosine_pred_scores)) == 1)
-                    or (len(set(sim_scores)) == 1)
+                if len(set(human_scores)) <= 1 or (
+                    self._skip_if_any_prediction_constant
+                    and any(
+                        len(set(values)) == 1
+                        for values in (cosine_pred_scores, dot_pred_scores, sim_scores)
+                    )
                 ):
                     logger.info(f"Skipping sample {i} due to equal scores")
                     continue
@@ -241,42 +244,30 @@ class SummarizationEvaluator(Evaluator):
         self,
         distances: SummarizationDistances,
     ) -> SummarizationMetrics:
-        cosine_spearman_scores = []
-        cosine_pearson_scores = []
-        dot_spearman_scores = []
-        dot_pearson_scores = []
-        pearson_scores = []
-        spearman_scores = []
+        # A tie across all summaries makes only that measure's correlation undefined.
+        def correlations(predictions: list[list[float]]) -> tuple[float, float]:
+            spearman, pearson = [], []
+            for gold, predicted in zip(
+                distances["human_scores"], predictions, strict=True
+            ):
+                if len(set(predicted)) <= 1:
+                    continue
+                spearman.append(float(spearmanr(gold, predicted).statistic))
+                pearson.append(float(pearsonr(gold, predicted).statistic))
+            if not spearman:
+                return float("nan"), float("nan")
+            return float(np.mean(spearman)), float(np.mean(pearson))
 
-        for human_scores, cosine_pred_scores, dot_pred_scores, sim_scores in zip(
-            distances["human_scores"],
-            distances["cosine_scores"],
-            distances["dot_scores"],
-            distances["similarity_scores"],
-            strict=True,
-        ):
-            cosine_spearman_scores.append(
-                float(spearmanr(human_scores, cosine_pred_scores).statistic)
-            )
-            cosine_pearson_scores.append(
-                float(pearsonr(human_scores, cosine_pred_scores).statistic)
-            )
-            dot_spearman_scores.append(
-                float(spearmanr(human_scores, dot_pred_scores).statistic)
-            )
-            dot_pearson_scores.append(
-                float(pearsonr(human_scores, dot_pred_scores).statistic)
-            )
-            spearman_scores.append(float(spearmanr(human_scores, sim_scores).statistic))
-            pearson_scores.append(float(pearsonr(human_scores, sim_scores).statistic))
-
+        spearman, pearson = correlations(distances["similarity_scores"])
+        cosine_spearman, cosine_pearson = correlations(distances["cosine_scores"])
+        dot_spearman, dot_pearson = correlations(distances["dot_scores"])
         return SummarizationMetrics(
-            pearson=float(np.mean(pearson_scores)),
-            spearman=float(np.mean(spearman_scores)),
-            cosine_spearman=float(np.mean(cosine_spearman_scores)),
-            cosine_pearson=float(np.mean(cosine_pearson_scores)),
-            dot_pearson=float(np.mean(dot_pearson_scores)),
-            dot_spearman=float(np.mean(dot_spearman_scores)),
+            pearson=pearson,
+            spearman=spearman,
+            cosine_spearman=cosine_spearman,
+            cosine_pearson=cosine_pearson,
+            dot_pearson=dot_pearson,
+            dot_spearman=dot_spearman,
         )
 
 
@@ -288,6 +279,8 @@ class DeprecatedSummarizationEvaluator(SummarizationEvaluator):
 
     It is kept here to maintain compatibility with older versions of the benchmark, but we do not recommend using it.
     """
+
+    _skip_if_any_prediction_constant = True
 
     def _calculate_metrics(  # noqa: PLR6301
         self,
