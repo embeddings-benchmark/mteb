@@ -105,6 +105,26 @@ def test_select_tasks_iterator_keeps_all_model_scores(mock_mteb_cache: ResultCac
     )
 
 
+def test_benchmark_get_score_repeated_task(mock_mteb_cache: ResultCache):
+    """Splitting a task into one selection per subset doesn't change the scores or hide a missing task."""
+    name = "CataloniaTweetClassification"
+    others = mteb.get_tasks(["Banking77Classification", "NanoArguAnaRetrieval"])
+    subsets = [mteb.get_task(name, hf_subsets=[s]) for s in ("spanish", "catalan")]
+    results = mock_mteb_cache.load_results(models=["mteb/baseline-random-encoder"])
+
+    whole = Benchmark(name="whole", tasks=[mteb.get_task(name), *others])
+    split = Benchmark(name="split", tasks=[*subsets, *others])
+    incomplete = Benchmark(
+        name="incomplete", tasks=[*split.tasks, mteb.get_task("STS13")]
+    )
+
+    (scores,) = split.get_score(results).values()
+    assert scores["Mean(Task)"] == pytest.approx(0.116628, abs=1e-6)
+    assert split.get_score(results) == whole.get_score(results)
+    (scores,) = incomplete.get_score(results).values()
+    assert scores["Mean(Task)"] is None
+
+
 def test_benchmark_get_score_missing_tasks(mock_mteb_cache: ResultCache):
     """get_score returns None for models with missing task results."""
     mock_benchmark = _make_benchmark(extra_tasks=["BelebeleRetrieval"])
